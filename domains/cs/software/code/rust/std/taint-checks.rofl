@@ -1,0 +1,412 @@
+-- taint-checks.rofl — WHAT CLEANS AN INPUT OF RUST ON ITS WAY, as @js says it (js-taint-checks.rofl): a value from outside is no
+-- danger where a test of it has passed (`if p.contains("..") { return Err(..) }`, `validate(&p)?`), or where a call has
+-- taken the danger out (`p.file_name()`, `Component::Normal(part)`). A check is good for a danger and not for all, so what a
+-- sink fears is said apart (tc_danger): a path climbs by `..` and is replaced whole by an absolute one (`base.join("/etc")` is
+-- `/etc`); a command has its program chosen, is given a flag, or a shell reads its text. Each danger goes on alone.
+--
+--   cut[taint](E, D)               what the expression E holds is no danger D
+--   tc_says[rust](T, X, How, D)    when the test T comes out How (truthy, falsy, good: Ok or Some, matches), what X holds is no danger D
+--   tc_means[rust](T, P, How, D)   the same of the place P: a local, or a field read off one
+--   tc_settles[rust](S, P, D)      when S completes, what stands at the place P is no danger D
+--   tc_region[rust](A, P, D)       where the code A runs, P has been settled
+--   tc_tells[rust](F, P, How, D)   whenever the function or closure F comes out How, its parameter P is no danger D
+--
+-- A test is read by what it lets through. `p.starts_with(root)` alone lets `root/../..` pass and is a check only of a path the
+-- file system has put in order (`canonicalize`); a component is none only where `ParentDir` is turned away. A test the model
+-- cannot read is no check: the input goes on, and the row stays.
+
+imports(rust, code). imports(rust, taint).
+
+edb(tc_danger). edb(tc_lifts). edb(tc_harm). edb(tc_as_is). edb(tc_as_is_fn). edb(tc_parts).
+edb(tc_tame_char). edb(tc_turned). edb(tc_good_word). edb(tc_bad_word). edb(tc_keeps_good). edb(tc_asserts). edb(tc_bails).
+edb(tc_orders). edb(tc_clean_m). edb(tc_clean_fn). edb(tc_both). edb(tc_each). edb(tc_same). edb(tc_harm_word). edb(tc_opens).
+tc_danger(path, climb). tc_danger(path, root). tc_danger(path, link). tc_danger(command, program). tc_danger(command, flag). tc_danger(command, shell).
+tc_danger(request, request). tc_danger(ffi, ffi).
+-- what is said of a part, and what follows of the whole: no `..` among the components, no slash among the characters
+tc_harm(up). tc_harm(rooted). tc_harm(slash). tc_harm(dash). tc_harm(meta).
+tc_harm_word("ParentDir", up). tc_harm_word("RootDir", rooted). tc_harm_word("..", up). tc_harm_word("/", slash).
+tc_harm_word("-", dash). tc_harm_word(";", meta). tc_harm_word("|", meta). tc_harm_word("&", meta). tc_harm_word("$", meta).
+tc_harm_word("`", meta).
+tc_lifts(comps, up, climb). tc_lifts(comps, rooted, root). tc_lifts(segs, up, climb). tc_lifts(chars, slash, climb).
+tc_lifts(chars, slash, root). tc_lifts(chars, dash, flag). tc_lifts(chars, meta, shell).
+tc_turned(truthy, falsy). tc_turned(falsy, truthy).
+tc_both("&&", truthy). tc_both("||", falsy). tc_each("&&", falsy). tc_each("||", truthy).
+tc_same("==", truthy, falsy). tc_same("!=", falsy, truthy).
+tc_every[rust](D) :- tc_danger(_, D).
+tc_every[rust](D) :- tc_harm(D).
+
+-- ===================================================================== THE SAME TEXT UNDER ANOTHER TYPE
+tc_as_is("as_str"). tc_as_is("as_ref"). tc_as_is("as_path"). tc_as_is("as_os_str"). tc_as_is("to_str"). tc_as_is("to_string").
+tc_as_is("to_string_lossy"). tc_as_is("to_owned"). tc_as_is("to_path_buf"). tc_as_is("clone"). tc_as_is("into"). tc_as_is("unwrap").
+tc_as_is("expect"). tc_as_is("borrow"). tc_as_is("deref"). tc_as_is("trim"). tc_as_is("as_bytes"). tc_as_is("display").
+tc_as_is("into_owned"). tc_as_is("as_deref"). tc_as_is("map_err"). tc_as_is("ok_or_else"). tc_as_is("ok_or"). tc_as_is("ok").
+tc_as_is("context"). tc_as_is("with_context"). tc_as_is("into_string"). tc_as_is("into_os_string"). tc_as_is("as_std_path").
+tc_as_is_fn("new"). tc_as_is_fn("from").
+tc_whole[rust](X, Y) :- unary[value](X, "&", Y).
+tc_whole[rust](X, Y) :- unary[value](X, "*", Y).
+tc_whole[rust](X, Y) :- passes[value](X, Y).
+tc_whole[rust](X, Y) :- mcall(X, Y, N), tc_as_is(N).
+tc_whole[rust](X, Y) :- path_call(X, _, K), tc_as_is_fn(K), nth[tree](X, 0, Y), not own_call(X), not tc_two_args[rust](X).
+tc_two_args[rust](X) :- path_call(X, _, K), tc_as_is_fn(K), nth[tree](X, 1, _).
+-- what a listed name is, asked of the name itself: `entry.file_type()?`, `fs::symlink_metadata(&p)?`
+tc_as_is("path"). tc_as_is("file_type"). tc_as_is("symlink_metadata").
+tc_whole[rust](X, Y) :- path_call(X, _, "symlink_metadata"), nth[tree](X, 0, Y).
+-- a name bound once to it
+tc_named_once[rust](B, V) :- assign[value](_, B, V), local[rust](B), tc_let[rust](B), not tc_written[rust](B, _).
+tc_let[rust](B) :- assign[value](L, B, _), decl[value](L, let).
+tc_written[rust](B, A) :- assign[value](A, T, _), ref[value](T, _), denotes[rust](T, B), local[rust](B).
+
+-- ===================================================================== THE PLACE A TEST SPEAKS OF
+tc_spoken[rust](X) :- tc_says[rust](_, X, _, _).
+tc_spoken[rust](X) :- tc_told_arg[rust](_, X, _, _).
+tc_spoken[rust](X) :- tc_parts_of[rust](_, X, _).
+tc_spoken[rust](X) :- tc_subject[rust](_, _, X).
+tc_spoken[rust](Y) :- tc_spoken[rust](X), tc_from[rust](X, Y).
+tc_spoken[rust](O) :- tc_spoken[rust](X), member[value](X, O, _).
+-- the value read at X is Y's: as it is, by the name it was given, or put in order by the file system
+tc_from[rust](X, Y) :- tc_whole[rust](X, Y).
+tc_from[rust](X, Y) :- mcall(X, Y, N), tc_orders(N).
+tc_from[rust](X, Y) :- tc_order_call[rust](X), nth[tree](X, 0, Y), not mcall(X, _, _).
+tc_from[rust](X, V) :- ref[value](X, _), denotes[rust](X, B), tc_named_once[rust](B, V).
+tc_place[rust](X, B) :- tc_spoken[rust](X), ref[value](X, _), denotes[rust](X, B), local[rust](B).
+tc_place[rust](X, F) :- tc_spoken[rust](X), ref[value](X, "self"), denotes[rust](X, F), fn_item[rust](F).
+tc_place[rust](X, off(P, K)) :- tc_spoken[rust](X), member[value](X, O, K), tc_place[rust](O, P).
+tc_place[rust](X, P) :- tc_spoken[rust](X), tc_from[rust](X, Y), tc_place[rust](Y, P).
+tc_stands[rust](P) :- tc_region[rust](_, P, _).
+tc_stands[rust](P) :- tc_stands[rust](off(P, _)).
+tc_reads[rust](E, B) :- tc_stands[rust](B), local[rust](B), denotes[rust](E, B), ref[value](E, _).
+tc_reads[rust](E, F) :- tc_stands[rust](F), fn_item[rust](F), denotes[rust](E, F), ref[value](E, "self").
+tc_reads[rust](E, off(P, K)) :- tc_stands[rust](off(P, K)), tc_reads[rust](O, P), member[value](E, O, K).
+-- the same text by another name, or under another type
+tc_reads[rust](X, P) :- tc_whole[rust](X, Y), tc_reads[rust](Y, P).
+tc_reads[rust](X, P) :- ref[value](X, _), denotes[rust](X, B), tc_named_once[rust](B, V), tc_reads[rust](V, P).
+
+-- ===================================================================== WHAT A TEST SAYS OF WHAT IT TESTS, by its own text
+tc_lit[rust](L, S) :- literal[value](L, S), string is type_of(S).
+tc_lit[rust](L, S) :- tc_whole[rust](L, M), tc_lit[rust](M, S).
+-- a pattern or a comparison against what is written there
+tc_word_at[rust](A, V) :- member[value](A, _, V), string is type_of(V).
+tc_word_at[rust](A, V) :- ref[value](A, V).
+tc_word[rust](A, V) :- tc_word_at[rust](A, V), S is str_char(V, 0), rs_capital(S).
+tc_word[rust](A, V) :- destructs[value](A, C), tc_word_at[rust](C, V).
+tc_word[rust](A, S) :- tc_lit[rust](A, S).
+-- `T` holds X against the pattern P: `matches!(x, P)`, `if let P = x`, `let P = x else`, an arm of `match x`
+tc_subject[rust](T, P, X) :- assign[value](T, P, X), tc_pat_site[rust](T).
+tc_pat_site[rust](T) :- tc_pat_kind(K), rs_k[ast_rs](T, K).
+edb(tc_pat_kind).
+tc_pat_kind(macro_invocation). tc_pat_kind(let_condition). tc_pat_kind(match_arm).
+tc_pat_site[rust](T) :- tc_else[rust](T).
+tc_else[rust](T) :- executes_if[value](_, T, unmatched).
+tc_alt[rust](P, P) :- tc_subject[rust](_, P, _), not binary[value](P, "|", _, _).
+tc_alt[rust](P, A) :- tc_subject[rust](_, P, _), tc_or[rust](P, A), not binary[value](A, "|", _, _).
+tc_or[rust](P, A) :- binary[value](P, "|", A, _).
+tc_or[rust](P, A) :- binary[value](P, "|", _, A).
+tc_or[rust](P, A) :- tc_or[rust](P, Q), tc_or[rust](Q, A).
+-- the harms a pattern lets in: the one it names, or all where it names nothing
+tc_lets_in[rust](P, D) :- tc_alt[rust](P, A), tc_word[rust](A, V), tc_harm_word(V, D).
+tc_lets_in[rust](P, D) :- tc_alt[rust](P, A), not tc_worded[rust](A), tc_every[rust](D).
+tc_lets_in[rust](P, D) :- tc_alt[rust](P, A), tc_word[rust](A, V), tc_wraps_word[rust](V), tc_every[rust](D).
+tc_worded[rust](A) :- tc_word[rust](A, _).
+tc_worded[rust](A) :- binary[value](A, "..=", L, R), tc_lit[rust](L, S), tc_lit[rust](R, E), tc_span_of[rust](S, E).
+tc_wraps_word[rust](V) :- tc_good_word(V).
+tc_wraps_word[rust](V) :- tc_bad_word(V).
+edb(tc_span). tc_span("a", "z"). tc_span("A", "Z"). tc_span("0", "9"). tc_span("a", "f"). tc_span("A", "F").
+tc_span_of[rust](A, B) :- tc_span(A, B).
+tc_harm_only[rust](D) :- tc_harm(D).
+tc_shuts[rust](P, D) :- tc_alt[rust](P, _), tc_harm_only[rust](D), not tc_lets_in[rust](P, D).
+-- a pattern of texts written there is one of them, whatever is feared
+tc_shuts[rust](P, D) :- tc_alt[rust](P, _), tc_danger(_, D), not tc_unwritten[rust](P).
+tc_unwritten[rust](P) :- tc_alt[rust](P, A), not tc_lit[rust](A, _).
+tc_takes[rust](P, D) :- tc_alt[rust](P, A), tc_word[rust](A, V), tc_harm_word(V, D), not tc_guarded_arm[rust](P).
+tc_guarded_arm[rust](P) :- executes_if[value](V, P, matches), executes_if[value](V, _, truthy).
+tc_says[rust](P, X, matches, D) :- tc_subject[rust](T, P, X), tc_shuts[rust](P, D).
+-- an arm after the one that took it
+tc_says[rust](P, X, matches, D) :- nth[tree](M, J, P), tc_took[rust](M, I, D), I < J, tc_subject[rust](_, P, X).
+tc_took[rust](M, I, D) :- tc_takes[rust](P, D), nth[tree](M, I, P), rs_k[ast_rs](M, match_expression).
+tc_says[rust](T, X, falsy, D) :- tc_subject[rust](T, P, X), tc_takes[rust](P, D), not rs_k[ast_rs](T, match_arm).
+-- `c == Component::ParentDir`, `s != ".."`, `x == "all"`
+tc_equal[rust](T, X, V, Yes, No) :- binary[value](T, Op, X, L), tc_same(Op, Yes, No), tc_word[rust](L, V).
+tc_equal[rust](T, X, V, Yes, No) :- binary[value](T, Op, L, X), tc_same(Op, Yes, No), tc_word[rust](L, V).
+tc_equal[rust](T, X, V, Yes, No) :- binary[value](T, Op, X, L), tc_same(Op, Yes, No), tc_whole[rust](L, M), tc_word[rust](M, V).
+tc_says[rust](T, X, No, D) :- tc_equal[rust](T, X, V, _, No), tc_harm_word(V, D).
+tc_says[rust](T, X, Yes, D) :- tc_equal[rust](T, X, V, Yes, _), tc_every[rust](D), not tc_harm_word(V, D), not tc_wraps_word[rust](V).
+-- its first character: `p.first() == Some(&b'-')`, `s.chars().next() == Some('-')`, `s.starts_with('-')`
+tc_says[rust](T, X, No, flag) :- binary[value](T, Op, H, L), tc_same(Op, _, No), callee[value](L, S), ref[value](S, "Some"),
+                                 nth[tree](L, 0, A), tc_lit[rust](A, "-"), tc_first[rust](H, X).
+tc_first[rust](H, X) :- mcall(H, X, "first").
+tc_first[rust](H, X) :- mcall(H, I, "next"), tc_parts_of[rust](I, X, chars).
+tc_starts[rust](C, X, S) :- mcall(C, X, "starts_with"), nth[tree](C, 0, A), tc_lit[rust](A, S).
+tc_opens("-", flag). tc_opens("/", root). tc_opens("..", up).
+tc_says[rust](C, X, falsy, D) :- tc_starts[rust](C, X, S), tc_opens(S, D).
+-- it begins as written there, or stands under a folder: `..` in it may still climb out, unless it was put in order
+tc_says[rust](C, X, truthy, root) :- mcall(C, X, "starts_with"), nth[tree](C, 0, A), not tc_lit[rust](A, "/").
+tc_says[rust](C, X, truthy, climb) :- mcall(C, X, "starts_with"), tc_ordered[rust](X).
+tc_says[rust](C, X, good, root) :- mcall(C, X, "strip_prefix").
+tc_says[rust](C, X, good, climb) :- mcall(C, X, "strip_prefix"), tc_ordered[rust](X).
+tc_says[rust](C, X, falsy, root) :- mcall(C, X, "is_absolute").
+tc_says[rust](C, X, falsy, root) :- mcall(C, X, "has_root").
+tc_says[rust](C, X, truthy, root) :- mcall(C, X, "is_relative").
+-- it is no link that leads elsewhere
+tc_says[rust](C, X, falsy, link) :- mcall(C, X, "is_symlink").
+tc_says[rust](C, X, truthy, link) :- mcall(C, X, N), tc_plain(N), tc_unfollowed[rust](X).
+edb(tc_plain). tc_plain("is_file"). tc_plain("is_dir").
+tc_unfollowed[rust](X) :- mcall(X, _, "file_type").
+tc_unfollowed[rust](X) :- mcall(X, _, "symlink_metadata").
+tc_unfollowed[rust](X) :- path_call(X, _, "symlink_metadata").
+tc_unfollowed[rust](X) :- tc_whole[rust](X, Y), tc_unfollowed[rust](Y).
+tc_unfollowed[rust](X) :- ref[value](X, _), denotes[rust](X, B), tc_named_once[rust](B, V), tc_unfollowed[rust](V).
+-- it has no `..`, no slash anywhere
+tc_says[rust](C, X, falsy, D) :- mcall(C, X, "contains"), nth[tree](C, 0, A), tc_needle[rust](A, S), tc_harm_word(S, D).
+tc_says[rust](C, X, falsy, D) :- mcall(C, X, "contains"), nth[tree](C, 0, A), tc_needle[rust](A, S), tc_harm_word(S, H), tc_lifts(chars, H, D).
+tc_says[rust](C, X, falsy, climb) :- mcall(C, X, "contains"), nth[tree](C, 0, A), tc_needle[rust](A, S), tc_two_dots[rust](S).
+edb(tc_dots). tc_dots(".."). tc_dots("../").
+tc_two_dots[rust](S) :- tc_dots(S).
+tc_needle[rust](A, S) :- tc_lit[rust](A, S).
+tc_needle[rust](A, S) :- mark[value](A, array), nth[tree](A, _, L), tc_lit[rust](L, S).
+tc_needle[rust](A, S) :- unary[value](A, "&", B), mark[value](B, array), tc_needle[rust](B, S).
+-- it is one of a list written there
+tc_says[rust](C, X, truthy, D) :- mcall(C, L, "contains"), tc_written_list[rust](L), nth[tree](C, 0, X), tc_danger(_, D).
+tc_written_list[rust](L) :- mark[value](L, array), not tc_unlisted[rust](L).
+tc_unlisted[rust](L) :- mark[value](L, array), nth[tree](L, _, X), not tc_lit[rust](X, _).
+tc_written_list[rust](N) :- ref[value](N, _), denotes[rust](N, C), decl[value](C, const), assign[value](C, _, V), tc_list_text[rust](V).
+tc_list_text[rust](V) :- tc_written_list[rust](V).
+tc_list_text[rust](V) :- unary[value](V, "&", L), tc_written_list[rust](L).
+-- a letter or a digit is no sign
+tc_tame_char("is_alphanumeric"). tc_tame_char("is_ascii_alphanumeric"). tc_tame_char("is_ascii_digit"). tc_tame_char("is_numeric").
+tc_tame_char("is_ascii_hexdigit"). tc_tame_char("is_alphabetic"). tc_tame_char("is_ascii_alphabetic"). tc_tame_char("is_digit").
+tc_tame_char("is_ascii_lowercase"). tc_tame_char("is_ascii_uppercase"). tc_tame_char("is_lowercase").
+tc_says[rust](C, X, truthy, D) :- mcall(C, X, N), tc_tame_char(N), tc_harm(D).
+
+-- ===================================================================== A TEST OF EVERY PART: `p.components().all(..)`, `s.chars().any(..)`
+tc_parts("components", comps). tc_parts("chars", chars). tc_parts("bytes", chars).
+tc_parts_of[rust](I, X, K) :- mcall(I, X, N), tc_parts(N, K).
+tc_parts_of[rust](I, X, segs) :- mcall(I, X, "split"), nth[tree](I, 0, A), tc_lit[rust](A, "/").
+tc_part_walk[rust](I, I) :- tc_parts_of[rust](I, _, _).
+tc_part_walk[rust](R, I) :- ref[value](R, _), denotes[rust](R, B), tc_named_let[rust](B, I).
+tc_named_let[rust](B, I) :- tc_parts_of[rust](I, _, _), assign[value](_, B, I), local[rust](B).
+tc_part_walk[rust](W, I) :- tc_part_walk[rust](R, I), unary[value](W, "&", R).
+tc_says[rust](C, X, truthy, D) :- tc_asks_each[rust](C, "all", I, F), tc_tells[rust](F, _, truthy, H), tc_parts_of[rust](I, X, K), tc_lifts(K, H, D).
+tc_says[rust](C, X, falsy, D) :- tc_asks_each[rust](C, "any", I, F), tc_tells[rust](F, _, falsy, H), tc_parts_of[rust](I, X, K), tc_lifts(K, H, D).
+tc_asks_each[rust](C, N, I, F) :- mcall(C, W, N), tc_part_walk[rust](W, I), nth[tree](C, 0, A), tc_fn_there[rust](A, F).
+tc_fn_there[rust](A, A) :- body[value](A, _), rs_k[ast_rs](A, closure_expression).
+tc_fn_there[rust](A, F) :- ref[value](A, _), denotes[rust](A, F), fn_item[rust](F).
+tc_says[rust](C, X, truthy, D) :- mcall(C, W, "all"), tc_part_walk[rust](W, I), nth[tree](C, 0, A), member[value](A, _, N), tc_tame_char(N),
+                                  tc_parts_of[rust](I, X, chars), tc_lifts(chars, _, D).
+-- `match (it.next(), it.next()) { (Some(Component::Normal(_)), None) => .. }`: one name and nothing else
+tc_says[rust](P, X, matches, D) :- tc_subject[rust](_, P, T), pattern_elem[value](P, 0, A), pattern_elem[value](P, 1, N), ref[value](N, "None"),
+                                   pattern_elem[value](A, 0, Q), tc_word[rust](Q, "Normal"), nth[tree](T, 0, C1), nth[tree](T, 1, C2),
+                                   tc_next_of[rust](C1, I), tc_next_of[rust](C2, I), tc_parts_of[rust](I, X, comps), tc_danger(path, D).
+tc_next_of[rust](C, I) :- mcall(C, W, "next"), tc_part_walk[rust](W, I).
+-- `for c in p.components() { .. }` comes to its end only when its body settled each c
+tc_settles[rust](S, P, D) :- tc_loop_over[rust](S, B, V, I, K), tc_ends_settled[rust](B, V, H), tc_lifts(K, H, D), not tc_slips[rust](S, H),
+                             tc_parts_of[rust](I, X, K), tc_place[rust](X, P).
+tc_loop_over[rust](S, B, V, I, K) :- iterates[value](S, V, W), tc_part_walk[rust](W, I), tc_parts_of[rust](I, _, K), repeats[value](S, B), local[rust](V).
+tc_ends_settled[rust](B, V, H) :- tc_settled_at[rust](B, _, V, H).
+tc_ends_settled[rust](B, V, H) :- tc_settles[rust](B, V, H).
+-- a `break`, or a `continue` where the part is not known to be good, leaves it unsettled
+tc_slips[rust](S, H) :- tc_loop_over[rust](S, _, _, _, _), in_loop[code](S, X), leaves_loop[code](X), tc_harm(H), not tc_good_leave[rust](X, H).
+tc_good_leave[rust](X, H) :- exits[value](X, continue), tc_arm_in[rust](V, X), executes_if[value](V, P, matches), tc_shuts[rust](P, H).
+tc_arm_in[rust](V, V) :- executes_if[value](V, _, matches).
+tc_arm_in[rust](V, X) :- executes_if[value](V, _, matches), inside[tree](V, X).
+
+-- ===================================================================== WHAT THE WHOLE TEST SAYS OF A PLACE
+tc_means[rust](T, P, How, D) :- tc_says[rust](T, X, How, D), tc_place[rust](X, P).
+tc_means[rust](T, P, How, D) :- unary[value](T, "!", Y), tc_means[rust](Y, P, H, D), tc_turned(H, How).
+tc_means[rust](T, P, How, D) :- logical[value](T, Op, A, _), tc_both(Op, How), tc_means[rust](A, P, How, D).
+tc_means[rust](T, P, How, D) :- logical[value](T, Op, _, B), tc_both(Op, How), tc_means[rust](B, P, How, D).
+tc_means[rust](T, P, How, D) :- tc_left_says[rust](T, B, P, How, D), tc_means[rust](B, P, How, D).
+tc_left_says[rust](T, B, P, How, D) :- tc_each_way[rust](T, A, B, How), tc_means[rust](A, P, How, D).
+tc_each_way[rust](T, A, B, How) :- logical[value](T, Op, A, B), tc_each(Op, How).
+-- by the name it was given: `let bad = p.contains(".."); if bad {..}`
+tc_means[rust](N, P, How, D) :- tc_means[rust](V, P, How, D), tc_named_once[rust](B, V), denotes[rust](N, B), ref[value](N, _).
+-- a call of a function that tells, or a result asked for: `ok(p)?`, `ok(p).is_ok()`, `if let Ok(_) = ok(p)`
+tc_means[rust](C, P, How, D) :- tc_told_arg[rust](C, X, How, D), tc_place[rust](X, P).
+tc_told_arg[rust](C, A, How, D) :- tc_tells[rust](G, Q, How, D), rs_cross[rust](A, C, G, Q), not tc_other_fn[rust](C, G).
+tc_other_fn[rust](C, G) :- ran[rust](C, G), ran[rust](C, H), H != G.
+tc_keeps_good("map_err"). tc_keeps_good("context"). tc_keeps_good("with_context"). tc_keeps_good("ok"). tc_keeps_good("ok_or").
+tc_keeps_good("ok_or_else"). tc_keeps_good("inspect_err"). tc_keeps_good("as_ref").
+tc_means[rust](T, P, good, D) :- mcall(T, C, N), tc_keeps_good(N), tc_means[rust](C, P, good, D).
+tc_means[rust](T, P, truthy, D) :- mcall(T, C, N), tc_asks_good(N), tc_means[rust](C, P, good, D).
+tc_means[rust](T, P, falsy, D) :- mcall(T, C, N), tc_asks_bad(N), tc_means[rust](C, P, good, D).
+edb(tc_asks_good). tc_asks_good("is_ok"). tc_asks_good("is_some"). edb(tc_asks_bad). tc_asks_bad("is_err"). tc_asks_bad("is_none").
+tc_good_word("Ok"). tc_good_word("Some"). tc_bad_word("Err"). tc_bad_word("None").
+tc_good_pat[rust](P) :- tc_subject[rust](_, P, _), tc_word[rust](P, W), tc_good_word(W).
+tc_bad_pat[rust](P) :- tc_subject[rust](_, P, _), tc_word[rust](P, W), tc_bad_word(W).
+tc_means[rust](A, P, matches, D) :- tc_good_pat[rust](A), tc_subject[rust](_, A, X), tc_means[rust](X, P, good, D).
+tc_means[rust](T, P, falsy, D) :- tc_bad_pat[rust](A), tc_subject[rust](T, A, X), tc_means[rust](X, P, good, D).
+tc_means[rust](T, P, truthy, D) :- tc_means[rust](A, P, matches, D), tc_subject[rust](T, A, _), not rs_k[ast_rs](T, match_arm), not tc_else[rust](T).
+
+-- ===================================================================== WHERE IT HAS PASSED
+tc_region[rust](A, P, D) :- tc_means[rust](T, P, How, D), executes_if[value](A, T, How).
+tc_region[rust](S, P, D) :- tc_settled_at[rust](B, I, P, D), nth[tree](B, J, S), I < J.
+tc_settled_at[rust](B, I, P, D) :- tc_settles[rust](S, P, D), nth[tree](B, I, S), rs_block[code](B).
+-- a step that completes only when the test said so: `t?`, `t.unwrap()`, `assert!(t)`, `let Ok(_) = t else {..}`
+tc_settles[rust](Q, P, D) :- passes[value](Q, T), tc_means[rust](T, P, good, D).
+tc_settles[rust](Q, P, D) :- mcall(Q, T, N), tc_opened(N), tc_means[rust](T, P, good, D).
+edb(tc_opened). tc_opened("unwrap"). tc_opened("expect").
+tc_asserts("assert!"). tc_asserts("ensure!"). tc_asserts("ensure_whatever!").
+tc_settles[rust](M, P, D) :- tc_means[rust](T, P, truthy, D), nth[tree](M, 0, T), callee[value](M, F), ref[value](F, N), tc_asserts(N).
+tc_settles[rust](L, P, D) :- tc_means[rust](A, P, matches, D), tc_subject[rust](L, A, _), tc_else[rust](L).
+-- what always runs in it
+tc_settles[rust](U, P, D) :- tc_settles[rust](S, P, D), parent[tree](U, S), tc_sure_part[rust](U, S).
+tc_sure_part[rust](U, S) :- parent[tree](U, S), not executes_if[value](S, _, _), not repeats[value](U, S), not body[value](U, S).
+-- an `if`: each of its two ways did, or left
+tc_settles[rust](S, P, D) :- tc_way[rust](S, truthy, P, D), tc_way[rust](S, falsy, P, D).
+tc_if[rust](S, T) :- rs_k[ast_rs](S, if_expression), rs_c[ast_rs](S, condition, 0, T).
+tc_way[rust](S, How, P, D) :- tc_if[rust](S, T), tc_means[rust](T, P, How, D).
+tc_way[rust](S, How, P, D) :- tc_asked[rust](S, P, D), tc_if[rust](S, T), executes_if[value](A, T, How), tc_leaves[rust](A).
+tc_way[rust](S, How, P, D) :- tc_if[rust](S, T), executes_if[value](A, T, How), tc_settles[rust](A, P, D).
+tc_asked[rust](S, P, D) :- tc_if[rust](S, T), tc_means[rust](T, P, _, D).
+tc_asked[rust](S, P, D) :- tc_if[rust](S, T), executes_if[value](A, T, _), tc_settles[rust](A, P, D).
+tc_leaves[rust](A) :- completes_abruptly[code](A).
+tc_bails("bail!"). tc_bails("whatever!").
+tc_leaves[rust](M) :- callee[value](M, F), ref[value](F, N), tc_bails(N).
+tc_leaves[rust](A) :- tc_leaves[rust](X), rs_block[code](A), nth[tree](A, _, X).
+-- a `match`: each of its arms did, counted from the first
+tc_arm_ok[rust](M, I, P, D) :- tc_asked_arm[rust](M, P, D), tc_arm_at[rust](M, I, _, V), tc_leaves[rust](V).
+tc_arm_ok[rust](M, I, P, D) :- tc_arm_at[rust](M, I, A, _), tc_means[rust](A, P, matches, D).
+tc_arm_ok[rust](M, I, P, D) :- tc_arm_at[rust](M, I, _, V), tc_settles[rust](V, P, D).
+tc_asked_arm[rust](M, P, D) :- tc_arm_at[rust](M, _, A, _), tc_means[rust](A, P, matches, D).
+tc_asked_arm[rust](M, P, D) :- tc_arm_at[rust](M, _, _, V), tc_settles[rust](V, P, D).
+tc_arm_at[rust](M, I, A, V) :- nth[tree](M, I, A), rs_k[ast_rs](M, match_expression), executes_if[value](V, A, matches).
+tc_arms_to[rust](M, 1, P, D) :- tc_arm_ok[rust](M, 1, P, D).
+tc_arms_to[rust](M, J, P, D) :- tc_arms_next[rust](M, J, P, D), tc_arm_ok[rust](M, J, P, D).
+tc_arms_next[rust](M, J, P, D) :- tc_arms_to[rust](M, I, P, D), tc_arm_after[rust](M, I, J).
+tc_arm_after[rust](M, I, J) :- tc_arm_at[rust](M, J, _, _), I is J - 1.
+tc_arm_count[rust](M, N) :- rs_k[ast_rs](M, match_expression), N is count(I : tc_arm_at[rust](M, I, _, _)).
+tc_settles[rust](M, P, D) :- tc_arms_to[rust](M, N, P, D), tc_arm_count[rust](M, N).
+-- a loop ends when its test is false: `while p.contains("..") { p = p.replace("..", "") }`
+tc_settles[rust](S, P, D) :- tc_means[rust](T, P, falsy, D), rs_k[ast_rs](S, while_expression), rs_c[ast_rs](S, condition, 0, T), not tc_broken[rust](S).
+tc_broken[rust](S) :- in_loop[code](S, X), exits[value](X, break).
+
+cut[taint](E, D) :- tc_region[rust](A, P, D), tc_reads[rust](E, P), tc_there[rust](A, E), tc_danger(_, D), not tc_put_anew[rust](P, E).
+tc_there[rust](A, E) :- tc_region[rust](A, _, _), A = E.
+tc_there[rust](A, E) :- tc_region[rust](A, _, _), inside[tree](A, E).
+-- written again on an earlier line of the same function, after some test: what stands there may be another value
+tc_put_anew[rust](P, E) :- tc_written[rust](P, A), tc_reads[rust](E, P), tc_tested_line[rust](P, LT), line[ast_rs](A, LA), line[ast_rs](E, LE), LT < LA, LA < LE.
+tc_tested_line[rust](P, L) :- tc_means[rust](T, P, _, _), line[ast_rs](T, L), not tc_while_test[rust](T).
+tc_while_test[rust](T) :- rs_k[ast_rs](S, while_expression), rs_c[ast_rs](S, condition, 0, T).
+
+-- ===================================================================== A CHECK IN A FUNCTION OF ITS OWN
+-- every way out of it that is a yes stands where the parameter has been settled, or is the test itself: the value of its body,
+-- both ways of an `if`, each arm of a `match`, and then its `return`s one by one
+tc_own_param[rust](F, P) :- param[value](F, _, P), local[rust](P).
+tc_own_param[rust](F, P) :- param[value](F, _, R), rs_k[ast_rs](R, reference_pattern), rs_c[ast_rs](R, c, 0, P), local[rust](P).
+tc_out[rust](F, E) :- tc_own_param[rust](F, _), body[value](F, E).
+tc_out[rust](F, E) :- tc_return[rust](F, E).
+tc_out[rust](F, E) :- tc_out[rust](F, X), tc_goes_on[rust](X), gives[value](X, E).
+tc_return[rust](F, E) :- tc_own_param[rust](F, _), in_body[rust](F, R), returns[value](R, E), rs_k[ast_rs](R, return_expression).
+tc_goes_on[rust](E) :- gives[value](E, _), not logical[value](E, _, _, _).
+tc_leaf[rust](F, E) :- tc_out[rust](F, E), not tc_goes_on[rust](E).
+tc_leaf_no[rust](E, truthy) :- literal[value](E, false).
+tc_leaf_no[rust](E, falsy) :- literal[value](E, true).
+tc_leaf_no[rust](E, good) :- callee[value](E, F), ref[value](F, "Err").
+tc_leaf_no[rust](E, good) :- ref[value](E, "None").
+tc_leaf_no[rust](E, How) :- tc_leaf[rust](_, E), tc_leaves[rust](E), tc_out_how(How).
+edb(tc_out_how). tc_out_how(truthy). tc_out_how(falsy). tc_out_how(good).
+tc_param_asked[rust](F, P, D) :- tc_means[rust](_, P, _, D), tc_own_param[rust](F, P).
+tc_param_asked[rust](F, P, D) :- tc_region[rust](_, P, D), tc_own_param[rust](F, P).
+tc_yes[rust](E, P, How, D) :- tc_own_param[rust](F, P), tc_leaf[rust](F, E), tc_means[rust](E, P, How, D).
+tc_yes[rust](E, P, How, D) :- tc_own_param[rust](F, P), tc_region[rust](A, P, D), tc_leaf_there[rust](F, A, E), tc_out_how(How).
+tc_leaf_there[rust](F, A, E) :- tc_there[rust](A, E), tc_leaf[rust](F, E).
+tc_yes[rust](E, P, How, D) :- tc_param_asked[rust](F, P, D), tc_leaf[rust](F, E), tc_leaf_no[rust](E, How).
+tc_yes[rust](B, P, How, D) :- tc_yes[rust](X, P, How, D), gives[value](B, X), rs_block[code](B).
+tc_yes[rust](S, P, How, D) :- tc_yes_way[rust](S, truthy, P, How, D), tc_yes_way[rust](S, falsy, P, How, D).
+tc_yes_way[rust](S, W, P, How, D) :- tc_yes[rust](A, P, How, D), executes_if[value](A, T, W), tc_if[rust](S, T).
+tc_yes_arms[rust](M, 1, P, How, D) :- tc_yes_arm[rust](M, 1, P, How, D).
+tc_yes_arms[rust](M, J, P, How, D) :- tc_yes_next[rust](M, J, P, How, D), tc_yes_arm[rust](M, J, P, How, D).
+tc_yes_next[rust](M, J, P, How, D) :- tc_yes_arms[rust](M, I, P, How, D), tc_arm_after[rust](M, I, J).
+tc_yes_arm[rust](M, I, P, How, D) :- tc_yes[rust](V, P, How, D), tc_arm_at[rust](M, I, _, V).
+tc_yes[rust](M, P, How, D) :- tc_yes_arms[rust](M, N, P, How, D), tc_arm_count[rust](M, N).
+-- (two on one line are not told apart: no judge)
+tc_nth_return[rust](F, J, E) :- tc_return[rust](F, E), line[ast_rs](E, L), J is count(E2 : tc_return_by[rust](F, L, E2)).
+tc_return_by[rust](F, L, E2) :- tc_return[rust](F, E), line[ast_rs](E, L), tc_return[rust](F, E2), line[ast_rs](E2, L2), L2 <= L.
+tc_return_count[rust](F, N) :- tc_own_param[rust](F, _), N is count(E : tc_return[rust](F, E)).
+tc_returns_to[rust](F, 0, P, How, D) :- body[value](F, B), tc_own_param[rust](F, P), tc_yes[rust](B, P, How, D).
+tc_returns_to[rust](F, J, P, How, D) :- tc_returns_to[rust](F, I, P, How, D), tc_return_after[rust](F, I, J, E), tc_yes[rust](E, P, How, D).
+tc_return_after[rust](F, I, J, E) :- tc_nth_return[rust](F, J, E), I is J - 1.
+tc_tells[rust](F, P, How, D) :- tc_returns_to[rust](F, N, P, How, D), tc_return_count[rust](F, N).
+
+-- ===================================================================== A PATH THE FILE SYSTEM HAS PUT IN ORDER
+tc_orders("canonicalize"). tc_orders("canonicalize_utf8"). tc_orders("normalize"). tc_orders("absolutize"). tc_orders("clean").
+tc_orders("lexically_normal"). tc_orders("soft_canonicalize").
+tc_order_call[rust](C) :- mcall(C, _, N), tc_orders(N).
+tc_order_call[rust](C) :- path_call(C, _, N), tc_orders(N), not own_call(C).
+tc_ordered[rust](X) :- tc_order_call[rust](X).
+tc_ordered[rust](X) :- tc_whole[rust](X, Y), tc_ordered[rust](Y).
+tc_ordered[rust](X) :- ref[value](X, _), denotes[rust](X, B), tc_named_once[rust](B, V), tc_ordered[rust](V).
+tc_ordered[rust](J) :- mcall(J, A, "join"), tc_ordered[rust](A), nth[tree](J, 0, X), tc_cleaned_from[rust](X).
+tc_ordered[rust](X) :- ref[value](X, _), denotes[rust](X, B), tc_bound_in[rust](B, V), tc_ordered[rust](V).
+tc_ordered[rust](C) :- tc_gives_ordered[rust](G), ran[rust](C, G), not tc_other_fn[rust](C, G).
+tc_gives_ordered[rust](G) :- tc_leaf[rust](G, E), fn_item[rust](G), tc_good_value[rust](E, V), tc_ordered[rust](V).
+tc_good_value[rust](E, V) :- callee[value](E, F), ref[value](F, W), tc_good_word(W), nth[tree](E, 0, V).
+tc_good_value[rust](E, E) :- tc_leaf[rust](_, E).
+-- the name in `Ok(name)`, `Some(name)`
+tc_bound_in[rust](B, V) :- tc_good_pat[rust](P), tc_subject[rust](_, P, V), pattern_elem[value](P, 0, B), local[rust](B).
+
+-- ===================================================================== WHAT TAKES THE DANGER OUT
+-- one name of a path; the text a hash or an encoding writes
+tc_clean_m("file_name", path). tc_clean_m("file_stem", path). tc_clean_m("extension", path). tc_clean_m("enclosed_name", path).
+tc_clean_fn("sanitize_filename", "sanitize", path). tc_clean_fn("sanitise_file_name", "sanitise", path). tc_clean_fn("hex", "encode", path).
+tc_clean_fn("hex", "encode", command). tc_clean_fn("urlencoding", "encode", path). tc_clean_fn("urlencoding", "encode", command).
+cut[taint](C, D) :- mcall(C, _, N), tc_clean_m(N, K), tc_danger(K, D).
+cut[taint](C, D) :- path_call(C, Q, N), tc_clean_fn(Q, N, K), tc_danger(K, D), not own_call(C).
+cut[taint](C, climb) :- mcall(C, _, "replace"), nth[tree](C, 0, A), tc_lit[rust](A, "..").
+-- percent-encoded by a set that keeps the slash out: one name of a path
+cut[taint](C, D) :- path_call(C, _, "utf8_percent_encode"), nth[tree](C, 1, S), tc_slash_set[rust](S), tc_encoded(D).
+edb(tc_encoded). tc_encoded(climb). tc_encoded(root).
+tc_set_part[rust](S) :- path_call(C, _, "utf8_percent_encode"), nth[tree](C, 1, S).
+tc_set_part[rust](V) :- tc_set_part[rust](S), tc_set_from[rust](S, V).
+tc_set_from[rust](S, V) :- unary[value](S, "&", V).
+tc_set_from[rust](S, V) :- tc_set_step[rust](S, V, _).
+tc_set_step[rust](S, V, N) :- callee[value](S, M), member[value](M, V, N), tc_set_m(N).
+edb(tc_set_m). tc_set_m("add"). tc_set_m("remove").
+tc_set_from[rust](S, V) :- ref[value](S, _), denotes[rust](S, C), decl[value](C, const), assign[value](C, _, V).
+tc_slash_set[rust](S) :- tc_set_part[rust](S), ref[value](S, "NON_ALPHANUMERIC").
+tc_slash_set[rust](S) :- tc_set_part[rust](S), tc_set_step[rust](S, _, "add"), nth[tree](S, 0, A), tc_lit[rust](A, "/").
+tc_slash_set[rust](S) :- tc_set_from[rust](S, V), tc_slash_set[rust](V), not tc_lets_slash[rust](S).
+tc_lets_slash[rust](S) :- tc_set_step[rust](S, _, "remove"), nth[tree](S, 0, A), tc_lit[rust](A, "/").
+-- what a failure says is no path and no command
+cut[taint](C, D) :- callee[value](C, F), ref[value](F, "Err"), tc_danger(_, D).
+tc_cleaned_from[rust](X) :- mcall(X, _, N), tc_clean_m(N, path).
+tc_cleaned_from[rust](X) :- ref[value](X, _), denotes[rust](X, B), tc_named_once[rust](B, V), tc_cleaned_from[rust](V).
+tc_cleaned_from[rust](X) :- ref[value](X, _), denotes[rust](X, B), tc_bound_in[rust](B, V), tc_cleaned_from[rust](V).
+-- the name a component holds: `Component::Normal(part)`
+cut[taint](B, D) :- tc_word[rust](P, "Normal"), pattern_elem[value](P, 0, B), local[rust](B), tc_danger(path, D).
+
+-- ===================================================================== A DANGER ITS PLACE TAKES AWAY
+-- after a text written before it, nothing is absolute nor a flag: `format!("{}/{}", dir, x)`, `"user@" + x`
+tc_spares[rust](A, M, D) :- hole_arg[rust](M, K, A), K > 1, tc_inner(D).
+tc_spares[rust](A, M, D) :- hole_arg[rust](M, 1, A), fseg[rust](M, 0, S), tc_begins[rust](S), tc_inner(D).
+tc_spares[rust](A, B, D) :- binary[value](B, "+", _, A), tc_inner(D).
+-- a name the text itself captures (`{name}`) is read there, by no node of its own
+tc_spares[rust](B, M, D) :- tc_region[rust](A, B, D), hole_arg[rust](M, _, B), tc_there[rust](A, M), tc_danger(_, D).
+edb(tc_inner). tc_inner(root). tc_inner(flag).
+tc_begins[rust](S) :- fseg[rust](_, 0, S), N is str_len(S), N > 0, S != "-", S != "--".
+-- the program is what `new` is given, a flag what `arg` is, and no flag after `--`; a shell reads the text after its `-c`
+tc_arg_call[rust](C, R) :- mcall(C, R, N), tc_arg_m(N), rs_made_of[rust](R, "Command").
+edb(tc_arg_m). tc_arg_m("arg"). tc_arg_m("args").
+tc_spares_arg[rust](A, C, program) :- tc_arg_call[rust](C, _), nth[tree](C, _, A).
+tc_spares_arg[rust](A, C, flag) :- tc_arg_call[rust](C, R), nth[tree](C, _, A), tc_dashed[rust](R).
+tc_spares_arg[rust](A, C, shell) :- tc_arg_call[rust](C, R), nth[tree](C, _, A), not tc_shelled[rust](C).
+tc_spares_arg[rust](A, C, D) :- call_at(C, "Command", "new"), nth[tree](C, 0, A), tc_not_program(D).
+tc_spares_arg[rust](A, C, D) :- rs_twin_call[rust](C, "Command", "new"), nth[tree](C, 0, A), tc_not_program(D).
+edb(tc_not_program). tc_not_program(flag). tc_not_program(shell).
+tc_spares[rust](A, C, D) :- tc_spares_arg[rust](A, C, D).
+tc_spares[rust](A, B, D) :- tc_spares_arg[rust](A, C, D), tc_arg_call[rust](C, R), place_of[rust](R, B).
+tc_gives_text[rust](C, R, S) :- tc_arg_call[rust](C, R), nth[tree](C, 0, A), tc_needle[rust](A, S).
+tc_dashed[rust](C) :- tc_gives_text[rust](C, _, "--").
+tc_dashed[rust](C) :- tc_arg_call[rust](C, R), tc_dashed[rust](R).
+tc_dashed[rust](R) :- tc_arg_call[rust](_, R), place_of[rust](R, B), tc_dash_step[rust](Bk, I, B), nth[tree](Bk, J, S), I < J, tc_or_in[rust](S, R).
+tc_dash_step[rust](Bk, I, B) :- tc_gives_text[rust](C, _, "--"), tc_chain_root[rust](C, R), place_of[rust](R, B), nth[tree](Bk, I, S), rs_block[code](Bk), tc_or_in[rust](S, C).
+tc_chain_root[rust](C, R) :- tc_arg_call[rust](C, R).
+tc_chain_root[rust](C, R) :- tc_chain_root[rust](C, X), tc_arg_call[rust](X, R).
+tc_or_in[rust](S, C) :- tc_arg_call[rust](C, _), rs_block[code](B), nth[tree](B, _, S), S = C.
+tc_or_in[rust](S, C) :- tc_arg_call[rust](C, _), inside[tree](S, C), rs_block[code](B), nth[tree](B, _, S).
+tc_or_in[rust](S, R) :- tc_arg_call[rust](C, R), tc_or_in[rust](S, C).
+tc_shelled[rust](C) :- tc_arg_call[rust](C, _), fn_around[rust](F, C), tc_shells[rust](F).
+tc_shells[rust](F) :- tc_gives_text[rust](X, _, S), tc_shell_flag(S), fn_around[rust](F, X).
+edb(tc_shell_flag). tc_shell_flag("-c"). tc_shell_flag("/C"). tc_shell_flag("/c"). tc_shell_flag("-lc"). tc_shell_flag("-Command").
+-- the same of a list of arguments kept in a field of its own: `cmd.args.push(x)`
+tc_spares[rust](A, B, D) :- mcall(C, R, N), rs_puts(N), member[value](R, O, "args"), place_of[rust](O, B), nth[tree](C, _, A), tc_not_flag(D).
+edb(tc_not_flag). tc_not_flag(program). tc_not_flag(shell).

@@ -21,6 +21,7 @@ Reads:
 
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-controlflow, in the code: [deferred_body](js-controlflow.rofl.md#deferred_body)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [free_global](js-dataflow.rofl.md#free_global), [lexical_binder](js-dataflow.rofl.md#lexical_binder), [rest_at](js-dataflow.rofl.md#rest_at), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [entry_misses](js-dataflow.rofl.md#entry_misses), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
@@ -38,7 +39,7 @@ Reads:
 - from js-walk-closures: [framed_arg](js-walk-closures.rofl.md#framed_arg), [one_site](js-walk-closures.rofl.md#one_site)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-literals, in the main: [length_op](js-walk-literals.rofl.md#length_op)
-- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [has_default](js-walk-literals.rofl.md#has_default)
+- from js-walk-literals: [has_default](js-walk-literals.rofl.md#has_default)
 - from js-walk-made: [initialiser](js-walk-made.rofl.md#initialiser)
 - from js-walk-objects: [may_hold](js-walk-objects.rofl.md#may_hold), [own_run_in](js-walk-objects.rofl.md#own_run_in), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on)
 - from outside these files, in the ast_oxc:
@@ -427,14 +428,14 @@ Declared as facts:
 `lands`(X, T), in the walk either:
 
 1. if all of:
-   - [`asked`](js-walk-literals.rofl.md#asked)(E, `each`, T);
+   - [`asked`](js-concurrency.rofl.md#asked)(E, `each`, T) in the walk;
    - [`list_in_arm`](#list_in_arm)(E);
    - [`rest`](js-text.rofl.md#rest)(E, something, P);
    - [`takes_arm`](#takes_arm)(C, E);
    - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
    - I >= P;
 2. if all of:
-   - [`asked`](js-walk-literals.rofl.md#asked)(E, nth(K), T);
+   - [`asked`](js-concurrency.rofl.md#asked)(E, nth(K), T) in the walk;
    - [`list_in_arm`](#list_in_arm)(E);
    - [`rest`](js-text.rofl.md#rest)(E, something, P);
    - [`takes_arm`](#takes_arm)(C, E);

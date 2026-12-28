@@ -16,6 +16,10 @@
 --                             on, or one that returns before the await, reads the binding: `<`, `>`, `<=`, `>=` ask a
 --                             value, `==`/`!=` too unless the other side is null or undefined, anything else asks done),
 --                             work (the awaited call's effect, a library call's own or the function's it resolves to)
+--                             A callback run in a later turn is a wait too, A the call that hands it on
+--   stale_use[task](R, T, C)  the test T finds a place there, C hands on a function, and R in it uses the place with no
+--                             second look, though another function writes it (`if (this.ws) setTimeout(() => this.ws.send())`)
+--   stale_path[task](W, A)    A asks the disk about a path, and W changes the file of that path in a later turn
 --   loop_wait[task](A, L)     the await A waits on every turn of the loop L, and no turn needs what the last gave:
 --                             the turns could run together
 --   serial[task](A, B)        the await B comes right after the await A and uses nothing A's step gave: the two
@@ -28,8 +32,9 @@
 -- A value is shared when it lives outside the function that touches it (a module's `let`, a closure's): the
 -- function's own bindings are new on every call. The order of a read, an await and a write is their lines, and a
 -- write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: the
--- fields of `this` and of objects, callbacks of emitters (no row says when `on` calls back), a sync helper that
--- touches shared state for the task that calls it.
+-- fields of `this` across an await (across a callback they are) and of other objects, a sync helper that touches shared
+-- state for the task that calls it, the order in which events come (that `close` may come before `data` is taken in),
+-- and what a package not in the scan keeps.
 
 imports(task, value). imports(task, code). imports(task, flow). imports(task, tree). imports(task, effect).
 imports(task, error). imports(main, task).
@@ -67,24 +72,35 @@ waits_in[task](A, F, L) :- suspends[value](A, F, later), at[tree](A, _, L).
 -- a read is a name read for its value: the target of `x = v` names the place and reads nothing
 read_before[task](D, F, A) :- outside[task](D, F), read_of[flow](D, R), home_of[flow](R, F), not assign[value](_, R, _),
                               at[tree](R, _, LR), waits_in[task](A, F, LA), LR < LA.
-race_at[race](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), home_of[flow](W, F), at[tree](W, _, LW),
+may_race[task](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), home_of[flow](W, F), at[tree](W, _, LW),
                     waits_in[task](A, F, LA), LA < LW.
-race_at[race](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), inside[tree](W, A).
+may_race[task](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), inside[tree](W, A).
 -- `x = x + await f()`: the left operand is read before the right one waits
 inline_wait[task](D, L, A, W) :- outside[task](D, F), write_of[flow](D, W), home_of[flow](W, F), suspends[value](A, F, later),
                                  inside[tree](W, A), binary[value](N, _, L, A), inside[tree](W, N).
 inline_wait[task](D, L, A, W) :- outside[task](D, F), write_of[flow](D, W), home_of[flow](W, F), suspends[value](A, F, later),
                                  inside[tree](W, A), binary[value](N, _, L, Rt), inside[tree](Rt, A), inside[tree](W, N).
-race_at[race](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, L).
-race_at[race](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, R), inside[tree](L, R).
-race_at[race](W, A) :- cw_binder[code](W, D), outside[task](D, F), home_of[flow](W, F), suspends[value](A, F, later),
+may_race[task](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, L).
+may_race[task](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, R), inside[tree](L, R).
+may_race[task](W, A) :- cw_binder[code](W, D), outside[task](D, F), home_of[flow](W, F), suspends[value](A, F, later),
                     inside[tree](W, A).
 
+-- ...and not where nothing can be lost: W, the one write of the binding, puts the same constant whoever runs it and no
+-- check decides it (`ready = true`), or the binding is made anew for each run of F (`(async () => { .. })()`)
+race_at[race](W, A) :- may_race[task](W, A), not same_again[task](W), not own_run[task](W).
+same_again[task](W) :- race_on[task](W, D, _), assign[value](W, _, V), literal[value](V, _), not written_else[task](D, W), not checked[task](W).
+written_else[task](D, W) :- race_on[task](W, D, _), write_of[flow](D, W2), W2 != W.
+checked[task](W) :- guards[task](W, _, _).
+own_run[task](W) :- race_on[task](W, D, F), callee[value](C, F), bhome[flow](D, H), home_of[flow](C, H), not turned[task](C),
+                    not written_out[task](D, F).
+turned[task](C) :- callee[value](C, F), race_on[task](_, _, F), repeats[value](_, B), inside[tree](B, C).
+written_out[task](D, F) :- race_on[task](_, D, F), write_of[flow](D, W2), home_of[flow](W2, G), G != F.
+
 -- WHAT A RACE COSTS: the roles of ../../concurrency/races.rofl
-race_on[task](W, D, F) :- race_at[race](W, _), write_of[flow](D, W), home_of[flow](W, F), outside[task](D, F).
+race_on[task](W, D, F) :- may_race[task](W, _), write_of[flow](D, W), home_of[flow](W, F), outside[task](D, F).
 in_value[task](W, V) :- race_on[task](W, _, _), assign[value](W, _, V), V != W.
 in_value[task](W, N) :- in_value[task](W, V), inside[tree](V, N).
-feeds[race](W) :- race_at[race](W, A), assign[value](W, _, W), inside[tree](W, A).
+feeds[race](W) :- may_race[task](W, A), assign[value](W, _, W), inside[tree](W, A).
 feeds[race](W) :- self_read[race](W).
 self_read[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
 feeds[race](W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), assign[value](X, T, V), local_init[task](V, R),
@@ -96,10 +112,10 @@ anew[race](W) :- self_read[race](W).
 -- a condition that reads the binding: the write executes on it, or a return executes on it before the await
 cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), executes_if[value](_, G, _), inside[tree](G, R).
 cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, G), home_of[flow](G, F), executes_if[value](_, G, _).
-guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), inside[tree](N, W).
-guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), exits[value](J, return),
+guards[task](W, A, G) :- may_race[task](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), inside[tree](N, W).
+guards[task](W, A, G) :- may_race[task](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), exits[value](J, return),
                          inside[tree](N, J), at[tree](G, _, LG), at[tree](A, _, LA), LG < LA.
-guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](J, G, _), exits[value](J, return),
+guards[task](W, A, G) :- may_race[task](W, A), cond_reads[task](G, W), executes_if[value](J, G, _), exits[value](J, return),
                          at[tree](G, _, LG), at[tree](A, _, LA), LG < LA.
 edb(value_cmp). edb(eq_cmp).
 value_cmp("<"). value_cmp(">"). value_cmp("<="). value_cmp(">=").
@@ -107,10 +123,69 @@ eq_cmp("=="). eq_cmp("!="). eq_cmp("==="). eq_cmp("!==").
 value_test[task](G) :- guards[task](_, _, G), binary[value](G, Op, _, _), value_cmp(Op).
 value_test[task](G) :- guards[task](_, _, G), binary[value](G, Op, L, R), eq_cmp(Op), not literal[value](L, null),
                        not ref[value](L, "undefined"), not literal[value](R, null), not ref[value](R, "undefined").
-guard[race](W, A, value) :- guards[task](W, A, G), value_test[task](G).
-guard[race](W, A, done) :- guards[task](W, A, G), not value_test[task](G).
+guard[race](W, A, value) :- race_at[race](W, A), guards[task](W, A, G), value_test[task](G).
+guard[race](W, A, done) :- race_at[race](W, A), guards[task](W, A, G), not value_test[task](G).
 work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), call_effect[effect](X, E).
 work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), may_run[code](X, G), effect_of[effect](G, E).
+
+-- A CALLBACK IS A WAIT TOO. The call C, in F, hands on a function that runs in another turn; `behind(C, H)`: H runs behind
+-- C, it or a function written in it. Its code finds what other turns left: a place F asked before C (`if (!token)
+-- request(o, () => { token = .. })`) is written behind C with no second look; or it is read behind C as a thing that is
+-- there, and another function writes it (`if (this.ws) setTimeout(() => this.ws.send(m))`).
+-- A place is a binding outside the function, or a field of the object a class makes, `f(CD, K)`.
+puts_off[task](C, G) :- calls_back[code](C, G, later), inside[tree](C, G).
+-- (a package not in the scan may run it at once: whoever reads the answer is told `may`)
+puts_off[task](C, G) :- external_call[code](C, _), arg_at[flow](C, _, G), fn_value[flow](G), not calls_back[code](C, G, _).
+puts_off_in[task](C, F) :- puts_off[task](C, _), home_of[flow](C, F).
+behind[task](C, G) :- puts_off[task](C, G).
+behind[task](C, H) :- puts_off[task](C, G), inside[tree](G, H), fn_value[flow](H).
+self_name[task](U, CD) :- in_class[walk](T, CD), decl_value[flow](D, T), not reassigned[flow](D), sees_binder[code](U, D).
+self_name[task](T, CD) :- in_class[walk](T, CD).
+field_at[task](N, f(CD, K)) :- object_of[code](N, T), self_name[task](T, CD), selects[flow](N, K).
+put[task](W, P, F) :- assign[value](W, L, _), field_at[task](L, P), home_of[flow](W, F).
+put[task](W, P, F) :- unary[value](W, "delete", L), field_at[task](L, P), home_of[flow](W, F).
+put[task](W, D, F) :- write_of[flow](D, W), home_of[flow](W, F).
+only_put[task](L) :- assign[value](A, L, V), field_at[task](L, _), V != A.
+only_put[task](L) :- unary[value](_, "delete", L), field_at[task](L, _).
+seen[task](N, P, F) :- field_at[task](N, P), not only_put[task](N), home_of[flow](N, F).
+seen[task](R, D, F) :- read_of[flow](D, R), home_of[flow](R, F), not assign[value](_, R, _).
+asks_of[task](F, P, T, N) :- seen[task](R, P, F), executes_if[value](N, T, _), inside[tree](T, R).
+asks_of[task](F, P, R, N) :- seen[task](R, P, F), executes_if[value](N, R, _).
+quits[task](N) :- exits[value](N, H), quit_how(H).
+quits[task](N) :- executes_if[value](N, _, _), parent[tree](J, N), exits[value](J, H), quit_how(H).
+edb(quit_how). quit_how(return). quit_how(throw).
+asked[task](P, T, C) :- puts_off_in[task](C, F), asks_of[task](F, P, T, N), inside[tree](N, C).
+asked[task](P, T, C) :- puts_off_in[task](C, F), asks_of[task](F, P, T, N), quits[task](N), at[tree](T, _, LT), at[tree](C, _, LC), LT < LC.
+-- F writes the place itself before it hands the function on: the next turn finds it taken
+taken[task](P, C) :- asked[task](P, T, C), home_of[flow](C, F), put[task](W, P, F), at[tree](T, _, LT), at[tree](W, _, LW), at[tree](C, _, LC),
+                     LT <= LW, LW <= LC.
+asked_anew[task](P, C) :- asked[task](P, _, C), behind[task](C, H), asks_of[task](H, P, _, _).
+callback_race[task](W, T, C) :- asked[task](P, T, C), not taken[task](P, C), not asked_anew[task](P, C), behind[task](C, H), put[task](W, P, H).
+race_at[race](W, C) :- callback_race[task](W, _, C).
+guards[task](W, C, T) :- callback_race[task](W, T, C).
+work[race](C, E) :- callback_race[task](_, _, C), call_effect[effect](C, E).
+stale_use[task](R, T, C) :- asked[task](P, T, C), not asked_anew[task](P, C), behind[task](C, H), seen[task](R, P, H), object_of[code](_, R),
+                            put_apart[task](P, C).
+put_apart[task](P, C) :- asked[task](P, _, C), put[task](_, P, G), not behind[task](C, G), not home_of[flow](C, G), not makes_it[task](G).
+makes_it[task](G) :- key[value](G, "constructor").
+makes_it[task](G) :- fn_class[walk](G).
+
+-- A FILE ASKED ABOUT IN ONE TURN AND CHANGED IN A LATER ONE, by the same path: `fs.stat(p, () => fs.mkdir(p))`, `await
+-- fs.access(p); await fs.unlink(p)`. Any other task, or program, may come between. The path is one binding, handed on to a
+-- function of the corpus or not
+edb(looks). edb(changes).
+looks(disk_meta). looks(disk_read). changes(disk_write). changes(disk_delete).
+looks_at[task](C, X) :- call_effect[effect](C, E), looks(E), not changes_disk[task](C), arg_at[flow](C, 0, X).
+changes_disk[task](C) :- call_effect[effect](C, E), changes(E).
+named_by[task](X, D) :- looks_at[task](_, X), sees_binder[code](X, D).
+named_by[task](X, P) :- looks_at[task](_, X), param_use[flow](F, Name, X), param_node[flow](F, _, Name, P).
+acts_by[task](W, X, W) :- changes_disk[task](W), arg_at[flow](W, 0, X).
+acts_by[task](C, X, W) :- acts_by[task](_, Y, W), param_use[flow](F, Name, Y), param_node[flow](F, I, Name, _), resolves[code](C, F), arg_at[flow](C, I, X).
+acts_at[task](C, D, W) :- acts_by[task](C, X, W), sees_binder[code](X, D).
+acts_at[task](C, P, W) :- acts_by[task](C, X, W), param_use[flow](F, Name, X), param_node[flow](F, _, Name, P).
+stale_path[task](W, A) :- looks_at[task](A, X), named_by[task](X, D), acts_at[task](C, D, W), behind[task](A, H), home_of[flow](C, H).
+stale_path[task](W, A) :- looks_at[task](A, X), named_by[task](X, D), acts_at[task](C, D, W), awaits[value](Y, A), home_of[flow](Y, F),
+                          home_of[flow](C, F), at[tree](Y, _, LY), at[tree](C, _, LC), LY < LC.
 
 -- A LOOP THAT WAITS: an await in the body of a loop of the same function, unless what it gives goes to a binding the
 -- next turn reads (it is declared outside the loop)

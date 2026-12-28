@@ -16,9 +16,13 @@
 -- A branch is a role: `executes_if(X, G, How)` says X executes depending on how G completed. The arm is the child
 -- of G's parent that holds X (a statement wrapper around X is the arm, not X). A switch case guards its consequents,
 -- not its test; a default is guarded as unmatched. The default value of a pattern has no role: its kind is read.
-guard_arm[code](P, A) :- executes_if[value](A, G, How), How != unmatched, parent[tree](P, G), parent[tree](P, A), not arm_first[code](P, A, G).
+guard_arm[code](P, A) :- executes_if[value](A, G, How), How != unmatched, parent[tree](P, G), parent[tree](P, A), not arm_first[code](P, A, G),
+                         not always_taken[code](P, G, How).
 guard_arm[code](P, A) :- executes_if[value](X, G, How), How != unmatched, parent[tree](P, G), parent[tree](P, A),
-                         inside[tree](A, X), not arm_first[code](P, A, G).
+                         inside[tree](A, X), not arm_first[code](P, A, G), not always_taken[code](P, G, How).
+-- a test the program's own text decides (js-dataflow.rofl) guards nothing on the side it always takes; a loop's body
+-- may still be left before its update
+always_taken[code](P, G, How) :- decided[code](G, B), settled_way(B, How), parent[tree](P, G), not repeats[value](P, _).
 -- an arm that is a step of its owner before the guard (the body of a do-while) runs once before the guard completes
 arm_first[code](P, A, G) :- executes_if[value](_, G, _), parent[tree](P, G), nth[tree](P, J, G), nth[tree](P, I, A), I < J.
 guard_arm[code](C, S) :- executes_if[value](C, T, matches), parent[tree](C, S), S != T.
@@ -54,8 +58,27 @@ edb(stmt_seq_field).
 stmt_seq_field(body).
 stmt_seq_field(consequent).
 
+-- AFTER A STEP THAT MAY LEAVE (`if (x) return;`, a `break` under a test, a `return` inside a loop) the rest of the list
+-- may not run. An exit is carried up from where it stands to what takes it: the function for a return, the `try` with a
+-- handler or the function for a throw, the loop or the switch for a break, the loop for a continue, the statement of
+-- that name for a labelled one; every list on the way may be left there.
+exit_out[code](X, How, "")  :- exits[value](X, How), not jumps_to[value](X, _), not dead_arm[code](X), not dead_in[code](_, X).
+exit_out[code](X, label, N) :- jumps_to[value](X, N), not dead_arm[code](X), not dead_in[code](_, X).
+exit_out[code](P, How, L)   :- exit_out[code](X, How, L), parent[tree](P, X), not fn_node[code](P), not exit_stops[code](X, How),
+                               not labeled_as[value](P, L).
+-- X stands where an exit How out of it is taken
+exit_stops[code](B, throw)  :- tries[value](_, B).
+exit_stops[code](B, How)    :- repeats[value](_, B), loop_takes(How).
+exit_stops[code](C, break)  :- executes_if[value](C, _, How), case_how(How).
+edb(loop_takes).
+loop_takes(break). loop_takes(continue).
+edb(case_how).
+case_how(matches). case_how(unmatched).
+after_exit[code](S) :- exit_out[code](X, _, _), seq_at[code](B, I, X), seq_at[code](B, J, S), I < J, not finalizes[value](S, _),
+                       not hoisted[value](S, _).
+
 -- `abrupt_at` is a handful of rows and binds B: the second literal probes.
-after_abrupt[code](S) :- abrupt_at[code](B, I), seq_at[code](B, J, S), I < J, not finalizes[value](S, _).
+after_abrupt[code](S) :- abrupt_at[code](B, I), seq_at[code](B, J, S), I < J, not finalizes[value](S, _), not hoisted[value](S, _).
 
 -- A SUSPENSION (`await`, `yield`) is a point after which the rest may not run —
 -- control comes back only if the promise settles — so it lands in `guarded` as
@@ -107,6 +130,10 @@ completes_abruptly[code](B) :- completes_abruptly[code](S), nth[tree](B, _, S), 
                                not repeats[value](B, _), not finalizes[value](_, S).
 completes_abruptly[code](B) :- completes_abruptly[code](S), labeled_as[value](S, _), not label_escaped[code](S), nth[tree](B, _, S),
                                strict[tree](B), not repeats[value](B, _).
+
+-- ...or one, where the test is decided and always takes that arm
+completes_abruptly[code](S) :- completes_abruptly[code](C), executes_if[value](C, G, How), decided[code](G, B), settled_way(B, How),
+                               parent[tree](S, C), parent[tree](S, G), not repeats[value](S, _).
 
 completes_abruptly[code](S) :- completes_abruptly[code](C), executes_if[value](C, G, truthy), parent[tree](S, C),
                                executes_if[value](A, G, falsy), parent[tree](S, A), completes_abruptly[code](A).
@@ -415,6 +442,8 @@ abrupt_at[code](B, I) :- throwing_call[code](C), nearest_v[flow](_, C), seq_at[c
 -- A suspension is a may and belongs here more exactly.
 guarded[code](S) :- after_abrupt[code](S).
 guarded[code](N) :- after_abrupt[code](S), inside[tree](S, N).
+guarded[code](S) :- after_exit[code](S).
+guarded[code](N) :- after_exit[code](S), inside[tree](S, N).
 guarded[code](S) :- after_suspend[code](S).
 guarded[code](N) :- after_suspend[code](S), inside[tree](S, N).
 

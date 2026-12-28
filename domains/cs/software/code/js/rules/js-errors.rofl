@@ -18,13 +18,14 @@
 --   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
 --   throw_caught[error](Fn, S, T)  the `throw` at S, in the function named Fn, is caught by the try T: in its own
 --                                  body or in a function that calls it (an awaited async one too), at any depth
+--                                  A throw outside any function has its file for Fn: `throw_caught[error]("src/a.js", S, T)`
 --   caught_by[error](Fn, S, H, Then)   the same, by the handler H (the `catch` clause, the `.catch(h)`), and what it does:
 --                                  `stops` the throw, or throws on, the `same` error or a new one (`wrapped`)
 --   would_catch[error](Fn, C, H, Then)  if Fn began to throw, by each call C of it: the handler it would come to, or the
 --                                  entry it `gets out` of; asked by a fact, `began_to_throw[error]("f").`
 --   throw_out[error](Fn, S, Out)   the `throw` at S gets out of Out with no try above it: Out is an entry, or a
 --                                  function nothing in the corpus calls (a handler, a callback run later), or a
---                                  promise dropped on the floor
+--                                  promise dropped on the floor, or the file, for a throw outside any function
 --                                  A `reject(e)` in the executor of `new Promise` is a throw here too: it travels
 --                                  through what returns the promise, `await`, `.then`, and is caught by a try around
 --                                  the `await`, `.catch(h)` or `.then(f, h)`
@@ -130,6 +131,10 @@ throw_fn[error](S, V, N) :- throws[value](S, V), nearest_v[flow](G, S), thrower_
 -- a `reject(V)` in the executor of `new Promise` is a throw too, said in the function that makes the promise
 throw_fn[error](S, V, N) :- reject_call[flow](C, S), rejects_with[flow](S, V), nearest_v[flow](G, C), thrower_name[error](G, N).
 throw_fn[error](C, C, N) :- x_refuse[walk](C), nearest_v[flow](G, C), thrower_name[error](G, N).
+-- outside any function the file stands where the name would
+throw_fn[error](S, V, File) :- throws[value](S, V), not in_fn[code](S), at[tree](S, File, _).
+throw_fn[error](S, V, File) :- reject_call[flow](C, S), rejects_with[flow](S, V), not in_fn[code](C), at[tree](C, File, _).
+throw_fn[error](C, C, File) :- x_refuse[walk](C), not in_fn[code](C), at[tree](C, File, _).
 -- the way of the throw is the walk's (`ends`, js-walk-throws.rofl): up the calls, and with a promise wherever it is kept or
 -- handed, to the try around the `await`, to `.catch(h)` or `.then(f, h)`
 view throw_caught(Fn, S, T).
@@ -138,6 +143,7 @@ throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), ends[walk](S, T), is
 throw_out[error](Fn, S, G) :- throw_fn[error](S, _, Fn), ends[walk](S, G), lets_out[error](G).
 -- ...and gets out of a promise nobody waits for: dropped, not awaited, returned, chained or kept
 throw_out[error](Fn, S, X) :- throw_fn[error](S, _, Fn), ends[walk](S, drop(X)).
+throw_out[error](File, S, File) :- throws[value](S, _), not in_fn[code](S), not tried[walk](S), at[tree](S, File, _).
 -- ...with the place that takes it, the `catch` clause or the `.catch(h)`, and what the handler does then: `stops` there,
 -- `same` or `wrapped` when it throws on
 view caught_by(Fn, S, H, Then).

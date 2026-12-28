@@ -19,6 +19,7 @@ Reads:
 
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves)
+- from js-concurrency, in the task: [own_run](js-concurrency.rofl.md#own_run)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new)
@@ -65,9 +66,9 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 > C runs a function written in the maker F, and U is its parameter I there
 
-`own_param`(F, C, I, U), in the walk if [`own_run`](#own_run)(F, C, H) and [`param`](js-named-calls.rofl.md#param)(U, H, I).
+`own_param`(F, C, I, U), in the walk if [`own_run`](js-concurrency.rofl.md#own_run)(F, C, H) in the walk and [`param`](js-named-calls.rofl.md#param)(U, H, I).
 
-<a id="own_run"></a>`own_run`(F, C, H) if all of:
+`own_run`(F, C, H), in the walk if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) H;
   - [`inside`](#inside)(F, H);
   - [`makes_fn`](#makes_fn)(F, something).

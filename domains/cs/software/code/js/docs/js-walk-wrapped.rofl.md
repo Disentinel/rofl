@@ -16,6 +16,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
@@ -24,7 +25,6 @@ Reads:
 - from js-text: [elof](js-text.rofl.md#elof), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
 - from js-walk-derived: [laid_by](js-walk-derived.rofl.md#laid_by)
 - from js-walk-lists: [list_op](js-walk-lists.rofl.md#list_op)
-- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-made: [has_part](js-walk-made.rofl.md#has_part), [the_new](js-walk-made.rofl.md#the_new)
 
 A node is the value of a node O if it [calls the static](js-globals.rofl.md#es_static_call) "defineProperty" or "defineProperties" of "Object" from some release and it [passes](js-dataflow.rofl.md#arg_at) O at 0.
@@ -156,7 +156,7 @@ A node is asked a job J if all of:
 > (`function (...args) { const f = args.shift(); args[0](f) }`: once the first is taken off, a place holds the one after it too)
 
 `lands`(X, T), in the walk if all of:
-  - [`asked`](js-walk-literals.rofl.md#asked)(U, nth(K), T);
+  - [`asked`](js-concurrency.rofl.md#asked)(U, nth(K), T) in the walk;
   - [`rest`](js-text.rofl.md#rest)(U, F, P);
   - [`first_off`](#first_off)(F);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
