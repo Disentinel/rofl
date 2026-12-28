@@ -18515,3 +18515,9 @@ finding_note(f_the_unknown_was_asked_before_it_was_said, "A RULE THAT ASKS `hole
 addressed_by(f_the_unknown_was_asked_before_it_was_said, "rust/rofl/src/mesh/plan.rs").
 addressed_by(f_the_unknown_was_asked_before_it_was_said, "src/aggeval.ts").
 addressed_by(f_the_unknown_was_asked_before_it_was_said, "examples/checks/unknown-passed-on.rofl").
+
+finding(f_the_order_of_a_map_is_a_library_beside_js, lesson).
+recorded(f_the_order_of_a_map_is_a_library_beside_js, "2026-12-28").
+finding_note(f_the_order_of_a_map_is_a_library_beside_js,
+  "THE RULES THAT PUT THE READS AND THE WRITES OF A MAP OR A FIELD IN ORDER ARE NO PART OF @js (the owner, 2026-12-28; w_js_rules_nobody_asks). 334 rules of 170 relations fed nothing but `read_holds_lit` and `read_holds_node`, which one notebook asks (examples/notebook/order.rofl.md): they are the library `@js_order` now (domains/cs/software/code/js/order), read by that notebook and by the world js_order, which holds them to what V8 showed. The name was no guide to what could go: 39 `keyed_*` rules (`keyed_on`, `keyed_put`, `keyed_read`, the walks and the holder) carry the flow and stayed, and 30 relations of other names (`member_ctor_*`, `dwalk_*`, `runs_outside`) went. What may go is read from the rules: the largest set whose every reader is in it, less what a file outside names. koa and yargs: no relation left in @js moved; steps and reads fell by under 1 %, so the gain is a smaller model, not a faster one.").
+addressed_by(f_the_order_of_a_map_is_a_library_beside_js, "domains/cs/software/code/js/order/js-order.rofl").

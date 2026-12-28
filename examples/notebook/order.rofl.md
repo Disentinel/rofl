@@ -3,6 +3,8 @@ world: order-notebook
 books: main
 default: main
 model: js
+reads:
+  - ../../domains/cs/software/code/js/order/js-order.rofl
 code:
   - keyed/order.js
   - keyed/order_ts.ts

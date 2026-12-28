@@ -1163,6 +1163,7 @@ of its own and a manifest, `library.rofl`:
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
 | `rust_checks` | `domains/cs/software/code/rust/checks/` | `rust_std`: errors the compiler lets through in Rust, `check[check](What, At, With)` (*Checks of code*, below) |
 | `js_checks` | `domains/cs/software/code/js/checks/` | `js`: the same question over JS/TS (*Checks of code*, below) |
+| `js_order` | `domains/cs/software/code/js/order/` | `js`: what a Map or a field holds at the moment of a read, by the order of its writes and deletes: `rofl ask 'read_holds_lit[flow](E, L)' @js_order code.rofl`; `@js` alone reads a collection whole, every value put under the key anywhere (examples/notebook/order.rofl.md) |
 | `twins` | `domains/cs/software/code/twins/` | the same code in two places of Rust or JS/TS, and what one copy asks and the other does not (*Code written twice*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |

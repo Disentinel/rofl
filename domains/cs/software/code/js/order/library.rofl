@@ -1,0 +1,6 @@
+-- WHAT A MAP OR A FIELD HOLDS AT THE MOMENT OF A READ: what `@js_order` names (docs/cli.md, *Model libraries*). A world that
+-- does not name the library pays nothing for it.
+library(js_order, "1.0.0").
+needs_engine(js_order, "1.8.1").
+needs(js_order, js, "^2.0").
+files(js_order, "js_order.files").
