@@ -554,7 +554,7 @@ golden_state("agg_narrow_why", "e55b011649b414c7", 1579).
 golden_state("agg_precise_holes", "d1383aa6f6529652", 2747).
 golden_state("agg_precise_oracle", "a8aba93e8de8acbf", 85934).
 golden_state("agg_precise_scale", "c7dec03c1fc9c869", 3175).
-golden_state("agg_proofs", "f8cf6f4b3b2303f3", 57268).
+golden_state("agg_proofs", "e3959c42b9a9eefa", 57266).
 golden_state("agg_prose", "7c1b1b8c81ba8c6b", 1149).
 golden_state("agg_quorum_demo", "55373aa79f2217cd", 3435).
 golden_state("agg_rank_tuple_eval", "5b03a0fb5a7c5e98", 1759).
@@ -676,7 +676,7 @@ golden_state("agg_widen_wfs", "44dff81406cea0b0", 769).
 golden_state("agg_widen_why", "48e8268a07f67c98", 1226).
 golden_state("agg_widen_witness", "e67a0b276d9be6c9", 1394).
 golden_state("alarms_unheard", "5210a5ccd2348f76", 1017).
-golden_state("analysis_matrix", "4b6bf0b9e0dfddec", 20855).
+golden_state("analysis_matrix", "f58f672dbe2290f4", 20853).
 golden_state("analysis_measure", "e6c09468398a252e", 1598).
 golden_state("args_are_terms", "3ddc93ccfc00a9f3", 752).
 golden_state("asks", "8c5b6b5570455502", 623).
@@ -988,27 +988,27 @@ golden_state("why_height", "a05acfc1d45438a0", 861).
 golden_state("whynot_near", "f803e0e749fe3281", 1202).
 golden_state("whynot_unloaded", "34df15ccb0a0e2b0", 707).
 
-golden_host("jopa", "19870d160db6b0c6", 0, 305).
-golden_host("ditto", "238834a0d5eadf01", 0, 243).
-golden_host("reach", "4efe2126d4fbf26d", 0, 37).
+golden_host("aka", "bb88034378901ed3", 0, 339).
 golden_host("blam", "51964b9f755a690d", 0, 224).
-golden_host("iffy", "53ab22f4427c4206", 0, 251).
-golden_host("nope", "63d3be32cb31f722", 0, 175).
-golden_host("cram", "64e9263ce562cac7", 0, 212).
-golden_host("sus", "7985ca259c9538f9", 0, 332).
-golden_host("aka", "7d485b8a51f09a63", 0, 339).
-golden_host("huh", "8984290442322369", 0, 119).
-golden_host("goof", "8bd487b092d51539", 0, 302).
-golden_host("bleep", "8f1390b32668292a", 0, 183).
-golden_host("loot", "928f065d5413a9cf", 0, 454).
-golden_host("rip", "946b3301c75e7b5d", 0, 377).
+golden_host("bleep", "5044d3ec35bb9ea8", 0, 183).
+golden_host("cram", "c7a60ab386649573", 0, 212).
+golden_host("ditto", "27ee80f3290f5bee", 0, 243).
 golden_host("drip", "b68a25b7bb158157", 0, 304).
-golden_host("wtf", "c1f84af4d4526872", 0, 465).
-golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
-golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
-golden_host("yak", "e4b3d822090ded0c", 0, 209).
+golden_host("goof", "987a9b0ef86fc340", 0, 302).
 golden_host("heck", "ea6f6f09b829784e", 0, 217).
+golden_host("huh", "8984290442322369", 0, 119).
+golden_host("iffy", "19d6bb14471edec9", 0, 251).
+golden_host("jopa", "11ea2f7dae8638bf", 0, 305).
+golden_host("loot", "928f065d5413a9cf", 0, 454).
 golden_host("moot", "e42c577273d58630", 1, 361).
+golden_host("nope", "2c0360167b30c8d3", 0, 175).
+golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
+golden_host("reach", "4efe2126d4fbf26d", 0, 37).
+golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
+golden_host("rip", "6903bc7c5d4eee86", 0, 377).
+golden_host("sus", "cd127342c23739e5", 0, 332).
+golden_host("wtf", "c1f84af4d4526872", 0, 465).
+golden_host("yak", "e4b3d822090ded0c", 0, 209).
 
 golden_unknowns("interval", both, "61418bf29c0ec875").
 golden_unknown("interval", both, "hole support_withdrawn", 14).
@@ -2635,7 +2635,7 @@ golden_cost("agg_narrow_why", 279, 1338).
 golden_cost("agg_precise_holes", 814, 2219).
 golden_cost("agg_precise_oracle", 380094, 310400).
 golden_cost("agg_precise_scale", 2145, 1477).
-golden_cost("agg_proofs", 11586, 29602).
+golden_cost("agg_proofs", 11586, 29601).
 golden_cost("agg_prose", 261, 884).
 golden_cost("agg_quorum_demo", 879, 2952).
 golden_cost("agg_rank_tuple_eval", 641, 1696).
@@ -2757,7 +2757,7 @@ golden_cost("agg_widen_wfs", 136, 651).
 golden_cost("agg_widen_why", 224, 1045).
 golden_cost("agg_widen_witness", 260, 1197).
 golden_cost("alarms_unheard", 195, 848).
-golden_cost("analysis_matrix", 1852, 11570).
+golden_cost("analysis_matrix", 1852, 11569).
 golden_cost("analysis_measure", 443, 1170).
 golden_cost("args_are_terms", 140, 657).
 golden_cost("asks", 16, 584).
@@ -36874,7 +36874,7 @@ golden_rel("agg_proofs", "algebra_known[main]", 9).
 golden_rel("agg_proofs", "algebra_note[main]", 9).
 golden_rel("agg_proofs", "algebra_permits_recursion[main]", 6).
 golden_rel("agg_proofs", "artifact_removed[main]", 450).
-golden_rel("agg_proofs", "asserted_by[$kernel]", 23808).
+golden_rel("agg_proofs", "asserted_by[$kernel]", 23807).
 golden_rel("agg_proofs", "authority[main]", 5).
 golden_rel("agg_proofs", "blocker_kind[main]", 2).
 golden_rel("agg_proofs", "blocks[main]", 11).
@@ -36961,7 +36961,7 @@ golden_rel("agg_proofs", "waits_on[main]", 177).
 golden_rel("agg_proofs", "waived[audit]", 16).
 golden_rel("agg_proofs", "waiver_applies[main]", 25).
 golden_rel("agg_proofs", "waiver_kind[main]", 5).
-golden_rel("agg_proofs", "whycheck_owes[main]", 40).
+golden_rel("agg_proofs", "whycheck_owes[main]", 39).
 golden_rel("agg_proofs", "witness[main]", 31).
 golden_rel("agg_proofs", "witness_absent[main]", 12).
 golden_rel("agg_proofs", "witness_atleast[main]", 4).
@@ -44037,7 +44037,7 @@ golden_rel("analysis_matrix", "@wit", 959).
 golden_rel("analysis_matrix", "agg_cell[$kernel]", 44).
 golden_rel("analysis_matrix", "agg_sealed[$kernel]", 45).
 golden_rel("analysis_matrix", "agg_tail[main]", 6).
-golden_rel("analysis_matrix", "asserted_by[$kernel]", 9016).
+golden_rel("analysis_matrix", "asserted_by[$kernel]", 9015).
 golden_rel("analysis_matrix", "authority[main]", 5).
 golden_rel("analysis_matrix", "blocked[main]", 58).
 golden_rel("analysis_matrix", "boot_rank[main]", 10).
@@ -44094,7 +44094,7 @@ golden_rel("analysis_matrix", "sees[main]", 6).
 golden_rel("analysis_matrix", "shared_package[main]", 1).
 golden_rel("analysis_matrix", "stratum[main]", 10).
 golden_rel("analysis_matrix", "uses_builtin[$kernel]", 5).
-golden_rel("analysis_matrix", "whycheck_owes[main]", 40).
+golden_rel("analysis_matrix", "whycheck_owes[main]", 39).
 golden_rel("analysis_matrix", "writes_to[$kernel]", 55).
 golden_rel("analysis_measure", "@cell", 27).
 golden_rel("analysis_measure", "@mem", 27).

@@ -10094,7 +10094,6 @@ check_opt("js_strings", one_engine, rust).
 whycheck_owes("agg_count_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_datastrat_below", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_datastrat_below_sum", 2, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
-whycheck_owes("agg_datastrat_budget", 1, "the budget cuts the two runs at another step; both say `partial`").
 whycheck_owes("agg_datastrat_chain", 1, "the budget cuts the two runs at another step; both say `partial`").
 whycheck_owes("agg_empty_holes", 3, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
 whycheck_owes("agg_empty_shrug", 1, "asked file by file the nearest failure is the premise a hole holds, where src/api.ts names another or none: the hole is the reason").
