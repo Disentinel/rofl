@@ -663,7 +663,7 @@ it was 100 s, 10.2 GB and 9.8 GB written). `MESH_TRACE=1` names the widest as ea
 by [1, 2, 3, 4] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
 columns, its last reader. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
 rules that met a fault. A lattice's cell with an unknown among its values is derived again from what is left. Only where an
-unknown reaches a threshold, a closure, a dominance, `@next`, a fold shared between rules, or a rule reads `hole` or `shrug`,
+unknown reaches a threshold, a closure, a dominance, `@next`, a fold shared between rules, or a rule reads `shrug`,
 none is raised, and each edit is evaluated by the run that asks. A world whose rules read the
 cells of its aggregates or the members of its lattices as facts (`agg_cell`, `lattice_member`) stays live too: after an edit
 what moved of the cells is a second change, told by the facts the edit moved: 2 to 8 ms an edit of one fact, at 1 000 facts

@@ -35,16 +35,14 @@ answered("the world holds unknowns", owed,
   "until 2026-12-26 every world that held one; now each layer says its unknowns anew once its knowns are settled (eval.rs say_unknown), and only one that reaches what follows is evaluated whole.").
 answered("the change made unknowns", owed, "as the world holds unknowns.").
 answered("an unknown", owed, "as the world holds unknowns: an open relation's rows stand for any value.").
-answered("a rule reads hole or shrug, and something is unknown", owed,
-  "the rows of hole are said by every layer, late, and a change unsays them all at its start: what a rule concluded from them would have to go and come with them (delta.rs deep).").
+answered("a rule reads shrug, and something is unknown", owed,
+  "the rows of shrug are walked from the edges of the whole world once it is evaluated and given to a round of their own (mesh/shrug.rs): a change would walk them again at its end and give their readers the difference as a change of its own. The holes a rule reads go and come with a change since 2026-12-28 (eval.rs holes_gone).").
 answered("an unknown reaches a threshold, a closure, a dominance, or a fold or a cell no change makes again", owed,
   "a count of a quorum, a walked closure, a front, a fold shared between rules, or a lattice's cell a rule concludes from no premise, over what is not known, is held unknown against the whole layer, and a change has nothing to make it again from (delta.rs deep).").
 answered("a cell read as a fact is left a hole", owed,
   "lattice_member and agg_cell are told by a round of their own, of the world before any cell was held: rounds, as below.").
 answered("a value given of a lattice's cell is held back by an unknown", owed,
   "a cell held unknown keeps none of its values, and a rule derives them again; a fact given is no rule's, and a change does not come by it.").
-answered("a negation reads a value not known", owed,
-  "a row left unknown that holds a value not known stands under a negation for any value the rest of the rule brings: what it holds back can not be looked for by its key.").
 answered("a recursion joins on a value not known", owed,
   "two premises of one recursion meet at a value not known: what the rule says unknown there hangs on which of them is read first, and a change reads them in another order than a first evaluation.").
 answered("a dominance", owed,

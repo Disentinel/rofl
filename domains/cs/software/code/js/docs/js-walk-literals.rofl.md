@@ -18,6 +18,7 @@ Reads:
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [binder_read](js-dataflow.rofl.md#binder_read), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-guards, in the gate: [comes_to](js-guards.rofl.md#comes_to), [plain](js-guards.rofl.md#plain), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain), [settled](js-jsx.rofl.md#settled), [spread](js-jsx.rofl.md#spread)
 - from js-named-calls: [describes](js-named-calls.rofl.md#describes), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [invokes](js-named-calls.rofl.md#invokes), [made_bare](js-named-calls.rofl.md#made_bare), [param](js-named-calls.rofl.md#param), [thing](js-named-calls.rofl.md#thing)
@@ -307,11 +308,18 @@ A node is asked a job T if [`also_put`](#also_put)(G, it) and a node G [is asked
 
 `in_place`(O, U) if [`in_place`](#in_place)(O, T) and [`j_lit`](js-walk-questions.rofl.md#j_lit)(T, U).
 
-<a id="not_back"></a>`not_back`(N) either:
+`kind_at` lists:
 
-1. if as(F, I) [is a job of its own](js-walk-questions.rofl.md#tok) and N is as(F, I);
-2. if fd(P) [is a job of its own](js-walk-questions.rofl.md#tok) and N is fd(P);
-3. if cp(F, I) [is a job of its own](js-walk-questions.rofl.md#tok) and N is cp(F, I).
+| arg 1 | arg 2 |
+|---|---|
+| `not_back` | `as` |
+| `not_back` | `fd` |
+| `not_back` | `cp` |
+
+<a id="not_back"></a>`not_back`(J) if all of:
+  - a job J [is a job of its own](js-walk-questions.rofl.md#tok);
+  - Kind is functor_of(J);
+  - [`kind_at`](js-dataflow.rofl.md#kind_at)(`not_back`, Kind).
 
 A node is asked at(a key K, a job J) if all of:
   - [`in_place`](#in_place)(it, T);
