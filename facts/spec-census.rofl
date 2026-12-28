@@ -413,6 +413,8 @@ check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_
 check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_asked_again_is_answered_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_views_rule_edited_changes_what_its_readers_kept", test).
+check[checks]("rust/rofl/tests/view_ask.rs", "facts_given_of_a_view_count_beside_its_rules", test).
+check[checks]("rust/rofl/tests/view_ask.rs", "a_fact_of_a_view_given_or_taken_out_leaves_the_state_of_a_fresh_world", test).
 check[checks]("rust/rofl/tests/volume.rs", "a_world_kept_as_a_volume_opens_as_itself", test).
 check[checks]("rust/rofl/tests/volume.rs", "edits_kept_as_overlays_open_as_the_fresh_world", test).
 check[checks]("rust/rofl/tests/want.rs", "a_want_is_its_rows", test).
@@ -1450,6 +1452,7 @@ check[checks]("facts/goldens.rofl", "unknown_past_unknown", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
 check[checks]("facts/goldens.rofl", "ux_talk", world).
 check[checks]("facts/goldens.rofl", "ux_vadim", world).
+check[checks]("facts/goldens.rofl", "view_facts", world).
 check[checks]("facts/goldens.rofl", "vscode_side_effects", world).
 check[checks]("facts/goldens.rofl", "vscode_surface_split", world).
 check[checks]("facts/goldens.rofl", "want_checks", world).
