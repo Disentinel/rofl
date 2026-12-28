@@ -3248,6 +3248,14 @@ check_file("lint_names", "domains/cs/software/lint/order.rofl").
 check_file("lint_names", "domains/cs/software/lint/names.rofl").
 check_file("lint_names", "domains/cs/software/lint/lint.rofl").
 check_file("lint_names", "examples/checks/lint-names.rofl").
+-- what a model is made of and what it says twice, on a planted one
+check_world("model_map").
+check_file("model_map", "domains/cs/software/lint/shapes.rofl").
+check_file("model_map", "domains/cs/software/lint/sorts.rofl").
+check_file("model_map", "domains/cs/software/lint/lint.rofl").
+check_file("model_map", "models/engine/model-map.rofl").
+check_file("model_map", "models/engine/model-twice.rofl").
+check_file("model_map", "examples/checks/model-map-check.rofl").
 
 -- the check that a rule makes no value inside its recursion asks by name and book (f_a_refusal_took_two_relations_for_one)
 check_world("concat_books").
@@ -3385,6 +3393,10 @@ check_world("ds_nearest_holds").
 check_file("ds_nearest_holds", "examples/checks/ds-nearest-holds.rofl").
 check_file("ds_nearest_holds", "examples/checks/ds-nearest-holds-check.rofl").
 check_opt("ds_nearest_holds", together, 1).
+
+-- docs/data-structures.md, View: facts given of a view beside its rules, each reader held to a twin undeclared
+check_world("view_facts").
+check_file("view_facts", "examples/checks/view-facts.rofl").
 
 check_world("ds_nearest_sealed").
 check_file("ds_nearest_sealed", "examples/checks/ds-nearest-sealed.rofl").

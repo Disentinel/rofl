@@ -122,6 +122,9 @@ is(w_js_taint_and_config_only_the_old_model_said, apart).
 is(w_js_effects_the_next_sources_on_vscode, apart).
 is(w_js_export_used_at_home, unsaid).
 is(w_js_search_comments, apart).
+is(w_js_rules_said_twice, apart).
+is(w_js_one_rule_a_kind_of_question, apart).
+is(w_js_rules_nobody_asks, apart).
 is(w_checks_flag_handed_on, apart).
 is(w_rust_an_argument_three_deep, generic).
 is(w_rust_misses_of_one_line_each, generic).

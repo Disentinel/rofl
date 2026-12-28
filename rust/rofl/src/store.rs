@@ -2846,6 +2846,12 @@ impl Store {
 
     pub fn perspectives_of(&self, h: &Heap, rel: Sym) -> Vec<Sym> { self.persps_sorted(h, rel) }
 
+    /// The books a base fact of `rel` stands in.
+    pub fn books_given(&self, rel: Sym) -> Vec<Sym> {
+        let given = |r: &KeyRun| r.canon.iter().chain(r.arrived.iter()).any(|&f| self.alive(f) && self.rec(f).base());
+        self.idx.get(&rel).into_iter().flatten().filter(|(_, r)| given(r)).map(|(p, _)| *p).collect()
+    }
+
     fn persps_sorted(&self, h: &Heap, rel: Sym) -> Vec<Sym> {
         let mut ps: Vec<Sym> = self
             .idx
