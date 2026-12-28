@@ -1462,7 +1462,7 @@ shell reads, or the program started), `argument` (the list handed to a program s
 or a method of it, an object or array that holds it, and an outside function with no effect (`path.join`); a number
 (`Number`, `parseInt`, `Math`, `.length`, `a - b`) cuts it. `carries[taint](E, L)`: E carries `src(S)` or the parameter
 `arg(F, I)`, or `only(Kind, L)`, what a check has left of it; `sinks_arg[taint](F, I, Sink, Kind)`: the function F hands its parameter I to a sink, the summary a call
-in another file applies. Not followed: `this` and the fields of instances, an outside library with no row; a call that took an input there, or a list
+in another file applies. Not followed: a field of an object read outside its class, an outside library with no row; a call that took an input there, or a list
 it was put in, is `input_lost[taint](Call, Source)`, said under the answer. It costs
 +2 % steps and +0.5 % memory over `@js` without it, and the checks +2.7 % steps more (webpack/lib). Checked by `npm test`
 as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one, and each `lost_*` case is named by `input_lost`.
@@ -1472,7 +1472,10 @@ in it, `startsWith` of a path put in order), under its arm, after an `if` that t
 (`isName(x)`, `mustBeName(x)`), and by a call that takes the danger out (`path.basename`, `replace(/[^\w]/g, '')`). Each
 is good for a kind of sink and not for all: `cut[taint](E, Kind)` names the place E where an input stops being a danger to
 Kind, `rofl why 'cut[taint](E, Kind)'` the check. A pattern that lets the danger in (`/^[a-z]+.js$/m`, a dot nobody
-escaped) is no check. Not seen: a check in the caller of the function asked about, one by a library with no row.
+escaped) is no check. Not seen: one by a library with no row. A check in the caller changes nothing in `sinks_arg`, which speaks
+of the function alone; `way_in[taint](F, I, Sink, Kind)` leaves out a function whose every caller has checked what it hands
+it, itself or further up, and keeps what the package's entry or a file nobody imports gives out: ask it of a whole program.
+An input one method puts in a field of its object (`this.file = f`) goes on where another method of the class reads it.
 **Errors** (what may fail, where it is caught, what nobody catches) is `domains/cs/software/code/js/rules/js-errors.rofl`,
 part of `@js`: `rofl ask 'escapes[error](F, How)' @js code.rofl` names each entry (an exported function, or what
 `module.exports` is and the functions it holds) that lets a failure out, `How` `throws` or `rejects`, and

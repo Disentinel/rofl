@@ -7405,6 +7405,1108 @@ child[ast_oxc](ne7da202685f38250_h3golt7bqu321, right, 0, ne7da202685f38250_45r3
 child[ast_oxc](ne7da202685f38250_gtbknl5cfuf97, expression, 0, ne7da202685f38250_h3golt7bqu321).
 child[ast_oxc](ne7da202685f38250_root, body, 1, ne7da202685f38250_gtbknl5cfuf97).
 file[ast_oxc](ne7da202685f38250_root, "src/clean.js").
+node[ast_oxc](n52781e37a40ea814_root, program, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_root, 1).
+node[ast_oxc](n52781e37a40ea814_q5sbt50niie3b, comment, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_q5sbt50niie3b, 1).
+attr[ast_oxc](n52781e37a40ea814_q5sbt50niie3b, kind, "Line").
+child[ast_oxc](n52781e37a40ea814_root, comments, 0, n52781e37a40ea814_q5sbt50niie3b).
+node[ast_oxc](n52781e37a40ea814_7j5avm30e23r8, variable_declaration, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_7j5avm30e23r8, 2).
+attr[ast_oxc](n52781e37a40ea814_7j5avm30e23r8, kind, "Const").
+attr[ast_oxc](n52781e37a40ea814_7j5avm30e23r8, declare, false).
+node[ast_oxc](n52781e37a40ea814_u4revllnnn5ka, variable_declarator, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_u4revllnnn5ka, 2).
+node[ast_oxc](n52781e37a40ea814_0modtq1m59bl8, object_pattern, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0modtq1m59bl8, 2).
+node[ast_oxc](n52781e37a40ea814_kbm9nvdejb4ac, binding_property, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_kbm9nvdejb4ac, 2).
+attr[ast_oxc](n52781e37a40ea814_kbm9nvdejb4ac, computed, false).
+node[ast_oxc](n52781e37a40ea814_07hoi2bcfji4c, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_07hoi2bcfji4c, 2).
+attr[ast_oxc](n52781e37a40ea814_07hoi2bcfji4c, name, "exec").
+child[ast_oxc](n52781e37a40ea814_kbm9nvdejb4ac, key, 0, n52781e37a40ea814_07hoi2bcfji4c).
+node[ast_oxc](n52781e37a40ea814_e6iumu0ubdec6, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_e6iumu0ubdec6, 2).
+attr[ast_oxc](n52781e37a40ea814_e6iumu0ubdec6, name, "exec").
+child[ast_oxc](n52781e37a40ea814_kbm9nvdejb4ac, value, 0, n52781e37a40ea814_e6iumu0ubdec6).
+child[ast_oxc](n52781e37a40ea814_0modtq1m59bl8, properties, 0, n52781e37a40ea814_kbm9nvdejb4ac).
+child[ast_oxc](n52781e37a40ea814_u4revllnnn5ka, id, 0, n52781e37a40ea814_0modtq1m59bl8).
+node[ast_oxc](n52781e37a40ea814_k5vl0b51ha8g, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_k5vl0b51ha8g, 2).
+attr[ast_oxc](n52781e37a40ea814_k5vl0b51ha8g, optional, false).
+node[ast_oxc](n52781e37a40ea814_tp4hul2kktrg4, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_tp4hul2kktrg4, 2).
+attr[ast_oxc](n52781e37a40ea814_tp4hul2kktrg4, name, "require").
+child[ast_oxc](n52781e37a40ea814_k5vl0b51ha8g, callee, 0, n52781e37a40ea814_tp4hul2kktrg4).
+node[ast_oxc](n52781e37a40ea814_hpco8n8qqqab5, string_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hpco8n8qqqab5, 2).
+attr[ast_oxc](n52781e37a40ea814_hpco8n8qqqab5, value, "child_process").
+child[ast_oxc](n52781e37a40ea814_k5vl0b51ha8g, arguments, 0, n52781e37a40ea814_hpco8n8qqqab5).
+child[ast_oxc](n52781e37a40ea814_u4revllnnn5ka, init, 0, n52781e37a40ea814_k5vl0b51ha8g).
+child[ast_oxc](n52781e37a40ea814_7j5avm30e23r8, declarations, 0, n52781e37a40ea814_u4revllnnn5ka).
+child[ast_oxc](n52781e37a40ea814_root, body, 0, n52781e37a40ea814_7j5avm30e23r8).
+node[ast_oxc](n52781e37a40ea814_nimp63j02blp2, class, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_nimp63j02blp2, 4).
+end[ast_oxc](n52781e37a40ea814_nimp63j02blp2, 29).
+node[ast_oxc](n52781e37a40ea814_j4eqbsuoee9g6, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_j4eqbsuoee9g6, 4).
+attr[ast_oxc](n52781e37a40ea814_j4eqbsuoee9g6, name, "Keeper").
+child[ast_oxc](n52781e37a40ea814_nimp63j02blp2, id, 0, n52781e37a40ea814_j4eqbsuoee9g6).
+node[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, class_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, 4).
+node[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, 5).
+end[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, 9).
+attr[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, kind, "Constructor").
+attr[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, computed, false).
+attr[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, static, false).
+node[ast_oxc](n52781e37a40ea814_2sgfte2hhoftc, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_2sgfte2hhoftc, 5).
+attr[ast_oxc](n52781e37a40ea814_2sgfte2hhoftc, name, "constructor").
+child[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, key, 0, n52781e37a40ea814_2sgfte2hhoftc).
+node[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, 5).
+end[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, 9).
+node[ast_oxc](n52781e37a40ea814_uc4pu6pndfog9, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_uc4pu6pndfog9, 5).
+attr[ast_oxc](n52781e37a40ea814_uc4pu6pndfog9, kind, "UniqueFormalParameters").
+node[ast_oxc](n52781e37a40ea814_85e9ohet88ms8, formal_parameter, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_85e9ohet88ms8, 5).
+attr[ast_oxc](n52781e37a40ea814_85e9ohet88ms8, optional, false).
+attr[ast_oxc](n52781e37a40ea814_85e9ohet88ms8, readonly, false).
+node[ast_oxc](n52781e37a40ea814_kl86arch734c3, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_kl86arch734c3, 5).
+attr[ast_oxc](n52781e37a40ea814_kl86arch734c3, name, "file").
+child[ast_oxc](n52781e37a40ea814_85e9ohet88ms8, pattern, 0, n52781e37a40ea814_kl86arch734c3).
+child[ast_oxc](n52781e37a40ea814_uc4pu6pndfog9, items, 0, n52781e37a40ea814_85e9ohet88ms8).
+node[ast_oxc](n52781e37a40ea814_omtrqr9cfruja, formal_parameter, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_omtrqr9cfruja, 5).
+attr[ast_oxc](n52781e37a40ea814_omtrqr9cfruja, optional, false).
+attr[ast_oxc](n52781e37a40ea814_omtrqr9cfruja, readonly, false).
+node[ast_oxc](n52781e37a40ea814_opjsl4rvdllv7, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_opjsl4rvdllv7, 5).
+attr[ast_oxc](n52781e37a40ea814_opjsl4rvdllv7, name, "options").
+child[ast_oxc](n52781e37a40ea814_omtrqr9cfruja, pattern, 0, n52781e37a40ea814_opjsl4rvdllv7).
+child[ast_oxc](n52781e37a40ea814_uc4pu6pndfog9, items, 1, n52781e37a40ea814_omtrqr9cfruja).
+child[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, params, 0, n52781e37a40ea814_uc4pu6pndfog9).
+node[ast_oxc](n52781e37a40ea814_eo1mnv07efecd, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_eo1mnv07efecd, 5).
+node[ast_oxc](n52781e37a40ea814_0jlpg0j06a0u6, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0jlpg0j06a0u6, 6).
+node[ast_oxc](n52781e37a40ea814_55od7id4bsco5, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_55od7id4bsco5, 6).
+attr[ast_oxc](n52781e37a40ea814_55od7id4bsco5, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_rr7cllovh5joe, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_rr7cllovh5joe, 6).
+attr[ast_oxc](n52781e37a40ea814_rr7cllovh5joe, optional, false).
+node[ast_oxc](n52781e37a40ea814_ilf98uqhn6o0e, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ilf98uqhn6o0e, 6).
+child[ast_oxc](n52781e37a40ea814_rr7cllovh5joe, object, 0, n52781e37a40ea814_ilf98uqhn6o0e).
+node[ast_oxc](n52781e37a40ea814_umclbhrkelho6, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_umclbhrkelho6, 6).
+attr[ast_oxc](n52781e37a40ea814_umclbhrkelho6, name, "file").
+child[ast_oxc](n52781e37a40ea814_rr7cllovh5joe, property, 0, n52781e37a40ea814_umclbhrkelho6).
+child[ast_oxc](n52781e37a40ea814_55od7id4bsco5, left, 0, n52781e37a40ea814_rr7cllovh5joe).
+node[ast_oxc](n52781e37a40ea814_06qab0evs1s, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_06qab0evs1s, 6).
+attr[ast_oxc](n52781e37a40ea814_06qab0evs1s, name, "file").
+child[ast_oxc](n52781e37a40ea814_55od7id4bsco5, right, 0, n52781e37a40ea814_06qab0evs1s).
+child[ast_oxc](n52781e37a40ea814_0jlpg0j06a0u6, expression, 0, n52781e37a40ea814_55od7id4bsco5).
+child[ast_oxc](n52781e37a40ea814_eo1mnv07efecd, statements, 0, n52781e37a40ea814_0jlpg0j06a0u6).
+node[ast_oxc](n52781e37a40ea814_ri3okkg6sb6t9, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ri3okkg6sb6t9, 7).
+node[ast_oxc](n52781e37a40ea814_9c7s19mi836s8, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_9c7s19mi836s8, 7).
+attr[ast_oxc](n52781e37a40ea814_9c7s19mi836s8, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_ra8mk4cbg3hq, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ra8mk4cbg3hq, 7).
+attr[ast_oxc](n52781e37a40ea814_ra8mk4cbg3hq, optional, false).
+node[ast_oxc](n52781e37a40ea814_ijvbmjkvhg5p4, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ijvbmjkvhg5p4, 7).
+child[ast_oxc](n52781e37a40ea814_ra8mk4cbg3hq, object, 0, n52781e37a40ea814_ijvbmjkvhg5p4).
+node[ast_oxc](n52781e37a40ea814_h0jdig3cl9qh9, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_h0jdig3cl9qh9, 7).
+attr[ast_oxc](n52781e37a40ea814_h0jdig3cl9qh9, name, "options").
+child[ast_oxc](n52781e37a40ea814_ra8mk4cbg3hq, property, 0, n52781e37a40ea814_h0jdig3cl9qh9).
+child[ast_oxc](n52781e37a40ea814_9c7s19mi836s8, left, 0, n52781e37a40ea814_ra8mk4cbg3hq).
+node[ast_oxc](n52781e37a40ea814_7vribjnrtrap9, object_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_7vribjnrtrap9, 7).
+node[ast_oxc](n52781e37a40ea814_1hh50ko58k535, object_property, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_1hh50ko58k535, 7).
+attr[ast_oxc](n52781e37a40ea814_1hh50ko58k535, kind, "Init").
+attr[ast_oxc](n52781e37a40ea814_1hh50ko58k535, method, false).
+attr[ast_oxc](n52781e37a40ea814_1hh50ko58k535, computed, false).
+node[ast_oxc](n52781e37a40ea814_uekttsi40q134, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_uekttsi40q134, 7).
+attr[ast_oxc](n52781e37a40ea814_uekttsi40q134, name, "extra").
+child[ast_oxc](n52781e37a40ea814_1hh50ko58k535, key, 0, n52781e37a40ea814_uekttsi40q134).
+node[ast_oxc](n52781e37a40ea814_oqpfcnrekqkn8, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_oqpfcnrekqkn8, 7).
+attr[ast_oxc](n52781e37a40ea814_oqpfcnrekqkn8, name, "options").
+child[ast_oxc](n52781e37a40ea814_1hh50ko58k535, value, 0, n52781e37a40ea814_oqpfcnrekqkn8).
+child[ast_oxc](n52781e37a40ea814_7vribjnrtrap9, properties, 0, n52781e37a40ea814_1hh50ko58k535).
+child[ast_oxc](n52781e37a40ea814_9c7s19mi836s8, right, 0, n52781e37a40ea814_7vribjnrtrap9).
+child[ast_oxc](n52781e37a40ea814_ri3okkg6sb6t9, expression, 0, n52781e37a40ea814_9c7s19mi836s8).
+child[ast_oxc](n52781e37a40ea814_eo1mnv07efecd, statements, 1, n52781e37a40ea814_ri3okkg6sb6t9).
+node[ast_oxc](n52781e37a40ea814_itcq6epb4o8u5, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_itcq6epb4o8u5, 8).
+node[ast_oxc](n52781e37a40ea814_77q03kact1627, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_77q03kact1627, 8).
+attr[ast_oxc](n52781e37a40ea814_77q03kact1627, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_6s8nrrki96em7, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_6s8nrrki96em7, 8).
+attr[ast_oxc](n52781e37a40ea814_6s8nrrki96em7, optional, false).
+node[ast_oxc](n52781e37a40ea814_0tsu39n0k5vf7, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0tsu39n0k5vf7, 8).
+child[ast_oxc](n52781e37a40ea814_6s8nrrki96em7, object, 0, n52781e37a40ea814_0tsu39n0k5vf7).
+node[ast_oxc](n52781e37a40ea814_k5mp57aio1qo1, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_k5mp57aio1qo1, 8).
+attr[ast_oxc](n52781e37a40ea814_k5mp57aio1qo1, name, "lines").
+child[ast_oxc](n52781e37a40ea814_6s8nrrki96em7, property, 0, n52781e37a40ea814_k5mp57aio1qo1).
+child[ast_oxc](n52781e37a40ea814_77q03kact1627, left, 0, n52781e37a40ea814_6s8nrrki96em7).
+node[ast_oxc](n52781e37a40ea814_7gjbveak2pj7a, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_7gjbveak2pj7a, 8).
+attr[ast_oxc](n52781e37a40ea814_7gjbveak2pj7a, optional, false).
+node[ast_oxc](n52781e37a40ea814_mkpco1prvtds7, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_mkpco1prvtds7, 8).
+attr[ast_oxc](n52781e37a40ea814_mkpco1prvtds7, name, "Number").
+child[ast_oxc](n52781e37a40ea814_7gjbveak2pj7a, callee, 0, n52781e37a40ea814_mkpco1prvtds7).
+node[ast_oxc](n52781e37a40ea814_k8vti7r1tj1e2, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_k8vti7r1tj1e2, 8).
+attr[ast_oxc](n52781e37a40ea814_k8vti7r1tj1e2, name, "file").
+child[ast_oxc](n52781e37a40ea814_7gjbveak2pj7a, arguments, 0, n52781e37a40ea814_k8vti7r1tj1e2).
+child[ast_oxc](n52781e37a40ea814_77q03kact1627, right, 0, n52781e37a40ea814_7gjbveak2pj7a).
+child[ast_oxc](n52781e37a40ea814_itcq6epb4o8u5, expression, 0, n52781e37a40ea814_77q03kact1627).
+child[ast_oxc](n52781e37a40ea814_eo1mnv07efecd, statements, 2, n52781e37a40ea814_itcq6epb4o8u5).
+child[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, body, 0, n52781e37a40ea814_eo1mnv07efecd).
+attr[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, generator, false).
+attr[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, async, false).
+attr[ast_oxc](n52781e37a40ea814_nluiafnjgcm89, declare, false).
+child[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, value, 0, n52781e37a40ea814_nluiafnjgcm89).
+attr[ast_oxc](n52781e37a40ea814_2rdevfl44tp81, optional, false).
+child[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, body, 0, n52781e37a40ea814_2rdevfl44tp81).
+node[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, 10).
+end[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, 12).
+attr[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, kind, "Method").
+attr[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, computed, false).
+attr[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, static, false).
+node[ast_oxc](n52781e37a40ea814_hrcf0l08bhaec, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hrcf0l08bhaec, 10).
+attr[ast_oxc](n52781e37a40ea814_hrcf0l08bhaec, name, "show").
+child[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, key, 0, n52781e37a40ea814_hrcf0l08bhaec).
+node[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, 10).
+end[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, 12).
+node[ast_oxc](n52781e37a40ea814_cmv1c58p19hhf, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_cmv1c58p19hhf, 10).
+attr[ast_oxc](n52781e37a40ea814_cmv1c58p19hhf, kind, "UniqueFormalParameters").
+child[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, params, 0, n52781e37a40ea814_cmv1c58p19hhf).
+node[ast_oxc](n52781e37a40ea814_gi3e8ih4ij7ra, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_gi3e8ih4ij7ra, 10).
+node[ast_oxc](n52781e37a40ea814_ft3ab67apgfn, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ft3ab67apgfn, 11).
+node[ast_oxc](n52781e37a40ea814_i44s3ph5s6eva, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_i44s3ph5s6eva, 11).
+attr[ast_oxc](n52781e37a40ea814_i44s3ph5s6eva, optional, false).
+node[ast_oxc](n52781e37a40ea814_62ph0bhfhqhfb, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_62ph0bhfhqhfb, 11).
+attr[ast_oxc](n52781e37a40ea814_62ph0bhfhqhfb, name, "exec").
+child[ast_oxc](n52781e37a40ea814_i44s3ph5s6eva, callee, 0, n52781e37a40ea814_62ph0bhfhqhfb).
+node[ast_oxc](n52781e37a40ea814_anf9bjuejqimd, binary_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_anf9bjuejqimd, 11).
+attr[ast_oxc](n52781e37a40ea814_anf9bjuejqimd, operator, "Addition").
+node[ast_oxc](n52781e37a40ea814_vlse2tasovtm6, string_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vlse2tasovtm6, 11).
+attr[ast_oxc](n52781e37a40ea814_vlse2tasovtm6, value, "cat ").
+child[ast_oxc](n52781e37a40ea814_anf9bjuejqimd, left, 0, n52781e37a40ea814_vlse2tasovtm6).
+node[ast_oxc](n52781e37a40ea814_hru5cp8o57n0f, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hru5cp8o57n0f, 11).
+attr[ast_oxc](n52781e37a40ea814_hru5cp8o57n0f, optional, false).
+node[ast_oxc](n52781e37a40ea814_f3j4op16fud3b, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_f3j4op16fud3b, 11).
+child[ast_oxc](n52781e37a40ea814_hru5cp8o57n0f, object, 0, n52781e37a40ea814_f3j4op16fud3b).
+node[ast_oxc](n52781e37a40ea814_e70vtv58gjle9, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_e70vtv58gjle9, 11).
+attr[ast_oxc](n52781e37a40ea814_e70vtv58gjle9, name, "file").
+child[ast_oxc](n52781e37a40ea814_hru5cp8o57n0f, property, 0, n52781e37a40ea814_e70vtv58gjle9).
+child[ast_oxc](n52781e37a40ea814_anf9bjuejqimd, right, 0, n52781e37a40ea814_hru5cp8o57n0f).
+child[ast_oxc](n52781e37a40ea814_i44s3ph5s6eva, arguments, 0, n52781e37a40ea814_anf9bjuejqimd).
+child[ast_oxc](n52781e37a40ea814_ft3ab67apgfn, expression, 0, n52781e37a40ea814_i44s3ph5s6eva).
+child[ast_oxc](n52781e37a40ea814_gi3e8ih4ij7ra, statements, 0, n52781e37a40ea814_ft3ab67apgfn).
+child[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, body, 0, n52781e37a40ea814_gi3e8ih4ij7ra).
+attr[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, generator, false).
+attr[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, async, false).
+attr[ast_oxc](n52781e37a40ea814_42ca8f3llbcla, declare, false).
+child[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, value, 0, n52781e37a40ea814_42ca8f3llbcla).
+attr[ast_oxc](n52781e37a40ea814_gs6efebbtoes7, optional, false).
+child[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, body, 1, n52781e37a40ea814_gs6efebbtoes7).
+node[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, 13).
+end[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, 15).
+attr[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, kind, "Method").
+attr[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, computed, false).
+attr[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, static, false).
+node[ast_oxc](n52781e37a40ea814_hvi0vlb2eb88, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hvi0vlb2eb88, 13).
+attr[ast_oxc](n52781e37a40ea814_hvi0vlb2eb88, name, "command").
+child[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, key, 0, n52781e37a40ea814_hvi0vlb2eb88).
+node[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, 13).
+end[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, 15).
+node[ast_oxc](n52781e37a40ea814_ogll7pc45mul1, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ogll7pc45mul1, 13).
+attr[ast_oxc](n52781e37a40ea814_ogll7pc45mul1, kind, "UniqueFormalParameters").
+child[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, params, 0, n52781e37a40ea814_ogll7pc45mul1).
+node[ast_oxc](n52781e37a40ea814_llncaqd0acs5, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_llncaqd0acs5, 13).
+node[ast_oxc](n52781e37a40ea814_5t01c93esco83, return_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_5t01c93esco83, 14).
+node[ast_oxc](n52781e37a40ea814_8mtkm920ra565, binary_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_8mtkm920ra565, 14).
+attr[ast_oxc](n52781e37a40ea814_8mtkm920ra565, operator, "Addition").
+node[ast_oxc](n52781e37a40ea814_v7atckgl0t2pe, string_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_v7atckgl0t2pe, 14).
+attr[ast_oxc](n52781e37a40ea814_v7atckgl0t2pe, value, "wc ").
+child[ast_oxc](n52781e37a40ea814_8mtkm920ra565, left, 0, n52781e37a40ea814_v7atckgl0t2pe).
+node[ast_oxc](n52781e37a40ea814_hpvljtlo408s9, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hpvljtlo408s9, 14).
+attr[ast_oxc](n52781e37a40ea814_hpvljtlo408s9, optional, false).
+node[ast_oxc](n52781e37a40ea814_53rsipmj8ose6, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_53rsipmj8ose6, 14).
+child[ast_oxc](n52781e37a40ea814_hpvljtlo408s9, object, 0, n52781e37a40ea814_53rsipmj8ose6).
+node[ast_oxc](n52781e37a40ea814_oumsv4s2o8l79, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_oumsv4s2o8l79, 14).
+attr[ast_oxc](n52781e37a40ea814_oumsv4s2o8l79, name, "file").
+child[ast_oxc](n52781e37a40ea814_hpvljtlo408s9, property, 0, n52781e37a40ea814_oumsv4s2o8l79).
+child[ast_oxc](n52781e37a40ea814_8mtkm920ra565, right, 0, n52781e37a40ea814_hpvljtlo408s9).
+child[ast_oxc](n52781e37a40ea814_5t01c93esco83, argument, 0, n52781e37a40ea814_8mtkm920ra565).
+child[ast_oxc](n52781e37a40ea814_llncaqd0acs5, statements, 0, n52781e37a40ea814_5t01c93esco83).
+child[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, body, 0, n52781e37a40ea814_llncaqd0acs5).
+attr[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, generator, false).
+attr[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, async, false).
+attr[ast_oxc](n52781e37a40ea814_qls5c8kp0vov9, declare, false).
+child[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, value, 0, n52781e37a40ea814_qls5c8kp0vov9).
+attr[ast_oxc](n52781e37a40ea814_f0r3vem8osba8, optional, false).
+child[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, body, 2, n52781e37a40ea814_f0r3vem8osba8).
+node[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, 16).
+end[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, 18).
+attr[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, kind, "Get").
+attr[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, computed, false).
+attr[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, static, false).
+node[ast_oxc](n52781e37a40ea814_sb7sseucpceue, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_sb7sseucpceue, 16).
+attr[ast_oxc](n52781e37a40ea814_sb7sseucpceue, name, "line").
+child[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, key, 0, n52781e37a40ea814_sb7sseucpceue).
+node[ast_oxc](n52781e37a40ea814_frsq53aptub9f, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_frsq53aptub9f, 16).
+end[ast_oxc](n52781e37a40ea814_frsq53aptub9f, 18).
+node[ast_oxc](n52781e37a40ea814_3qqfhlqrju744, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_3qqfhlqrju744, 16).
+attr[ast_oxc](n52781e37a40ea814_3qqfhlqrju744, kind, "UniqueFormalParameters").
+child[ast_oxc](n52781e37a40ea814_frsq53aptub9f, params, 0, n52781e37a40ea814_3qqfhlqrju744).
+node[ast_oxc](n52781e37a40ea814_d96pm67lc0jmd, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_d96pm67lc0jmd, 16).
+node[ast_oxc](n52781e37a40ea814_fitnd61ukn7i6, return_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_fitnd61ukn7i6, 17).
+node[ast_oxc](n52781e37a40ea814_b7uho8d162851, binary_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_b7uho8d162851, 17).
+attr[ast_oxc](n52781e37a40ea814_b7uho8d162851, operator, "Addition").
+node[ast_oxc](n52781e37a40ea814_flsl6dm00jpga, string_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_flsl6dm00jpga, 17).
+attr[ast_oxc](n52781e37a40ea814_flsl6dm00jpga, value, "head ").
+child[ast_oxc](n52781e37a40ea814_b7uho8d162851, left, 0, n52781e37a40ea814_flsl6dm00jpga).
+node[ast_oxc](n52781e37a40ea814_bd4r90dnua0lc, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_bd4r90dnua0lc, 17).
+attr[ast_oxc](n52781e37a40ea814_bd4r90dnua0lc, optional, false).
+node[ast_oxc](n52781e37a40ea814_5rq8dbde4tkf2, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_5rq8dbde4tkf2, 17).
+child[ast_oxc](n52781e37a40ea814_bd4r90dnua0lc, object, 0, n52781e37a40ea814_5rq8dbde4tkf2).
+node[ast_oxc](n52781e37a40ea814_bvc7sa4093e75, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_bvc7sa4093e75, 17).
+attr[ast_oxc](n52781e37a40ea814_bvc7sa4093e75, name, "file").
+child[ast_oxc](n52781e37a40ea814_bd4r90dnua0lc, property, 0, n52781e37a40ea814_bvc7sa4093e75).
+child[ast_oxc](n52781e37a40ea814_b7uho8d162851, right, 0, n52781e37a40ea814_bd4r90dnua0lc).
+child[ast_oxc](n52781e37a40ea814_fitnd61ukn7i6, argument, 0, n52781e37a40ea814_b7uho8d162851).
+child[ast_oxc](n52781e37a40ea814_d96pm67lc0jmd, statements, 0, n52781e37a40ea814_fitnd61ukn7i6).
+child[ast_oxc](n52781e37a40ea814_frsq53aptub9f, body, 0, n52781e37a40ea814_d96pm67lc0jmd).
+attr[ast_oxc](n52781e37a40ea814_frsq53aptub9f, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_frsq53aptub9f, generator, false).
+attr[ast_oxc](n52781e37a40ea814_frsq53aptub9f, async, false).
+attr[ast_oxc](n52781e37a40ea814_frsq53aptub9f, declare, false).
+child[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, value, 0, n52781e37a40ea814_frsq53aptub9f).
+attr[ast_oxc](n52781e37a40ea814_kjrf5t0spjbfc, optional, false).
+child[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, body, 3, n52781e37a40ea814_kjrf5t0spjbfc).
+node[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, 19).
+end[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, 22).
+attr[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, kind, "Method").
+attr[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, computed, false).
+attr[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, static, false).
+node[ast_oxc](n52781e37a40ea814_9auus9s9b7lqe, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_9auus9s9b7lqe, 19).
+attr[ast_oxc](n52781e37a40ea814_9auus9s9b7lqe, name, "count").
+child[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, key, 0, n52781e37a40ea814_9auus9s9b7lqe).
+node[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, 19).
+end[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, 22).
+node[ast_oxc](n52781e37a40ea814_ekd773s8gdps1, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ekd773s8gdps1, 19).
+attr[ast_oxc](n52781e37a40ea814_ekd773s8gdps1, kind, "UniqueFormalParameters").
+child[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, params, 0, n52781e37a40ea814_ekd773s8gdps1).
+node[ast_oxc](n52781e37a40ea814_9dbj50kncj29a, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_9dbj50kncj29a, 19).
+node[ast_oxc](n52781e37a40ea814_vd8297evnqah2, variable_declaration, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vd8297evnqah2, 20).
+attr[ast_oxc](n52781e37a40ea814_vd8297evnqah2, kind, "Const").
+attr[ast_oxc](n52781e37a40ea814_vd8297evnqah2, declare, false).
+node[ast_oxc](n52781e37a40ea814_q3cke09e75cla, variable_declarator, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_q3cke09e75cla, 20).
+node[ast_oxc](n52781e37a40ea814_khv27er7qnui7, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_khv27er7qnui7, 20).
+attr[ast_oxc](n52781e37a40ea814_khv27er7qnui7, name, "self").
+child[ast_oxc](n52781e37a40ea814_q3cke09e75cla, id, 0, n52781e37a40ea814_khv27er7qnui7).
+node[ast_oxc](n52781e37a40ea814_igqqv4i9l4mvb, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_igqqv4i9l4mvb, 20).
+child[ast_oxc](n52781e37a40ea814_q3cke09e75cla, init, 0, n52781e37a40ea814_igqqv4i9l4mvb).
+child[ast_oxc](n52781e37a40ea814_vd8297evnqah2, declarations, 0, n52781e37a40ea814_q3cke09e75cla).
+child[ast_oxc](n52781e37a40ea814_9dbj50kncj29a, statements, 0, n52781e37a40ea814_vd8297evnqah2).
+node[ast_oxc](n52781e37a40ea814_s21e8t3vgoqva, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_s21e8t3vgoqva, 21).
+node[ast_oxc](n52781e37a40ea814_j5qp1fpcsj085, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_j5qp1fpcsj085, 21).
+attr[ast_oxc](n52781e37a40ea814_j5qp1fpcsj085, optional, false).
+node[ast_oxc](n52781e37a40ea814_f9q4r5osvsrd3, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_f9q4r5osvsrd3, 21).
+attr[ast_oxc](n52781e37a40ea814_f9q4r5osvsrd3, name, "exec").
+child[ast_oxc](n52781e37a40ea814_j5qp1fpcsj085, callee, 0, n52781e37a40ea814_f9q4r5osvsrd3).
+node[ast_oxc](n52781e37a40ea814_5rj3b8819s9b5, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_5rj3b8819s9b5, 21).
+attr[ast_oxc](n52781e37a40ea814_5rj3b8819s9b5, optional, false).
+node[ast_oxc](n52781e37a40ea814_21u5jscotoj14, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_21u5jscotoj14, 21).
+attr[ast_oxc](n52781e37a40ea814_21u5jscotoj14, optional, false).
+node[ast_oxc](n52781e37a40ea814_htckrjkm59uha, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_htckrjkm59uha, 21).
+attr[ast_oxc](n52781e37a40ea814_htckrjkm59uha, name, "self").
+child[ast_oxc](n52781e37a40ea814_21u5jscotoj14, object, 0, n52781e37a40ea814_htckrjkm59uha).
+node[ast_oxc](n52781e37a40ea814_c8np1pjq5vugc, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_c8np1pjq5vugc, 21).
+attr[ast_oxc](n52781e37a40ea814_c8np1pjq5vugc, name, "command").
+child[ast_oxc](n52781e37a40ea814_21u5jscotoj14, property, 0, n52781e37a40ea814_c8np1pjq5vugc).
+child[ast_oxc](n52781e37a40ea814_5rj3b8819s9b5, callee, 0, n52781e37a40ea814_21u5jscotoj14).
+child[ast_oxc](n52781e37a40ea814_j5qp1fpcsj085, arguments, 0, n52781e37a40ea814_5rj3b8819s9b5).
+child[ast_oxc](n52781e37a40ea814_s21e8t3vgoqva, expression, 0, n52781e37a40ea814_j5qp1fpcsj085).
+child[ast_oxc](n52781e37a40ea814_9dbj50kncj29a, statements, 1, n52781e37a40ea814_s21e8t3vgoqva).
+child[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, body, 0, n52781e37a40ea814_9dbj50kncj29a).
+attr[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, generator, false).
+attr[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, async, false).
+attr[ast_oxc](n52781e37a40ea814_rk9lv8fhvg1f1, declare, false).
+child[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, value, 0, n52781e37a40ea814_rk9lv8fhvg1f1).
+attr[ast_oxc](n52781e37a40ea814_hs0lj2ejuiekc, optional, false).
+child[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, body, 4, n52781e37a40ea814_hs0lj2ejuiekc).
+node[ast_oxc](n52781e37a40ea814_vgr74849p6ska, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vgr74849p6ska, 23).
+end[ast_oxc](n52781e37a40ea814_vgr74849p6ska, 25).
+attr[ast_oxc](n52781e37a40ea814_vgr74849p6ska, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_vgr74849p6ska, kind, "Method").
+attr[ast_oxc](n52781e37a40ea814_vgr74849p6ska, computed, false).
+attr[ast_oxc](n52781e37a40ea814_vgr74849p6ska, static, false).
+node[ast_oxc](n52781e37a40ea814_botehjuf48sf, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_botehjuf48sf, 23).
+attr[ast_oxc](n52781e37a40ea814_botehjuf48sf, name, "first").
+child[ast_oxc](n52781e37a40ea814_vgr74849p6ska, key, 0, n52781e37a40ea814_botehjuf48sf).
+node[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, 23).
+end[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, 25).
+node[ast_oxc](n52781e37a40ea814_v7iia4e2cr666, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_v7iia4e2cr666, 23).
+attr[ast_oxc](n52781e37a40ea814_v7iia4e2cr666, kind, "UniqueFormalParameters").
+child[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, params, 0, n52781e37a40ea814_v7iia4e2cr666).
+node[ast_oxc](n52781e37a40ea814_285q78ljae737, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_285q78ljae737, 23).
+node[ast_oxc](n52781e37a40ea814_mmk9h270ldrp8, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_mmk9h270ldrp8, 24).
+node[ast_oxc](n52781e37a40ea814_j5sh9q4o2mhq4, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_j5sh9q4o2mhq4, 24).
+attr[ast_oxc](n52781e37a40ea814_j5sh9q4o2mhq4, optional, false).
+node[ast_oxc](n52781e37a40ea814_nbctss0brsble, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_nbctss0brsble, 24).
+attr[ast_oxc](n52781e37a40ea814_nbctss0brsble, name, "exec").
+child[ast_oxc](n52781e37a40ea814_j5sh9q4o2mhq4, callee, 0, n52781e37a40ea814_nbctss0brsble).
+node[ast_oxc](n52781e37a40ea814_qagoc5vajbub2, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_qagoc5vajbub2, 24).
+attr[ast_oxc](n52781e37a40ea814_qagoc5vajbub2, optional, false).
+node[ast_oxc](n52781e37a40ea814_tug1d9a6h9p08, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_tug1d9a6h9p08, 24).
+child[ast_oxc](n52781e37a40ea814_qagoc5vajbub2, object, 0, n52781e37a40ea814_tug1d9a6h9p08).
+node[ast_oxc](n52781e37a40ea814_af4qf161j282c, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_af4qf161j282c, 24).
+attr[ast_oxc](n52781e37a40ea814_af4qf161j282c, name, "line").
+child[ast_oxc](n52781e37a40ea814_qagoc5vajbub2, property, 0, n52781e37a40ea814_af4qf161j282c).
+child[ast_oxc](n52781e37a40ea814_j5sh9q4o2mhq4, arguments, 0, n52781e37a40ea814_qagoc5vajbub2).
+child[ast_oxc](n52781e37a40ea814_mmk9h270ldrp8, expression, 0, n52781e37a40ea814_j5sh9q4o2mhq4).
+child[ast_oxc](n52781e37a40ea814_285q78ljae737, statements, 0, n52781e37a40ea814_mmk9h270ldrp8).
+child[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, body, 0, n52781e37a40ea814_285q78ljae737).
+attr[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, generator, false).
+attr[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, async, false).
+attr[ast_oxc](n52781e37a40ea814_6bp2bdd4l0ljd, declare, false).
+child[ast_oxc](n52781e37a40ea814_vgr74849p6ska, value, 0, n52781e37a40ea814_6bp2bdd4l0ljd).
+attr[ast_oxc](n52781e37a40ea814_vgr74849p6ska, optional, false).
+child[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, body, 5, n52781e37a40ea814_vgr74849p6ska).
+node[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, 26).
+end[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, 28).
+attr[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, kind, "Method").
+attr[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, computed, false).
+attr[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, static, false).
+node[ast_oxc](n52781e37a40ea814_ejka9oteeqge9, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ejka9oteeqge9, 26).
+attr[ast_oxc](n52781e37a40ea814_ejka9oteeqge9, name, "calm").
+child[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, key, 0, n52781e37a40ea814_ejka9oteeqge9).
+node[ast_oxc](n52781e37a40ea814_15in1djn308c5, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_15in1djn308c5, 26).
+end[ast_oxc](n52781e37a40ea814_15in1djn308c5, 28).
+node[ast_oxc](n52781e37a40ea814_c065nm81av3je, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_c065nm81av3je, 26).
+attr[ast_oxc](n52781e37a40ea814_c065nm81av3je, kind, "UniqueFormalParameters").
+child[ast_oxc](n52781e37a40ea814_15in1djn308c5, params, 0, n52781e37a40ea814_c065nm81av3je).
+node[ast_oxc](n52781e37a40ea814_gm408p9qj3pe5, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_gm408p9qj3pe5, 26).
+node[ast_oxc](n52781e37a40ea814_rtcoqj47c9oqa, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_rtcoqj47c9oqa, 27).
+node[ast_oxc](n52781e37a40ea814_a88p4bfbrro95, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_a88p4bfbrro95, 27).
+attr[ast_oxc](n52781e37a40ea814_a88p4bfbrro95, optional, false).
+node[ast_oxc](n52781e37a40ea814_hk4ak6uf272ee, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hk4ak6uf272ee, 27).
+attr[ast_oxc](n52781e37a40ea814_hk4ak6uf272ee, name, "exec").
+child[ast_oxc](n52781e37a40ea814_a88p4bfbrro95, callee, 0, n52781e37a40ea814_hk4ak6uf272ee).
+node[ast_oxc](n52781e37a40ea814_0k0ehfnadannb, binary_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0k0ehfnadannb, 27).
+attr[ast_oxc](n52781e37a40ea814_0k0ehfnadannb, operator, "Addition").
+node[ast_oxc](n52781e37a40ea814_vb94vvgjgq0fc, string_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vb94vvgjgq0fc, 27).
+attr[ast_oxc](n52781e37a40ea814_vb94vvgjgq0fc, value, "head -").
+child[ast_oxc](n52781e37a40ea814_0k0ehfnadannb, left, 0, n52781e37a40ea814_vb94vvgjgq0fc).
+node[ast_oxc](n52781e37a40ea814_do71a6emtb3o1, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_do71a6emtb3o1, 27).
+attr[ast_oxc](n52781e37a40ea814_do71a6emtb3o1, optional, false).
+node[ast_oxc](n52781e37a40ea814_heue06jmqsu7c, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_heue06jmqsu7c, 27).
+child[ast_oxc](n52781e37a40ea814_do71a6emtb3o1, object, 0, n52781e37a40ea814_heue06jmqsu7c).
+node[ast_oxc](n52781e37a40ea814_gvbfsmsfslh7c, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_gvbfsmsfslh7c, 27).
+attr[ast_oxc](n52781e37a40ea814_gvbfsmsfslh7c, name, "lines").
+child[ast_oxc](n52781e37a40ea814_do71a6emtb3o1, property, 0, n52781e37a40ea814_gvbfsmsfslh7c).
+child[ast_oxc](n52781e37a40ea814_0k0ehfnadannb, right, 0, n52781e37a40ea814_do71a6emtb3o1).
+child[ast_oxc](n52781e37a40ea814_a88p4bfbrro95, arguments, 0, n52781e37a40ea814_0k0ehfnadannb).
+child[ast_oxc](n52781e37a40ea814_rtcoqj47c9oqa, expression, 0, n52781e37a40ea814_a88p4bfbrro95).
+child[ast_oxc](n52781e37a40ea814_gm408p9qj3pe5, statements, 0, n52781e37a40ea814_rtcoqj47c9oqa).
+child[ast_oxc](n52781e37a40ea814_15in1djn308c5, body, 0, n52781e37a40ea814_gm408p9qj3pe5).
+attr[ast_oxc](n52781e37a40ea814_15in1djn308c5, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_15in1djn308c5, generator, false).
+attr[ast_oxc](n52781e37a40ea814_15in1djn308c5, async, false).
+attr[ast_oxc](n52781e37a40ea814_15in1djn308c5, declare, false).
+child[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, value, 0, n52781e37a40ea814_15in1djn308c5).
+attr[ast_oxc](n52781e37a40ea814_mkie4mii6pn7e, optional, false).
+child[ast_oxc](n52781e37a40ea814_r1bcd8n50ukdf, body, 6, n52781e37a40ea814_mkie4mii6pn7e).
+child[ast_oxc](n52781e37a40ea814_nimp63j02blp2, body, 0, n52781e37a40ea814_r1bcd8n50ukdf).
+attr[ast_oxc](n52781e37a40ea814_nimp63j02blp2, type, "ClassDeclaration").
+attr[ast_oxc](n52781e37a40ea814_nimp63j02blp2, declare, false).
+child[ast_oxc](n52781e37a40ea814_root, body, 1, n52781e37a40ea814_nimp63j02blp2).
+node[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, 31).
+end[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, 34).
+node[ast_oxc](n52781e37a40ea814_putmr437ualhd, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_putmr437ualhd, 31).
+attr[ast_oxc](n52781e37a40ea814_putmr437ualhd, name, "Old").
+child[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, id, 0, n52781e37a40ea814_putmr437ualhd).
+node[ast_oxc](n52781e37a40ea814_ai4l4n0mi4u24, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ai4l4n0mi4u24, 31).
+attr[ast_oxc](n52781e37a40ea814_ai4l4n0mi4u24, kind, "FormalParameter").
+node[ast_oxc](n52781e37a40ea814_thpvjaj8cb84e, formal_parameter, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_thpvjaj8cb84e, 31).
+attr[ast_oxc](n52781e37a40ea814_thpvjaj8cb84e, optional, false).
+attr[ast_oxc](n52781e37a40ea814_thpvjaj8cb84e, readonly, false).
+node[ast_oxc](n52781e37a40ea814_ffftjsgldrg63, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ffftjsgldrg63, 31).
+attr[ast_oxc](n52781e37a40ea814_ffftjsgldrg63, name, "name").
+child[ast_oxc](n52781e37a40ea814_thpvjaj8cb84e, pattern, 0, n52781e37a40ea814_ffftjsgldrg63).
+child[ast_oxc](n52781e37a40ea814_ai4l4n0mi4u24, items, 0, n52781e37a40ea814_thpvjaj8cb84e).
+child[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, params, 0, n52781e37a40ea814_ai4l4n0mi4u24).
+node[ast_oxc](n52781e37a40ea814_vteo1a122vi54, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vteo1a122vi54, 31).
+node[ast_oxc](n52781e37a40ea814_8nith04ofktq7, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_8nith04ofktq7, 32).
+node[ast_oxc](n52781e37a40ea814_0l8lheavh29fc, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0l8lheavh29fc, 32).
+attr[ast_oxc](n52781e37a40ea814_0l8lheavh29fc, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_df46ba4uhsav, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_df46ba4uhsav, 32).
+attr[ast_oxc](n52781e37a40ea814_df46ba4uhsav, optional, false).
+node[ast_oxc](n52781e37a40ea814_28egiq8hctuq8, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_28egiq8hctuq8, 32).
+child[ast_oxc](n52781e37a40ea814_df46ba4uhsav, object, 0, n52781e37a40ea814_28egiq8hctuq8).
+node[ast_oxc](n52781e37a40ea814_65v34qmdph7d6, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_65v34qmdph7d6, 32).
+attr[ast_oxc](n52781e37a40ea814_65v34qmdph7d6, name, "names").
+child[ast_oxc](n52781e37a40ea814_df46ba4uhsav, property, 0, n52781e37a40ea814_65v34qmdph7d6).
+child[ast_oxc](n52781e37a40ea814_0l8lheavh29fc, left, 0, n52781e37a40ea814_df46ba4uhsav).
+node[ast_oxc](n52781e37a40ea814_g0vudqihqm1v3, object_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_g0vudqihqm1v3, 32).
+child[ast_oxc](n52781e37a40ea814_0l8lheavh29fc, right, 0, n52781e37a40ea814_g0vudqihqm1v3).
+child[ast_oxc](n52781e37a40ea814_8nith04ofktq7, expression, 0, n52781e37a40ea814_0l8lheavh29fc).
+child[ast_oxc](n52781e37a40ea814_vteo1a122vi54, statements, 0, n52781e37a40ea814_8nith04ofktq7).
+node[ast_oxc](n52781e37a40ea814_gu8kpj81hiecb, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_gu8kpj81hiecb, 33).
+node[ast_oxc](n52781e37a40ea814_bmtrelfd0asd7, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_bmtrelfd0asd7, 33).
+attr[ast_oxc](n52781e37a40ea814_bmtrelfd0asd7, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_aqmimpdrdvmh2, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_aqmimpdrdvmh2, 33).
+attr[ast_oxc](n52781e37a40ea814_aqmimpdrdvmh2, optional, false).
+node[ast_oxc](n52781e37a40ea814_pspjc2dm39l4f, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_pspjc2dm39l4f, 33).
+attr[ast_oxc](n52781e37a40ea814_pspjc2dm39l4f, optional, false).
+node[ast_oxc](n52781e37a40ea814_3c70tja358nq2, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_3c70tja358nq2, 33).
+child[ast_oxc](n52781e37a40ea814_pspjc2dm39l4f, object, 0, n52781e37a40ea814_3c70tja358nq2).
+node[ast_oxc](n52781e37a40ea814_dq8bem1p33279, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_dq8bem1p33279, 33).
+attr[ast_oxc](n52781e37a40ea814_dq8bem1p33279, name, "names").
+child[ast_oxc](n52781e37a40ea814_pspjc2dm39l4f, property, 0, n52781e37a40ea814_dq8bem1p33279).
+child[ast_oxc](n52781e37a40ea814_aqmimpdrdvmh2, object, 0, n52781e37a40ea814_pspjc2dm39l4f).
+node[ast_oxc](n52781e37a40ea814_p9t3ne3g1ofh2, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_p9t3ne3g1ofh2, 33).
+attr[ast_oxc](n52781e37a40ea814_p9t3ne3g1ofh2, name, "first").
+child[ast_oxc](n52781e37a40ea814_aqmimpdrdvmh2, property, 0, n52781e37a40ea814_p9t3ne3g1ofh2).
+child[ast_oxc](n52781e37a40ea814_bmtrelfd0asd7, left, 0, n52781e37a40ea814_aqmimpdrdvmh2).
+node[ast_oxc](n52781e37a40ea814_sulb2b0nl2c54, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_sulb2b0nl2c54, 33).
+attr[ast_oxc](n52781e37a40ea814_sulb2b0nl2c54, name, "name").
+child[ast_oxc](n52781e37a40ea814_bmtrelfd0asd7, right, 0, n52781e37a40ea814_sulb2b0nl2c54).
+child[ast_oxc](n52781e37a40ea814_gu8kpj81hiecb, expression, 0, n52781e37a40ea814_bmtrelfd0asd7).
+child[ast_oxc](n52781e37a40ea814_vteo1a122vi54, statements, 1, n52781e37a40ea814_gu8kpj81hiecb).
+child[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, body, 0, n52781e37a40ea814_vteo1a122vi54).
+attr[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, type, "FunctionDeclaration").
+attr[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, generator, false).
+attr[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, async, false).
+attr[ast_oxc](n52781e37a40ea814_qr4pj4cl919n4, declare, false).
+child[ast_oxc](n52781e37a40ea814_root, body, 2, n52781e37a40ea814_qr4pj4cl919n4).
+node[ast_oxc](n52781e37a40ea814_u5mqn28b3tt73, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_u5mqn28b3tt73, 35).
+node[ast_oxc](n52781e37a40ea814_mt02v0e9b36k9, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_mt02v0e9b36k9, 35).
+attr[ast_oxc](n52781e37a40ea814_mt02v0e9b36k9, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_e9i9beds35tk4, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_e9i9beds35tk4, 35).
+attr[ast_oxc](n52781e37a40ea814_e9i9beds35tk4, optional, false).
+node[ast_oxc](n52781e37a40ea814_2f9gtiqjrsfb5, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_2f9gtiqjrsfb5, 35).
+attr[ast_oxc](n52781e37a40ea814_2f9gtiqjrsfb5, optional, false).
+node[ast_oxc](n52781e37a40ea814_3br1i743ic1h7, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_3br1i743ic1h7, 35).
+attr[ast_oxc](n52781e37a40ea814_3br1i743ic1h7, name, "Old").
+child[ast_oxc](n52781e37a40ea814_2f9gtiqjrsfb5, object, 0, n52781e37a40ea814_3br1i743ic1h7).
+node[ast_oxc](n52781e37a40ea814_fnni006g05k67, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_fnni006g05k67, 35).
+attr[ast_oxc](n52781e37a40ea814_fnni006g05k67, name, "prototype").
+child[ast_oxc](n52781e37a40ea814_2f9gtiqjrsfb5, property, 0, n52781e37a40ea814_fnni006g05k67).
+child[ast_oxc](n52781e37a40ea814_e9i9beds35tk4, object, 0, n52781e37a40ea814_2f9gtiqjrsfb5).
+node[ast_oxc](n52781e37a40ea814_qdlpo9k2ufvoc, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_qdlpo9k2ufvoc, 35).
+attr[ast_oxc](n52781e37a40ea814_qdlpo9k2ufvoc, name, "run").
+child[ast_oxc](n52781e37a40ea814_e9i9beds35tk4, property, 0, n52781e37a40ea814_qdlpo9k2ufvoc).
+child[ast_oxc](n52781e37a40ea814_mt02v0e9b36k9, left, 0, n52781e37a40ea814_e9i9beds35tk4).
+node[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, 35).
+end[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, 37).
+node[ast_oxc](n52781e37a40ea814_8121hm1v4hnqc, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_8121hm1v4hnqc, 35).
+attr[ast_oxc](n52781e37a40ea814_8121hm1v4hnqc, kind, "FormalParameter").
+child[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, params, 0, n52781e37a40ea814_8121hm1v4hnqc).
+node[ast_oxc](n52781e37a40ea814_uasop3cbmteh, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_uasop3cbmteh, 35).
+node[ast_oxc](n52781e37a40ea814_t3cdu90rs40ge, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_t3cdu90rs40ge, 36).
+node[ast_oxc](n52781e37a40ea814_n3li51816gm3d, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_n3li51816gm3d, 36).
+attr[ast_oxc](n52781e37a40ea814_n3li51816gm3d, optional, false).
+node[ast_oxc](n52781e37a40ea814_vbmq311uln2mf, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vbmq311uln2mf, 36).
+attr[ast_oxc](n52781e37a40ea814_vbmq311uln2mf, name, "exec").
+child[ast_oxc](n52781e37a40ea814_n3li51816gm3d, callee, 0, n52781e37a40ea814_vbmq311uln2mf).
+node[ast_oxc](n52781e37a40ea814_bi0u3it774nk7, binary_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_bi0u3it774nk7, 36).
+attr[ast_oxc](n52781e37a40ea814_bi0u3it774nk7, operator, "Addition").
+node[ast_oxc](n52781e37a40ea814_0vmvt4duhasp4, string_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0vmvt4duhasp4, 36).
+attr[ast_oxc](n52781e37a40ea814_0vmvt4duhasp4, value, "echo ").
+child[ast_oxc](n52781e37a40ea814_bi0u3it774nk7, left, 0, n52781e37a40ea814_0vmvt4duhasp4).
+node[ast_oxc](n52781e37a40ea814_11tmg4doebr5a, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_11tmg4doebr5a, 36).
+attr[ast_oxc](n52781e37a40ea814_11tmg4doebr5a, optional, false).
+node[ast_oxc](n52781e37a40ea814_ae3jbfhn404l9, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ae3jbfhn404l9, 36).
+attr[ast_oxc](n52781e37a40ea814_ae3jbfhn404l9, optional, false).
+node[ast_oxc](n52781e37a40ea814_rsdluam92dos8, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_rsdluam92dos8, 36).
+child[ast_oxc](n52781e37a40ea814_ae3jbfhn404l9, object, 0, n52781e37a40ea814_rsdluam92dos8).
+node[ast_oxc](n52781e37a40ea814_lp4uv6vgdgb77, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_lp4uv6vgdgb77, 36).
+attr[ast_oxc](n52781e37a40ea814_lp4uv6vgdgb77, name, "names").
+child[ast_oxc](n52781e37a40ea814_ae3jbfhn404l9, property, 0, n52781e37a40ea814_lp4uv6vgdgb77).
+child[ast_oxc](n52781e37a40ea814_11tmg4doebr5a, object, 0, n52781e37a40ea814_ae3jbfhn404l9).
+node[ast_oxc](n52781e37a40ea814_ljfkskd8a6jh7, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ljfkskd8a6jh7, 36).
+attr[ast_oxc](n52781e37a40ea814_ljfkskd8a6jh7, name, "first").
+child[ast_oxc](n52781e37a40ea814_11tmg4doebr5a, property, 0, n52781e37a40ea814_ljfkskd8a6jh7).
+child[ast_oxc](n52781e37a40ea814_bi0u3it774nk7, right, 0, n52781e37a40ea814_11tmg4doebr5a).
+child[ast_oxc](n52781e37a40ea814_n3li51816gm3d, arguments, 0, n52781e37a40ea814_bi0u3it774nk7).
+child[ast_oxc](n52781e37a40ea814_t3cdu90rs40ge, expression, 0, n52781e37a40ea814_n3li51816gm3d).
+child[ast_oxc](n52781e37a40ea814_uasop3cbmteh, statements, 0, n52781e37a40ea814_t3cdu90rs40ge).
+child[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, body, 0, n52781e37a40ea814_uasop3cbmteh).
+attr[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, generator, false).
+attr[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, async, false).
+attr[ast_oxc](n52781e37a40ea814_lapmdbtslg7id, declare, false).
+child[ast_oxc](n52781e37a40ea814_mt02v0e9b36k9, right, 0, n52781e37a40ea814_lapmdbtslg7id).
+child[ast_oxc](n52781e37a40ea814_u5mqn28b3tt73, expression, 0, n52781e37a40ea814_mt02v0e9b36k9).
+child[ast_oxc](n52781e37a40ea814_root, body, 3, n52781e37a40ea814_u5mqn28b3tt73).
+node[ast_oxc](n52781e37a40ea814_nsdkvr098baba, class, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_nsdkvr098baba, 39).
+end[ast_oxc](n52781e37a40ea814_nsdkvr098baba, 47).
+node[ast_oxc](n52781e37a40ea814_dm2tccqi76ab2, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_dm2tccqi76ab2, 39).
+attr[ast_oxc](n52781e37a40ea814_dm2tccqi76ab2, name, "Careful").
+child[ast_oxc](n52781e37a40ea814_nsdkvr098baba, id, 0, n52781e37a40ea814_dm2tccqi76ab2).
+node[ast_oxc](n52781e37a40ea814_905clkq6rj71b, class_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_905clkq6rj71b, 39).
+node[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, 40).
+end[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, 43).
+attr[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, kind, "Constructor").
+attr[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, computed, false).
+attr[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, static, false).
+node[ast_oxc](n52781e37a40ea814_bdretprhr52i5, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_bdretprhr52i5, 40).
+attr[ast_oxc](n52781e37a40ea814_bdretprhr52i5, name, "constructor").
+child[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, key, 0, n52781e37a40ea814_bdretprhr52i5).
+node[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, 40).
+end[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, 43).
+node[ast_oxc](n52781e37a40ea814_useesr9jtsm5b, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_useesr9jtsm5b, 40).
+attr[ast_oxc](n52781e37a40ea814_useesr9jtsm5b, kind, "UniqueFormalParameters").
+node[ast_oxc](n52781e37a40ea814_vhbi458b40es7, formal_parameter, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vhbi458b40es7, 40).
+attr[ast_oxc](n52781e37a40ea814_vhbi458b40es7, optional, false).
+attr[ast_oxc](n52781e37a40ea814_vhbi458b40es7, readonly, false).
+node[ast_oxc](n52781e37a40ea814_bjrbl25s46gk4, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_bjrbl25s46gk4, 40).
+attr[ast_oxc](n52781e37a40ea814_bjrbl25s46gk4, name, "name").
+child[ast_oxc](n52781e37a40ea814_vhbi458b40es7, pattern, 0, n52781e37a40ea814_bjrbl25s46gk4).
+child[ast_oxc](n52781e37a40ea814_useesr9jtsm5b, items, 0, n52781e37a40ea814_vhbi458b40es7).
+child[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, params, 0, n52781e37a40ea814_useesr9jtsm5b).
+node[ast_oxc](n52781e37a40ea814_l79aee22canhe, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_l79aee22canhe, 40).
+node[ast_oxc](n52781e37a40ea814_mp07601qtsknd, if_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_mp07601qtsknd, 41).
+node[ast_oxc](n52781e37a40ea814_o429t1csm7j83, unary_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_o429t1csm7j83, 41).
+attr[ast_oxc](n52781e37a40ea814_o429t1csm7j83, operator, "LogicalNot").
+node[ast_oxc](n52781e37a40ea814_umkjhm1ogidj3, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_umkjhm1ogidj3, 41).
+attr[ast_oxc](n52781e37a40ea814_umkjhm1ogidj3, optional, false).
+node[ast_oxc](n52781e37a40ea814_r7qht5u4j0mud, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_r7qht5u4j0mud, 41).
+attr[ast_oxc](n52781e37a40ea814_r7qht5u4j0mud, optional, false).
+node[ast_oxc](n52781e37a40ea814_3rofn0dudf5cf, reg_exp_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_3rofn0dudf5cf, 41).
+attr[ast_oxc](n52781e37a40ea814_3rofn0dudf5cf, regex_pattern_text, "^\\w+$").
+attr[ast_oxc](n52781e37a40ea814_3rofn0dudf5cf, regex_flags, "0x0").
+child[ast_oxc](n52781e37a40ea814_r7qht5u4j0mud, object, 0, n52781e37a40ea814_3rofn0dudf5cf).
+node[ast_oxc](n52781e37a40ea814_n4p5phr7s3ad4, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_n4p5phr7s3ad4, 41).
+attr[ast_oxc](n52781e37a40ea814_n4p5phr7s3ad4, name, "test").
+child[ast_oxc](n52781e37a40ea814_r7qht5u4j0mud, property, 0, n52781e37a40ea814_n4p5phr7s3ad4).
+child[ast_oxc](n52781e37a40ea814_umkjhm1ogidj3, callee, 0, n52781e37a40ea814_r7qht5u4j0mud).
+node[ast_oxc](n52781e37a40ea814_fh3r1slo6job4, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_fh3r1slo6job4, 41).
+attr[ast_oxc](n52781e37a40ea814_fh3r1slo6job4, name, "name").
+child[ast_oxc](n52781e37a40ea814_umkjhm1ogidj3, arguments, 0, n52781e37a40ea814_fh3r1slo6job4).
+child[ast_oxc](n52781e37a40ea814_o429t1csm7j83, argument, 0, n52781e37a40ea814_umkjhm1ogidj3).
+child[ast_oxc](n52781e37a40ea814_mp07601qtsknd, test, 0, n52781e37a40ea814_o429t1csm7j83).
+node[ast_oxc](n52781e37a40ea814_p00ek1les1623, throw_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_p00ek1les1623, 41).
+node[ast_oxc](n52781e37a40ea814_qpg706tcij8b, new_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_qpg706tcij8b, 41).
+node[ast_oxc](n52781e37a40ea814_1eti70k087ch7, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_1eti70k087ch7, 41).
+attr[ast_oxc](n52781e37a40ea814_1eti70k087ch7, name, "Error").
+child[ast_oxc](n52781e37a40ea814_qpg706tcij8b, callee, 0, n52781e37a40ea814_1eti70k087ch7).
+node[ast_oxc](n52781e37a40ea814_g9au4b3v5kro9, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_g9au4b3v5kro9, 41).
+attr[ast_oxc](n52781e37a40ea814_g9au4b3v5kro9, name, "name").
+child[ast_oxc](n52781e37a40ea814_qpg706tcij8b, arguments, 0, n52781e37a40ea814_g9au4b3v5kro9).
+child[ast_oxc](n52781e37a40ea814_p00ek1les1623, argument, 0, n52781e37a40ea814_qpg706tcij8b).
+child[ast_oxc](n52781e37a40ea814_mp07601qtsknd, consequent, 0, n52781e37a40ea814_p00ek1les1623).
+child[ast_oxc](n52781e37a40ea814_l79aee22canhe, statements, 0, n52781e37a40ea814_mp07601qtsknd).
+node[ast_oxc](n52781e37a40ea814_psua4vs4v1bua, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_psua4vs4v1bua, 42).
+node[ast_oxc](n52781e37a40ea814_85n1og2ha3sq, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_85n1og2ha3sq, 42).
+attr[ast_oxc](n52781e37a40ea814_85n1og2ha3sq, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_gvdgn12823e89, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_gvdgn12823e89, 42).
+attr[ast_oxc](n52781e37a40ea814_gvdgn12823e89, optional, false).
+node[ast_oxc](n52781e37a40ea814_7ogpebne83dv3, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_7ogpebne83dv3, 42).
+child[ast_oxc](n52781e37a40ea814_gvdgn12823e89, object, 0, n52781e37a40ea814_7ogpebne83dv3).
+node[ast_oxc](n52781e37a40ea814_tk0t1hdk29iv2, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_tk0t1hdk29iv2, 42).
+attr[ast_oxc](n52781e37a40ea814_tk0t1hdk29iv2, name, "name").
+child[ast_oxc](n52781e37a40ea814_gvdgn12823e89, property, 0, n52781e37a40ea814_tk0t1hdk29iv2).
+child[ast_oxc](n52781e37a40ea814_85n1og2ha3sq, left, 0, n52781e37a40ea814_gvdgn12823e89).
+node[ast_oxc](n52781e37a40ea814_920et6etq8oi9, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_920et6etq8oi9, 42).
+attr[ast_oxc](n52781e37a40ea814_920et6etq8oi9, name, "name").
+child[ast_oxc](n52781e37a40ea814_85n1og2ha3sq, right, 0, n52781e37a40ea814_920et6etq8oi9).
+child[ast_oxc](n52781e37a40ea814_psua4vs4v1bua, expression, 0, n52781e37a40ea814_85n1og2ha3sq).
+child[ast_oxc](n52781e37a40ea814_l79aee22canhe, statements, 1, n52781e37a40ea814_psua4vs4v1bua).
+child[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, body, 0, n52781e37a40ea814_l79aee22canhe).
+attr[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, generator, false).
+attr[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, async, false).
+attr[ast_oxc](n52781e37a40ea814_3t2sd32mg6r5a, declare, false).
+child[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, value, 0, n52781e37a40ea814_3t2sd32mg6r5a).
+attr[ast_oxc](n52781e37a40ea814_1medj28tsfbf6, optional, false).
+child[ast_oxc](n52781e37a40ea814_905clkq6rj71b, body, 0, n52781e37a40ea814_1medj28tsfbf6).
+node[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, method_definition, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, 44).
+end[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, 46).
+attr[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, type, "MethodDefinition").
+attr[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, kind, "Method").
+attr[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, computed, false).
+attr[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, static, false).
+node[ast_oxc](n52781e37a40ea814_0vbtc2v5lb0a4, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0vbtc2v5lb0a4, 44).
+attr[ast_oxc](n52781e37a40ea814_0vbtc2v5lb0a4, name, "run").
+child[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, key, 0, n52781e37a40ea814_0vbtc2v5lb0a4).
+node[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, 44).
+end[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, 46).
+node[ast_oxc](n52781e37a40ea814_r7mmjqiavrfh7, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_r7mmjqiavrfh7, 44).
+attr[ast_oxc](n52781e37a40ea814_r7mmjqiavrfh7, kind, "UniqueFormalParameters").
+child[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, params, 0, n52781e37a40ea814_r7mmjqiavrfh7).
+node[ast_oxc](n52781e37a40ea814_qb631aj6ufodf, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_qb631aj6ufodf, 44).
+node[ast_oxc](n52781e37a40ea814_mh8ig1e5qot6b, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_mh8ig1e5qot6b, 45).
+node[ast_oxc](n52781e37a40ea814_faj01ci630sj8, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_faj01ci630sj8, 45).
+attr[ast_oxc](n52781e37a40ea814_faj01ci630sj8, optional, false).
+node[ast_oxc](n52781e37a40ea814_rh337u8q6c6s2, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_rh337u8q6c6s2, 45).
+attr[ast_oxc](n52781e37a40ea814_rh337u8q6c6s2, name, "exec").
+child[ast_oxc](n52781e37a40ea814_faj01ci630sj8, callee, 0, n52781e37a40ea814_rh337u8q6c6s2).
+node[ast_oxc](n52781e37a40ea814_hdeav5rebccdf, binary_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hdeav5rebccdf, 45).
+attr[ast_oxc](n52781e37a40ea814_hdeav5rebccdf, operator, "Addition").
+node[ast_oxc](n52781e37a40ea814_pflqsho6hrpb2, string_literal, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_pflqsho6hrpb2, 45).
+attr[ast_oxc](n52781e37a40ea814_pflqsho6hrpb2, value, "which ").
+child[ast_oxc](n52781e37a40ea814_hdeav5rebccdf, left, 0, n52781e37a40ea814_pflqsho6hrpb2).
+node[ast_oxc](n52781e37a40ea814_ac7tl03dfam88, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ac7tl03dfam88, 45).
+attr[ast_oxc](n52781e37a40ea814_ac7tl03dfam88, optional, false).
+node[ast_oxc](n52781e37a40ea814_nv4tjjgbj26kf, this_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_nv4tjjgbj26kf, 45).
+child[ast_oxc](n52781e37a40ea814_ac7tl03dfam88, object, 0, n52781e37a40ea814_nv4tjjgbj26kf).
+node[ast_oxc](n52781e37a40ea814_seur9b7po7rgf, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_seur9b7po7rgf, 45).
+attr[ast_oxc](n52781e37a40ea814_seur9b7po7rgf, name, "name").
+child[ast_oxc](n52781e37a40ea814_ac7tl03dfam88, property, 0, n52781e37a40ea814_seur9b7po7rgf).
+child[ast_oxc](n52781e37a40ea814_hdeav5rebccdf, right, 0, n52781e37a40ea814_ac7tl03dfam88).
+child[ast_oxc](n52781e37a40ea814_faj01ci630sj8, arguments, 0, n52781e37a40ea814_hdeav5rebccdf).
+child[ast_oxc](n52781e37a40ea814_mh8ig1e5qot6b, expression, 0, n52781e37a40ea814_faj01ci630sj8).
+child[ast_oxc](n52781e37a40ea814_qb631aj6ufodf, statements, 0, n52781e37a40ea814_mh8ig1e5qot6b).
+child[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, body, 0, n52781e37a40ea814_qb631aj6ufodf).
+attr[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, type, "FunctionExpression").
+attr[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, generator, false).
+attr[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, async, false).
+attr[ast_oxc](n52781e37a40ea814_3hcma2kjd4id2, declare, false).
+child[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, value, 0, n52781e37a40ea814_3hcma2kjd4id2).
+attr[ast_oxc](n52781e37a40ea814_imvrb1i8fdgg3, optional, false).
+child[ast_oxc](n52781e37a40ea814_905clkq6rj71b, body, 1, n52781e37a40ea814_imvrb1i8fdgg3).
+child[ast_oxc](n52781e37a40ea814_nsdkvr098baba, body, 0, n52781e37a40ea814_905clkq6rj71b).
+attr[ast_oxc](n52781e37a40ea814_nsdkvr098baba, type, "ClassDeclaration").
+attr[ast_oxc](n52781e37a40ea814_nsdkvr098baba, declare, false).
+child[ast_oxc](n52781e37a40ea814_root, body, 4, n52781e37a40ea814_nsdkvr098baba).
+node[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, 49).
+end[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, 51).
+node[ast_oxc](n52781e37a40ea814_emaq5ajdui2h6, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_emaq5ajdui2h6, 49).
+attr[ast_oxc](n52781e37a40ea814_emaq5ajdui2h6, name, "tainted_field_of_a_class").
+child[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, id, 0, n52781e37a40ea814_emaq5ajdui2h6).
+node[ast_oxc](n52781e37a40ea814_vc0ndk5qluvj5, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_vc0ndk5qluvj5, 49).
+attr[ast_oxc](n52781e37a40ea814_vc0ndk5qluvj5, kind, "FormalParameter").
+child[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, params, 0, n52781e37a40ea814_vc0ndk5qluvj5).
+node[ast_oxc](n52781e37a40ea814_16bu8cfjcek6, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_16bu8cfjcek6, 49).
+node[ast_oxc](n52781e37a40ea814_5crsr80sf6or, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_5crsr80sf6or, 50).
+node[ast_oxc](n52781e37a40ea814_6r6217bmerrpf, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_6r6217bmerrpf, 50).
+attr[ast_oxc](n52781e37a40ea814_6r6217bmerrpf, optional, false).
+node[ast_oxc](n52781e37a40ea814_rbu44rcscqdo4, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_rbu44rcscqdo4, 50).
+attr[ast_oxc](n52781e37a40ea814_rbu44rcscqdo4, optional, false).
+node[ast_oxc](n52781e37a40ea814_ulgpc7fnn1iv8, new_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ulgpc7fnn1iv8, 50).
+node[ast_oxc](n52781e37a40ea814_ldda3ogo108o3, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ldda3ogo108o3, 50).
+attr[ast_oxc](n52781e37a40ea814_ldda3ogo108o3, name, "Keeper").
+child[ast_oxc](n52781e37a40ea814_ulgpc7fnn1iv8, callee, 0, n52781e37a40ea814_ldda3ogo108o3).
+node[ast_oxc](n52781e37a40ea814_cfik7vm9kpqm2, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_cfik7vm9kpqm2, 50).
+attr[ast_oxc](n52781e37a40ea814_cfik7vm9kpqm2, optional, false).
+node[ast_oxc](n52781e37a40ea814_lkr386fiii9f2, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_lkr386fiii9f2, 50).
+attr[ast_oxc](n52781e37a40ea814_lkr386fiii9f2, optional, false).
+node[ast_oxc](n52781e37a40ea814_05ueqbgvq9t11, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_05ueqbgvq9t11, 50).
+attr[ast_oxc](n52781e37a40ea814_05ueqbgvq9t11, name, "process").
+child[ast_oxc](n52781e37a40ea814_lkr386fiii9f2, object, 0, n52781e37a40ea814_05ueqbgvq9t11).
+node[ast_oxc](n52781e37a40ea814_j1vun455pno68, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_j1vun455pno68, 50).
+attr[ast_oxc](n52781e37a40ea814_j1vun455pno68, name, "env").
+child[ast_oxc](n52781e37a40ea814_lkr386fiii9f2, property, 0, n52781e37a40ea814_j1vun455pno68).
+child[ast_oxc](n52781e37a40ea814_cfik7vm9kpqm2, object, 0, n52781e37a40ea814_lkr386fiii9f2).
+node[ast_oxc](n52781e37a40ea814_64ltiitte918b, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_64ltiitte918b, 50).
+attr[ast_oxc](n52781e37a40ea814_64ltiitte918b, name, "FILE").
+child[ast_oxc](n52781e37a40ea814_cfik7vm9kpqm2, property, 0, n52781e37a40ea814_64ltiitte918b).
+child[ast_oxc](n52781e37a40ea814_ulgpc7fnn1iv8, arguments, 0, n52781e37a40ea814_cfik7vm9kpqm2).
+child[ast_oxc](n52781e37a40ea814_rbu44rcscqdo4, object, 0, n52781e37a40ea814_ulgpc7fnn1iv8).
+node[ast_oxc](n52781e37a40ea814_4jhrj52u3gks9, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_4jhrj52u3gks9, 50).
+attr[ast_oxc](n52781e37a40ea814_4jhrj52u3gks9, name, "show").
+child[ast_oxc](n52781e37a40ea814_rbu44rcscqdo4, property, 0, n52781e37a40ea814_4jhrj52u3gks9).
+child[ast_oxc](n52781e37a40ea814_6r6217bmerrpf, callee, 0, n52781e37a40ea814_rbu44rcscqdo4).
+child[ast_oxc](n52781e37a40ea814_5crsr80sf6or, expression, 0, n52781e37a40ea814_6r6217bmerrpf).
+child[ast_oxc](n52781e37a40ea814_16bu8cfjcek6, statements, 0, n52781e37a40ea814_5crsr80sf6or).
+child[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, body, 0, n52781e37a40ea814_16bu8cfjcek6).
+attr[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, type, "FunctionDeclaration").
+attr[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, generator, false).
+attr[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, async, false).
+attr[ast_oxc](n52781e37a40ea814_vbg9v4tm8a9vc, declare, false).
+child[ast_oxc](n52781e37a40ea814_root, body, 5, n52781e37a40ea814_vbg9v4tm8a9vc).
+node[ast_oxc](n52781e37a40ea814_81ulsvis1njt, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_81ulsvis1njt, 53).
+end[ast_oxc](n52781e37a40ea814_81ulsvis1njt, 55).
+node[ast_oxc](n52781e37a40ea814_r8u0vbt6a5npc, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_r8u0vbt6a5npc, 53).
+attr[ast_oxc](n52781e37a40ea814_r8u0vbt6a5npc, name, "tainted_field_of_a_prototype").
+child[ast_oxc](n52781e37a40ea814_81ulsvis1njt, id, 0, n52781e37a40ea814_r8u0vbt6a5npc).
+node[ast_oxc](n52781e37a40ea814_cdecaul96gahe, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_cdecaul96gahe, 53).
+attr[ast_oxc](n52781e37a40ea814_cdecaul96gahe, kind, "FormalParameter").
+child[ast_oxc](n52781e37a40ea814_81ulsvis1njt, params, 0, n52781e37a40ea814_cdecaul96gahe).
+node[ast_oxc](n52781e37a40ea814_mbci1j4l3uql5, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_mbci1j4l3uql5, 53).
+node[ast_oxc](n52781e37a40ea814_idirp2rvf7pa3, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_idirp2rvf7pa3, 54).
+node[ast_oxc](n52781e37a40ea814_0lospmpg69v73, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_0lospmpg69v73, 54).
+attr[ast_oxc](n52781e37a40ea814_0lospmpg69v73, optional, false).
+node[ast_oxc](n52781e37a40ea814_uv94acj772946, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_uv94acj772946, 54).
+attr[ast_oxc](n52781e37a40ea814_uv94acj772946, optional, false).
+node[ast_oxc](n52781e37a40ea814_epmlql3et0lu1, new_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_epmlql3et0lu1, 54).
+node[ast_oxc](n52781e37a40ea814_npks2um9fk2td, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_npks2um9fk2td, 54).
+attr[ast_oxc](n52781e37a40ea814_npks2um9fk2td, name, "Old").
+child[ast_oxc](n52781e37a40ea814_epmlql3et0lu1, callee, 0, n52781e37a40ea814_npks2um9fk2td).
+node[ast_oxc](n52781e37a40ea814_nbpoi53844vnf, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_nbpoi53844vnf, 54).
+attr[ast_oxc](n52781e37a40ea814_nbpoi53844vnf, optional, false).
+node[ast_oxc](n52781e37a40ea814_cuer6lhglhqj6, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_cuer6lhglhqj6, 54).
+attr[ast_oxc](n52781e37a40ea814_cuer6lhglhqj6, optional, false).
+node[ast_oxc](n52781e37a40ea814_1k2n8b92bu9hb, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_1k2n8b92bu9hb, 54).
+attr[ast_oxc](n52781e37a40ea814_1k2n8b92bu9hb, name, "process").
+child[ast_oxc](n52781e37a40ea814_cuer6lhglhqj6, object, 0, n52781e37a40ea814_1k2n8b92bu9hb).
+node[ast_oxc](n52781e37a40ea814_n9f2ovg9tek21, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_n9f2ovg9tek21, 54).
+attr[ast_oxc](n52781e37a40ea814_n9f2ovg9tek21, name, "env").
+child[ast_oxc](n52781e37a40ea814_cuer6lhglhqj6, property, 0, n52781e37a40ea814_n9f2ovg9tek21).
+child[ast_oxc](n52781e37a40ea814_nbpoi53844vnf, object, 0, n52781e37a40ea814_cuer6lhglhqj6).
+node[ast_oxc](n52781e37a40ea814_umna5hgqnfma3, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_umna5hgqnfma3, 54).
+attr[ast_oxc](n52781e37a40ea814_umna5hgqnfma3, name, "NAME").
+child[ast_oxc](n52781e37a40ea814_nbpoi53844vnf, property, 0, n52781e37a40ea814_umna5hgqnfma3).
+child[ast_oxc](n52781e37a40ea814_epmlql3et0lu1, arguments, 0, n52781e37a40ea814_nbpoi53844vnf).
+child[ast_oxc](n52781e37a40ea814_uv94acj772946, object, 0, n52781e37a40ea814_epmlql3et0lu1).
+node[ast_oxc](n52781e37a40ea814_s79ft4hq61oo5, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_s79ft4hq61oo5, 54).
+attr[ast_oxc](n52781e37a40ea814_s79ft4hq61oo5, name, "run").
+child[ast_oxc](n52781e37a40ea814_uv94acj772946, property, 0, n52781e37a40ea814_s79ft4hq61oo5).
+child[ast_oxc](n52781e37a40ea814_0lospmpg69v73, callee, 0, n52781e37a40ea814_uv94acj772946).
+child[ast_oxc](n52781e37a40ea814_idirp2rvf7pa3, expression, 0, n52781e37a40ea814_0lospmpg69v73).
+child[ast_oxc](n52781e37a40ea814_mbci1j4l3uql5, statements, 0, n52781e37a40ea814_idirp2rvf7pa3).
+child[ast_oxc](n52781e37a40ea814_81ulsvis1njt, body, 0, n52781e37a40ea814_mbci1j4l3uql5).
+attr[ast_oxc](n52781e37a40ea814_81ulsvis1njt, type, "FunctionDeclaration").
+attr[ast_oxc](n52781e37a40ea814_81ulsvis1njt, generator, false).
+attr[ast_oxc](n52781e37a40ea814_81ulsvis1njt, async, false).
+attr[ast_oxc](n52781e37a40ea814_81ulsvis1njt, declare, false).
+child[ast_oxc](n52781e37a40ea814_root, body, 6, n52781e37a40ea814_81ulsvis1njt).
+node[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, function, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, 57).
+end[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, 59).
+node[ast_oxc](n52781e37a40ea814_1on94tsst64f2, binding_identifier, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_1on94tsst64f2, 57).
+attr[ast_oxc](n52781e37a40ea814_1on94tsst64f2, name, "clean_field_checked_before").
+child[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, id, 0, n52781e37a40ea814_1on94tsst64f2).
+node[ast_oxc](n52781e37a40ea814_18k79b815lvf5, formal_parameters, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_18k79b815lvf5, 57).
+attr[ast_oxc](n52781e37a40ea814_18k79b815lvf5, kind, "FormalParameter").
+child[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, params, 0, n52781e37a40ea814_18k79b815lvf5).
+node[ast_oxc](n52781e37a40ea814_5qstjqvuiau12, function_body, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_5qstjqvuiau12, 57).
+node[ast_oxc](n52781e37a40ea814_henno0sjtd0bf, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_henno0sjtd0bf, 58).
+node[ast_oxc](n52781e37a40ea814_1pa11tsipr6ef, call_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_1pa11tsipr6ef, 58).
+attr[ast_oxc](n52781e37a40ea814_1pa11tsipr6ef, optional, false).
+node[ast_oxc](n52781e37a40ea814_hhl0bkg2rkbe1, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_hhl0bkg2rkbe1, 58).
+attr[ast_oxc](n52781e37a40ea814_hhl0bkg2rkbe1, optional, false).
+node[ast_oxc](n52781e37a40ea814_cb7d1etui60u8, new_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_cb7d1etui60u8, 58).
+node[ast_oxc](n52781e37a40ea814_pdm7571nk2us6, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_pdm7571nk2us6, 58).
+attr[ast_oxc](n52781e37a40ea814_pdm7571nk2us6, name, "Careful").
+child[ast_oxc](n52781e37a40ea814_cb7d1etui60u8, callee, 0, n52781e37a40ea814_pdm7571nk2us6).
+node[ast_oxc](n52781e37a40ea814_5j2iu77d2uo18, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_5j2iu77d2uo18, 58).
+attr[ast_oxc](n52781e37a40ea814_5j2iu77d2uo18, optional, false).
+node[ast_oxc](n52781e37a40ea814_23ma4g3mrrc39, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_23ma4g3mrrc39, 58).
+attr[ast_oxc](n52781e37a40ea814_23ma4g3mrrc39, optional, false).
+node[ast_oxc](n52781e37a40ea814_u7un5c7oq05t3, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_u7un5c7oq05t3, 58).
+attr[ast_oxc](n52781e37a40ea814_u7un5c7oq05t3, name, "process").
+child[ast_oxc](n52781e37a40ea814_23ma4g3mrrc39, object, 0, n52781e37a40ea814_u7un5c7oq05t3).
+node[ast_oxc](n52781e37a40ea814_kr576rinemuhc, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_kr576rinemuhc, 58).
+attr[ast_oxc](n52781e37a40ea814_kr576rinemuhc, name, "env").
+child[ast_oxc](n52781e37a40ea814_23ma4g3mrrc39, property, 0, n52781e37a40ea814_kr576rinemuhc).
+child[ast_oxc](n52781e37a40ea814_5j2iu77d2uo18, object, 0, n52781e37a40ea814_23ma4g3mrrc39).
+node[ast_oxc](n52781e37a40ea814_g1vcu124gvh3, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_g1vcu124gvh3, 58).
+attr[ast_oxc](n52781e37a40ea814_g1vcu124gvh3, name, "NAME").
+child[ast_oxc](n52781e37a40ea814_5j2iu77d2uo18, property, 0, n52781e37a40ea814_g1vcu124gvh3).
+child[ast_oxc](n52781e37a40ea814_cb7d1etui60u8, arguments, 0, n52781e37a40ea814_5j2iu77d2uo18).
+child[ast_oxc](n52781e37a40ea814_hhl0bkg2rkbe1, object, 0, n52781e37a40ea814_cb7d1etui60u8).
+node[ast_oxc](n52781e37a40ea814_e8ob93vahk1o1, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_e8ob93vahk1o1, 58).
+attr[ast_oxc](n52781e37a40ea814_e8ob93vahk1o1, name, "run").
+child[ast_oxc](n52781e37a40ea814_hhl0bkg2rkbe1, property, 0, n52781e37a40ea814_e8ob93vahk1o1).
+child[ast_oxc](n52781e37a40ea814_1pa11tsipr6ef, callee, 0, n52781e37a40ea814_hhl0bkg2rkbe1).
+child[ast_oxc](n52781e37a40ea814_henno0sjtd0bf, expression, 0, n52781e37a40ea814_1pa11tsipr6ef).
+child[ast_oxc](n52781e37a40ea814_5qstjqvuiau12, statements, 0, n52781e37a40ea814_henno0sjtd0bf).
+child[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, body, 0, n52781e37a40ea814_5qstjqvuiau12).
+attr[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, type, "FunctionDeclaration").
+attr[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, generator, false).
+attr[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, async, false).
+attr[ast_oxc](n52781e37a40ea814_395fgl2nqmr4a, declare, false).
+child[ast_oxc](n52781e37a40ea814_root, body, 7, n52781e37a40ea814_395fgl2nqmr4a).
+node[ast_oxc](n52781e37a40ea814_ojg786vsk1ev4, expression_statement, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_ojg786vsk1ev4, 61).
+node[ast_oxc](n52781e37a40ea814_4n7mfnootv329, assignment_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_4n7mfnootv329, 61).
+attr[ast_oxc](n52781e37a40ea814_4n7mfnootv329, operator, "Assign").
+node[ast_oxc](n52781e37a40ea814_a87aseql5lr3e, static_member_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_a87aseql5lr3e, 61).
+attr[ast_oxc](n52781e37a40ea814_a87aseql5lr3e, optional, false).
+node[ast_oxc](n52781e37a40ea814_tfgb7n832hc3c, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_tfgb7n832hc3c, 61).
+attr[ast_oxc](n52781e37a40ea814_tfgb7n832hc3c, name, "module").
+child[ast_oxc](n52781e37a40ea814_a87aseql5lr3e, object, 0, n52781e37a40ea814_tfgb7n832hc3c).
+node[ast_oxc](n52781e37a40ea814_smhsrrgvdehgd, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_smhsrrgvdehgd, 61).
+attr[ast_oxc](n52781e37a40ea814_smhsrrgvdehgd, name, "exports").
+child[ast_oxc](n52781e37a40ea814_a87aseql5lr3e, property, 0, n52781e37a40ea814_smhsrrgvdehgd).
+child[ast_oxc](n52781e37a40ea814_4n7mfnootv329, left, 0, n52781e37a40ea814_a87aseql5lr3e).
+node[ast_oxc](n52781e37a40ea814_o2cap6v7e7ga8, object_expression, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_o2cap6v7e7ga8, 61).
+node[ast_oxc](n52781e37a40ea814_60idcusprvo3b, object_property, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_60idcusprvo3b, 61).
+attr[ast_oxc](n52781e37a40ea814_60idcusprvo3b, kind, "Init").
+attr[ast_oxc](n52781e37a40ea814_60idcusprvo3b, method, false).
+attr[ast_oxc](n52781e37a40ea814_60idcusprvo3b, computed, false).
+node[ast_oxc](n52781e37a40ea814_s7j639pamo71, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_s7j639pamo71, 61).
+attr[ast_oxc](n52781e37a40ea814_s7j639pamo71, name, "tainted_field_of_a_class").
+child[ast_oxc](n52781e37a40ea814_60idcusprvo3b, key, 0, n52781e37a40ea814_s7j639pamo71).
+node[ast_oxc](n52781e37a40ea814_q5i7t0bg6afv9, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_q5i7t0bg6afv9, 61).
+attr[ast_oxc](n52781e37a40ea814_q5i7t0bg6afv9, name, "tainted_field_of_a_class").
+child[ast_oxc](n52781e37a40ea814_60idcusprvo3b, value, 0, n52781e37a40ea814_q5i7t0bg6afv9).
+child[ast_oxc](n52781e37a40ea814_o2cap6v7e7ga8, properties, 0, n52781e37a40ea814_60idcusprvo3b).
+node[ast_oxc](n52781e37a40ea814_iteilugjiis83, object_property, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_iteilugjiis83, 61).
+attr[ast_oxc](n52781e37a40ea814_iteilugjiis83, kind, "Init").
+attr[ast_oxc](n52781e37a40ea814_iteilugjiis83, method, false).
+attr[ast_oxc](n52781e37a40ea814_iteilugjiis83, computed, false).
+node[ast_oxc](n52781e37a40ea814_a1ktcfuvvh4me, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_a1ktcfuvvh4me, 61).
+attr[ast_oxc](n52781e37a40ea814_a1ktcfuvvh4me, name, "tainted_field_of_a_prototype").
+child[ast_oxc](n52781e37a40ea814_iteilugjiis83, key, 0, n52781e37a40ea814_a1ktcfuvvh4me).
+node[ast_oxc](n52781e37a40ea814_n4aocrkc7psg3, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_n4aocrkc7psg3, 61).
+attr[ast_oxc](n52781e37a40ea814_n4aocrkc7psg3, name, "tainted_field_of_a_prototype").
+child[ast_oxc](n52781e37a40ea814_iteilugjiis83, value, 0, n52781e37a40ea814_n4aocrkc7psg3).
+child[ast_oxc](n52781e37a40ea814_o2cap6v7e7ga8, properties, 1, n52781e37a40ea814_iteilugjiis83).
+node[ast_oxc](n52781e37a40ea814_lguv2njj0oqg3, object_property, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_lguv2njj0oqg3, 61).
+attr[ast_oxc](n52781e37a40ea814_lguv2njj0oqg3, kind, "Init").
+attr[ast_oxc](n52781e37a40ea814_lguv2njj0oqg3, method, false).
+attr[ast_oxc](n52781e37a40ea814_lguv2njj0oqg3, computed, false).
+node[ast_oxc](n52781e37a40ea814_2f1g8vjg3j32f, identifier_name, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_2f1g8vjg3j32f, 61).
+attr[ast_oxc](n52781e37a40ea814_2f1g8vjg3j32f, name, "clean_field_checked_before").
+child[ast_oxc](n52781e37a40ea814_lguv2njj0oqg3, key, 0, n52781e37a40ea814_2f1g8vjg3j32f).
+node[ast_oxc](n52781e37a40ea814_llggfee74urh2, identifier_reference, "src/fields.js").
+line[ast_oxc](n52781e37a40ea814_llggfee74urh2, 61).
+attr[ast_oxc](n52781e37a40ea814_llggfee74urh2, name, "clean_field_checked_before").
+child[ast_oxc](n52781e37a40ea814_lguv2njj0oqg3, value, 0, n52781e37a40ea814_llggfee74urh2).
+child[ast_oxc](n52781e37a40ea814_o2cap6v7e7ga8, properties, 2, n52781e37a40ea814_lguv2njj0oqg3).
+child[ast_oxc](n52781e37a40ea814_4n7mfnootv329, right, 0, n52781e37a40ea814_o2cap6v7e7ga8).
+child[ast_oxc](n52781e37a40ea814_ojg786vsk1ev4, expression, 0, n52781e37a40ea814_4n7mfnootv329).
+child[ast_oxc](n52781e37a40ea814_root, body, 8, n52781e37a40ea814_ojg786vsk1ev4).
+file[ast_oxc](n52781e37a40ea814_root, "src/fields.js").
 node[ast_oxc](nded7d82adc6eea35_root, program, "src/run.js").
 line[ast_oxc](nded7d82adc6eea35_root, 1).
 node[ast_oxc](nded7d82adc6eea35_bvf833ha2eh21, comment, "src/run.js").
@@ -7904,9 +9006,1062 @@ child[ast_oxc](n99b1fcbf2584a827_4cdbbnk42edj7, right, 0, n99b1fcbf2584a827_s0gf
 child[ast_oxc](n99b1fcbf2584a827_a2g8pdb5rfr4c, expression, 0, n99b1fcbf2584a827_4cdbbnk42edj7).
 child[ast_oxc](n99b1fcbf2584a827_root, body, 4, n99b1fcbf2584a827_a2g8pdb5rfr4c).
 file[ast_oxc](n99b1fcbf2584a827_root, "src/valid.js").
+node[ast_oxc](n7396fc2ee7c30805_root, program, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_root, 1).
+node[ast_oxc](n7396fc2ee7c30805_8i84oafvlhou7, comment, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8i84oafvlhou7, 1).
+attr[ast_oxc](n7396fc2ee7c30805_8i84oafvlhou7, kind, "Line").
+child[ast_oxc](n7396fc2ee7c30805_root, comments, 0, n7396fc2ee7c30805_8i84oafvlhou7).
+node[ast_oxc](n7396fc2ee7c30805_iv85dm3homopa, comment, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_iv85dm3homopa, 2).
+attr[ast_oxc](n7396fc2ee7c30805_iv85dm3homopa, kind, "Line").
+child[ast_oxc](n7396fc2ee7c30805_root, comments, 1, n7396fc2ee7c30805_iv85dm3homopa).
+node[ast_oxc](n7396fc2ee7c30805_7j5avm30e23r8, variable_declaration, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7j5avm30e23r8, 3).
+attr[ast_oxc](n7396fc2ee7c30805_7j5avm30e23r8, kind, "Const").
+attr[ast_oxc](n7396fc2ee7c30805_7j5avm30e23r8, declare, false).
+node[ast_oxc](n7396fc2ee7c30805_u4revllnnn5ka, variable_declarator, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_u4revllnnn5ka, 3).
+node[ast_oxc](n7396fc2ee7c30805_0modtq1m59bl8, object_pattern, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_0modtq1m59bl8, 3).
+node[ast_oxc](n7396fc2ee7c30805_kbm9nvdejb4ac, binding_property, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_kbm9nvdejb4ac, 3).
+attr[ast_oxc](n7396fc2ee7c30805_kbm9nvdejb4ac, computed, false).
+node[ast_oxc](n7396fc2ee7c30805_07hoi2bcfji4c, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_07hoi2bcfji4c, 3).
+attr[ast_oxc](n7396fc2ee7c30805_07hoi2bcfji4c, name, "exec").
+child[ast_oxc](n7396fc2ee7c30805_kbm9nvdejb4ac, key, 0, n7396fc2ee7c30805_07hoi2bcfji4c).
+node[ast_oxc](n7396fc2ee7c30805_e6iumu0ubdec6, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_e6iumu0ubdec6, 3).
+attr[ast_oxc](n7396fc2ee7c30805_e6iumu0ubdec6, name, "exec").
+child[ast_oxc](n7396fc2ee7c30805_kbm9nvdejb4ac, value, 0, n7396fc2ee7c30805_e6iumu0ubdec6).
+child[ast_oxc](n7396fc2ee7c30805_0modtq1m59bl8, properties, 0, n7396fc2ee7c30805_kbm9nvdejb4ac).
+child[ast_oxc](n7396fc2ee7c30805_u4revllnnn5ka, id, 0, n7396fc2ee7c30805_0modtq1m59bl8).
+node[ast_oxc](n7396fc2ee7c30805_k5vl0b51ha8g, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_k5vl0b51ha8g, 3).
+attr[ast_oxc](n7396fc2ee7c30805_k5vl0b51ha8g, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_tp4hul2kktrg4, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_tp4hul2kktrg4, 3).
+attr[ast_oxc](n7396fc2ee7c30805_tp4hul2kktrg4, name, "require").
+child[ast_oxc](n7396fc2ee7c30805_k5vl0b51ha8g, callee, 0, n7396fc2ee7c30805_tp4hul2kktrg4).
+node[ast_oxc](n7396fc2ee7c30805_hpco8n8qqqab5, string_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_hpco8n8qqqab5, 3).
+attr[ast_oxc](n7396fc2ee7c30805_hpco8n8qqqab5, value, "child_process").
+child[ast_oxc](n7396fc2ee7c30805_k5vl0b51ha8g, arguments, 0, n7396fc2ee7c30805_hpco8n8qqqab5).
+child[ast_oxc](n7396fc2ee7c30805_u4revllnnn5ka, init, 0, n7396fc2ee7c30805_k5vl0b51ha8g).
+child[ast_oxc](n7396fc2ee7c30805_7j5avm30e23r8, declarations, 0, n7396fc2ee7c30805_u4revllnnn5ka).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 0, n7396fc2ee7c30805_7j5avm30e23r8).
+node[ast_oxc](n7396fc2ee7c30805_hq22e05107f71, variable_declaration, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_hq22e05107f71, 4).
+attr[ast_oxc](n7396fc2ee7c30805_hq22e05107f71, kind, "Const").
+attr[ast_oxc](n7396fc2ee7c30805_hq22e05107f71, declare, false).
+node[ast_oxc](n7396fc2ee7c30805_63i1oi95aqhma, variable_declarator, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_63i1oi95aqhma, 4).
+node[ast_oxc](n7396fc2ee7c30805_hhptver5fnm92, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_hhptver5fnm92, 4).
+attr[ast_oxc](n7396fc2ee7c30805_hhptver5fnm92, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_63i1oi95aqhma, id, 0, n7396fc2ee7c30805_hhptver5fnm92).
+node[ast_oxc](n7396fc2ee7c30805_nm9nml16oupe9, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_nm9nml16oupe9, 4).
+attr[ast_oxc](n7396fc2ee7c30805_nm9nml16oupe9, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_qv1vpo88t7d5a, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_qv1vpo88t7d5a, 4).
+attr[ast_oxc](n7396fc2ee7c30805_qv1vpo88t7d5a, name, "require").
+child[ast_oxc](n7396fc2ee7c30805_nm9nml16oupe9, callee, 0, n7396fc2ee7c30805_qv1vpo88t7d5a).
+node[ast_oxc](n7396fc2ee7c30805_cptc1dg4m0v64, string_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_cptc1dg4m0v64, 4).
+attr[ast_oxc](n7396fc2ee7c30805_cptc1dg4m0v64, value, "fs").
+child[ast_oxc](n7396fc2ee7c30805_nm9nml16oupe9, arguments, 0, n7396fc2ee7c30805_cptc1dg4m0v64).
+child[ast_oxc](n7396fc2ee7c30805_63i1oi95aqhma, init, 0, n7396fc2ee7c30805_nm9nml16oupe9).
+child[ast_oxc](n7396fc2ee7c30805_hq22e05107f71, declarations, 0, n7396fc2ee7c30805_63i1oi95aqhma).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 1, n7396fc2ee7c30805_hq22e05107f71).
+node[ast_oxc](n7396fc2ee7c30805_opqd3o86i6464, variable_declaration, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_opqd3o86i6464, 5).
+attr[ast_oxc](n7396fc2ee7c30805_opqd3o86i6464, kind, "Const").
+attr[ast_oxc](n7396fc2ee7c30805_opqd3o86i6464, declare, false).
+node[ast_oxc](n7396fc2ee7c30805_rulapq0lb6abf, variable_declarator, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_rulapq0lb6abf, 5).
+node[ast_oxc](n7396fc2ee7c30805_of70e1dkvl67, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_of70e1dkvl67, 5).
+attr[ast_oxc](n7396fc2ee7c30805_of70e1dkvl67, name, "path").
+child[ast_oxc](n7396fc2ee7c30805_rulapq0lb6abf, id, 0, n7396fc2ee7c30805_of70e1dkvl67).
+node[ast_oxc](n7396fc2ee7c30805_pgcdfjsamda8e, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_pgcdfjsamda8e, 5).
+attr[ast_oxc](n7396fc2ee7c30805_pgcdfjsamda8e, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_qcblp23gg7rd4, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_qcblp23gg7rd4, 5).
+attr[ast_oxc](n7396fc2ee7c30805_qcblp23gg7rd4, name, "require").
+child[ast_oxc](n7396fc2ee7c30805_pgcdfjsamda8e, callee, 0, n7396fc2ee7c30805_qcblp23gg7rd4).
+node[ast_oxc](n7396fc2ee7c30805_gs5kto05frvd5, string_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_gs5kto05frvd5, 5).
+attr[ast_oxc](n7396fc2ee7c30805_gs5kto05frvd5, value, "path").
+child[ast_oxc](n7396fc2ee7c30805_pgcdfjsamda8e, arguments, 0, n7396fc2ee7c30805_gs5kto05frvd5).
+child[ast_oxc](n7396fc2ee7c30805_rulapq0lb6abf, init, 0, n7396fc2ee7c30805_pgcdfjsamda8e).
+child[ast_oxc](n7396fc2ee7c30805_opqd3o86i6464, declarations, 0, n7396fc2ee7c30805_rulapq0lb6abf).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 2, n7396fc2ee7c30805_opqd3o86i6464).
+node[ast_oxc](n7396fc2ee7c30805_717tupr6g68pe, variable_declaration, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_717tupr6g68pe, 7).
+attr[ast_oxc](n7396fc2ee7c30805_717tupr6g68pe, kind, "Const").
+attr[ast_oxc](n7396fc2ee7c30805_717tupr6g68pe, declare, false).
+node[ast_oxc](n7396fc2ee7c30805_udptd0ehm88l4, variable_declarator, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_udptd0ehm88l4, 7).
+node[ast_oxc](n7396fc2ee7c30805_o08dt9qrb3v8a, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_o08dt9qrb3v8a, 7).
+attr[ast_oxc](n7396fc2ee7c30805_o08dt9qrb3v8a, name, "ROOT").
+child[ast_oxc](n7396fc2ee7c30805_udptd0ehm88l4, id, 0, n7396fc2ee7c30805_o08dt9qrb3v8a).
+node[ast_oxc](n7396fc2ee7c30805_gu01lqfj5m7jc, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_gu01lqfj5m7jc, 7).
+attr[ast_oxc](n7396fc2ee7c30805_gu01lqfj5m7jc, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_7ffrctd24cbj6, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7ffrctd24cbj6, 7).
+attr[ast_oxc](n7396fc2ee7c30805_7ffrctd24cbj6, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_fc6qt8d0gv8hf, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_fc6qt8d0gv8hf, 7).
+attr[ast_oxc](n7396fc2ee7c30805_fc6qt8d0gv8hf, name, "path").
+child[ast_oxc](n7396fc2ee7c30805_7ffrctd24cbj6, object, 0, n7396fc2ee7c30805_fc6qt8d0gv8hf).
+node[ast_oxc](n7396fc2ee7c30805_c6qqhdpe4vnbc, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_c6qqhdpe4vnbc, 7).
+attr[ast_oxc](n7396fc2ee7c30805_c6qqhdpe4vnbc, name, "join").
+child[ast_oxc](n7396fc2ee7c30805_7ffrctd24cbj6, property, 0, n7396fc2ee7c30805_c6qqhdpe4vnbc).
+child[ast_oxc](n7396fc2ee7c30805_gu01lqfj5m7jc, callee, 0, n7396fc2ee7c30805_7ffrctd24cbj6).
+node[ast_oxc](n7396fc2ee7c30805_4p42k49jmg7hd, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4p42k49jmg7hd, 7).
+attr[ast_oxc](n7396fc2ee7c30805_4p42k49jmg7hd, name, "__dirname").
+child[ast_oxc](n7396fc2ee7c30805_gu01lqfj5m7jc, arguments, 0, n7396fc2ee7c30805_4p42k49jmg7hd).
+node[ast_oxc](n7396fc2ee7c30805_qfesp10e265ve, string_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_qfesp10e265ve, 7).
+attr[ast_oxc](n7396fc2ee7c30805_qfesp10e265ve, value, "files").
+child[ast_oxc](n7396fc2ee7c30805_gu01lqfj5m7jc, arguments, 1, n7396fc2ee7c30805_qfesp10e265ve).
+child[ast_oxc](n7396fc2ee7c30805_udptd0ehm88l4, init, 0, n7396fc2ee7c30805_gu01lqfj5m7jc).
+child[ast_oxc](n7396fc2ee7c30805_717tupr6g68pe, declarations, 0, n7396fc2ee7c30805_udptd0ehm88l4).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 3, n7396fc2ee7c30805_717tupr6g68pe).
+node[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, 9).
+end[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, 11).
+node[ast_oxc](n7396fc2ee7c30805_rfvkigrra4ln2, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_rfvkigrra4ln2, 9).
+attr[ast_oxc](n7396fc2ee7c30805_rfvkigrra4ln2, name, "held_by_its_caller").
+child[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, id, 0, n7396fc2ee7c30805_rfvkigrra4ln2).
+node[ast_oxc](n7396fc2ee7c30805_la2r6l8nhuks7, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_la2r6l8nhuks7, 9).
+attr[ast_oxc](n7396fc2ee7c30805_la2r6l8nhuks7, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_6s2bq2bp0hmo3, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_6s2bq2bp0hmo3, 9).
+attr[ast_oxc](n7396fc2ee7c30805_6s2bq2bp0hmo3, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_6s2bq2bp0hmo3, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_6h23sic448iqa, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_6h23sic448iqa, 9).
+attr[ast_oxc](n7396fc2ee7c30805_6h23sic448iqa, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_6s2bq2bp0hmo3, pattern, 0, n7396fc2ee7c30805_6h23sic448iqa).
+child[ast_oxc](n7396fc2ee7c30805_la2r6l8nhuks7, items, 0, n7396fc2ee7c30805_6s2bq2bp0hmo3).
+child[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, params, 0, n7396fc2ee7c30805_la2r6l8nhuks7).
+node[ast_oxc](n7396fc2ee7c30805_pb8h101g4h2nf, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_pb8h101g4h2nf, 9).
+node[ast_oxc](n7396fc2ee7c30805_vlkts9hds3tgf, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_vlkts9hds3tgf, 10).
+node[ast_oxc](n7396fc2ee7c30805_em4vmkieu4nic, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_em4vmkieu4nic, 10).
+attr[ast_oxc](n7396fc2ee7c30805_em4vmkieu4nic, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_b5em5e6qaqp13, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_b5em5e6qaqp13, 10).
+attr[ast_oxc](n7396fc2ee7c30805_b5em5e6qaqp13, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_j75nokrj089p3, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_j75nokrj089p3, 10).
+attr[ast_oxc](n7396fc2ee7c30805_j75nokrj089p3, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_b5em5e6qaqp13, object, 0, n7396fc2ee7c30805_j75nokrj089p3).
+node[ast_oxc](n7396fc2ee7c30805_6an4aattr6f6e, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_6an4aattr6f6e, 10).
+attr[ast_oxc](n7396fc2ee7c30805_6an4aattr6f6e, name, "readFileSync").
+child[ast_oxc](n7396fc2ee7c30805_b5em5e6qaqp13, property, 0, n7396fc2ee7c30805_6an4aattr6f6e).
+child[ast_oxc](n7396fc2ee7c30805_em4vmkieu4nic, callee, 0, n7396fc2ee7c30805_b5em5e6qaqp13).
+node[ast_oxc](n7396fc2ee7c30805_d49o6tuou4933, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_d49o6tuou4933, 10).
+attr[ast_oxc](n7396fc2ee7c30805_d49o6tuou4933, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_em4vmkieu4nic, arguments, 0, n7396fc2ee7c30805_d49o6tuou4933).
+child[ast_oxc](n7396fc2ee7c30805_vlkts9hds3tgf, argument, 0, n7396fc2ee7c30805_em4vmkieu4nic).
+child[ast_oxc](n7396fc2ee7c30805_pb8h101g4h2nf, statements, 0, n7396fc2ee7c30805_vlkts9hds3tgf).
+child[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, body, 0, n7396fc2ee7c30805_pb8h101g4h2nf).
+attr[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_793b2711rsaaa, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 4, n7396fc2ee7c30805_793b2711rsaaa).
+node[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, 13).
+end[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, 15).
+node[ast_oxc](n7396fc2ee7c30805_388m73o9o7hd6, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_388m73o9o7hd6, 13).
+attr[ast_oxc](n7396fc2ee7c30805_388m73o9o7hd6, name, "held_two_calls_deep").
+child[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, id, 0, n7396fc2ee7c30805_388m73o9o7hd6).
+node[ast_oxc](n7396fc2ee7c30805_r0a19qell7kk9, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_r0a19qell7kk9, 13).
+attr[ast_oxc](n7396fc2ee7c30805_r0a19qell7kk9, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_66imidu0k5pf5, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_66imidu0k5pf5, 13).
+attr[ast_oxc](n7396fc2ee7c30805_66imidu0k5pf5, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_66imidu0k5pf5, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_edttvesqi2g65, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_edttvesqi2g65, 13).
+attr[ast_oxc](n7396fc2ee7c30805_edttvesqi2g65, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_66imidu0k5pf5, pattern, 0, n7396fc2ee7c30805_edttvesqi2g65).
+child[ast_oxc](n7396fc2ee7c30805_r0a19qell7kk9, items, 0, n7396fc2ee7c30805_66imidu0k5pf5).
+child[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, params, 0, n7396fc2ee7c30805_r0a19qell7kk9).
+node[ast_oxc](n7396fc2ee7c30805_f7u7gjlrm9anf, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_f7u7gjlrm9anf, 13).
+node[ast_oxc](n7396fc2ee7c30805_6lfg5e12m3r18, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_6lfg5e12m3r18, 14).
+node[ast_oxc](n7396fc2ee7c30805_gh4t2h6jnit66, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_gh4t2h6jnit66, 14).
+attr[ast_oxc](n7396fc2ee7c30805_gh4t2h6jnit66, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_i3mqa60igqrr2, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_i3mqa60igqrr2, 14).
+attr[ast_oxc](n7396fc2ee7c30805_i3mqa60igqrr2, name, "held_by_its_caller").
+child[ast_oxc](n7396fc2ee7c30805_gh4t2h6jnit66, callee, 0, n7396fc2ee7c30805_i3mqa60igqrr2).
+node[ast_oxc](n7396fc2ee7c30805_oaqpi82fanub4, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_oaqpi82fanub4, 14).
+attr[ast_oxc](n7396fc2ee7c30805_oaqpi82fanub4, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_gh4t2h6jnit66, arguments, 0, n7396fc2ee7c30805_oaqpi82fanub4).
+child[ast_oxc](n7396fc2ee7c30805_6lfg5e12m3r18, argument, 0, n7396fc2ee7c30805_gh4t2h6jnit66).
+child[ast_oxc](n7396fc2ee7c30805_f7u7gjlrm9anf, statements, 0, n7396fc2ee7c30805_6lfg5e12m3r18).
+child[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, body, 0, n7396fc2ee7c30805_f7u7gjlrm9anf).
+attr[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_o5hb122ti5tc5, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 5, n7396fc2ee7c30805_o5hb122ti5tc5).
+node[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, 17).
+end[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, 19).
+node[ast_oxc](n7396fc2ee7c30805_ch4rni9hqrhoa, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ch4rni9hqrhoa, 17).
+attr[ast_oxc](n7396fc2ee7c30805_ch4rni9hqrhoa, name, "held_or_written_here").
+child[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, id, 0, n7396fc2ee7c30805_ch4rni9hqrhoa).
+node[ast_oxc](n7396fc2ee7c30805_ub7bbrtqn882c, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ub7bbrtqn882c, 17).
+attr[ast_oxc](n7396fc2ee7c30805_ub7bbrtqn882c, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_hv6tb0h979kh8, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_hv6tb0h979kh8, 17).
+attr[ast_oxc](n7396fc2ee7c30805_hv6tb0h979kh8, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_hv6tb0h979kh8, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_mglnd3um4bd3a, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_mglnd3um4bd3a, 17).
+attr[ast_oxc](n7396fc2ee7c30805_mglnd3um4bd3a, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_hv6tb0h979kh8, pattern, 0, n7396fc2ee7c30805_mglnd3um4bd3a).
+child[ast_oxc](n7396fc2ee7c30805_ub7bbrtqn882c, items, 0, n7396fc2ee7c30805_hv6tb0h979kh8).
+child[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, params, 0, n7396fc2ee7c30805_ub7bbrtqn882c).
+node[ast_oxc](n7396fc2ee7c30805_umhtt0ntgc0c2, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_umhtt0ntgc0c2, 17).
+node[ast_oxc](n7396fc2ee7c30805_gp1g0t9d5hkec, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_gp1g0t9d5hkec, 18).
+node[ast_oxc](n7396fc2ee7c30805_d7cdh18o8ua74, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_d7cdh18o8ua74, 18).
+attr[ast_oxc](n7396fc2ee7c30805_d7cdh18o8ua74, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_7olqd3lrjni39, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7olqd3lrjni39, 18).
+attr[ast_oxc](n7396fc2ee7c30805_7olqd3lrjni39, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_joi663l59p5v2, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_joi663l59p5v2, 18).
+attr[ast_oxc](n7396fc2ee7c30805_joi663l59p5v2, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_7olqd3lrjni39, object, 0, n7396fc2ee7c30805_joi663l59p5v2).
+node[ast_oxc](n7396fc2ee7c30805_bmag8jodgr5v3, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_bmag8jodgr5v3, 18).
+attr[ast_oxc](n7396fc2ee7c30805_bmag8jodgr5v3, name, "readFileSync").
+child[ast_oxc](n7396fc2ee7c30805_7olqd3lrjni39, property, 0, n7396fc2ee7c30805_bmag8jodgr5v3).
+child[ast_oxc](n7396fc2ee7c30805_d7cdh18o8ua74, callee, 0, n7396fc2ee7c30805_7olqd3lrjni39).
+node[ast_oxc](n7396fc2ee7c30805_n7uhf71ia71t6, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_n7uhf71ia71t6, 18).
+attr[ast_oxc](n7396fc2ee7c30805_n7uhf71ia71t6, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_d7cdh18o8ua74, arguments, 0, n7396fc2ee7c30805_n7uhf71ia71t6).
+child[ast_oxc](n7396fc2ee7c30805_gp1g0t9d5hkec, argument, 0, n7396fc2ee7c30805_d7cdh18o8ua74).
+child[ast_oxc](n7396fc2ee7c30805_umhtt0ntgc0c2, statements, 0, n7396fc2ee7c30805_gp1g0t9d5hkec).
+child[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, body, 0, n7396fc2ee7c30805_umhtt0ntgc0c2).
+attr[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_rvua8rh3hbope, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 6, n7396fc2ee7c30805_rvua8rh3hbope).
+node[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, 21).
+end[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, 23).
+node[ast_oxc](n7396fc2ee7c30805_kp185mqpdmh4d, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_kp185mqpdmh4d, 21).
+attr[ast_oxc](n7396fc2ee7c30805_kp185mqpdmh4d, name, "held_by_what_it_opened").
+child[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, id, 0, n7396fc2ee7c30805_kp185mqpdmh4d).
+node[ast_oxc](n7396fc2ee7c30805_ol060a5hpbmr, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ol060a5hpbmr, 21).
+attr[ast_oxc](n7396fc2ee7c30805_ol060a5hpbmr, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_f1tb2cnt0sdoe, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_f1tb2cnt0sdoe, 21).
+attr[ast_oxc](n7396fc2ee7c30805_f1tb2cnt0sdoe, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_f1tb2cnt0sdoe, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_una70fn1hb1qd, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_una70fn1hb1qd, 21).
+attr[ast_oxc](n7396fc2ee7c30805_una70fn1hb1qd, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_f1tb2cnt0sdoe, pattern, 0, n7396fc2ee7c30805_una70fn1hb1qd).
+child[ast_oxc](n7396fc2ee7c30805_ol060a5hpbmr, items, 0, n7396fc2ee7c30805_f1tb2cnt0sdoe).
+child[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, params, 0, n7396fc2ee7c30805_ol060a5hpbmr).
+node[ast_oxc](n7396fc2ee7c30805_adl2ouol5e114, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_adl2ouol5e114, 21).
+node[ast_oxc](n7396fc2ee7c30805_kc65bov1gl4s5, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_kc65bov1gl4s5, 22).
+node[ast_oxc](n7396fc2ee7c30805_b0s2h18t1sh3a, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_b0s2h18t1sh3a, 22).
+attr[ast_oxc](n7396fc2ee7c30805_b0s2h18t1sh3a, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_jjnltidmhmgne, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_jjnltidmhmgne, 22).
+attr[ast_oxc](n7396fc2ee7c30805_jjnltidmhmgne, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_aonupimakm2of, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_aonupimakm2of, 22).
+attr[ast_oxc](n7396fc2ee7c30805_aonupimakm2of, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_jjnltidmhmgne, object, 0, n7396fc2ee7c30805_aonupimakm2of).
+node[ast_oxc](n7396fc2ee7c30805_qccmj19u659r9, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_qccmj19u659r9, 22).
+attr[ast_oxc](n7396fc2ee7c30805_qccmj19u659r9, name, "createReadStream").
+child[ast_oxc](n7396fc2ee7c30805_jjnltidmhmgne, property, 0, n7396fc2ee7c30805_qccmj19u659r9).
+child[ast_oxc](n7396fc2ee7c30805_b0s2h18t1sh3a, callee, 0, n7396fc2ee7c30805_jjnltidmhmgne).
+node[ast_oxc](n7396fc2ee7c30805_2jhs7qsl6k6nd, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_2jhs7qsl6k6nd, 22).
+attr[ast_oxc](n7396fc2ee7c30805_2jhs7qsl6k6nd, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_b0s2h18t1sh3a, arguments, 0, n7396fc2ee7c30805_2jhs7qsl6k6nd).
+child[ast_oxc](n7396fc2ee7c30805_kc65bov1gl4s5, argument, 0, n7396fc2ee7c30805_b0s2h18t1sh3a).
+child[ast_oxc](n7396fc2ee7c30805_adl2ouol5e114, statements, 0, n7396fc2ee7c30805_kc65bov1gl4s5).
+child[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, body, 0, n7396fc2ee7c30805_adl2ouol5e114).
+attr[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_atl0ci99jr0aa, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 7, n7396fc2ee7c30805_atl0ci99jr0aa).
+node[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, 25).
+end[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, 27).
+node[ast_oxc](n7396fc2ee7c30805_8skqdfhj6s794, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8skqdfhj6s794, 25).
+attr[ast_oxc](n7396fc2ee7c30805_8skqdfhj6s794, name, "open_by_one_caller").
+child[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, id, 0, n7396fc2ee7c30805_8skqdfhj6s794).
+node[ast_oxc](n7396fc2ee7c30805_udjq2d8ek7il5, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_udjq2d8ek7il5, 25).
+attr[ast_oxc](n7396fc2ee7c30805_udjq2d8ek7il5, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_21svdp517g3r8, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_21svdp517g3r8, 25).
+attr[ast_oxc](n7396fc2ee7c30805_21svdp517g3r8, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_21svdp517g3r8, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_993vd13uf9cp, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_993vd13uf9cp, 25).
+attr[ast_oxc](n7396fc2ee7c30805_993vd13uf9cp, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_21svdp517g3r8, pattern, 0, n7396fc2ee7c30805_993vd13uf9cp).
+child[ast_oxc](n7396fc2ee7c30805_udjq2d8ek7il5, items, 0, n7396fc2ee7c30805_21svdp517g3r8).
+child[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, params, 0, n7396fc2ee7c30805_udjq2d8ek7il5).
+node[ast_oxc](n7396fc2ee7c30805_5ishmmgjfecf4, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_5ishmmgjfecf4, 25).
+node[ast_oxc](n7396fc2ee7c30805_4026c689ied04, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4026c689ied04, 26).
+node[ast_oxc](n7396fc2ee7c30805_p3908ra2j0eae, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_p3908ra2j0eae, 26).
+attr[ast_oxc](n7396fc2ee7c30805_p3908ra2j0eae, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_iohjundu69u3c, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_iohjundu69u3c, 26).
+attr[ast_oxc](n7396fc2ee7c30805_iohjundu69u3c, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_j35gigrk3m12c, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_j35gigrk3m12c, 26).
+attr[ast_oxc](n7396fc2ee7c30805_j35gigrk3m12c, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_iohjundu69u3c, object, 0, n7396fc2ee7c30805_j35gigrk3m12c).
+node[ast_oxc](n7396fc2ee7c30805_jnhv53f0l69qa, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_jnhv53f0l69qa, 26).
+attr[ast_oxc](n7396fc2ee7c30805_jnhv53f0l69qa, name, "readFileSync").
+child[ast_oxc](n7396fc2ee7c30805_iohjundu69u3c, property, 0, n7396fc2ee7c30805_jnhv53f0l69qa).
+child[ast_oxc](n7396fc2ee7c30805_p3908ra2j0eae, callee, 0, n7396fc2ee7c30805_iohjundu69u3c).
+node[ast_oxc](n7396fc2ee7c30805_eaba4c7vtflm9, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_eaba4c7vtflm9, 26).
+attr[ast_oxc](n7396fc2ee7c30805_eaba4c7vtflm9, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_p3908ra2j0eae, arguments, 0, n7396fc2ee7c30805_eaba4c7vtflm9).
+child[ast_oxc](n7396fc2ee7c30805_4026c689ied04, argument, 0, n7396fc2ee7c30805_p3908ra2j0eae).
+child[ast_oxc](n7396fc2ee7c30805_5ishmmgjfecf4, statements, 0, n7396fc2ee7c30805_4026c689ied04).
+child[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, body, 0, n7396fc2ee7c30805_5ishmmgjfecf4).
+attr[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_8g8c0n8pf3qg3, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 8, n7396fc2ee7c30805_8g8c0n8pf3qg3).
+node[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, 29).
+end[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, 31).
+node[ast_oxc](n7396fc2ee7c30805_85jr8tp26csva, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_85jr8tp26csva, 29).
+attr[ast_oxc](n7396fc2ee7c30805_85jr8tp26csva, name, "open_never_checked").
+child[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, id, 0, n7396fc2ee7c30805_85jr8tp26csva).
+node[ast_oxc](n7396fc2ee7c30805_o5cjl3lrt60t9, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_o5cjl3lrt60t9, 29).
+attr[ast_oxc](n7396fc2ee7c30805_o5cjl3lrt60t9, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_bu912kgolga25, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_bu912kgolga25, 29).
+attr[ast_oxc](n7396fc2ee7c30805_bu912kgolga25, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_bu912kgolga25, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_9m4ldmdv4jb48, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_9m4ldmdv4jb48, 29).
+attr[ast_oxc](n7396fc2ee7c30805_9m4ldmdv4jb48, name, "cmd").
+child[ast_oxc](n7396fc2ee7c30805_bu912kgolga25, pattern, 0, n7396fc2ee7c30805_9m4ldmdv4jb48).
+child[ast_oxc](n7396fc2ee7c30805_o5cjl3lrt60t9, items, 0, n7396fc2ee7c30805_bu912kgolga25).
+child[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, params, 0, n7396fc2ee7c30805_o5cjl3lrt60t9).
+node[ast_oxc](n7396fc2ee7c30805_8qt4k2a4lc205, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8qt4k2a4lc205, 29).
+node[ast_oxc](n7396fc2ee7c30805_b9478hc4vg101, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_b9478hc4vg101, 30).
+node[ast_oxc](n7396fc2ee7c30805_o05k3n8vhr2c, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_o05k3n8vhr2c, 30).
+attr[ast_oxc](n7396fc2ee7c30805_o05k3n8vhr2c, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_131fg0uk0hh5c, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_131fg0uk0hh5c, 30).
+attr[ast_oxc](n7396fc2ee7c30805_131fg0uk0hh5c, name, "exec").
+child[ast_oxc](n7396fc2ee7c30805_o05k3n8vhr2c, callee, 0, n7396fc2ee7c30805_131fg0uk0hh5c).
+node[ast_oxc](n7396fc2ee7c30805_rgf58kbuhdod3, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_rgf58kbuhdod3, 30).
+attr[ast_oxc](n7396fc2ee7c30805_rgf58kbuhdod3, name, "cmd").
+child[ast_oxc](n7396fc2ee7c30805_o05k3n8vhr2c, arguments, 0, n7396fc2ee7c30805_rgf58kbuhdod3).
+child[ast_oxc](n7396fc2ee7c30805_b9478hc4vg101, expression, 0, n7396fc2ee7c30805_o05k3n8vhr2c).
+child[ast_oxc](n7396fc2ee7c30805_8qt4k2a4lc205, statements, 0, n7396fc2ee7c30805_b9478hc4vg101).
+child[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, body, 0, n7396fc2ee7c30805_8qt4k2a4lc205).
+attr[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_4t1ok1e4u0ce2, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 9, n7396fc2ee7c30805_4t1ok1e4u0ce2).
+node[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, 33).
+end[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, 35).
+node[ast_oxc](n7396fc2ee7c30805_1kj6uhv1b8nl2, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_1kj6uhv1b8nl2, 33).
+attr[ast_oxc](n7396fc2ee7c30805_1kj6uhv1b8nl2, name, "open_checked_for_another").
+child[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, id, 0, n7396fc2ee7c30805_1kj6uhv1b8nl2).
+node[ast_oxc](n7396fc2ee7c30805_g2n8k9h95r829, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_g2n8k9h95r829, 33).
+attr[ast_oxc](n7396fc2ee7c30805_g2n8k9h95r829, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_i8rh5tdchfjk3, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_i8rh5tdchfjk3, 33).
+attr[ast_oxc](n7396fc2ee7c30805_i8rh5tdchfjk3, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_i8rh5tdchfjk3, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_mf16mmcs5vs36, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_mf16mmcs5vs36, 33).
+attr[ast_oxc](n7396fc2ee7c30805_mf16mmcs5vs36, name, "cmd").
+child[ast_oxc](n7396fc2ee7c30805_i8rh5tdchfjk3, pattern, 0, n7396fc2ee7c30805_mf16mmcs5vs36).
+child[ast_oxc](n7396fc2ee7c30805_g2n8k9h95r829, items, 0, n7396fc2ee7c30805_i8rh5tdchfjk3).
+child[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, params, 0, n7396fc2ee7c30805_g2n8k9h95r829).
+node[ast_oxc](n7396fc2ee7c30805_h6fcnm77niop1, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_h6fcnm77niop1, 33).
+node[ast_oxc](n7396fc2ee7c30805_7luaqmddsj0f8, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7luaqmddsj0f8, 34).
+node[ast_oxc](n7396fc2ee7c30805_766fc0cml58k1, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_766fc0cml58k1, 34).
+attr[ast_oxc](n7396fc2ee7c30805_766fc0cml58k1, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_7dag4ub87518e, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7dag4ub87518e, 34).
+attr[ast_oxc](n7396fc2ee7c30805_7dag4ub87518e, name, "exec").
+child[ast_oxc](n7396fc2ee7c30805_766fc0cml58k1, callee, 0, n7396fc2ee7c30805_7dag4ub87518e).
+node[ast_oxc](n7396fc2ee7c30805_tqgvuq1c1ggtb, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_tqgvuq1c1ggtb, 34).
+attr[ast_oxc](n7396fc2ee7c30805_tqgvuq1c1ggtb, name, "cmd").
+child[ast_oxc](n7396fc2ee7c30805_766fc0cml58k1, arguments, 0, n7396fc2ee7c30805_tqgvuq1c1ggtb).
+child[ast_oxc](n7396fc2ee7c30805_7luaqmddsj0f8, expression, 0, n7396fc2ee7c30805_766fc0cml58k1).
+child[ast_oxc](n7396fc2ee7c30805_h6fcnm77niop1, statements, 0, n7396fc2ee7c30805_7luaqmddsj0f8).
+child[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, body, 0, n7396fc2ee7c30805_h6fcnm77niop1).
+attr[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_8kgmhbr4sbcmb, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 10, n7396fc2ee7c30805_8kgmhbr4sbcmb).
+node[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, 37).
+end[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, 39).
+node[ast_oxc](n7396fc2ee7c30805_jccmj6i27c268, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_jccmj6i27c268, 37).
+attr[ast_oxc](n7396fc2ee7c30805_jccmj6i27c268, name, "open_not_always_opened").
+child[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, id, 0, n7396fc2ee7c30805_jccmj6i27c268).
+node[ast_oxc](n7396fc2ee7c30805_pslh6fipjp1ea, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_pslh6fipjp1ea, 37).
+attr[ast_oxc](n7396fc2ee7c30805_pslh6fipjp1ea, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_bt53cum4426l6, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_bt53cum4426l6, 37).
+attr[ast_oxc](n7396fc2ee7c30805_bt53cum4426l6, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_bt53cum4426l6, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_0s9omntmuhas1, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_0s9omntmuhas1, 37).
+attr[ast_oxc](n7396fc2ee7c30805_0s9omntmuhas1, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_bt53cum4426l6, pattern, 0, n7396fc2ee7c30805_0s9omntmuhas1).
+child[ast_oxc](n7396fc2ee7c30805_pslh6fipjp1ea, items, 0, n7396fc2ee7c30805_bt53cum4426l6).
+child[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, params, 0, n7396fc2ee7c30805_pslh6fipjp1ea).
+node[ast_oxc](n7396fc2ee7c30805_odlnqo06k11g4, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_odlnqo06k11g4, 37).
+node[ast_oxc](n7396fc2ee7c30805_99eb9og7biq81, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_99eb9og7biq81, 38).
+node[ast_oxc](n7396fc2ee7c30805_ld99b15jq73ic, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ld99b15jq73ic, 38).
+attr[ast_oxc](n7396fc2ee7c30805_ld99b15jq73ic, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_ciu0g6vfg64d4, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ciu0g6vfg64d4, 38).
+attr[ast_oxc](n7396fc2ee7c30805_ciu0g6vfg64d4, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_9ato306vvs2i7, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_9ato306vvs2i7, 38).
+attr[ast_oxc](n7396fc2ee7c30805_9ato306vvs2i7, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_ciu0g6vfg64d4, object, 0, n7396fc2ee7c30805_9ato306vvs2i7).
+node[ast_oxc](n7396fc2ee7c30805_squmdrjgsjr8d, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_squmdrjgsjr8d, 38).
+attr[ast_oxc](n7396fc2ee7c30805_squmdrjgsjr8d, name, "createReadStream").
+child[ast_oxc](n7396fc2ee7c30805_ciu0g6vfg64d4, property, 0, n7396fc2ee7c30805_squmdrjgsjr8d).
+child[ast_oxc](n7396fc2ee7c30805_ld99b15jq73ic, callee, 0, n7396fc2ee7c30805_ciu0g6vfg64d4).
+node[ast_oxc](n7396fc2ee7c30805_m06ri8jmkm0r6, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_m06ri8jmkm0r6, 38).
+attr[ast_oxc](n7396fc2ee7c30805_m06ri8jmkm0r6, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_ld99b15jq73ic, arguments, 0, n7396fc2ee7c30805_m06ri8jmkm0r6).
+child[ast_oxc](n7396fc2ee7c30805_99eb9og7biq81, argument, 0, n7396fc2ee7c30805_ld99b15jq73ic).
+child[ast_oxc](n7396fc2ee7c30805_odlnqo06k11g4, statements, 0, n7396fc2ee7c30805_99eb9og7biq81).
+child[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, body, 0, n7396fc2ee7c30805_odlnqo06k11g4).
+attr[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, type, "FunctionDeclaration").
+attr[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_26ovgvrok0gra, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 11, n7396fc2ee7c30805_26ovgvrok0gra).
+node[ast_oxc](n7396fc2ee7c30805_9ne1n92dsgfk1, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_9ne1n92dsgfk1, 41).
+node[ast_oxc](n7396fc2ee7c30805_pvtnv4roa9mv9, assignment_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_pvtnv4roa9mv9, 41).
+attr[ast_oxc](n7396fc2ee7c30805_pvtnv4roa9mv9, operator, "Assign").
+node[ast_oxc](n7396fc2ee7c30805_pf627q735ibr9, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_pf627q735ibr9, 41).
+attr[ast_oxc](n7396fc2ee7c30805_pf627q735ibr9, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_1da1gpfl6sioc, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_1da1gpfl6sioc, 41).
+attr[ast_oxc](n7396fc2ee7c30805_1da1gpfl6sioc, name, "exports").
+child[ast_oxc](n7396fc2ee7c30805_pf627q735ibr9, object, 0, n7396fc2ee7c30805_1da1gpfl6sioc).
+node[ast_oxc](n7396fc2ee7c30805_8jpu32mbvcafb, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8jpu32mbvcafb, 41).
+attr[ast_oxc](n7396fc2ee7c30805_8jpu32mbvcafb, name, "open_given_out").
+child[ast_oxc](n7396fc2ee7c30805_pf627q735ibr9, property, 0, n7396fc2ee7c30805_8jpu32mbvcafb).
+child[ast_oxc](n7396fc2ee7c30805_pvtnv4roa9mv9, left, 0, n7396fc2ee7c30805_pf627q735ibr9).
+node[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, 41).
+end[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, 43).
+node[ast_oxc](n7396fc2ee7c30805_bc3n7skq6ha9c, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_bc3n7skq6ha9c, 41).
+attr[ast_oxc](n7396fc2ee7c30805_bc3n7skq6ha9c, name, "open_given_out").
+child[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, id, 0, n7396fc2ee7c30805_bc3n7skq6ha9c).
+node[ast_oxc](n7396fc2ee7c30805_s3e64sitk2fl8, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_s3e64sitk2fl8, 41).
+attr[ast_oxc](n7396fc2ee7c30805_s3e64sitk2fl8, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_rpebpvrtqf36f, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_rpebpvrtqf36f, 41).
+attr[ast_oxc](n7396fc2ee7c30805_rpebpvrtqf36f, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_rpebpvrtqf36f, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_cqmvrr9mo00ob, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_cqmvrr9mo00ob, 41).
+attr[ast_oxc](n7396fc2ee7c30805_cqmvrr9mo00ob, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_rpebpvrtqf36f, pattern, 0, n7396fc2ee7c30805_cqmvrr9mo00ob).
+child[ast_oxc](n7396fc2ee7c30805_s3e64sitk2fl8, items, 0, n7396fc2ee7c30805_rpebpvrtqf36f).
+child[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, params, 0, n7396fc2ee7c30805_s3e64sitk2fl8).
+node[ast_oxc](n7396fc2ee7c30805_o9kf5kfaa2631, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_o9kf5kfaa2631, 41).
+node[ast_oxc](n7396fc2ee7c30805_a3pc39efsks36, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_a3pc39efsks36, 42).
+node[ast_oxc](n7396fc2ee7c30805_49mlft467r1lb, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_49mlft467r1lb, 42).
+attr[ast_oxc](n7396fc2ee7c30805_49mlft467r1lb, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_4stkl99mip2jb, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4stkl99mip2jb, 42).
+attr[ast_oxc](n7396fc2ee7c30805_4stkl99mip2jb, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_3r08bt4sso8q6, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_3r08bt4sso8q6, 42).
+attr[ast_oxc](n7396fc2ee7c30805_3r08bt4sso8q6, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_4stkl99mip2jb, object, 0, n7396fc2ee7c30805_3r08bt4sso8q6).
+node[ast_oxc](n7396fc2ee7c30805_kpe2dfsjpdt4e, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_kpe2dfsjpdt4e, 42).
+attr[ast_oxc](n7396fc2ee7c30805_kpe2dfsjpdt4e, name, "readFileSync").
+child[ast_oxc](n7396fc2ee7c30805_4stkl99mip2jb, property, 0, n7396fc2ee7c30805_kpe2dfsjpdt4e).
+child[ast_oxc](n7396fc2ee7c30805_49mlft467r1lb, callee, 0, n7396fc2ee7c30805_4stkl99mip2jb).
+node[ast_oxc](n7396fc2ee7c30805_kh51mkabtiq66, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_kh51mkabtiq66, 42).
+attr[ast_oxc](n7396fc2ee7c30805_kh51mkabtiq66, name, "file").
+child[ast_oxc](n7396fc2ee7c30805_49mlft467r1lb, arguments, 0, n7396fc2ee7c30805_kh51mkabtiq66).
+child[ast_oxc](n7396fc2ee7c30805_a3pc39efsks36, argument, 0, n7396fc2ee7c30805_49mlft467r1lb).
+child[ast_oxc](n7396fc2ee7c30805_o9kf5kfaa2631, statements, 0, n7396fc2ee7c30805_a3pc39efsks36).
+child[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, body, 0, n7396fc2ee7c30805_o9kf5kfaa2631).
+attr[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, type, "FunctionExpression").
+attr[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_s000pjlu2o401, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_pvtnv4roa9mv9, right, 0, n7396fc2ee7c30805_s000pjlu2o401).
+child[ast_oxc](n7396fc2ee7c30805_9ne1n92dsgfk1, expression, 0, n7396fc2ee7c30805_pvtnv4roa9mv9).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 12, n7396fc2ee7c30805_9ne1n92dsgfk1).
+node[ast_oxc](n7396fc2ee7c30805_9ab7usa84m614, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_9ab7usa84m614, 45).
+node[ast_oxc](n7396fc2ee7c30805_b3hrjfdd7ai21, assignment_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_b3hrjfdd7ai21, 45).
+attr[ast_oxc](n7396fc2ee7c30805_b3hrjfdd7ai21, operator, "Assign").
+node[ast_oxc](n7396fc2ee7c30805_m0do7kh3vqju7, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_m0do7kh3vqju7, 45).
+attr[ast_oxc](n7396fc2ee7c30805_m0do7kh3vqju7, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_245uhrdd5pto2, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_245uhrdd5pto2, 45).
+attr[ast_oxc](n7396fc2ee7c30805_245uhrdd5pto2, name, "exports").
+child[ast_oxc](n7396fc2ee7c30805_m0do7kh3vqju7, object, 0, n7396fc2ee7c30805_245uhrdd5pto2).
+node[ast_oxc](n7396fc2ee7c30805_tn4kun6mn4pc9, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_tn4kun6mn4pc9, 45).
+attr[ast_oxc](n7396fc2ee7c30805_tn4kun6mn4pc9, name, "serve").
+child[ast_oxc](n7396fc2ee7c30805_m0do7kh3vqju7, property, 0, n7396fc2ee7c30805_tn4kun6mn4pc9).
+child[ast_oxc](n7396fc2ee7c30805_b3hrjfdd7ai21, left, 0, n7396fc2ee7c30805_m0do7kh3vqju7).
+node[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, function, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, 45).
+end[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, 63).
+node[ast_oxc](n7396fc2ee7c30805_mcfbp61n4ciab, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_mcfbp61n4ciab, 45).
+attr[ast_oxc](n7396fc2ee7c30805_mcfbp61n4ciab, name, "serve").
+child[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, id, 0, n7396fc2ee7c30805_mcfbp61n4ciab).
+node[ast_oxc](n7396fc2ee7c30805_0d8rhn93i8dh, formal_parameters, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_0d8rhn93i8dh, 45).
+attr[ast_oxc](n7396fc2ee7c30805_0d8rhn93i8dh, kind, "FormalParameter").
+node[ast_oxc](n7396fc2ee7c30805_4if7ol4mi241d, formal_parameter, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4if7ol4mi241d, 45).
+attr[ast_oxc](n7396fc2ee7c30805_4if7ol4mi241d, optional, false).
+attr[ast_oxc](n7396fc2ee7c30805_4if7ol4mi241d, readonly, false).
+node[ast_oxc](n7396fc2ee7c30805_e0q999pk1jrfe, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_e0q999pk1jrfe, 45).
+attr[ast_oxc](n7396fc2ee7c30805_e0q999pk1jrfe, name, "name").
+child[ast_oxc](n7396fc2ee7c30805_4if7ol4mi241d, pattern, 0, n7396fc2ee7c30805_e0q999pk1jrfe).
+child[ast_oxc](n7396fc2ee7c30805_0d8rhn93i8dh, items, 0, n7396fc2ee7c30805_4if7ol4mi241d).
+child[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, params, 0, n7396fc2ee7c30805_0d8rhn93i8dh).
+node[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, function_body, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, 45).
+node[ast_oxc](n7396fc2ee7c30805_8nm5e5rg1fhj2, variable_declaration, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8nm5e5rg1fhj2, 46).
+attr[ast_oxc](n7396fc2ee7c30805_8nm5e5rg1fhj2, kind, "Const").
+attr[ast_oxc](n7396fc2ee7c30805_8nm5e5rg1fhj2, declare, false).
+node[ast_oxc](n7396fc2ee7c30805_cs40k571asrb8, variable_declarator, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_cs40k571asrb8, 46).
+node[ast_oxc](n7396fc2ee7c30805_oqc6496uck881, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_oqc6496uck881, 46).
+attr[ast_oxc](n7396fc2ee7c30805_oqc6496uck881, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_cs40k571asrb8, id, 0, n7396fc2ee7c30805_oqc6496uck881).
+node[ast_oxc](n7396fc2ee7c30805_ob94ihqte425a, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ob94ihqte425a, 46).
+attr[ast_oxc](n7396fc2ee7c30805_ob94ihqte425a, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_3prnf11c22lf6, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_3prnf11c22lf6, 46).
+attr[ast_oxc](n7396fc2ee7c30805_3prnf11c22lf6, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_h7ep6ig0s1krf, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_h7ep6ig0s1krf, 46).
+attr[ast_oxc](n7396fc2ee7c30805_h7ep6ig0s1krf, name, "path").
+child[ast_oxc](n7396fc2ee7c30805_3prnf11c22lf6, object, 0, n7396fc2ee7c30805_h7ep6ig0s1krf).
+node[ast_oxc](n7396fc2ee7c30805_gqa6314dqm5j9, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_gqa6314dqm5j9, 46).
+attr[ast_oxc](n7396fc2ee7c30805_gqa6314dqm5j9, name, "join").
+child[ast_oxc](n7396fc2ee7c30805_3prnf11c22lf6, property, 0, n7396fc2ee7c30805_gqa6314dqm5j9).
+child[ast_oxc](n7396fc2ee7c30805_ob94ihqte425a, callee, 0, n7396fc2ee7c30805_3prnf11c22lf6).
+node[ast_oxc](n7396fc2ee7c30805_17o930t90s2f, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_17o930t90s2f, 46).
+attr[ast_oxc](n7396fc2ee7c30805_17o930t90s2f, name, "ROOT").
+child[ast_oxc](n7396fc2ee7c30805_ob94ihqte425a, arguments, 0, n7396fc2ee7c30805_17o930t90s2f).
+node[ast_oxc](n7396fc2ee7c30805_2sscrnkdb9lj5, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_2sscrnkdb9lj5, 46).
+attr[ast_oxc](n7396fc2ee7c30805_2sscrnkdb9lj5, name, "name").
+child[ast_oxc](n7396fc2ee7c30805_ob94ihqte425a, arguments, 1, n7396fc2ee7c30805_2sscrnkdb9lj5).
+child[ast_oxc](n7396fc2ee7c30805_cs40k571asrb8, init, 0, n7396fc2ee7c30805_ob94ihqte425a).
+child[ast_oxc](n7396fc2ee7c30805_8nm5e5rg1fhj2, declarations, 0, n7396fc2ee7c30805_cs40k571asrb8).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 0, n7396fc2ee7c30805_8nm5e5rg1fhj2).
+node[ast_oxc](n7396fc2ee7c30805_5qetha62vlko3, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_5qetha62vlko3, 47).
+node[ast_oxc](n7396fc2ee7c30805_2bsth33rb0p36, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_2bsth33rb0p36, 47).
+attr[ast_oxc](n7396fc2ee7c30805_2bsth33rb0p36, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_stu01ad5p9oa5, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_stu01ad5p9oa5, 47).
+attr[ast_oxc](n7396fc2ee7c30805_stu01ad5p9oa5, name, "open_by_one_caller").
+child[ast_oxc](n7396fc2ee7c30805_2bsth33rb0p36, callee, 0, n7396fc2ee7c30805_stu01ad5p9oa5).
+node[ast_oxc](n7396fc2ee7c30805_r9emjlhpca7aa, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_r9emjlhpca7aa, 47).
+attr[ast_oxc](n7396fc2ee7c30805_r9emjlhpca7aa, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_2bsth33rb0p36, arguments, 0, n7396fc2ee7c30805_r9emjlhpca7aa).
+child[ast_oxc](n7396fc2ee7c30805_5qetha62vlko3, expression, 0, n7396fc2ee7c30805_2bsth33rb0p36).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 1, n7396fc2ee7c30805_5qetha62vlko3).
+node[ast_oxc](n7396fc2ee7c30805_olssqad0r9ba7, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_olssqad0r9ba7, 48).
+node[ast_oxc](n7396fc2ee7c30805_e6h77omkq5n91, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_e6h77omkq5n91, 48).
+attr[ast_oxc](n7396fc2ee7c30805_e6h77omkq5n91, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_7f1ibqot84ct3, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7f1ibqot84ct3, 48).
+attr[ast_oxc](n7396fc2ee7c30805_7f1ibqot84ct3, name, "open_never_checked").
+child[ast_oxc](n7396fc2ee7c30805_e6h77omkq5n91, callee, 0, n7396fc2ee7c30805_7f1ibqot84ct3).
+node[ast_oxc](n7396fc2ee7c30805_f879prosd6aof, binary_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_f879prosd6aof, 48).
+attr[ast_oxc](n7396fc2ee7c30805_f879prosd6aof, operator, "Addition").
+node[ast_oxc](n7396fc2ee7c30805_dkaimps3m3b55, string_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_dkaimps3m3b55, 48).
+attr[ast_oxc](n7396fc2ee7c30805_dkaimps3m3b55, value, "ls ").
+child[ast_oxc](n7396fc2ee7c30805_f879prosd6aof, left, 0, n7396fc2ee7c30805_dkaimps3m3b55).
+node[ast_oxc](n7396fc2ee7c30805_h63mens2ccapf, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_h63mens2ccapf, 48).
+attr[ast_oxc](n7396fc2ee7c30805_h63mens2ccapf, name, "name").
+child[ast_oxc](n7396fc2ee7c30805_f879prosd6aof, right, 0, n7396fc2ee7c30805_h63mens2ccapf).
+child[ast_oxc](n7396fc2ee7c30805_e6h77omkq5n91, arguments, 0, n7396fc2ee7c30805_f879prosd6aof).
+child[ast_oxc](n7396fc2ee7c30805_olssqad0r9ba7, expression, 0, n7396fc2ee7c30805_e6h77omkq5n91).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 2, n7396fc2ee7c30805_olssqad0r9ba7).
+node[ast_oxc](n7396fc2ee7c30805_uo6gb2isk0h1b, variable_declaration, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_uo6gb2isk0h1b, 49).
+attr[ast_oxc](n7396fc2ee7c30805_uo6gb2isk0h1b, kind, "Let").
+attr[ast_oxc](n7396fc2ee7c30805_uo6gb2isk0h1b, declare, false).
+node[ast_oxc](n7396fc2ee7c30805_mb5c2t5cfa119, variable_declarator, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_mb5c2t5cfa119, 49).
+node[ast_oxc](n7396fc2ee7c30805_tn6q3et8mnkra, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_tn6q3et8mnkra, 49).
+attr[ast_oxc](n7396fc2ee7c30805_tn6q3et8mnkra, name, "stat").
+child[ast_oxc](n7396fc2ee7c30805_mb5c2t5cfa119, id, 0, n7396fc2ee7c30805_tn6q3et8mnkra).
+child[ast_oxc](n7396fc2ee7c30805_uo6gb2isk0h1b, declarations, 0, n7396fc2ee7c30805_mb5c2t5cfa119).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 3, n7396fc2ee7c30805_uo6gb2isk0h1b).
+node[ast_oxc](n7396fc2ee7c30805_5bd7k7u7m4s82, if_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_5bd7k7u7m4s82, 50).
+node[ast_oxc](n7396fc2ee7c30805_f8539re0eko1e, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_f8539re0eko1e, 50).
+attr[ast_oxc](n7396fc2ee7c30805_f8539re0eko1e, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_fkeq8o64pdqv7, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_fkeq8o64pdqv7, 50).
+attr[ast_oxc](n7396fc2ee7c30805_fkeq8o64pdqv7, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_c8hhftbei96n, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_c8hhftbei96n, 50).
+attr[ast_oxc](n7396fc2ee7c30805_c8hhftbei96n, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_fkeq8o64pdqv7, object, 0, n7396fc2ee7c30805_c8hhftbei96n).
+node[ast_oxc](n7396fc2ee7c30805_5q5gqfsegg5s1, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_5q5gqfsegg5s1, 50).
+attr[ast_oxc](n7396fc2ee7c30805_5q5gqfsegg5s1, name, "startsWith").
+child[ast_oxc](n7396fc2ee7c30805_fkeq8o64pdqv7, property, 0, n7396fc2ee7c30805_5q5gqfsegg5s1).
+child[ast_oxc](n7396fc2ee7c30805_f8539re0eko1e, callee, 0, n7396fc2ee7c30805_fkeq8o64pdqv7).
+node[ast_oxc](n7396fc2ee7c30805_qsfchu2g1j4a7, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_qsfchu2g1j4a7, 50).
+attr[ast_oxc](n7396fc2ee7c30805_qsfchu2g1j4a7, name, "ROOT").
+child[ast_oxc](n7396fc2ee7c30805_f8539re0eko1e, arguments, 0, n7396fc2ee7c30805_qsfchu2g1j4a7).
+child[ast_oxc](n7396fc2ee7c30805_5bd7k7u7m4s82, test, 0, n7396fc2ee7c30805_f8539re0eko1e).
+node[ast_oxc](n7396fc2ee7c30805_j9oo11har862e, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_j9oo11har862e, 50).
+node[ast_oxc](n7396fc2ee7c30805_fd2sthbpatg1a, assignment_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_fd2sthbpatg1a, 50).
+attr[ast_oxc](n7396fc2ee7c30805_fd2sthbpatg1a, operator, "Assign").
+node[ast_oxc](n7396fc2ee7c30805_50av66g3bruhb, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_50av66g3bruhb, 50).
+attr[ast_oxc](n7396fc2ee7c30805_50av66g3bruhb, name, "stat").
+child[ast_oxc](n7396fc2ee7c30805_fd2sthbpatg1a, left, 0, n7396fc2ee7c30805_50av66g3bruhb).
+node[ast_oxc](n7396fc2ee7c30805_hn2udru7onmu4, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_hn2udru7onmu4, 50).
+attr[ast_oxc](n7396fc2ee7c30805_hn2udru7onmu4, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_db5uhb4pphmmf, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_db5uhb4pphmmf, 50).
+attr[ast_oxc](n7396fc2ee7c30805_db5uhb4pphmmf, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_fpacsgaau4v8c, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_fpacsgaau4v8c, 50).
+attr[ast_oxc](n7396fc2ee7c30805_fpacsgaau4v8c, name, "fs").
+child[ast_oxc](n7396fc2ee7c30805_db5uhb4pphmmf, object, 0, n7396fc2ee7c30805_fpacsgaau4v8c).
+node[ast_oxc](n7396fc2ee7c30805_pgujgs3nmrqha, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_pgujgs3nmrqha, 50).
+attr[ast_oxc](n7396fc2ee7c30805_pgujgs3nmrqha, name, "statSync").
+child[ast_oxc](n7396fc2ee7c30805_db5uhb4pphmmf, property, 0, n7396fc2ee7c30805_pgujgs3nmrqha).
+child[ast_oxc](n7396fc2ee7c30805_hn2udru7onmu4, callee, 0, n7396fc2ee7c30805_db5uhb4pphmmf).
+node[ast_oxc](n7396fc2ee7c30805_d2ker4vogs9s7, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_d2ker4vogs9s7, 50).
+attr[ast_oxc](n7396fc2ee7c30805_d2ker4vogs9s7, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_hn2udru7onmu4, arguments, 0, n7396fc2ee7c30805_d2ker4vogs9s7).
+child[ast_oxc](n7396fc2ee7c30805_fd2sthbpatg1a, right, 0, n7396fc2ee7c30805_hn2udru7onmu4).
+child[ast_oxc](n7396fc2ee7c30805_j9oo11har862e, expression, 0, n7396fc2ee7c30805_fd2sthbpatg1a).
+child[ast_oxc](n7396fc2ee7c30805_5bd7k7u7m4s82, consequent, 0, n7396fc2ee7c30805_j9oo11har862e).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 4, n7396fc2ee7c30805_5bd7k7u7m4s82).
+node[ast_oxc](n7396fc2ee7c30805_8s87li7vm7pj2, if_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8s87li7vm7pj2, 51).
+node[ast_oxc](n7396fc2ee7c30805_a8cvjlsdtvjt1, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_a8cvjlsdtvjt1, 51).
+attr[ast_oxc](n7396fc2ee7c30805_a8cvjlsdtvjt1, name, "stat").
+child[ast_oxc](n7396fc2ee7c30805_8s87li7vm7pj2, test, 0, n7396fc2ee7c30805_a8cvjlsdtvjt1).
+node[ast_oxc](n7396fc2ee7c30805_s3hn0hs8uhf81, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_s3hn0hs8uhf81, 51).
+node[ast_oxc](n7396fc2ee7c30805_8tur0mcbvgor4, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8tur0mcbvgor4, 51).
+attr[ast_oxc](n7396fc2ee7c30805_8tur0mcbvgor4, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_99hrfsvrfdm9d, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_99hrfsvrfdm9d, 51).
+attr[ast_oxc](n7396fc2ee7c30805_99hrfsvrfdm9d, name, "held_by_what_it_opened").
+child[ast_oxc](n7396fc2ee7c30805_8tur0mcbvgor4, callee, 0, n7396fc2ee7c30805_99hrfsvrfdm9d).
+node[ast_oxc](n7396fc2ee7c30805_2eaa5r21u39j1, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_2eaa5r21u39j1, 51).
+attr[ast_oxc](n7396fc2ee7c30805_2eaa5r21u39j1, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_8tur0mcbvgor4, arguments, 0, n7396fc2ee7c30805_2eaa5r21u39j1).
+child[ast_oxc](n7396fc2ee7c30805_s3hn0hs8uhf81, expression, 0, n7396fc2ee7c30805_8tur0mcbvgor4).
+child[ast_oxc](n7396fc2ee7c30805_8s87li7vm7pj2, consequent, 0, n7396fc2ee7c30805_s3hn0hs8uhf81).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 5, n7396fc2ee7c30805_8s87li7vm7pj2).
+node[ast_oxc](n7396fc2ee7c30805_fbd1hqgosovkf, variable_declaration, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_fbd1hqgosovkf, 52).
+attr[ast_oxc](n7396fc2ee7c30805_fbd1hqgosovkf, kind, "Let").
+attr[ast_oxc](n7396fc2ee7c30805_fbd1hqgosovkf, declare, false).
+node[ast_oxc](n7396fc2ee7c30805_at2jlkidthaub, variable_declarator, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_at2jlkidthaub, 52).
+node[ast_oxc](n7396fc2ee7c30805_c2j14g3cbam27, binding_identifier, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_c2j14g3cbam27, 52).
+attr[ast_oxc](n7396fc2ee7c30805_c2j14g3cbam27, name, "seen").
+child[ast_oxc](n7396fc2ee7c30805_at2jlkidthaub, id, 0, n7396fc2ee7c30805_c2j14g3cbam27).
+child[ast_oxc](n7396fc2ee7c30805_fbd1hqgosovkf, declarations, 0, n7396fc2ee7c30805_at2jlkidthaub).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 6, n7396fc2ee7c30805_fbd1hqgosovkf).
+node[ast_oxc](n7396fc2ee7c30805_b7pspt76nggv9, if_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_b7pspt76nggv9, 53).
+node[ast_oxc](n7396fc2ee7c30805_ut4a01ogc1u8, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ut4a01ogc1u8, 53).
+attr[ast_oxc](n7396fc2ee7c30805_ut4a01ogc1u8, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_uffdn95r4e7k3, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_uffdn95r4e7k3, 53).
+attr[ast_oxc](n7396fc2ee7c30805_uffdn95r4e7k3, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_cqa8vl31gu79f, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_cqa8vl31gu79f, 53).
+attr[ast_oxc](n7396fc2ee7c30805_cqa8vl31gu79f, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_uffdn95r4e7k3, object, 0, n7396fc2ee7c30805_cqa8vl31gu79f).
+node[ast_oxc](n7396fc2ee7c30805_qldq4p06cot19, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_qldq4p06cot19, 53).
+attr[ast_oxc](n7396fc2ee7c30805_qldq4p06cot19, name, "startsWith").
+child[ast_oxc](n7396fc2ee7c30805_uffdn95r4e7k3, property, 0, n7396fc2ee7c30805_qldq4p06cot19).
+child[ast_oxc](n7396fc2ee7c30805_ut4a01ogc1u8, callee, 0, n7396fc2ee7c30805_uffdn95r4e7k3).
+node[ast_oxc](n7396fc2ee7c30805_1bl8etktpfitf, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_1bl8etktpfitf, 53).
+attr[ast_oxc](n7396fc2ee7c30805_1bl8etktpfitf, name, "ROOT").
+child[ast_oxc](n7396fc2ee7c30805_ut4a01ogc1u8, arguments, 0, n7396fc2ee7c30805_1bl8etktpfitf).
+child[ast_oxc](n7396fc2ee7c30805_b7pspt76nggv9, test, 0, n7396fc2ee7c30805_ut4a01ogc1u8).
+node[ast_oxc](n7396fc2ee7c30805_74j9knbimtd53, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_74j9knbimtd53, 53).
+node[ast_oxc](n7396fc2ee7c30805_7u1foieh7k3a8, assignment_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7u1foieh7k3a8, 53).
+attr[ast_oxc](n7396fc2ee7c30805_7u1foieh7k3a8, operator, "Assign").
+node[ast_oxc](n7396fc2ee7c30805_dc4r8se74q1e, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_dc4r8se74q1e, 53).
+attr[ast_oxc](n7396fc2ee7c30805_dc4r8se74q1e, name, "seen").
+child[ast_oxc](n7396fc2ee7c30805_7u1foieh7k3a8, left, 0, n7396fc2ee7c30805_dc4r8se74q1e).
+node[ast_oxc](n7396fc2ee7c30805_74b95fciea8e7, numeric_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_74b95fciea8e7, 53).
+attr[ast_oxc](n7396fc2ee7c30805_74b95fciea8e7, value, 1).
+child[ast_oxc](n7396fc2ee7c30805_7u1foieh7k3a8, right, 0, n7396fc2ee7c30805_74b95fciea8e7).
+child[ast_oxc](n7396fc2ee7c30805_74j9knbimtd53, expression, 0, n7396fc2ee7c30805_7u1foieh7k3a8).
+child[ast_oxc](n7396fc2ee7c30805_b7pspt76nggv9, consequent, 0, n7396fc2ee7c30805_74j9knbimtd53).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 7, n7396fc2ee7c30805_b7pspt76nggv9).
+node[ast_oxc](n7396fc2ee7c30805_mbsbdq0bdl319, if_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_mbsbdq0bdl319, 54).
+node[ast_oxc](n7396fc2ee7c30805_qetmsl3f3iub, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_qetmsl3f3iub, 54).
+attr[ast_oxc](n7396fc2ee7c30805_qetmsl3f3iub, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_3nlj7eqcrl30c, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_3nlj7eqcrl30c, 54).
+attr[ast_oxc](n7396fc2ee7c30805_3nlj7eqcrl30c, name, "name").
+child[ast_oxc](n7396fc2ee7c30805_qetmsl3f3iub, object, 0, n7396fc2ee7c30805_3nlj7eqcrl30c).
+node[ast_oxc](n7396fc2ee7c30805_cqcg6sjd47vff, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_cqcg6sjd47vff, 54).
+attr[ast_oxc](n7396fc2ee7c30805_cqcg6sjd47vff, name, "length").
+child[ast_oxc](n7396fc2ee7c30805_qetmsl3f3iub, property, 0, n7396fc2ee7c30805_cqcg6sjd47vff).
+child[ast_oxc](n7396fc2ee7c30805_mbsbdq0bdl319, test, 0, n7396fc2ee7c30805_qetmsl3f3iub).
+node[ast_oxc](n7396fc2ee7c30805_dljp7i66uv528, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_dljp7i66uv528, 54).
+node[ast_oxc](n7396fc2ee7c30805_bcabgg5c4ho6a, assignment_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_bcabgg5c4ho6a, 54).
+attr[ast_oxc](n7396fc2ee7c30805_bcabgg5c4ho6a, operator, "Assign").
+node[ast_oxc](n7396fc2ee7c30805_g4onpp9cnn511, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_g4onpp9cnn511, 54).
+attr[ast_oxc](n7396fc2ee7c30805_g4onpp9cnn511, name, "seen").
+child[ast_oxc](n7396fc2ee7c30805_bcabgg5c4ho6a, left, 0, n7396fc2ee7c30805_g4onpp9cnn511).
+node[ast_oxc](n7396fc2ee7c30805_nqmeqjjms8roa, numeric_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_nqmeqjjms8roa, 54).
+attr[ast_oxc](n7396fc2ee7c30805_nqmeqjjms8roa, value, 2).
+child[ast_oxc](n7396fc2ee7c30805_bcabgg5c4ho6a, right, 0, n7396fc2ee7c30805_nqmeqjjms8roa).
+child[ast_oxc](n7396fc2ee7c30805_dljp7i66uv528, expression, 0, n7396fc2ee7c30805_bcabgg5c4ho6a).
+child[ast_oxc](n7396fc2ee7c30805_mbsbdq0bdl319, consequent, 0, n7396fc2ee7c30805_dljp7i66uv528).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 8, n7396fc2ee7c30805_mbsbdq0bdl319).
+node[ast_oxc](n7396fc2ee7c30805_74sij26036198, if_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_74sij26036198, 55).
+node[ast_oxc](n7396fc2ee7c30805_on97adrdqb2e9, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_on97adrdqb2e9, 55).
+attr[ast_oxc](n7396fc2ee7c30805_on97adrdqb2e9, name, "seen").
+child[ast_oxc](n7396fc2ee7c30805_74sij26036198, test, 0, n7396fc2ee7c30805_on97adrdqb2e9).
+node[ast_oxc](n7396fc2ee7c30805_695jhtkcgeea1, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_695jhtkcgeea1, 55).
+node[ast_oxc](n7396fc2ee7c30805_sq07lckn81608, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_sq07lckn81608, 55).
+attr[ast_oxc](n7396fc2ee7c30805_sq07lckn81608, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_knmocrqdscdh4, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_knmocrqdscdh4, 55).
+attr[ast_oxc](n7396fc2ee7c30805_knmocrqdscdh4, name, "open_not_always_opened").
+child[ast_oxc](n7396fc2ee7c30805_sq07lckn81608, callee, 0, n7396fc2ee7c30805_knmocrqdscdh4).
+node[ast_oxc](n7396fc2ee7c30805_26g65tmbfhbrd, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_26g65tmbfhbrd, 55).
+attr[ast_oxc](n7396fc2ee7c30805_26g65tmbfhbrd, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_sq07lckn81608, arguments, 0, n7396fc2ee7c30805_26g65tmbfhbrd).
+child[ast_oxc](n7396fc2ee7c30805_695jhtkcgeea1, expression, 0, n7396fc2ee7c30805_sq07lckn81608).
+child[ast_oxc](n7396fc2ee7c30805_74sij26036198, consequent, 0, n7396fc2ee7c30805_695jhtkcgeea1).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 9, n7396fc2ee7c30805_74sij26036198).
+node[ast_oxc](n7396fc2ee7c30805_4p31ei6sl6844, if_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4p31ei6sl6844, 56).
+node[ast_oxc](n7396fc2ee7c30805_4nacpggte9mb7, unary_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4nacpggte9mb7, 56).
+attr[ast_oxc](n7396fc2ee7c30805_4nacpggte9mb7, operator, "LogicalNot").
+node[ast_oxc](n7396fc2ee7c30805_cq0m762r7uqg8, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_cq0m762r7uqg8, 56).
+attr[ast_oxc](n7396fc2ee7c30805_cq0m762r7uqg8, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_7cfo579a788e8, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_7cfo579a788e8, 56).
+attr[ast_oxc](n7396fc2ee7c30805_7cfo579a788e8, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_ubqqg0kp6h114, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ubqqg0kp6h114, 56).
+attr[ast_oxc](n7396fc2ee7c30805_ubqqg0kp6h114, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_7cfo579a788e8, object, 0, n7396fc2ee7c30805_ubqqg0kp6h114).
+node[ast_oxc](n7396fc2ee7c30805_6gv3p07d4nd4d, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_6gv3p07d4nd4d, 56).
+attr[ast_oxc](n7396fc2ee7c30805_6gv3p07d4nd4d, name, "startsWith").
+child[ast_oxc](n7396fc2ee7c30805_7cfo579a788e8, property, 0, n7396fc2ee7c30805_6gv3p07d4nd4d).
+child[ast_oxc](n7396fc2ee7c30805_cq0m762r7uqg8, callee, 0, n7396fc2ee7c30805_7cfo579a788e8).
+node[ast_oxc](n7396fc2ee7c30805_4ljha0iojkqh3, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4ljha0iojkqh3, 56).
+attr[ast_oxc](n7396fc2ee7c30805_4ljha0iojkqh3, name, "ROOT").
+child[ast_oxc](n7396fc2ee7c30805_cq0m762r7uqg8, arguments, 0, n7396fc2ee7c30805_4ljha0iojkqh3).
+child[ast_oxc](n7396fc2ee7c30805_4nacpggte9mb7, argument, 0, n7396fc2ee7c30805_cq0m762r7uqg8).
+child[ast_oxc](n7396fc2ee7c30805_4p31ei6sl6844, test, 0, n7396fc2ee7c30805_4nacpggte9mb7).
+node[ast_oxc](n7396fc2ee7c30805_fdat5gmupe63b, return_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_fdat5gmupe63b, 56).
+child[ast_oxc](n7396fc2ee7c30805_4p31ei6sl6844, consequent, 0, n7396fc2ee7c30805_fdat5gmupe63b).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 10, n7396fc2ee7c30805_4p31ei6sl6844).
+node[ast_oxc](n7396fc2ee7c30805_r3voqhih76mob, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_r3voqhih76mob, 57).
+node[ast_oxc](n7396fc2ee7c30805_tnff3279pkkj4, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_tnff3279pkkj4, 57).
+attr[ast_oxc](n7396fc2ee7c30805_tnff3279pkkj4, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_di4597cp7c0p6, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_di4597cp7c0p6, 57).
+attr[ast_oxc](n7396fc2ee7c30805_di4597cp7c0p6, name, "held_two_calls_deep").
+child[ast_oxc](n7396fc2ee7c30805_tnff3279pkkj4, callee, 0, n7396fc2ee7c30805_di4597cp7c0p6).
+node[ast_oxc](n7396fc2ee7c30805_s59s9ig0jlvnc, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_s59s9ig0jlvnc, 57).
+attr[ast_oxc](n7396fc2ee7c30805_s59s9ig0jlvnc, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_tnff3279pkkj4, arguments, 0, n7396fc2ee7c30805_s59s9ig0jlvnc).
+child[ast_oxc](n7396fc2ee7c30805_r3voqhih76mob, expression, 0, n7396fc2ee7c30805_tnff3279pkkj4).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 11, n7396fc2ee7c30805_r3voqhih76mob).
+node[ast_oxc](n7396fc2ee7c30805_ama1u4kn6uoi7, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ama1u4kn6uoi7, 58).
+node[ast_oxc](n7396fc2ee7c30805_fqa8f089pdd75, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_fqa8f089pdd75, 58).
+attr[ast_oxc](n7396fc2ee7c30805_fqa8f089pdd75, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_r7ohuasbqndjb, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_r7ohuasbqndjb, 58).
+attr[ast_oxc](n7396fc2ee7c30805_r7ohuasbqndjb, name, "held_or_written_here").
+child[ast_oxc](n7396fc2ee7c30805_fqa8f089pdd75, callee, 0, n7396fc2ee7c30805_r7ohuasbqndjb).
+node[ast_oxc](n7396fc2ee7c30805_81ripg3duj0l1, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_81ripg3duj0l1, 58).
+attr[ast_oxc](n7396fc2ee7c30805_81ripg3duj0l1, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_fqa8f089pdd75, arguments, 0, n7396fc2ee7c30805_81ripg3duj0l1).
+child[ast_oxc](n7396fc2ee7c30805_ama1u4kn6uoi7, expression, 0, n7396fc2ee7c30805_fqa8f089pdd75).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 12, n7396fc2ee7c30805_ama1u4kn6uoi7).
+node[ast_oxc](n7396fc2ee7c30805_s9sh9qhcbhr7d, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_s9sh9qhcbhr7d, 59).
+node[ast_oxc](n7396fc2ee7c30805_oajtdmmg8beuf, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_oajtdmmg8beuf, 59).
+attr[ast_oxc](n7396fc2ee7c30805_oajtdmmg8beuf, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_2i2b47hllfk4f, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_2i2b47hllfk4f, 59).
+attr[ast_oxc](n7396fc2ee7c30805_2i2b47hllfk4f, name, "held_or_written_here").
+child[ast_oxc](n7396fc2ee7c30805_oajtdmmg8beuf, callee, 0, n7396fc2ee7c30805_2i2b47hllfk4f).
+node[ast_oxc](n7396fc2ee7c30805_lb9tk1snh1g55, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_lb9tk1snh1g55, 59).
+attr[ast_oxc](n7396fc2ee7c30805_lb9tk1snh1g55, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_dfoqofmavfdn, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_dfoqofmavfdn, 59).
+attr[ast_oxc](n7396fc2ee7c30805_dfoqofmavfdn, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_vvnu4ppks3aic, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_vvnu4ppks3aic, 59).
+attr[ast_oxc](n7396fc2ee7c30805_vvnu4ppks3aic, name, "path").
+child[ast_oxc](n7396fc2ee7c30805_dfoqofmavfdn, object, 0, n7396fc2ee7c30805_vvnu4ppks3aic).
+node[ast_oxc](n7396fc2ee7c30805_4mulo8mi2sr44, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4mulo8mi2sr44, 59).
+attr[ast_oxc](n7396fc2ee7c30805_4mulo8mi2sr44, name, "join").
+child[ast_oxc](n7396fc2ee7c30805_dfoqofmavfdn, property, 0, n7396fc2ee7c30805_4mulo8mi2sr44).
+child[ast_oxc](n7396fc2ee7c30805_lb9tk1snh1g55, callee, 0, n7396fc2ee7c30805_dfoqofmavfdn).
+node[ast_oxc](n7396fc2ee7c30805_bjdn4817hh313, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_bjdn4817hh313, 59).
+attr[ast_oxc](n7396fc2ee7c30805_bjdn4817hh313, name, "ROOT").
+child[ast_oxc](n7396fc2ee7c30805_lb9tk1snh1g55, arguments, 0, n7396fc2ee7c30805_bjdn4817hh313).
+node[ast_oxc](n7396fc2ee7c30805_gkakm43sphgbe, string_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_gkakm43sphgbe, 59).
+attr[ast_oxc](n7396fc2ee7c30805_gkakm43sphgbe, value, "index.html").
+child[ast_oxc](n7396fc2ee7c30805_lb9tk1snh1g55, arguments, 1, n7396fc2ee7c30805_gkakm43sphgbe).
+child[ast_oxc](n7396fc2ee7c30805_oajtdmmg8beuf, arguments, 0, n7396fc2ee7c30805_lb9tk1snh1g55).
+child[ast_oxc](n7396fc2ee7c30805_s9sh9qhcbhr7d, expression, 0, n7396fc2ee7c30805_oajtdmmg8beuf).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 13, n7396fc2ee7c30805_s9sh9qhcbhr7d).
+node[ast_oxc](n7396fc2ee7c30805_i0vaekbsrtcje, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_i0vaekbsrtcje, 60).
+node[ast_oxc](n7396fc2ee7c30805_prqbtp4qjpipf, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_prqbtp4qjpipf, 60).
+attr[ast_oxc](n7396fc2ee7c30805_prqbtp4qjpipf, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_1vlstbaint55f, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_1vlstbaint55f, 60).
+attr[ast_oxc](n7396fc2ee7c30805_1vlstbaint55f, name, "open_by_one_caller").
+child[ast_oxc](n7396fc2ee7c30805_prqbtp4qjpipf, callee, 0, n7396fc2ee7c30805_1vlstbaint55f).
+node[ast_oxc](n7396fc2ee7c30805_rpf01c66raab1, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_rpf01c66raab1, 60).
+attr[ast_oxc](n7396fc2ee7c30805_rpf01c66raab1, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_prqbtp4qjpipf, arguments, 0, n7396fc2ee7c30805_rpf01c66raab1).
+child[ast_oxc](n7396fc2ee7c30805_i0vaekbsrtcje, expression, 0, n7396fc2ee7c30805_prqbtp4qjpipf).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 14, n7396fc2ee7c30805_i0vaekbsrtcje).
+node[ast_oxc](n7396fc2ee7c30805_hrib6keaisada, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_hrib6keaisada, 61).
+node[ast_oxc](n7396fc2ee7c30805_kuptm5kim6kcc, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_kuptm5kim6kcc, 61).
+attr[ast_oxc](n7396fc2ee7c30805_kuptm5kim6kcc, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_d9iku2nqbfonf, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_d9iku2nqbfonf, 61).
+attr[ast_oxc](n7396fc2ee7c30805_d9iku2nqbfonf, name, "open_checked_for_another").
+child[ast_oxc](n7396fc2ee7c30805_kuptm5kim6kcc, callee, 0, n7396fc2ee7c30805_d9iku2nqbfonf).
+node[ast_oxc](n7396fc2ee7c30805_e6dm1h4kppq58, binary_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_e6dm1h4kppq58, 61).
+attr[ast_oxc](n7396fc2ee7c30805_e6dm1h4kppq58, operator, "Addition").
+node[ast_oxc](n7396fc2ee7c30805_ebgugmka4qfvf, string_literal, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_ebgugmka4qfvf, 61).
+attr[ast_oxc](n7396fc2ee7c30805_ebgugmka4qfvf, value, "cat ").
+child[ast_oxc](n7396fc2ee7c30805_e6dm1h4kppq58, left, 0, n7396fc2ee7c30805_ebgugmka4qfvf).
+node[ast_oxc](n7396fc2ee7c30805_dt85j180jg882, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_dt85j180jg882, 61).
+attr[ast_oxc](n7396fc2ee7c30805_dt85j180jg882, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_e6dm1h4kppq58, right, 0, n7396fc2ee7c30805_dt85j180jg882).
+child[ast_oxc](n7396fc2ee7c30805_kuptm5kim6kcc, arguments, 0, n7396fc2ee7c30805_e6dm1h4kppq58).
+child[ast_oxc](n7396fc2ee7c30805_hrib6keaisada, expression, 0, n7396fc2ee7c30805_kuptm5kim6kcc).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 15, n7396fc2ee7c30805_hrib6keaisada).
+node[ast_oxc](n7396fc2ee7c30805_vac1nvdjboe3b, expression_statement, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_vac1nvdjboe3b, 62).
+node[ast_oxc](n7396fc2ee7c30805_obr3eqecoq557, call_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_obr3eqecoq557, 62).
+attr[ast_oxc](n7396fc2ee7c30805_obr3eqecoq557, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_8kei1q0q29sd, static_member_expression, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_8kei1q0q29sd, 62).
+attr[ast_oxc](n7396fc2ee7c30805_8kei1q0q29sd, optional, false).
+node[ast_oxc](n7396fc2ee7c30805_4kgjmvie1pc09, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4kgjmvie1pc09, 62).
+attr[ast_oxc](n7396fc2ee7c30805_4kgjmvie1pc09, name, "exports").
+child[ast_oxc](n7396fc2ee7c30805_8kei1q0q29sd, object, 0, n7396fc2ee7c30805_4kgjmvie1pc09).
+node[ast_oxc](n7396fc2ee7c30805_dmlvl2d353ecf, identifier_name, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_dmlvl2d353ecf, 62).
+attr[ast_oxc](n7396fc2ee7c30805_dmlvl2d353ecf, name, "open_given_out").
+child[ast_oxc](n7396fc2ee7c30805_8kei1q0q29sd, property, 0, n7396fc2ee7c30805_dmlvl2d353ecf).
+child[ast_oxc](n7396fc2ee7c30805_obr3eqecoq557, callee, 0, n7396fc2ee7c30805_8kei1q0q29sd).
+node[ast_oxc](n7396fc2ee7c30805_4d8atf01sndmd, identifier_reference, "src/ways.js").
+line[ast_oxc](n7396fc2ee7c30805_4d8atf01sndmd, 62).
+attr[ast_oxc](n7396fc2ee7c30805_4d8atf01sndmd, name, "full").
+child[ast_oxc](n7396fc2ee7c30805_obr3eqecoq557, arguments, 0, n7396fc2ee7c30805_4d8atf01sndmd).
+child[ast_oxc](n7396fc2ee7c30805_vac1nvdjboe3b, expression, 0, n7396fc2ee7c30805_obr3eqecoq557).
+child[ast_oxc](n7396fc2ee7c30805_g9bs22pllef6b, statements, 16, n7396fc2ee7c30805_vac1nvdjboe3b).
+child[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, body, 0, n7396fc2ee7c30805_g9bs22pllef6b).
+attr[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, type, "FunctionExpression").
+attr[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, generator, false).
+attr[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, async, false).
+attr[ast_oxc](n7396fc2ee7c30805_r87b3p05hj65, declare, false).
+child[ast_oxc](n7396fc2ee7c30805_b3hrjfdd7ai21, right, 0, n7396fc2ee7c30805_r87b3p05hj65).
+child[ast_oxc](n7396fc2ee7c30805_9ab7usa84m614, expression, 0, n7396fc2ee7c30805_b3hrjfdd7ai21).
+child[ast_oxc](n7396fc2ee7c30805_root, body, 13, n7396fc2ee7c30805_9ab7usa84m614).
+file[ast_oxc](n7396fc2ee7c30805_root, "src/ways.js").
 has_dir[fs](".", "src").
 has_file[fs]("src", "app.js").
 has_file[fs]("src", "checks.js").
 has_file[fs]("src", "clean.js").
+has_file[fs]("src", "fields.js").
 has_file[fs]("src", "run.js").
 has_file[fs]("src", "valid.js").
+has_file[fs]("src", "ways.js").
