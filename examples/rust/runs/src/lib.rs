@@ -1,4 +1,5 @@
 //! What Rust code runs and how it fails, for `calls[rust]` and `raises[error]`; verify/ runs it and writes what happened.
+pub mod promised;
 pub mod read_in;
 pub mod rec;
 pub mod asked;
@@ -25,6 +26,7 @@ pub mod macros;
 pub mod parsers;
 pub mod picks;
 pub mod placed;
+pub mod only_named;
 pub mod places;
 pub mod said;
 pub mod shapes;

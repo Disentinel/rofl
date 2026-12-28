@@ -3,6 +3,7 @@
 --   val_missed(Tag, V)   seen, not named, and the model does not say it may be more: the model is wrong there
 --   val_unsure(Tag, V)   seen, not named, and said: value_open[flow]
 --   val_extra(Tag, V)    named and not seen
+--   val_doubt(Tag, V)    named and not seen, and said that it may not get there: value_unsure[flow]
 --   val_score(H, U, M, E, N)   of the N seen, H named, U left open, M missed; E named and not seen
 imports(main, rust). imports(main, flow). imports(main, value). imports(main, tree).
 crate_name("main.rs", "values").
@@ -12,13 +13,16 @@ val_open(Tag) :- val_at(Tag, X), value_open[flow](X).
 val_hit(Tag, V) :- seen(Tag, V), val_named(Tag, V).
 val_unsure(Tag, V) :- seen(Tag, V), not val_named(Tag, V), val_open(Tag).
 val_missed(Tag, V) :- seen(Tag, V), not val_named(Tag, V), not val_open(Tag).
-val_extra(Tag, V) :- val_named(Tag, V), not seen(Tag, V).
+val_extra(Tag, V) :- val_named(Tag, V), not seen(Tag, V), not val_if(Tag, V).
+val_doubt(Tag, V) :- val_named(Tag, V), not seen(Tag, V), val_if(Tag, V).
+val_if(Tag, V) :- val_at(Tag, X), value_unsure[flow](X, V).
 val_score(H, U, M, E, N) :- H is count(T, V : val_hit(T, V)), U is count(T2, V2 : val_unsure(T2, V2)), M is count(T3, V3 : val_missed(T3, V3)),
                             E is count(T4, V4 : val_extra(T4, V4)), N is count(T5, V5 : seen(T5, V5)).
 alarm(val_missed).
 -- what is known to be left open or named too much, row by row: one more is an alarm, and so is one that is mended
 val_off(unsure(T, V)) :- val_unsure(T, V).
 val_off(extra(T, V)) :- val_extra(T, V).
+val_off(doubt(T, V)) :- val_doubt(T, V).
 val_new(W) :- val_off(W), not val_known(W).
 val_mended(W) :- val_known(W), not val_off(W).
 alarm(val_new). alarm(val_mended).
@@ -29,3 +33,10 @@ val_known(unsure("sum", 9)). val_known(unsure("left", "text")). val_known(extra(
 -- a local a closure writes, or a tuple is written into, is not read by the order; a loop may run no time
 val_known(unsure("turn_rest", "hole")). val_known(extra("turn_closure", "one")). val_known(extra("turn_done", "first")). val_known(extra("turn_pair", "z")).
 val_known(extra("turn_pair_old", "a")).
+-- a branch whose condition is not read: an item picked by a number, one a call wrote over, a length, "none of the arms above";
+-- and one call that runs whichever function it is asked on
+val_known(doubt("gate_short", "any")). val_known(doubt("gate_plain", "any")). val_known(doubt("gate_fancy", "any")).
+val_known(extra("gate_short", "changed")). val_known(doubt("gate_plain", "changed")). val_known(doubt("gate_fancy", "changed")).
+val_known(doubt("gate_length", "tiny")). val_known(doubt("gate_never", "over")). val_known(doubt("gate_rest", "one")). val_known(doubt("gate_rest", "two")).
+val_known(doubt("own_first", "to second")). val_known(doubt("own_second", "to first")).
+val_known(doubt("gate_no_self", "inner")). val_known(doubt("gate_no_self", "turned")). val_known(doubt("gate_no_self_by", "by turn")). val_known(doubt("gate_not_sent", "sent")).

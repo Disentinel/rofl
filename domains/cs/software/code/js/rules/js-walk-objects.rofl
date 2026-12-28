@@ -95,7 +95,7 @@ own_key[walk](CD, N, K) :- own_mem[walk](CD, N, K).
 own_key[walk](CD, E, K) :- el_mem[walk](E, T, K), in_class[walk](T, CD).
 -- what a body does with `this` is done to any object of the class
 -- (`onError(h) { this.h = h; return this }`: what is asked of the result of `app.onError(h)` is asked of app, `back_to`, and of no other object)
-inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J), not back_self[walk](T, J).
+inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J), not back_self[walk](T, J), not apart_this[walk](T).
 inst[walk](any(CD), rt(F)) :- in_class[walk](T, CD), back_self[walk](T, rt(F)), does[walk](T, rt(F)), runs[walk](C, F), not on_member[walk](C).
 back_self[walk](T, rt(F)) :- self_given[walk](F, T).
 self_given[walk](F, T) :- call_returns[flow](F, T), own_this[walk](F, T).
@@ -141,7 +141,12 @@ own_m[walk](CD, K) :- field[walk](CD, K, _).
 look_below[walk](CD, K, M) :- above[walk](B, CD), field[walk](B, K, M).
 member_or_fn[walk](M) :- field[walk](_, _, M), is_fn[walk](M).
 -- (`o.k` with a `set k` of the class is no read of the function that sets it: only a write of `o.k` runs that)
-runs_plain[walk](C, M) :- met[walk](M, T), jobs_in[walk](T, run(C)), not getter[walk](M), not setter[walk](M), not in_box[walk](C, M).
+runs_plain[walk](C, M) :- met_for[walk](C, M), not getter[walk](M), not setter[walk](M), not in_box[walk](C, M).
+met_for[walk](C, M) :- met[walk](M, T), jobs_in[walk](T, run(C)), not in_a_test[walk](C).
+-- (a call written in a test runs no method of what another test made, js-walk-tables.rofl)
+met_for[walk](C, M) :- met_free[walk](M, T), jobs_in[walk](T, run(C)), in_a_test[walk](C).
+met_for[walk](C, M) :- met_by_test[walk](M, T, G), jobs_in[walk](T, run(C)), held_by_test[walk](C, G).
+met_for[walk](C, M) :- meets[walk](else_this(E), M, T), jobs_in[walk](T, run(C)), held_by_test[walk](C, _), not hides_from[walk](E, C).
 met[walk](M, T) :- meets[walk](_, M, T).
 gives[walk](O, M, J) :- meets[walk](O, M, J), getter[walk](M).
 gives[walk](O, M, T) :- meets[walk](O, M, back(T)), not getter[walk](M), not setter[walk](M).
@@ -191,6 +196,15 @@ th[walk](W, T) :- need[walk](_, _, th(W, T)).
 jobs[walk](th(call(K), T), at(K, back(T))) :- th[walk](call(K), T).
 jobs[walk](th(read(K), T), at(K, T)) :- th[walk](read(K), T).
 free[walk](J) :- th[walk](W, T), jobs[walk](th(W, T), J).
+-- (`this.root = root || this`: what is asked of the field is asked of the object that holds it)
+self_asked[walk](O, J) :- from_self[walk](P, T), of[walk](O, P, J), not apart_this[walk](T).
+self_asked[walk](else_this(T), J) :- apart_this[walk](T), from_self[walk](P, T), of[walk](any(CD), P, J), of_any[walk](any(CD)).
+self_asked[walk](o(C, W, E), J) :- self_else[walk](T, _, I), from_self[walk](P, T), of[walk](o(C, W, E), P, J), not hands_object[walk](C, I).
+inst[walk](O, J) :- self_asked[walk](O, J).
+inst[walk](O, at(K, J)) :- self_asked[walk](O, cp(F, I)), jobs[walk](cp(F, I), at(K, J)).
+from_self[walk](key(A, K), T) :- src[walk](key(A, K), T), this_of[walk](T, _), in_class[walk](T, A), not told_by_heir[walk](T).
+-- (`this.context = context || this` of a class with heirs: whether an object holds itself is said in the `super(..)` of each heir, not followed)
+told_by_heir[walk](T) :- logical[value](_, _, P, T), param[walk](P, F, _), this_of[walk](T, F), in_class[walk](T, CD), has_heir[walk](CD).
 keyed[walk](key(A, K), J) :- of[walk](_, key(A, K), J).
 asks_f[walk](E, P) :- keyed[walk](P, _), from_else[walk](P, E).
 asks_f[walk](E, P) :- keyed[walk](P, _), from_new[walk](P, E).

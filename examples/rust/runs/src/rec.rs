@@ -25,6 +25,14 @@ impl Drop for On {
     }
 }
 
+/// what `f` runs is run by a package, and by nobody of these sources
+pub fn apart<T>(f: impl FnOnce() -> T) -> T {
+    let below = STACK.take();
+    let given = f();
+    STACK.set(below);
+    given
+}
+
 pub fn pairs() -> BTreeSet<(&'static str, &'static str)> {
     PAIRS.with(|p| p.borrow().clone())
 }

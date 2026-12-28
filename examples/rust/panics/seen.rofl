@@ -1,0 +1,17 @@
+-- seen.rofl — the line of each panic when src/ was run: `cd examples/rust/panics && cargo run | sort -u`
+edb(seen_panic).
+seen_panic(128).
+seen_panic(131).
+seen_panic(134).
+seen_panic(140).
+seen_panic(148).
+seen_panic(156).
+seen_panic(162).
+seen_panic(168).
+seen_panic(174).
+seen_panic(180).
+seen_panic(186).
+seen_panic(192).
+seen_panic(201).
+seen_panic(204).
+seen_panic(208).

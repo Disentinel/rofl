@@ -9,6 +9,28 @@ seen("counted_word", "first").
 seen("counted_word", "second").
 seen("cut", "padded").
 seen("escaped", "tab\there A").
+seen("gate_fancy", "fancy").
+seen("gate_length", "longer").
+seen("gate_long", "any").
+seen("gate_long", "both").
+seen("gate_long", "changed").
+seen("gate_long", "lengthy").
+seen("gate_off", "no").
+seen("gate_on", "yes").
+seen("gate_plain", "plain").
+seen("gate_rest", "three").
+seen("gate_rewritten", "over").
+seen("gate_self", "inner").
+seen("gate_self", "turned").
+seen("gate_self_by", "by turn").
+seen("gate_sent_on", "sent").
+seen("gate_short", "both").
+seen("gate_short", "brief").
+seen("gate_swapped", "swap").
+seen("gate_swapped_on", "swap on").
+seen("gate_turned", "kept").
+seen("gate_word", "one").
+seen("gate_words", "two").
 seen("into_first", "  ").
 seen("into_rest", "same").
 seen("left", "text").
@@ -16,6 +38,8 @@ seen("lent_day", 31).
 seen("lent_year", 2001).
 seen("looked", "again").
 seen("looked", "made").
+seen("own_first", "to first").
+seen("own_second", "to second").
 seen("struct_times", 9).
 seen("struct_who", "ann").
 seen("sum", 9).

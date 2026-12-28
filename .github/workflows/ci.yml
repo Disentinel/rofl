@@ -292,7 +292,25 @@ jobs:
       - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
       - run: npm run test:nb:product
       - { run: npm run test:workbench, if: '!cancelled()' }
-      - { run: npm run check:checkpoint, if: '!cancelled()', env: { ROFL_JOBS: 4 } }
+
+  # a world cut and taken up again: up to ten minutes, a job of its own so that `hosts` keeps clear of its limit
+  checkpoint:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { ROFL_PROFILE: fast }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust, key: whycheck, save-if: false }
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: npm run check:checkpoint
+        env: { ROFL_JOBS: 4 }
 
   # THE EXTENSION IN VS CODE ITSELF, on a screen nobody sees: what a cell answers, every picture as the renderer drew it, and
   # one defect planted. The rest of the planted defects (test:vscode:mutants) run on main and on a tag.
