@@ -492,6 +492,23 @@ Ret(F) comes from the call E if all of:
    - [`elof_at`](js-text.rofl.md#elof_at)(E, K);
    - N is read(nth(K)).
 
+> `return fs[0]()`: one of the list is run
+
+`via`(F, I, X) either:
+
+1. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - [`drawn_from`](#drawn_from)(N, F, I);
+   - [`elof_at`](js-text.rofl.md#elof_at)(N, K);
+   - X is call(nth(K));
+2. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - [`drawn_from`](#drawn_from)(N, F, I);
+   - X is call(`each`);
+   - unless [`elof_at`](js-text.rofl.md#elof_at)(N, something).
+
 <a id="drawn_from"></a>`drawn_from`(E, F, I) if all of:
   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk;
   - a node E [is an element of](js-text.rofl.md#elof) a node X;

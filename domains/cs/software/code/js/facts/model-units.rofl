@@ -3059,6 +3059,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", free_t
 unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", need).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", lands).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", hangs).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", instead).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", stands_for_arg).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", a_default).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", in_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-closures.rofl", loose).

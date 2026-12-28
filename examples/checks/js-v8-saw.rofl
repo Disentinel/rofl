@@ -277,6 +277,7 @@ ran[v8]("proxy.js", "shelfKeep").
 ran[v8]("proxy.js", "someTest").
 ran[v8]("proxy.js", "targetFoo").
 ran[v8]("proxy.js", "through").
+ran[v8]("put-for-a-parameter.js", "ran5").
 ran[v8]("rows-kept.js", "rk.a").
 ran[v8]("rows-kept.js", "rk.accept").
 ran[v8]("rows-kept.js", "rk.b").
@@ -1092,6 +1093,22 @@ saw[v8]("proxy.js", "pxDirect", "dgo").
 saw[v8]("proxy.js", "pxNoTrap", "ts").
 saw[v8]("proxy.js", "pxOwn", 3).
 saw[v8]("proxy.js", "pxReflect", "go").
+saw[v8]("put-for-a-parameter.js", "b1", "gk").
+saw[v8]("put-for-a-parameter.js", "b2", "gv2").
+saw[v8]("put-for-a-parameter.js", "c-none", "by-default").
+saw[v8]("put-for-a-parameter.js", "c-own", "own").
+saw[v8]("put-for-a-parameter.js", "d-none", "or").
+saw[v8]("put-for-a-parameter.js", "d-own", "d-own").
+saw[v8]("put-for-a-parameter.js", "deep", "deep").
+saw[v8]("put-for-a-parameter.js", "later", "cg").
+saw[v8]("put-for-a-parameter.js", "q1", "r1").
+saw[v8]("put-for-a-parameter.js", "q2", "r2").
+saw[v8]("put-for-a-parameter.js", "q3", "r3").
+saw[v8]("put-for-a-parameter.js", "t2", "g2").
+saw[v8]("put-for-a-parameter.js", "t2-other", "p2").
+saw[v8]("put-for-a-parameter.js", "t3", "g3").
+saw[v8]("put-for-a-parameter.js", "t5", "g5").
+saw[v8]("put-for-a-parameter.js", "through", "g2").
 saw[v8]("reflect.js", "accessor", "g1!").
 saw[v8]("reflect.js", "aliased", "viaAlias").
 saw[v8]("reflect.js", "cfgHost", "h1").

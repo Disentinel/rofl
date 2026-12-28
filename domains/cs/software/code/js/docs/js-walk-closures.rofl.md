@@ -26,7 +26,7 @@ Reads:
 - from js-named-calls: [bound_so](js-named-calls.rofl.md#bound_so), [by_ctor](js-named-calls.rofl.md#by_ctor), [by_maker](js-named-calls.rofl.md#by_maker), [getter](js-named-calls.rofl.md#getter), [gives_fn](js-named-calls.rofl.md#gives_fn), [gives_written](js-named-calls.rofl.md#gives_written), [handed_far](js-named-calls.rofl.md#handed_far), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [made_as_this](js-named-calls.rofl.md#made_as_this), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [run_afar](js-named-calls.rofl.md#run_afar), [twin_of](js-named-calls.rofl.md#twin_of), [wrapper](js-named-calls.rofl.md#wrapper), [wraps_fn](js-named-calls.rofl.md#wraps_fn)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at)
-- from js-text: [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of)
+- from js-text: [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_pdef](js-text.rofl.md#x_pdef)
 - from js-walk-arms: [is_arg](js-walk-arms.rofl.md#is_arg), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-copies: [part_of](js-walk-copies.rofl.md#part_of)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
@@ -158,6 +158,47 @@ What this file calls a node, and what each word stands for:
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
+
+> `if (x) f = () => ..; return f()`: the parameter is written there too, and what is put in its place answers beside the argument
+> (a default, `f = () => ..` in the head, only where nothing is handed, js-walk-language.rofl)
+
+`hangs`(C, S, W) if all of:
+  - [`instead`](#instead)(F, S, W);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+  - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
+  - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
+
+`onward`(S, W, fm(B, C)) if all of:
+  - B [is asked in its frame](js-walk-language.rofl.md#framed) C and some job;
+  - [`captures`](#captures)(B, F, something, W, X);
+  - [`stands_for_arg`](#stands_for_arg)(X, F, S);
+  - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk.
+
+<a id="instead"></a>`instead`(F, S, Y) either:
+
+1. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - [`stands_for_arg`](#stands_for_arg)(N, F, S);
+   - Y is `run`;
+2. if all of:
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - E [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - N [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
+   - K [is asked for](js-jsx.rofl.md#known);
+   - [`stands_for_arg`](#stands_for_arg)(X, F, S);
+   - Y is call(K).
+
+<a id="stands_for_arg"></a>`stands_for_arg`(X, F, S) either:
+
+1. if all of:
+   - [`is_param`](js-dataflow.rofl.md#is_param)(X, F, something) in the walk;
+   - a node X [is the value of](js-bundles.rofl.md#takes) a node S;
+   - unless [`in_param`](#in_param)(S, F);
+   - unless [`a_default`](#a_default)(S);
+2. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`stands_for_arg`](#stands_for_arg)(Y, F, S).
+
+<a id="a_default"></a>`a_default`(D) if [`x_pdef`](js-text.rofl.md#x_pdef)(something, something, D).
 
 `onward`(X, W, N) either:
 
