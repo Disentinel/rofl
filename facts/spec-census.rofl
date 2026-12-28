@@ -1313,6 +1313,7 @@ check[checks]("facts/goldens.rofl", "graph_swift", world).
 check[checks]("facts/goldens.rofl", "graph_ts", world).
 check[checks]("facts/goldens.rofl", "graph_work", world).
 check[checks]("facts/goldens.rofl", "graph_zig", world).
+check[checks]("facts/goldens.rofl", "hole_of_a_reader", world).
 check[checks]("facts/goldens.rofl", "holes_negation", world).
 check[checks]("facts/goldens.rofl", "holes_negation_scale", world).
 check[checks]("facts/goldens.rofl", "holes_negation_ticks", world).
