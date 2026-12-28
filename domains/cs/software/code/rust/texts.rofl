@@ -117,17 +117,19 @@ itself[rust](Y, F, J, K) :- itself[rust](X, F, J, K), same_as[rust](X, Y), wants
 -- ===================================================================== THE TEXTS THAT MAY COME
 -- to a parameter or a field some condition asks of: all of them, before any branch closes
 slot_asked[rust](F, J)   :- wants_text[rust](Y), piece_in[rust](Y, F, J, whole).
-slot_asked[rust](F2, I2) :- slot_asked[rust](F, I), entered_from[rust](F, I, F2, I2).
+slot_asked[rust](F2, I2) :- slot_feeds[rust](F2, I2, _, _).
+slot_feeds[rust](F2, I2, F, I) :- slot_asked[rust](F, I), entered_from[rust](F, I, F2, I2).
 slot_asked[rust](F, J)   :- field_asked[rust](K), field_from[rust](_, K, F, J).
 field_asked[rust](K)     :- wants_text[rust](Y), piece_in[rust](Y, _, _, K), K != whole.
 field_asked[rust](K)     :- fed_by_field[rust](_, _, K).
 might[rust](F, I, whole, L) :- slot_asked[rust](F, I), entered[rust](F, I, lit(L)), string is type_of(L).
-might[rust](F, I, whole, L) :- slot_asked[rust](F, I), entered_from[rust](F, I, F2, I2), might[rust](F2, I2, whole, L).
-might[rust](F, I, whole, L) :- fed_by_field[rust](F, I, K), field_text[rust](K, L).
+might[rust](F, I, whole, L) :- slot_feeds[rust](F2, I2, F, I), might[rust](F2, I2, whole, L).
+might[rust](F, I, whole, L) :- slot_asked[rust](F, I), entered_of[rust](Ob, K, F, I), text_on[rust](Ob, K, L).
 fed_by_field[rust](F, I, K) :- slot_asked[rust](F, I), entered_field[rust](F, I, _, _, K).
-field_text[rust](K, L) :- field_asked[rust](K), fv[rust](_, K, lit(L)), string is type_of(L).
-field_text[rust](K, L) :- field_asked[rust](K), field_from[rust](_, K, F, J), might[rust](F, J, whole, L).
-might[rust](F, J, K, L) :- reads_field[rust](F, J, K), field_text[rust](K, L).
+text_on[rust](Ob, K, L) :- field_asked[rust](K), fv[rust](Ob, K, lit(L)), string is type_of(L).
+text_on[rust](Ob, K, L) :- field_asked[rust](K), field_from[rust](Ob, K, F, J), might[rust](F, J, whole, L).
+field_text[rust](K, L) :- text_on[rust](_, K, L).
+might[rust](F, J, K, L) :- reads_field[rust](F, J, K), asked_on[rust](Ob, K, F, J), text_on[rust](Ob, K, L).
 reads_field[rust](F, J, K) :- piece_in[rust](_, F, J, K), K != whole.
 
 -- ===================================================================== THE ANSWER FOR A TEXT
