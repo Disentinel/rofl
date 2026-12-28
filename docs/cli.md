@@ -935,7 +935,8 @@ and `rofl mesh`. They meet over Timely's channels (rust/rofl/src/mesh/mod.rs, `n
 `ROFL_STORE=lan`. The first process also listens at the port after its own, for what the others concluded: leave it
 free. Name ports the system does not give to connections (on Linux below 32768): a process that calls one before its
 owner listens may be given it to call from, and all wait. A process the others do not reach in `ROFL_NODE_WAIT`
-seconds (60) is refused, exit 3; a `ROFL_NODE` not said so, or a `ROFL_STORE` that names no meeting place, exit 2.
+seconds (60) is refused, exit 3, naming each address that is not found; so is, at once, a process whose own port (or the
+one after the first's) is taken. A `ROFL_NODE` not said so, or a `ROFL_STORE` with an address that is not HOST:PORT, exit 2.
 
 **With `ROFL_STORE=lan` the engines find each other in the local network** (2026-12-06,
 src/lan.rs): no addresses are given; each says on UDP broadcast, port 21066, that the node of its key
@@ -1260,7 +1261,8 @@ is ROWS facts of `REL[BOOK]` (`-` the bare book), then ARITY lines, each the
 column of one argument as table numbers in base 36. A table holds until the
 next, so the scanner keeps no state across files; node ids stay the hashes
 they are in text. Any other line is text, read as text is (a `-- ` line a
-comment). `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
+comment). A damaged file (a term of another form, a header of more rows than the
+file holds) is refused by its line, exit 2. `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
 16.7 MB against 65.9 MB of text, the same facts), and also where it keeps the
 ids of a previous scan (`ROFL_SCAN_PREVIOUS`): a file whose facts are the ones it
 wrote then goes through as it is, and only the others are matched node by node.

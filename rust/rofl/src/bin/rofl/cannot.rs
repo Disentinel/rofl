@@ -118,8 +118,8 @@ impl World {
 
     fn may(&self, w: &Want, live: &[bool]) -> bool { self.given(w) || self.rules_of(w).any(|r| live[r]) }
 
-    /// What the files of facts have of the relations named so.
-    fn read_data(&mut self, names: &HashSet<String>) {
+    /// What the files of facts have of the relations named so; None where one is damaged and does not say.
+    fn read_data(&mut self, names: &HashSet<String>) -> Option<()> {
         for text in std::mem::take(&mut self.data) {
             let columns = rp::is_columns(&text);
             let mut lines = text.lines();
@@ -134,10 +134,10 @@ impl World {
                             self.facts.entry(p[1].into()).or_default().insert((Some(if p[2] == "-" { "main" } else { p[2] }.into()), Some(arity)));
                             arity
                         }
-                        _ => 0,
+                        _ => return None,
                     };
                     if past > 0 {
-                        lines.nth(past - 1);
+                        lines.nth(past - 1)?;
                     }
                     continue;
                 }
@@ -147,6 +147,7 @@ impl World {
                 self.facts.entry(l[..end].into()).or_default().insert((Some(book.into()), count(args)));
             }
         }
+        Some(())
     }
 
     /// Every relation the question's rules may come to, and its own.
@@ -226,7 +227,7 @@ pub fn why(files: &[(String, String)], q: &str) -> Option<String> {
     if w.kernel(&want.name) || want.book.as_deref().is_some_and(|b| rofl::mesh::prof::asked(&format!("{}[{b}]", want.name))) { return None; }
     if w.may(&want, &w.live()) && w.heads.contains_key(&want.name) { return None; }
     let names = w.reach(&want);
-    w.read_data(&names);
+    w.read_data(&names)?;
     let live = w.live();
     if w.may(&want, &live) { return None; }
     if let Some(why) = w.wrong(&want) { return Some(why); }

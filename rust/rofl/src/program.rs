@@ -1128,7 +1128,7 @@ pub fn load_program(e: &mut Eval, text: &str, who: Option<&str>) -> Loaded {
     // parser refuses is refused as the whole text is, with the whole text's line.
     let mut cols = rofl_parse::is_columns(text).then(|| rofl_parse::Columns::new(text));
     if cols.is_some() {
-        let n = rofl_parse::scanned_facts(text);
+        let n = rofl_parse::scanned_facts(text).min(text.len());
         e.store.reserve(n, 3 * n);
     }
     let mut pieces = Pieces { all: if cols.is_some() { Vec::new() } else { rofl_parse::pieces(text, 1 << 20) }, at: 0, threads: e.par.threads.max(1), lexed: Default::default() };
