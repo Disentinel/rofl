@@ -22,8 +22,9 @@ Reads:
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [gives_member](js-libraries.rofl.md#gives_member), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
 - from js-modules, in the code: [makes_require](js-modules.rofl.md#makes_require)
-- from js-named-calls: [class_of](js-named-calls.rofl.md#class_of), [element_of](js-named-calls.rofl.md#element_of), [enters](js-named-calls.rofl.md#enters), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
+- from js-named-calls: [element_of](js-named-calls.rofl.md#element_of), [enters](js-named-calls.rofl.md#enters), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
+- from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed)
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
@@ -31,7 +32,7 @@ Reads:
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
-- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [look](js-walk-objects.rofl.md#look), [meets](js-walk-objects.rofl.md#meets), [member_or_fn](js-walk-objects.rofl.md#member_or_fn), [obj_new](js-walk-objects.rofl.md#obj_new), [own_mem](js-walk-objects.rofl.md#own_mem), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [meets](js-walk-objects.rofl.md#meets), [member_or_fn](js-walk-objects.rofl.md#member_or_fn), [obj_new](js-walk-objects.rofl.md#obj_new), [own_mem](js-walk-objects.rofl.md#own_mem), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [plain_door](js-walk-questions.rofl.md#plain_door), [reader](js-walk-questions.rofl.md#reader)
 - from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [w_in](js-walk-throws.rofl.md#w_in), [waited](js-walk-throws.rofl.md#waited), [waits](js-walk-throws.rofl.md#waits)
@@ -229,11 +230,11 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
 > (of a thing it was handed, or keeps in a field others fill, and objects of several classes come there, who handed it says which)
 
 <a id="open_class"></a>`open_class`(C) if all of:
-  - [`brought_in`](#brought_in)(C);
+  - [`brought_in`](js-taint.rofl.md#brought_in)(C) in the walk;
   - N is the number of D such that ([`on_class`](#on_class)(C, something, D));
   - N > 1.
 
-<a id="brought_in"></a>`brought_in`(C) either:
+`brought_in`(C), in the walk either:
 
 1. if [`on_class`](#on_class)(C, something, something) and [`param_run`](#param_run)(C, something, something);
 2. if all of:
@@ -258,13 +259,13 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
    - [`by_heir`](#by_heir)(M);
    - [`meets`](js-walk-objects.rofl.md#meets)(O, M, to(N));
    - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
-   - an object O [is made of](js-named-calls.rofl.md#class_of) a class D;
+   - an object O [is made of](js-walk-objects.rofl.md#class_of) a class D;
    - O differs from any(D);
 2. if all of:
    - [`by_heir`](#by_heir)(M);
    - [`meets`](js-walk-objects.rofl.md#meets)(O, M, T);
    - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(C));
-   - an object O [is made of](js-named-calls.rofl.md#class_of) a class D;
+   - an object O [is made of](js-walk-objects.rofl.md#class_of) a class D;
    - O differs from any(D).
 
 > WHO HANDS A THING KNOWS WHAT IT IS: `send(this, opts)`, `send(d) { d.dispatch() }`. `runs_under(F, I, K, S)`: F runs at S the method
@@ -376,10 +377,10 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
 
 <a id="gets_back"></a>`gets_back`(C, X) if all of:
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-  - [`gives_handed`](#gives_handed)(F, I);
+  - [`gives_handed`](js-taint.rofl.md#gives_handed)(F, I) in the walk;
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.
 
-<a id="gives_handed"></a>`gives_handed`(F, I) if [`x_ret`](js-text.rofl.md#x_ret)(F, Y) and [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, I) in the walk.
+`gives_handed`(F, I), in the walk if [`x_ret`](js-text.rofl.md#x_ret)(F, Y) and [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, I) in the walk.
 
 > `retry(save)` does what save does, and retry, which only runs what it is handed, does not, nor its other callers.
 > `run_arg(M, I)`: M itself runs its parameter I, or a function under a key of it, before the call of M is over; so does

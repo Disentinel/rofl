@@ -121,7 +121,7 @@ A node is the value of a node V if [`own_read`](js-dataflow.rofl.md#own_read)(it
    - E is to(N);
    - unless [`of_value`](#of_value)(N).
 
-<a id="read_by"></a>`read_by`(R) if all of:
+`read_by`(R) if all of:
   - [`own_put`](#own_put)(C, K, something);
   - a node C [is asked](js-bundles.rofl.md#does) at(K, a job R);
   - R [waits on a key](js-libraries.rofl.md#rd_t).

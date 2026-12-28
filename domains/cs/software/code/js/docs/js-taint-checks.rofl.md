@@ -30,8 +30,8 @@ Reads:
 - from js-callgraph, in the code: [new_of](js-callgraph.rofl.md#new_of)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly)
-- from js-dataflow, in the code: [arm_under](js-dataflow.rofl.md#arm_under), [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [fixed_read](js-dataflow.rofl.md#fixed_read), [free_global](js-dataflow.rofl.md#free_global), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [truth_of](js-dataflow.rofl.md#truth_of), [un_op](js-dataflow.rofl.md#un_op)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [sure_arm](js-dataflow.rofl.md#sure_arm)
+- from js-dataflow, in the code: [arm_under](js-dataflow.rofl.md#arm_under), [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [fixed_read](js-dataflow.rofl.md#fixed_read), [free_global](js-dataflow.rofl.md#free_global), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [truth_of](js-dataflow.rofl.md#truth_of), [un_op](js-dataflow.rofl.md#un_op)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [sure_arm](js-dataflow.rofl.md#sure_arm), [write_of](js-dataflow.rofl.md#write_of)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-guards, in the gate: [after_return](js-guards.rofl.md#after_return)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
@@ -962,6 +962,39 @@ Declared as facts:
 2. if [`read_at`](#read_at)(X, something) and [`executes_if`](#executes_if)(something, X, something);
 3. if [`read_at`](#read_at)(X, something) and [`un_op`](js-dataflow.rofl.md#un_op)(something, "!", X).
 
+> a name that has a value only where the check has passed: `let f; if (ok(p)) f = open(p); if (!f) return;`
+
+`means`(T, P, `truthy`, K) if [`keeps_check`](#keeps_check)(D, N, P, K) and a node D [is read by its name](js-dataflow.rofl.md#binder_read) N in some file at a node T.
+
+<a id="keeps_check"></a>`keeps_check`(D, N, P, K) if all of:
+  - [`set_under`](#set_under)(something, D, P, K);
+  - [`named_empty`](#named_empty)(D, N);
+  - unless [`set_loose`](#set_loose)(D, P, K).
+
+<a id="set_under"></a>`set_under`(W, D, P, K) either:
+
+1. if all of:
+   - [`says`](#says)(T, X, How, K);
+   - [`place`](#place)(X, P);
+   - [`arm_under`](js-dataflow.rofl.md#arm_under)(Y, T, How);
+   - [`inside`](#inside)(Y, W);
+   - a node D [is written at](js-dataflow.rofl.md#write_of) a node W;
+2. if all of:
+   - [`says`](#says)(T, X, How, K);
+   - [`place`](#place)(X, P);
+   - [`arm_under`](js-dataflow.rofl.md#arm_under)(W, T, How);
+   - a node D [is written at](js-dataflow.rofl.md#write_of) a node W.
+
+<a id="set_loose"></a>`set_loose`(D, P, K) if all of:
+  - [`set_under`](#set_under)(something, D, P, K);
+  - a node D [is written at](js-dataflow.rofl.md#write_of) a node W;
+  - unless [`set_under`](#set_under)(W, D, P, K).
+
+<a id="named_empty"></a>`named_empty`(D, N) if all of:
+  - [`set_under`](#set_under)(something, D, something, something);
+  - D [introduces](js-dataflow.rofl.md#binds_name) N in some file;
+  - unless D [takes its value from](js-dataflow.rofl.md#decl_value) some node.
+
 `means`(T, P, How, K) either:
 
 1. if all of:
@@ -1155,7 +1188,10 @@ Declared as facts:
 
 <a id="cleaned"></a>`cleaned`(C, K) either:
 
-1. if an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and M, and [`taint_clean_call`](#taint_clean_call)(R, M, K);
+1. if all of:
+   - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and M;
+   - [`taint_clean_call`](#taint_clean_call)(R, M, K);
+   - unless [`written_elsewhere`](#written_elsewhere)(C, M);
 2. if all of:
    - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
    - a node N [refers to the free](js-dataflow.rofl.md#free_global) G in some file;
@@ -1163,7 +1199,15 @@ Declared as facts:
 3. if all of:
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node O a key M;
    - O [refers to the free](js-dataflow.rofl.md#free_global) G in some file;
-   - [`taint_clean_call`](#taint_clean_call)(G, M, K).
+   - [`taint_clean_call`](#taint_clean_call)(G, M, K);
+   - unless [`written_elsewhere`](#written_elsewhere)(C, M).
+
+> (a text of the language is one where it is put into the code at once: handed on, it may end between backticks)
+
+<a id="written_elsewhere"></a>`written_elsewhere`(C, "stringify") if all of:
+  - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node C at some index;
+  - X [may run](js-answers.rofl.md#may_run) some function;
+  - C [calls a member](js-callgraph.rofl.md#member_call) of some node "stringify".
 
 `taint_clean_call` lists:
 

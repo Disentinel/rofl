@@ -562,7 +562,9 @@ firing cites the facts of the view's body, so `why` of a reader shows them in pl
 unfolds where the view is one rule of one positive premise (`not in_fn(Q)` reads `not nearest_v(_, Q)`).
 
 *Rows instead*, both engines, `view_reason` saying which: a view with no rule, a lattice, a well-founded world, a rule
-of the view that stages or aggregates, a view that reads itself (through other views or not), one read inside an
+of the view that stages or aggregates, a view with facts given of it in a book its rules conclude, or in any book where
+a rule reads it over a book variable (its readers' copies would read the rules alone; a fact that comes later turns the
+view into rows, and the last one gone turns it back), a view that reads itself (through other views or not), one read inside an
 aggregate or in another tense, one read negated past one literal, and one a `nearest` or a closure is walked over (its
 condition or edges: the walk reads the view's rows, which are never stored). A recursive view is a walk, not a name for a
 body: the nearest ancestor with a property is its own declaration, `nearest` (below).

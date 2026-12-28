@@ -65,3 +65,79 @@ fn a_views_rule_edited_changes_what_its_readers_kept() {
     assert_eq!(run("e(E)").0, "X = 1\nX = 2");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+const OWN: &str = "aa(1). n(1). n(5). n(7).\nview st2(H).\nst2(H) :- aa(H).\ngg(S) :- st2(S).\nleft(S) :- n(S), not st2(S).\nall(P, S) :- st2[P](S).\n";
+
+/// Facts given of a view beside its rules: its readers' copies read the rules alone and the facts were lost, `gg(5)`
+/// missing and `left(5)` concluded, with nothing said. Given in the world's file, in a file edited under a kept and a
+/// live world, in column form, and in another book, which a rule over any book reads.
+#[test]
+fn facts_given_of_a_view_count_beside_its_rules() {
+    let dir = std::env::temp_dir().join(format!("rofl-view-own-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), OWN).unwrap();
+    let run = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).args(args).args(["rules.rofl", "facts.rofl"]).output().unwrap();
+        assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
+        (String::from_utf8_lossy(&o.stdout).split_whitespace().collect::<Vec<_>>().join(" "), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let columns = "-- rofl columns 1\nT 2\ni 5\ni 6\nR st2 - 1 2\n0 1\n";
+    let steps = [
+        ("m(1).\n", "1", "5 7", "main 1"),
+        ("st2(5).\n", "1 5", "7", "main 1 main 5"),
+        ("st2(5). st2(6).\n", "1 5 6", "7", "main 1 main 5 main 6"),
+        ("st2(6).\n", "1 6", "5 7", "main 1 main 6"),
+        ("m(1).\n", "1", "5 7", "main 1"),
+        (columns, "1 5 6", "7", "main 1 main 5 main 6"),
+        ("st2[other](5).\n", "1", "5 7", "main 1 other 5"),
+        ("m(1).\n", "1", "5 7", "main 1"),
+    ];
+    let bare = |s: &str| s.replace(['=', ','], " ").split_whitespace().filter(|w| !["S", "P", "X"].contains(w)).collect::<Vec<_>>().join(" ");
+    for (i, (facts, gg, left, all)) in steps.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        for (q, want) in [("gg(S)", gg), ("left(S)", left), ("all(P, S)", all), ("st2(X)", gg)] {
+            for verb in [&["load", "--ask", q][..], &["ask", q]] {
+                // (a question that names no book asks every book)
+                let want = if q == "st2(X)" && i == 6 { "1 5" } else { *want };
+                let (said, how) = run(verb);
+                assert_eq!(bare(&said), want, "step {i}, {verb:?}: {how}");
+            }
+        }
+    }
+    let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", dir.join("cache")).arg("down").output();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The same through the library: each fact given to an evaluated world or taken out of it, by delta or whole, leaves
+/// the state a fresh world of the same facts holds.
+#[test]
+fn a_fact_of_a_view_given_or_taken_out_leaves_the_state_of_a_fresh_world() {
+    use rofl::session::Session;
+    let state = |s: &mut Session| {
+        s.evaluate().unwrap_or_else(|e| panic!("{}", rofl::describe(&e)));
+        s.eval.canonical_state().lines().filter(|l| ["st2[", "gg[", "left[", "all["].iter().any(|r| l.starts_with(r))).collect::<Vec<_>>().join("\n")
+    };
+    for how in 0..3 {
+        let mut s = Session::fresh(1 << 40);
+        s.load(OWN, None).unwrap();
+        state(&mut s);
+        let mut facts: Vec<&str> = Vec::new();
+        for (come, f) in [(true, "st2(5)"), (true, "st2(7)"), (false, "st2(5)"), (false, "st2(7)"), (true, "st2[other](7)"), (false, "st2[other](7)")] {
+            match (come, how) {
+                (true, 0) => assert_eq!(s.assert(&format!("{f}.")).unwrap(), 1),
+                (true, 1) => drop(s.assert_delta(&format!("{f}.")).unwrap()),
+                (true, _) => drop(s.load_delta(&format!("{f}."), None).unwrap()),
+                (false, 0) => s.retract(f).unwrap(),
+                (false, _) => drop(s.retract_delta(f).unwrap()),
+            }
+            if come { facts.push(f) } else { facts.retain(|x| x != &f) }
+            let mut fresh = Session::fresh(1 << 40);
+            fresh.load(OWN, None).unwrap();
+            let facts = facts.iter().map(|f| format!("{f}.\n")).collect::<String>();
+            // (a load gives a fact to its tick, an assert to every one)
+            if how == 2 { fresh.load(&facts, None).unwrap() } else { fresh.assert(&facts).unwrap() };
+            assert_eq!(state(&mut s), state(&mut fresh), "{how}: {f} {}", if come { "given" } else { "taken out" });
+        }
+    }
+}

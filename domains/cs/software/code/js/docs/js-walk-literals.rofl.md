@@ -1,6 +1,6 @@
 ---
 world: js-walk-literals
-books: code, flow, main, value, walk
+books: code, flow, main, tree, value, walk
 default: walk
 ---
 
@@ -32,10 +32,14 @@ Reads:
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_lit](js-walk-questions.rofl.md#j_lit), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from js-walk-tables: [by_list_n](js-walk-tables.rofl.md#by_list_n)
+- from outside these files, in the tree:
+  - <a id="inside"></a>`inside`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="binary"></a>`binary`
   - <a id="decl"></a>`decl`
+  - <a id="executes_if"></a>`executes_if`
+  - <a id="logical"></a>`logical`
 
 ## Words
 
@@ -280,6 +284,48 @@ A node is asked at(a key K, a job J) if all of:
    - unless [`length_is`](#length_is)(N, Op, K);
 2. if [`length_said`](#length_said)(C, Op, K, `falsy`) and [`length_is`](#length_is)(N, Op, K).
 
+Declared as facts:
+
+- <a id="length_op"></a>`length_op` — rows in this file
+
+> `if (f.length === 0 || f.length === 1) f(x)`: one of the two
+
+`misfits`(C, N) if all of:
+  - [`one_said`](#one_said)(C, G);
+  - [`a_length`](#a_length)(N);
+  - unless [`passes_n`](#passes_n)(G, N).
+
+`by_length`(C) if [`one_said`](#one_said)(C, something).
+
+<a id="one_said"></a>`one_said`(C, G) if all of:
+  - [`one_of_n`](#one_of_n)(G, Name, File);
+  - [`executes_if`](#executes_if)(S, G, `truthy`);
+  - [`inside`](#inside)(S, U);
+  - U [reads](js-dataflow.rofl.md#ident_in) Name in File;
+  - [`callee`](js-jsx.rofl.md#callee)(C, U) in the value.
+
+<a id="one_of_n"></a>`one_of_n`(G, Name, File) if all of:
+  - [`logical`](#logical)(G, "||", X, Y);
+  - [`of_n`](#of_n)(X, Name, File);
+  - [`of_n`](#of_n)(Y, Name, File).
+
+<a id="of_n"></a>`of_n`(G, Name, File) either:
+
+1. if [`length_test`](#length_test)(G, Name, File, something, something);
+2. if [`one_of_n`](#one_of_n)(G, Name, File).
+
+<a id="passes_n"></a>`passes_n`(G, N) either:
+
+1. if [`length_test`](#length_test)(G, something, something, Op, K) and [`length_is`](#length_is)(N, Op, K);
+2. if all of:
+   - [`one_of_n`](#one_of_n)(G, something, something);
+   - [`logical`](#logical)(G, something, X, something);
+   - [`passes_n`](#passes_n)(X, N);
+3. if all of:
+   - [`one_of_n`](#one_of_n)(G, something, something);
+   - [`logical`](#logical)(G, something, something, Y);
+   - [`passes_n`](#passes_n)(Y, N).
+
 <a id="length_is"></a>`length_is`(N, Op, K) either:
 
 1. if all of:
@@ -314,10 +360,6 @@ A node is asked at(a key K, a job J) if all of:
    - Op is ">=".
 
 <a id="a_length"></a>`a_length`(N) if [`takes_n`](#takes_n)(something, N).
-
-Declared as facts:
-
-- <a id="length_op"></a>`length_op` — rows in this file
 
 > the length of a function: its parameters up to the first that has a default
 

@@ -858,7 +858,7 @@ impl Live {
         let mut rels: [Vec<usize>; 2] = Default::default();
         for (k, (n, a, _)) in out.iter().map(|x| (0, x)).chain(add.iter().map(|x| (1, x))) {
             match self.prog.rel_ix.get(&(n.clone(), *a)) {
-                Some(&r) if !super::shapes(n) || placed && super::says_rules(n) => rels[k].push(r),
+                Some(&r) if (!super::shapes(n) || placed && super::says_rules(n)) && !self.prog.view_turns.contains(val::book_of(n).0) => rels[k].push(r),
                 _ => return Err(serde_json::json!({ "ok": false, "error": format!("{n} shapes the program or is none of it: not by delta") })),
             }
         }

@@ -430,7 +430,9 @@ pattern_prop[value](P, Key, T) :- oxc_k[ast_oxc](P, object_assignment_target), o
 pattern_prop[value](P, Key, T) :- oxc_k[ast_oxc](P, object_assignment_target), oxc_c[ast_oxc](P, properties, _, AP),
                                   oxc_k[ast_oxc](AP, assignment_target_property_identifier),
                                   oxc_c[ast_oxc](AP, binding, 0, T), oxc_name[ast_oxc](T, Key).
--- `({ [k]: t } = o)`: the computed key of an assigned pattern's property, as a declared pattern's
+-- `const { [k]: t } = o`, `({ [k]: t } = o)`: the computed key of a pattern's property
+key_expr[value](BP, E)         :- oxc_k[ast_oxc](BP, binding_property), oxc_a[ast_oxc](BP, computed, true),
+                                  oxc_c[ast_oxc](BP, key, 0, E), not ox_lit_key(E).
 key_expr[value](AP, E)         :- oxc_k[ast_oxc](AP, assignment_target_property_property), oxc_a[ast_oxc](AP, computed, true),
                                   oxc_c[ast_oxc](AP, name, 0, E), not ox_lit_key(E).
 key[value](T, Key)             :- oxc_k[ast_oxc](AP, assignment_target_property_identifier), oxc_c[ast_oxc](AP, binding, 0, T),

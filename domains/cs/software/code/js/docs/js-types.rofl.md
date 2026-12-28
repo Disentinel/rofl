@@ -37,14 +37,14 @@ Reads:
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [class_of](js-named-calls.rofl.md#class_of), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
 - from js-text, in the walk: [ret](js-text.rofl.md#ret)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [prim_at](js-walk.rofl.md#prim_at)
 - from js-walk-language, in the walk: [kept](js-walk-language.rofl.md#kept)
-- from js-walk-objects, in the walk: [above](js-walk-objects.rofl.md#above), [meets](js-walk-objects.rofl.md#meets)
+- from js-walk-objects, in the walk: [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [meets](js-walk-objects.rofl.md#meets)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -799,7 +799,7 @@ In the typed:
 
 1. if all of:
    - [`meets`](js-walk-objects.rofl.md#meets)(O, M, T);
-   - an object O [is made of](js-named-calls.rofl.md#class_of) a class CD;
+   - an object O [is made of](js-walk-objects.rofl.md#class_of) a class CD;
    - [`impl`](#impl)(CD, Key, M);
    - unless [`own_method`](#own_method)(CD, Key, M);
 2. if [`meets`](js-walk-objects.rofl.md#meets)(any(K), M, T) and [`heir_key`](#heir_key)(K, M, CD, Key).

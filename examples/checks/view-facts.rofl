@@ -1,0 +1,62 @@
+-- examples/checks/view-facts.rofl — FACTS GIVEN OF A VIEW (docs/data-structures.md, View): a `view` whose relation has
+-- facts of its own beside its rules keeps its rows, and every reader sees both; unfolded, the readers read the rules
+-- alone and the facts were lost with nothing said. Each reader beside a twin (`_u`) over the same relation undeclared.
+
+vf_e(1). vf_e(2). vf_n(1). vf_n(5). vf_n(7).
+view vf_v(X).
+vf_v(X) :- vf_e(X).
+vf_v(5).
+vf_v_u(X) :- vf_e(X).
+vf_v_u(5).
+vf_read(X) :- vf_v(X).
+vf_read_u(X) :- vf_v_u(X).
+vf_not(X) :- vf_n(X), not vf_v(X).
+vf_not_u(X) :- vf_n(X), not vf_v_u(X).
+
+-- a view over that one still unfolds, down to its rows
+view vf_over(X).
+vf_over(X) :- vf_v(X), vf_n(X).
+vf_over_read(X) :- vf_over(X).
+vf_over_read_u(X) :- vf_v_u(X), vf_n(X).
+
+-- facts of the same name in another book are another relation's: a rule that names their book reads them as stored,
+-- and one over any book reads them beside the view's rows
+view vf_b(X).
+vf_b[code](X) :- vf_e(X).
+vf_b[doc](8).
+vf_b_u[code](X) :- vf_e(X).
+vf_b_u[doc](8).
+vf_doc(X) :- vf_b[doc](X).
+vf_doc_u(X) :- vf_b_u[doc](X).
+vf_any(P, X) :- vf_b[P](X).
+vf_any_u(P, X) :- vf_b_u[P](X).
+
+-- with no reader over any book the view stays unfolded beside such facts
+view vf_c(X).
+vf_c[code](X) :- vf_e(X).
+vf_c[doc](9).
+vf_two(X) :- vf_c[doc](X).
+vf_two(X) :- vf_c[code](X).
+vf_two_u(1). vf_two_u(2). vf_two_u(9).
+
+vf_diff(read, X) :- vf_read(X), not vf_read_u(X).
+vf_diff(read, X) :- vf_read_u(X), not vf_read(X).
+vf_diff(not, X) :- vf_not(X), not vf_not_u(X).
+vf_diff(not, X) :- vf_not_u(X), not vf_not(X).
+vf_diff(over, X) :- vf_over_read(X), not vf_over_read_u(X).
+vf_diff(over, X) :- vf_over_read_u(X), not vf_over_read(X).
+vf_diff(doc, X) :- vf_doc(X), not vf_doc_u(X).
+vf_diff(doc, X) :- vf_doc_u(X), not vf_doc(X).
+vf_diff(P, X) :- vf_any(P, X), not vf_any_u(P, X).
+vf_diff(P, X) :- vf_any_u(P, X), not vf_any(P, X).
+vf_diff(two, X) :- vf_two(X), not vf_two_u(X).
+vf_diff(two, X) :- vf_two_u(X), not vf_two(X).
+alarm(vf_diff).
+-- the row each must hold, so that a twin lost with it is no pass
+vf_lost(read) :- not vf_read(5).
+vf_lost(not) :- not vf_not(7).
+vf_lost(over) :- not vf_over_read(5).
+vf_lost(doc) :- not vf_doc(8).
+vf_lost(any) :- not vf_any(doc, 8).
+vf_lost(two) :- not vf_two(9).
+alarm(vf_lost).
