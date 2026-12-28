@@ -84,7 +84,8 @@ export class Turn {
     for (let i = 0; i < waiting.length; i++) { const { observer } = waiting[i]; observer.end(); }
   }
 }
-export function runTurn_open() {
+// who made the turn and put both observers into it knows that both are ended
+export function runTurn_both() {
   const t = new Turn(); t.add_none({ end() { fetch('/end'); } }); t.add_none({ end() { console.log('end'); } }); t.finish_open();
 }
 

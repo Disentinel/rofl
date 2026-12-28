@@ -5,3 +5,4 @@ taint-sinks.rofl
 taint-checks.rofl
 taint.rofl
 errors.rofl
+panics.rofl

@@ -14,6 +14,10 @@ ran[v8]("arity.js", "a1").
 ran[v8]("arity.js", "a2").
 ran[v8]("arity.js", "a3").
 ran[v8]("arity.js", "two").
+ran[v8]("arm-not-taken.js", "laid use").
+ran[v8]("arm-not-taken.js", "name of a node").
+ran[v8]("arm-not-taken.js", "named elsewhere").
+ran[v8]("arm-not-taken.js", "own use").
 ran[v8]("arms.js", "ar.cb").
 ran[v8]("arms.js", "ar.e3").
 ran[v8]("arms.js", "ar.e4").
@@ -288,6 +292,8 @@ ran[v8]("rows-kept.js", "rk.first").
 ran[v8]("rows-kept.js", "rk.u").
 ran[v8]("scope.js", "f2").
 ran[v8]("scope.js", "fin").
+ran[v8]("slots-of-a-hook.js", "f of one").
+ran[v8]("slots-of-a-hook.js", "f of two").
 ran[v8]("slots.js", "made").
 ran[v8]("slots.js", "s0").
 ran[v8]("slots.js", "zero").
@@ -300,6 +306,11 @@ ran[v8]("store.js", "st.p").
 ran[v8]("store.js", "st.q").
 ran[v8]("store.js", "st.query").
 ran[v8]("store.js", "st.z").
+ran[v8]("thunk-of-an-argument.js", "lazy in turn").
+ran[v8]("thunk-of-an-argument.js", "lazy").
+ran[v8]("thunk-of-an-argument.js", "watched in turn").
+ran[v8]("thunk-of-an-argument.js", "watched").
+ran[v8]("turned-past.js", "asked").
 ran[v8]("typed.ts", "t.lit").
 ran[v8]("typed.ts", "t.mine").
 ran[v8]("typed.ts", "t.said").
@@ -334,6 +345,16 @@ saw[v8]("after-new.js", "an.first", "k").
 saw[v8]("after-new.js", "an.later", "update").
 saw[v8]("after-new.js", "an.part", "a").
 saw[v8]("after-new.js", "an.pick", "update").
+saw[v8]("arm-not-taken.js", "a timeout", "timed").
+saw[v8]("arm-not-taken.js", "another option", "plain").
+saw[v8]("arm-not-taken.js", "given to another", "after a pause").
+saw[v8]("arm-not-taken.js", "in a variable", "timed").
+saw[v8]("arm-not-taken.js", "its own root", "node").
+saw[v8]("arm-not-taken.js", "no timeout", "plain").
+saw[v8]("arm-not-taken.js", "the root of another", "node").
+saw[v8]("arm-not-taken.js", "through itself", "itself").
+saw[v8]("arm-not-taken.js", "through the server", "server").
+saw[v8]("arm-not-taken.js", "written later", "after a gap").
 saw[v8]("arms.js", "ar.1", "a1").
 saw[v8]("arms.js", "ar.2", "a2").
 saw[v8]("arms.js", "ar.3", "a3").
@@ -1199,6 +1220,14 @@ saw[v8]("scope.js", "tdz", "ReferenceError").
 saw[v8]("scope.js", "through", "e1").
 saw[v8]("scope.js", "typeErr", true).
 saw[v8]("scope.js", "varUndef", undefined).
+saw[v8]("slots-of-a-hook.js", "a", "a").
+saw[v8]("slots-of-a-hook.js", "b", "b").
+saw[v8]("slots-of-a-hook.js", "called in one", "one").
+saw[v8]("slots-of-a-hook.js", "called in two", "two").
+saw[v8]("slots-of-a-hook.js", "own of one", "own one").
+saw[v8]("slots-of-a-hook.js", "own of two", "own two").
+saw[v8]("slots-of-a-hook.js", "state of one", "a").
+saw[v8]("slots-of-a-hook.js", "state of two", "b").
 saw[v8]("slots.js", "n", 1).
 saw[v8]("store.js", "st.mx", "mx").
 saw[v8]("store.js", "st.my", "my").
@@ -1282,6 +1311,12 @@ saw[v8]("this.js", "reflectApply", "bob").
 saw[v8]("this.js", "staticThis", "shape").
 saw[v8]("this.js", "staticThisSub", "round").
 saw[v8]("this.js", "thisArg", "bob").
+saw[v8]("thunk-of-an-argument.js", "plain in turn", "b").
+saw[v8]("thunk-of-an-argument.js", "plain", "a").
+saw[v8]("turned-past.js", "kept", "made").
+saw[v8]("turned-past.js", "kept", "plain").
+saw[v8]("turned-past.js", "kept", fn).
+saw[v8]("turned-past.js", "of a function given back", "a function it gave").
 saw[v8]("values.js", "Boolean", false).
 saw[v8]("values.js", "Number", 7).
 saw[v8]("values.js", "NumberBad", nan).

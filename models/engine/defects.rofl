@@ -164,7 +164,10 @@ is(w_js_a_named_function_is_handed_beside_a_list, instance).
 is(w_js_a_method_laid_over_by_the_maker, instance).
 is(w_js_what_a_boot_is_handed_reaches_every_boot, instance).
 is(w_js_a_field_that_is_the_argument_or_this, instance).
+is(w_js_a_field_or_this_told_by_an_heir, instance).
 is(w_js_a_hook_keeps_what_every_component_put, instance).
+is(w_js_a_setter_of_a_component_shown_as_text, instance).
+is(w_js_a_pair_given_back_is_of_each_call, instance).
 is(w_js_length_of_a_function_asked_by_the_caller, instance).
 is(w_js_an_option_left_out_is_its_default, options).
 is(w_js_a_function_put_in_place_of_a_parameter, origin).

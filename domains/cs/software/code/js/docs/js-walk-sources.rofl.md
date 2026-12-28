@@ -22,13 +22,14 @@ Reads:
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_a_name](js-named-calls.rofl.md#by_a_name), [by_key](js-named-calls.rofl.md#by_key), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_a_name](js-named-calls.rofl.md#by_a_name), [by_key](js-named-calls.rofl.md#by_key), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-taint-checks, in the taint: [put_back](js-taint-checks.rofl.md#put_back)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sup](js-text.rofl.md#sup), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key)
 - from js-walk: [binds](js-walk.rofl.md#binds), [host_class](js-walk.rofl.md#host_class), [no_object](js-walk.rofl.md#no_object), [prim_at](js-walk.rofl.md#prim_at)
-- from js-walk-closures: [hung](js-walk-closures.rofl.md#hung), [inner_call](js-walk-closures.rofl.md#inner_call), [loose](js-walk-closures.rofl.md#loose)
+- from js-walk-closures: [by_path](js-walk-closures.rofl.md#by_path), [hung](js-walk-closures.rofl.md#hung), [inner_call](js-walk-closures.rofl.md#inner_call), [loose](js-walk-closures.rofl.md#loose)
 - from js-walk-copies: [copy_call](js-walk-copies.rofl.md#copy_call), [gives_back](js-walk-copies.rofl.md#gives_back), [of_tree](js-walk-copies.rofl.md#of_tree)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
@@ -37,7 +38,6 @@ Reads:
 - from js-walk-literals: [by_fn_kind](js-walk-literals.rofl.md#by_fn_kind)
 - from js-walk-made: [laid_there](js-walk-made.rofl.md#laid_there)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [out](js-walk-objects.rofl.md#out)
-- from js-walk-paths: [by_path](js-walk-paths.rofl.md#by_path)
 - from js-walk-promises: [brought_by](js-walk-promises.rofl.md#brought_by)
 - from js-walk-questions: [class_at](js-walk-questions.rofl.md#class_at), [doors_in](js-walk-questions.rofl.md#doors_in), [fn_came](js-walk-questions.rofl.md#fn_came), [open_h](js-walk-questions.rofl.md#open_h)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what)
@@ -266,7 +266,7 @@ A job N hands on a job E either:
   - ret(F) [comes from the call](#from_call) it;
   - [`typed_door`](#typed_door)(ty(F)).
 
-<a id="typed_door"></a>`typed_door`(ty(F)) if [`host_ret`](#host_ret)(F) and gu(ty(F)) [hands on](js-named-calls.rofl.md#jobs) some job.
+<a id="typed_door"></a>`typed_door`(ty(F)) if [`host_ret`](#host_ret)(F) and gu(ty(F)) [hands on](js-libraries.rofl.md#jobs) some job.
 
 `at_door`(gd(U), U, U) if [`typed_door`](#typed_door)(U).
 
@@ -692,7 +692,7 @@ A job hands on a job J if all of:
   - [`ret_tok`](#ret_tok)(F, it);
   - unless a node F [is a plain value](js-walk.rofl.md#prim_at);
   - unless [`copy_call`](js-walk-copies.rofl.md#copy_call)(C, F);
-  - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C);
+  - unless [`by_path`](js-walk-closures.rofl.md#by_path)(C);
   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
 
 Rt(F) hands on what(X) if [`prim_from`](#prim_from)(F, T) and [`asks_what`](js-walk-values.rofl.md#asks_what)(T, X).
@@ -715,7 +715,7 @@ A job hands on a job J if all of:
   - [`ret_tok`](#ret_tok)(F, it);
   - unless F [is a plain value](js-walk.rofl.md#prim_at).
 
-F hands out rt(F) if rt(F) [hands on](js-named-calls.rofl.md#jobs) some job.
+F hands out rt(F) if rt(F) [hands on](js-libraries.rofl.md#jobs) some job.
 
 A node is asked a job J if all of:
   - F [hands out](js-walk-objects.rofl.md#out) J;
@@ -790,7 +790,7 @@ A node E is asked within a frame C and J either:
 
 <a id="tail"></a>`tail`(F, E) if ret(F) [comes from the call](#from_call) E, unless [`framy`](#framy)(E).
 
-<a id="handed"></a>`handed`(F, rt(F)) if [`tail`](#tail)(F, something) and rt(F) [hands on](js-named-calls.rofl.md#jobs) some job.
+<a id="handed"></a>`handed`(F, rt(F)) if [`tail`](#tail)(F, something) and rt(F) [hands on](js-libraries.rofl.md#jobs) some job.
 
 A node E is asked within a frame N and J either:
 
@@ -814,7 +814,7 @@ A job hands on a job J if all of:
   - [`ret_tok`](#ret_tok)(F, it);
   - unless a node F [is a plain value](js-walk.rofl.md#prim_at);
   - unless [`copy_call`](js-walk-copies.rofl.md#copy_call)(C, F);
-  - unless [`by_path`](js-walk-paths.rofl.md#by_path)(C);
+  - unless [`by_path`](js-walk-closures.rofl.md#by_path)(C);
   - unless [`named_call`](js-walk-derived.rofl.md#named_call)(C, F, something).
 
 F hands out a job J if F [is asked in its frame](js-walk-language.rofl.md#framed) some frame and J, unless [`host_ret`](#host_ret)(F).

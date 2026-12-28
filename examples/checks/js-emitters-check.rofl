@@ -1,6 +1,6 @@
 -- js-emitters-check.rofl — a function an object was handed is run for that object alone (world js_emitters), over
 -- examples/checks/emitters/src: the word after `_` in a function's name is all it is found to do outside.
-em_word("net", net_request). em_word("stdout", stdout).
+em_word("net", net_request). em_word("stdout", stdout). em_word("both", net_request). em_word("both", stdout).
 em_said(F, N, W) :- fn_name[code](F, N), 2 is str_segs(N, "_"), W is str_seg(N, "_", 1).
 em_owes(F, E) :- em_said(F, _, W), em_word(W, E).
 em_named(F) :- em_said(F, _, W), em_word(W, _).
