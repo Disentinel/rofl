@@ -97,8 +97,10 @@ hole_arg[rust](M, K, A) :- positional[rust](M, K), fpos[rust](M, K, N), J is N +
 hole_arg[rust](M, K, A) :- fhole[rust](M, K, Spec), digit(Spec, N), J is N + 1, nth[tree](M, J, A).
 hole_arg[rust](M, K, R) :- fhole[rust](M, K, Name), fnamed[rust](M, Name, R).
 -- a name the string captures: the binding it denotes, as the hole's ref finds it
-hole_arg[rust](M, K, D) :- fhole[rust](M, K, Name), not is_fnamed[rust](M, Name), fmt[rust](M, S), in_scope[rust](Sc, S),
-                           found[rust](Sc, Name, B), bind_decl[rust](B, D).
+hole_arg[rust](M, K, D) :- hole_local[rust](M, K, S, D), not out_of_order[rust](D, S).
+hole_arg[rust](M, K, V) :- hole_local[rust](M, K, S, D), resets[rust](_, D, V), met_later[rust](V, S).
+hole_local[rust](M, K, S, D) :- fhole[rust](M, K, Name), not is_fnamed[rust](M, Name), fmt[rust](M, S), in_scope[rust](Sc, S),
+                                found[rust](Sc, Name, B), bind_decl[rust](B, D).
 parts[rust](M, I, A) :- hole_arg[rust](M, K, A), I is 2 * K - 1.
 -- a spec the text cannot render: the part is open
 spec_open[rust](M, I, Spec) :- fhole[rust](M, K, Spec), N is str_segs(Spec, ":"), N > 1, I is 2 * K - 1.

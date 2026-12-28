@@ -78,6 +78,7 @@ judge(shown,    extra, cheap, "the type the compiler gave the expression: a lite
 judge(shown,    lie,   cheap, "the same copy: it held another value than the ones named").
 judge(optimiser, extra, cheap, "the library compiled plain and optimised: a panic the optimiser took out of the code it proved impossible").
 judge(origin,   miss,  cheap, "the same copy: a text whose address is that of a literal of the crate came straight from it").
+judge(all_ran,  extra, cheap, "the same copy: a text named at a place and not seen there, though every literal of the crate that writes it ran").
 
 judges(js, calls, record).   judges(js, calls, every).     judges(js, calls, sample).
 judges(js, calls, no_input).
@@ -93,7 +94,7 @@ judges(js, dropped, hooks).
 judges(rust, calls, record).   judges(rust, calls, sample).
 judges(rust, drops, record).   judges(rust, drops, compiler).
 judges(rust, effects, calls_of_system). judges(rust, effects, sample).
-judges(rust, values, shown).   judges(rust, values, sample).    judges(rust, values, origin).
+judges(rust, values, shown).   judges(rust, values, sample).    judges(rust, values, origin).  judges(rust, values, all_ran).
 judges(rust, closed, shown).   judges(rust, closed, sample).
 judges(rust, errors, record). judges(rust, errors, compiler).
 judges(rust, panics, messages). judges(rust, panics, optimiser). judges(rust, panics, sample).
@@ -138,7 +139,8 @@ got(rust, drops,   extra, compiler,  927,   970, "2026-12-28").   -- 4 more hang
 got(rust, effects, miss,  calls_of_system, 1326, 2150, "2026-12-28").   -- of the 824 missed the model says of 756 that it does not know; 17 crates; not seen: arguments of the program, randomness
 got(rust, effects, extra, sample,     42,     60, "2026-12-28").   -- of the 268 no trace shows; by their weight 95 % of all 1594 named can happen
 got(rust, values,  miss,  origin,   6685,  7668, "2026-12-28").   -- a text of the crate at a place it came to straight from its literal; of the 983 missed 982 are said open; 28 crates; before the rules of this day 4751, none said
-got(rust, values,  extra, shown,   83002, 85969, "2026-12-28").   -- only that the literal is of the type of the place: the rest cannot be there; before 57422 of 69609
+got(rust, values,  extra, shown,   63863, 65629, "2026-12-28").   -- only that the literal is of the type of the place: the rest cannot be there; before the rules of this day 57422 of 69609
+got(rust, values,  extra, all_ran, 5752, 17880, "2026-12-28").   -- 6675 more are not known: a literal of them did not run; 5811 of 32529 before a read of a local went by the order of its writes, and the 59 less only looked like the literal; 6183 of the 12128 are chrono's, an input that only one branch lets through
 got(rust, closed,  lie,   shown,    2356,  2445, "2026-12-28").   -- 22253 more places are said open, of all 24698; the lies: what a foreign macro wrote, a compare under cfg, a value behind a reference that is written
 got(rust, values,  extra, sample,     29,     60, "2026-12-28").   -- of the 69493 of the right type no run showed; by their weight 51 % of all named can be there; read before the rules of this day, and not read again
 got(rust, errors,  miss,  record,    735,   828, "2026-12-28").   -- an Err on its way through `?`; of all 93 missed the model says it does not know

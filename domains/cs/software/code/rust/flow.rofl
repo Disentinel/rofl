@@ -158,6 +158,10 @@ wrap[rust](V, Pl) :- assign[value](_, T, V), member_expr[value](T, O, _), place_
 -- a pattern takes the value whole, and its parts take theirs from it
 copy[rust](V, P) :- assign[value](_, P, V), not local[rust](P), not ref[value](P, _), not member[value](P, _, _).
 wrap[rust](V, P) :- iterates[value](_, P, V).
+-- `(s, n) = f()?`: a tuple written into places there are
+wrap[rust](V, B) :- spread[rust](V, _, B).
+spread[rust](V, I, B) :- spreads[rust](L, V), nth[tree](L, I, T), ref[value](T, _), denotes[rust](T, B), local[rust](B).
+spreads[rust](L, V) :- rs_k[ast_rs](D, assignment_expression), assign[value](D, L, V), rs_k[ast_rs](L, tuple_expression).
 wrap[rust](P, X) :- pattern_elem[value](P, _, X), not crate_pat[rust](P).
 copy[rust](P, X) :- binary[value](P, Op, X, _), rs_pat_op(Op).
 copy[rust](P, X) :- binary[value](P, Op, _, X), rs_pat_op(Op).
