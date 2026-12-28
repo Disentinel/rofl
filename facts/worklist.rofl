@@ -5847,7 +5847,12 @@ work(w_js_taint_does_not_see_a_check,
 work_state(w_js_taint_does_not_see_a_check, open).
 work(w_js_a_throw_at_the_top_of_a_file,
   "throw_caught SAYS NOTHING OF A throw WRITTEN OUTSIDE ANY FUNCTION (2026-12-28): `try { throw new Error('x') } catch (e) {}` at the top of a file. throw_fn (js-errors.rofl) names the function of the throw, and there is none. 161 of 175 throws of 200 programs without input are missed so, and no throw within a function. Next: the file takes the place of the function, as effect_when does by top_call; then `js:record` over the programs (measure.rofl, no_input).").
-work_state(w_js_a_throw_at_the_top_of_a_file, open).
+work_state(w_js_a_throw_at_the_top_of_a_file, done).
+work_closed_by(w_js_a_throw_at_the_top_of_a_file, "domains/cs/software/code/js/rules/js-errors.rofl").
+work_closed_by(w_js_a_throw_at_the_top_of_a_file, "examples/checks/throws/src/top_caught_.ts").
+work(w_js_an_error_leaves_by_a_call_at_the_top_of_a_file,
+  "throw_out SAYS NOTHING OF AN ERROR THAT LEAVES THE FILE BY A CALL WRITTEN OUTSIDE ANY FUNCTION (2026-12-28): `function f() { throw new Error('x') } f()` with no try. `throw_out[error](\"f\", S, Out)` is empty: `up[walk]` goes from f to the function around the call, and there is none. A throw written there itself is said (w_js_a_throw_at_the_top_of_a_file). Next: the file as the place the error comes to, by `top_call`, in `throw_out`; then the 25 records, where nothing found may be lost.").
+work_state(w_js_an_error_leaves_by_a_call_at_the_top_of_a_file, open).
 work(w_js_a_getter_read_by_a_parameter_pattern,
   "A GETTER RUN BY THE PATTERN OF A PARAMETER IS NOT NAMED (2026-12-28): `[{ get b() { .. } }].map(({ b }) => b)`. Of 79 getters the 200 programs without input run within a function 53 are missed; of the 16 read some are by a pattern of a parameter, some by a pattern over a parameter with a default, some a member read on what `map` hands over. js-controlflow.rofl, 4, says of the first that it is silent rather than wrong. Next: sort the 53 by form.").
 work_state(w_js_a_getter_read_by_a_parameter_pattern, open).

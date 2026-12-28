@@ -99,7 +99,8 @@ got(js, dropped, shy,   hooks,     73,   201, "2026-12-28").   -- the same; of t
 got(js, values,  miss,  values, 22193, 22263, "2026-12-28").   -- koa and avvio with their tests, code no rule was mended on; half of the places are said open
 got(js, values,  extra, no_input, 10065, 12257, "2026-12-28"). -- the places whose values are named to the last one and no other beside, of 200 programs
 got(js, calls,   extra, no_input,  2148,  2148, "2026-12-28"). -- 200 small programs: what is false comes of the size of a program
-got(js, errors,  miss,  no_input,    14,   175, "2026-12-28"). -- all 161 missed are thrown and caught at the top of a file, outside any function; within functions 14 of 14
+got(js, errors,  miss,  no_input,   175,   175, "2026-12-28"). -- 14 before the file took the function's place: 161 are thrown and caught outside any function
+got(js, errors,  extra, no_input,   175,   175, "2026-12-28"). -- no try is named for a throw it did not take
 got(js, errors,  extra, sample,     30,    49, "2026-12-28").  -- of the pairs no test saw, three to a project; by their weight 42 % of all named are real
 got(js, effects, extra, sample,     37,    50, "2026-12-28").  -- the same; by their weight, with those a test saw, 84 % of all named are real
 got(js, races,   extra, sample,      2,     7, "2026-12-28").  -- every row of 25 projects: does another task write there; it called none of them harmful
