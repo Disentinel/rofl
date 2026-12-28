@@ -92,9 +92,9 @@ tc_word[rust](A, V) :- destructs[value](A, C), tc_word_at[rust](C, V).
 tc_word[rust](A, S) :- tc_lit[rust](A, S).
 -- `T` holds X against the pattern P: `matches!(x, P)`, `if let P = x`, `let P = x else`, an arm of `match x`
 tc_subject[rust](T, P, X) :- assign[value](T, P, X), tc_pat_site[rust](T).
-tc_pat_site[rust](T) :- rs_k[ast_rs](T, macro_invocation).
-tc_pat_site[rust](T) :- rs_k[ast_rs](T, let_condition).
-tc_pat_site[rust](T) :- rs_k[ast_rs](T, match_arm).
+tc_pat_site[rust](T) :- tc_pat_kind(K), rs_k[ast_rs](T, K).
+edb(tc_pat_kind).
+tc_pat_kind(macro_invocation). tc_pat_kind(let_condition). tc_pat_kind(match_arm).
 tc_pat_site[rust](T) :- tc_else[rust](T).
 tc_else[rust](T) :- executes_if[value](_, T, unmatched).
 tc_alt[rust](P, P) :- tc_subject[rust](_, P, _), not binary[value](P, "|", _, _).

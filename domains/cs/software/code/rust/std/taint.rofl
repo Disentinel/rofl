@@ -60,10 +60,10 @@ rs_carries[rust](Y, src(S), D) :- rs_carries[rust](X, src(S), D), rs_onward[rust
 rs_carries[rust](Y, arg(F, P), D) :- rs_carries[rust](X, arg(F, P), D), rs_on_in[rust](F, X, Y, D).
 rs_on_in[rust](F, X, Y, D) :- rs_onward[rust](X, Y, D), rs_in_fn[rust](F, Y), X != res(F).
 -- a whole value an input made is that input in each of its fields: `cfg.program` after `toml::from_str(&text)`. Of a
--- parameter the field is said apart, part(P): only what an input gave the whole goes on by it, and no row is given of it
+-- parameter the field is said apart, piece(P): only what an input gave the whole goes on by it, and no row is given of it
 rs_carries[rust](M, src(S), D) :- rs_carries[rust](O, src(S), D), rs_part[rust](O, M, D).
-rs_carries[rust](M, arg(F, part(P)), D) :- rs_carries[rust](O, arg(F, P), D), rs_own_param[rust](F, P), rs_part[rust](O, M, D), rs_in_fn[rust](F, M).
-rs_carries[rust](M, arg(F, part(P)), D) :- rs_carries[rust](O, arg(F, part(P)), D), rs_part[rust](O, M, D), rs_in_fn[rust](F, M).
+rs_carries[rust](M, arg(F, piece(P)), D) :- rs_carries[rust](O, arg(F, P), D), rs_own_param[rust](F, P), rs_part[rust](O, M, D), rs_in_fn[rust](F, M).
+rs_carries[rust](M, arg(F, piece(P)), D) :- rs_carries[rust](O, arg(F, piece(P)), D), rs_part[rust](O, M, D), rs_in_fn[rust](F, M).
 rs_own_param[rust](F, P) :- rs_fparam[rust](F, _, P).
 rs_own_param[rust](F, F) :- binds[value](F, "self"), fn_item[rust](F).
 rs_part[rust](O, M, D) :- member[value](M, O, _), rs_goal[rust](M, D), not callee[value](_, M), not cut[taint](M, D).
@@ -135,10 +135,10 @@ rs_ret[rust](G, P, D) :- rs_carries[rust](res(G), arg(G, P), D), fn_item[rust](G
 rs_carries[rust](C, L, D) :- rs_given_back[rust](A, C, D), rs_carries[rust](A, L, D).
 rs_given_back[rust](A, C, D) :- rs_ret[rust](G, P, D), rs_hands[rust](A, C, G, P), rs_goal[rust](C, D).
 -- and by a field of the parameter
-rs_part_back[rust](A, C, D) :- rs_ret[rust](G, part(P), D), rs_hands[rust](A, C, G, P), rs_goal[rust](C, D).
+rs_part_back[rust](A, C, D) :- rs_ret[rust](G, piece(P), D), rs_hands[rust](A, C, G, P), rs_goal[rust](C, D).
 rs_carries[rust](C, src(S), D) :- rs_part_back[rust](A, C, D), rs_carries[rust](A, src(S), D).
-rs_carries[rust](C, arg(F, part(Q)), D) :- rs_part_back[rust](A, C, D), rs_carries[rust](A, arg(F, Q), D), rs_own_param[rust](F, Q).
-rs_carries[rust](C, arg(F, part(Q)), D) :- rs_part_back[rust](A, C, D), rs_carries[rust](A, arg(F, part(Q)), D).
+rs_carries[rust](C, arg(F, piece(Q)), D) :- rs_part_back[rust](A, C, D), rs_carries[rust](A, arg(F, Q), D), rs_own_param[rust](F, Q).
+rs_carries[rust](C, arg(F, piece(Q)), D) :- rs_part_back[rust](A, C, D), rs_carries[rust](A, arg(F, piece(Q)), D).
 -- a parameter the callee stores into a field: the field holds what the argument does
 rs_carries[rust](fld(K, Key), L, D) :- rs_kept_in[rust](A, K, Key, D), rs_carries[rust](A, L, D).
 rs_kept_in[rust](A, K, Key, D) :- rs_carries[rust](fld(K, Key), arg(G, P), D), rs_hands[rust](A, _, G, P).
@@ -163,9 +163,9 @@ rs_sinks[rust](F, P, S, D) :- rs_hit[rust](S, arg(F, P), D).
 rs_sinks[rust](G, Q, S, D) :- rs_sinks[rust](F, P, S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, arg(G, Q), D).
 rs_into[rust](S, Src, D) :- rs_sinks[rust](F, P, S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, src(Src), D).
 -- and hands a field of it
-rs_sinks[rust](G, part(Q), S, D) :- rs_sinks[rust](F, part(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, arg(G, Q), D), rs_own_param[rust](G, Q).
-rs_sinks[rust](G, part(Q), S, D) :- rs_sinks[rust](F, part(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, arg(G, part(Q)), D).
-rs_into[rust](S, Src, D) :- rs_sinks[rust](F, part(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, src(Src), D).
+rs_sinks[rust](G, piece(Q), S, D) :- rs_sinks[rust](F, piece(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, arg(G, Q), D), rs_own_param[rust](G, Q).
+rs_sinks[rust](G, piece(Q), S, D) :- rs_sinks[rust](F, piece(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, arg(G, piece(Q)), D).
+rs_into[rust](S, Src, D) :- rs_sinks[rust](F, piece(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, src(Src), D).
 
 tainted[taint](S, Src, K) :- rs_hit[rust](S, src(Src), D), tc_danger(K, D).
 tainted[taint](S, Src, K) :- rs_into[rust](S, Src, D), tc_danger(K, D).
