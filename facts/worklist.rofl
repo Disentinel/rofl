@@ -5845,6 +5845,24 @@ work_state(w_js_taint_sinks_that_run_text, open).
 work(w_js_taint_does_not_see_a_check,
   "A CHECK OR AN ESCAPE ON THE WAY OF AN INPUT CHANGES NOTHING IN tainted AND sinks_arg (2026-12-27). Of 50 packages of SecBench.js whose vulnerable line the model names and whose repaired version is on npm, 34 name as many ways in the repaired version: the repair tests the text or escapes it, and the way stays. Next: read the 34 and say which repairs are of one form (a test that throws, a list of allowed names, execFile instead of exec, path.normalize with startsWith); some repairs only change what a caller passes and no way will go.").
 work_state(w_js_taint_does_not_see_a_check, open).
+work(w_js_a_throw_at_the_top_of_a_file,
+  "throw_caught SAYS NOTHING OF A throw WRITTEN OUTSIDE ANY FUNCTION (2026-12-28): `try { throw new Error('x') } catch (e) {}` at the top of a file. throw_fn (js-errors.rofl) names the function of the throw, and there is none. 161 of 175 throws of 200 programs without input are missed so, and no throw within a function. Next: the file takes the place of the function, as effect_when does by top_call; then `js:record` over the programs (measure.rofl, no_input).").
+work_state(w_js_a_throw_at_the_top_of_a_file, open).
+work(w_js_a_getter_read_by_a_parameter_pattern,
+  "A GETTER RUN BY THE PATTERN OF A PARAMETER IS NOT NAMED (2026-12-28): `[{ get b() { .. } }].map(({ b }) => b)`. Of 79 getters the 200 programs without input run within a function 53 are missed; of the 16 read some are by a pattern of a parameter, some by a pattern over a parameter with a default, some a member read on what `map` hands over. js-controlflow.rofl, 4, says of the first that it is silent rather than wrong. Next: sort the 53 by form.").
+work_state(w_js_a_getter_read_by_a_parameter_pattern, open).
+work(w_js_races_between_callbacks,
+  "NOT ONE OF 16 REPORTED RACES OF NODE PACKAGES IS NAMED (2026-12-28): the set of NodeRacer (agentkeepalive, mkdirp, nes, socket.io, nedb, ..) is code of callbacks, and race_at (js-concurrency.rofl) looks across an `await` in one function. shared[task] names something in 4 of these programs (Ghost, nes, mkdirp, socket.io), and does not say that order matters. Beside it, 5 of the 7 rows of race_at in 25 projects are of a binding no other task writes. Next: read the 16 and say which forms a rule can hold: a check in one callback and an act in a later one, and a value another callback of the same emitter writes; a race also asks for a second task that writes.").
+work_state(w_js_races_between_callbacks, open).
+work(w_js_a_global_no_table_knows_is_undefined,
+  "`typeof ReadableStream === 'function'` IS NAMED undefined AND NOTHING SAYS IT IS NOT KNOWN (2026-12-28): of 45 places of koa where V8 showed a value the model neither names nor doubts, 19 are ReadableStream and Response; others are `field in headers`, `app.currentContext`, and `await new Promise(r => setTimeout(r, 5))`, which gives undefined. Next: `npm run js:v8 -- koa` prints them (`missed`); 25 more in avvio.").
+work_state(w_js_a_global_no_table_knows_is_undefined, open).
+work(w_js_a_flag_compared_is_no_condition,
+  "AN EFFECT UNDER `if (mode === 'w')` OR A switch ON A FLAG IS SAID TO COME ALWAYS (2026-12-28): effect_off names 275 of 626 calls whose literal argument shuts the effect off, and is never wrong. js-guards.rofl says it reads no comparison. Next: a test against a literal is a condition as `truthy` is, with the literal; the programs are in js-measure/flags of the project files.").
+work_state(w_js_a_flag_compared_is_no_condition, open).
+work(w_js_scan_stops_at_a_dead_link,
+  "THE JS SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A LINK TO A FILE THAT IS NOT THERE (2026-12-28): `npm run scan -- DIR` over a DIR with a dangling symlink named x.js leaves no facts file. Next: name the link among the files refused and go on.").
+work_state(w_js_scan_stops_at_a_dead_link, open).
 work(w_measure_what_nobody_measures,
   "MOST ANSWERS OF THE JS AND THE RUST MODEL CAN BE WRONG IN A WAY NOBODY MEASURES ON FOREIGN CODE (2026-12-27): `rofl ask 'next(L, Q, J, E)' models/process/analysis/measure.rofl` says which, and the cheapest judge of each; no_judge names those without one. First the ones whose judge was tried and works: the counts of V8 (always), the promises nobody waits for, the vulnerabilities.").
 work_state(w_measure_what_nobody_measures, open).
