@@ -30,6 +30,7 @@ Reads:
 - from js-walk-lists: [comes_to](js-walk-lists.rofl.md#comes_to), [own_part](js-walk-lists.rofl.md#own_part)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_lit](js-walk-questions.rofl.md#j_lit), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-rows: [lent_well](js-walk-rows.rofl.md#lent_well)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from js-walk-tables: [by_list_n](js-walk-tables.rofl.md#by_list_n)
 - from outside these files, in the tree:
@@ -89,7 +90,10 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - unless [`own_part`](js-walk-lists.rofl.md#own_part)(O, V);
 3. if [`asked`](#asked)(O, K, J) and [`has`](js-jsx.rofl.md#has)(O, K, V);
 4. if [`asked`](#asked)(O, K, J) and [`modm`](js-text.rofl.md#modm)(O, K, V);
-5. if [`asked`](#asked)(O, K, J) and [`written`](js-text.rofl.md#written)(O, K, V).
+5. if all of:
+   - [`asked`](#asked)(O, K, J);
+   - [`written`](js-text.rofl.md#written)(O, K, V);
+   - unless [`lent_well`](js-walk-rows.rofl.md#lent_well)(V).
 
 A node is asked at(K, J) if [`holds`](js-named-calls.rofl.md#holds)(O, at(K, J)) and [`spread`](js-jsx.rofl.md#spread)(O, it).
 

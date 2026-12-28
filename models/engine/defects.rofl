@@ -164,6 +164,8 @@ is(w_js_length_of_a_function_asked_by_the_caller, instance).
 is(w_js_a_mark_laid_on_a_function, instance).
 is(w_js_new_is_said_to_run_what_a_field_calls, apart).
 is(w_js_a_route_kept_in_a_row, instance).
+is(w_js_which_road_is_chosen_on_a_run, apart).
+is(w_js_a_function_kept_bare_in_a_list_of_an_object, instance).
 is(w_js_a_store_handed_up_by_a_class_below, instance).
 is(w_js_an_arm_of_a_closed_over_name, instance).
 is(w_a_phrase_speaks_for_every_book, tool).

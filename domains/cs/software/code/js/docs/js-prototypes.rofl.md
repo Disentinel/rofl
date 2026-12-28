@@ -36,6 +36,7 @@ Reads:
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [filled_with](js-walk-literals.rofl.md#filled_with), [in_literal](js-walk-literals.rofl.md#in_literal)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new), [out](js-walk-objects.rofl.md#out)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [lit_full](js-walk-questions.rofl.md#lit_full), [of_this](js-walk-questions.rofl.md#of_this)
+- from js-walk-rows: [lent_well](js-walk-rows.rofl.md#lent_well)
 - from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
@@ -567,7 +568,10 @@ G is a member of a class if all of:
 
 <a id="laid_on"></a>`laid_on`(E, K, V) if a node E [is asked](js-bundles.rofl.md#does) put(K, V) and [`new_at`](js-jsx.rofl.md#new_at)(E).
 
-`lands`(V, J), in the walk if [`laid_o`](#laid_o)(O, K, V) and [`need`](js-named-calls.rofl.md#need)(O, K, J).
+`lands`(V, J), in the walk if all of:
+  - [`laid_o`](#laid_o)(O, K, V);
+  - [`need`](js-named-calls.rofl.md#need)(O, K, J);
+  - unless [`lent_well`](js-walk-rows.rofl.md#lent_well)(V).
 
 <a id="laid_o"></a>`laid_o`(O, K, V) if [`laid_on`](#laid_on)(E, K, V) and [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O).
 

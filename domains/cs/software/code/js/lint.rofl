@@ -176,6 +176,10 @@ lint_inside(T, "part/2.2", X) :- cs_part(T), T = part(_, X).
 lint_inside(T, "cl/2.1", X) :- cs_part(T), T = cl(X, _).
 lint_inside(T, "cl/2.2", X) :- cs_part(T), T = cl(_, X).
 lint_inside(T, "al/2.1", X) :- cs_part(T), T = al(X, _).
+-- what the rows of one object ask of what a method was handed (js-walk-rows.rofl)
+lint_inside(T, "rw/3.1", X) :- cs_part(T), T = rw(X, _, _).
+lint_inside(T, "rw/3.2", X) :- cs_part(T), T = rw(_, X, _).
+lint_inside(T, "rw/3.3", X) :- cs_part(T), T = rw(_, _, X).
 
 -- what is given from outside the rules (names.rofl there)
 lint_given(ast_attr, code, "the tree under its old names: a world that asks the audits of js-attrs.rofl loads oxc-to-code.rofl").
@@ -348,10 +352,8 @@ shape_owed(r74d67683, instances_meet, w_lint_both_sides_of_one_instance).  -- do
 shape_owed(r75cbfd84, instances_meet, w_js_rules_that_read_much_for_little).  -- of_this[walk](X, at(K, J)) :- at_this[walk](X, R), rd_at[walk](R, K, J
 shape_owed(r83025765, instances_meet, w_lint_both_sides_of_one_instance).  -- puts_in[walk](T, K, V) :- j_full[walk](T, U), base_t[walk](T), puts_in
 shape_owed(r97753a07, instances_meet, w_lint_both_sides_of_one_instance).  -- value_of[walk](A, VK, X) :- said[walk](T, VK, X), asks_what[walk](T, A
-shape_owed(r97a388cd, instances_meet, w_lint_both_sides_of_one_instance).  -- lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V).
 shape_owed(ra1590a65, instances_meet, w_js_rules_that_read_much_for_little).  -- fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I),
 shape_owed(ra206d165, instances_meet, w_js_rules_that_read_much_for_little).  -- goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, X
-shape_owed(ra3e7192f, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, at(K, R)) :- at_obj[walk](E, T), has_k[walk](E, K), asks
 shape_owed(rb032b695, instances_meet, w_js_rules_that_read_much_for_little).  -- does[walk](E, J) :- ends_at[walk](E, R), rd_un[walk](R, J).
 shape_owed(rb7df7c3a, instances_meet, w_js_rules_that_read_much_for_little).  -- jobs[walk](T, J) :- in_tok[walk](T, R), rd_un[walk](R, J).
 shape_owed(rb83f9c5f, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, back(J)) :- open[walk](E, T), j_back[walk](T, J).

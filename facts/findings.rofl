@@ -18355,3 +18355,11 @@ recorded(f_say_that_there_is_one_before_you_join, "2026-12-27").
 finding_note(f_say_that_there_is_one_before_you_join, "A PREMISE THAT ONLY ASKS WHETHER THERE IS ONE IS A RELATION OF ITS OWN. `wait_k(T, K) :- j_at(T, K, X), jobs(X, U), waits(U)` met every U of X at every (T, K): 27 M steps of vue for 2 thousand facts; with `wait_job(X)` said once the rows read fall 474 -> 421 M over four such rules, no answer moved. `rofl explain --json`, by_rule: many steps, few new facts, and a variable of the body that is not in the head.").
 addressed_by(f_say_that_there_is_one_before_you_join, "domains/cs/software/code/js/rules/js-walk-throws.rofl").
 addressed_by(f_say_that_there_is_one_before_you_join, "domains/cs/software/code/js/rules/js-walk-values.rofl").
+finding(f_two_ways_in_first_then_narrow, lesson).
+recorded(f_two_ways_in_first_then_narrow, "2026-12-28").
+finding_note(f_two_ways_in_first_then_narrow, "NAMES NO TEST SAW ARE COUNTED BY WHERE ELSE THEY RAN BEFORE THEY ARE CALLED FALSE. Of 1681 names of hono's routes, 810 of the 849 at hono-base.ts:373 and compose.ts:54 did run, by the other of the two roads the router chooses between; only the 832 at :239 were the handlers of other apps, and those are gone (832 to 60). Cut by the place alone, the first half would have been the larger prize and could only have been won by losing real calls.").
+addressed_by(f_two_ways_in_first_then_narrow, "domains/cs/software/code/js/rules/js-walk-rows.rofl").
+finding(f_a_list_shared_is_of_both, lesson).
+recorded(f_a_list_shared_is_of_both, "2026-12-28").
+finding_note(f_a_list_shared_is_of_both, "A LIST IS OF ONE OBJECT ONLY WHERE NOBODY ELSE HOLDS IT. Three ways it is shared, each lost found calls or brought every app back until it was said: a list made of another (`new Map(this._byKey)`, joi, 32 calls), the field of a copy (`clone.routes = this.routes`, hono, 785 names), and an object not told apart (`any(CD)`), which must hear all of the class.").
+addressed_by(f_a_list_shared_is_of_both, "domains/cs/software/code/js/rules/js-walk-rows.rofl").

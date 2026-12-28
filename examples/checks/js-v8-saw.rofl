@@ -247,6 +247,14 @@ ran[v8]("proxy.js", "shelfKeep").
 ran[v8]("proxy.js", "someTest").
 ran[v8]("proxy.js", "targetFoo").
 ran[v8]("proxy.js", "through").
+ran[v8]("rows-kept.js", "rk.a").
+ran[v8]("rows-kept.js", "rk.accept").
+ran[v8]("rows-kept.js", "rk.b").
+ran[v8]("rows-kept.js", "rk.bb").
+ran[v8]("rows-kept.js", "rk.cancel").
+ran[v8]("rows-kept.js", "rk.end").
+ran[v8]("rows-kept.js", "rk.first").
+ran[v8]("rows-kept.js", "rk.u").
 ran[v8]("scope.js", "f2").
 ran[v8]("scope.js", "fin").
 ran[v8]("slots.js", "made").

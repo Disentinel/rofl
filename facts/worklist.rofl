@@ -5871,7 +5871,13 @@ work(w_js_new_is_said_to_run_what_a_field_calls,
 work_state(w_js_new_is_said_to_run_what_a_field_calls, open).
 work(w_js_a_route_kept_in_a_row,
   "THE HANDLER OF ONE ROUTE IS SAID TO RUN FOR EVERY APP (2026-12-27). hono: `this.routes.push({ path, method, handler })` of a private method called from an arrow the constructor makes, `clone.routes = this.routes`, and later `r.handler(c, next)`: 1681 of the 5869 names no test saw stand at hono-base.ts:239 and :373 and compose.ts:54. TRIED: a private method called within a method of the same object asked with the object: nothing moved in hono, immer, joi, undici, for the arrow of the constructor and the copied list come first. Next: the list of a field of one object, `own(o(C, W, E), el(routes))`, where the object is made in sight.").
-work_state(w_js_a_route_kept_in_a_row, open).
+work_state(w_js_a_route_kept_in_a_row, done).
+work(w_js_which_road_is_chosen_on_a_run,
+  "WHICH OF TWO ROADS IS TAKEN IS KNOWN ONLY ON THE RUN (2026-12-28, what is left of w_js_a_route_kept_in_a_row). hono: `if (matchResult[0].length === 1) res = matchResult[0][0][0][0](c, ..) else compose(matchResult[0], ..)`: a handler is named at both, hono-base.ts:373 and compose.ts:54, 863 names no test saw, and 820 of them a test saw at the other of the two: how many routes match is said by the router on the path of the request. Measured, and nothing to be said of the code; what may be done: such a pair is told as one of two and not as an extra name in the record.").
+work_state(w_js_which_road_is_chosen_on_a_run, open).
+work(w_js_a_function_kept_bare_in_a_list_of_an_object,
+  "A FUNCTION PUT BARE IN A LIST OF AN OBJECT IS STILL OF THE WHOLE CLASS BEHIND ONE MORE CALL (2026-12-28). js-walk-rows.rofl tells the rows of one object, `this.routes.push({ path, handler })`; of `this.fns.push(fn)` in a private method, or in an arrow the constructor makes, or in `fns.forEach(f => this.fns.push(f))` of a rest, each object is said to run what every other was handed (small programs only, no record shows its size). Next: the same rules with the row itself in place of the part of a row.").
+work_state(w_js_a_function_kept_bare_in_a_list_of_an_object, open).
 work(w_js_a_store_handed_up_by_a_class_below,
   "A STORE ONE CLASS BELOW HANDS UP IS MET BY ALL (2026-12-27, the second half of w_js_walk_a_method_filled_in_below). `class Heir extends Owner { constructor() { super(new Keyed()) } }`: `this.store.set(k, v)` of Owner puts for every Owner into every store, so `heir.get('a')` names what was put in the others (examples/checks/objects/src/heirs.ts, line 17). Next: a method of an object in a field run on the object that holds it.").
 work_state(w_js_a_store_handed_up_by_a_class_below, open).

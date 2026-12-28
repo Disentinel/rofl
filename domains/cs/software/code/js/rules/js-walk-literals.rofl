@@ -16,7 +16,7 @@ lands[walk](V, J) :- asked[walk](O, each, J), elem[walk](O, V), not own_part[wal
 lands[walk](V, J) :- asked[walk](O, nth(K), J), elem_at[walk](O, K, V), not own_part[walk](O, V).
 lands[walk](V, J) :- asked[walk](O, K, J), has[walk](O, K, V).
 lands[walk](V, J) :- asked[walk](O, K, J), modm[walk](O, K, V).
-lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V).
+lands[walk](V, J) :- asked[walk](O, K, J), written[walk](O, K, V), not lent_well[walk](V).
 does[walk](A, at(K, J)) :- holds[walk](O, at(K, J)), spread[walk](O, A).
 
 -- `globalThis` is one object wherever it is named: what is written on it at one place is read at another

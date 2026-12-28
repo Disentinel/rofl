@@ -112,16 +112,26 @@ edb(test_word). test_word("it"). test_word("test"). test_word("describe"). test_
 
 -- A LIST POURED INTO ANOTHER: `all.push(...more)`, `Array.prototype.push.apply(all, more)`, and into the arguments of a call, `seq(...fs.reverse())`.
 -- What lies in it at a place not known is one thing of it, `among(more)` (of a call, only where the text shows it run a function that
--- gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless; and not of a part of a list, `h(...args.slice(0, -1))`,
--- whose things are not told from the rest)
+-- gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless; and not of a part of a list, whose things are not told
+-- from the rest, but for all of it save the last, below)
 poured[walk](C, X, Y)      :- mem[walk](N, X, P), adds(P, _), callee[walk](C, N), spread_args[value](C, _, Y).
 poured[walk](C, X, Y)      :- invokes[walk](C, M, "apply"), prop_name[code](M, _, P), adds(P, _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, Y).
 puts[walk](O, el(K), among(Y)) :- poured[walk](_, X, Y), list_use[walk](X, O, K).
 arg[walk](C, I, among(Y))  :- strewn[walk](C, I, Y).
 strewn[walk](C, I, Y)      :- spread_args[value](C, I, Y), not rest[walk](Y, _, _), not member_call[flow](Y, _, "slice"), resolves[code](C, F), param_rest[code](F, _, _, _).
-elof[walk](among(Y), Y)    :- strewn[walk](_, _, Y).
+elof[walk](among(Y), Y)    :- strewn[walk](_, _, Y), not but_last[walk](Y, _).
 elof[walk](among(Y), Y)    :- poured[walk](_, X, Y), list_use[walk](X, _, _).
 used_here[walk](among(Y))  :- elof[walk](among(Y), Y).
+-- `h(...args.slice(0, -1), last)`: all save the last, under a key of its own, `early`
+but_last[walk](Y, X)       :- member_call[flow](Y, X, "slice"), arg_at[flow](Y, 0, A), literal[value](A, 0), arg_at[flow](Y, 1, B), neg_key[code](B, -1).
+strewn[walk](C, I, Y)      :- spread_args[value](C, I, Y), but_last[walk](Y, _), resolves[code](C, F), param_rest[code](F, _, _, _).
+mem[walk](among(Y), X, early) :- strewn[walk](_, _, Y), but_last[walk](Y, X).
+used_here[walk](among(Y))  :- strewn[walk](_, _, Y), but_last[walk](Y, _).
+obj_key[walk](early)       :- but_last[walk](_, _).
+has_k[walk](U, early)      :- but_last[walk](_, _), rest[walk](U, _, _).
+has_k[walk](L, early)      :- but_last[walk](_, _), array[value](L).
+lands[walk](A, T)          :- asked[walk](U, early, T), rest[walk](U, F, P), runs[walk](C, F), arg[walk](C, I, A), I >= P, N is I + 1, arg[walk](C, N, _).
+lands[walk](A, T)          :- asked[walk](L, early, T), elem_at[walk](L, I, A), N is I + 1, elem_at[walk](L, N, _).
 
 -- WHAT A FUNCTION GIVES BACK OF A LIST: a thing of it, `(type) => kinds.get(type)`; the list sifted, `(hs) => hs.filter(Boolean)`; and what a closure
 -- of its own, run there, gives: `match() { const m = () => this.rows; return m() }`

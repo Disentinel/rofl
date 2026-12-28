@@ -778,6 +778,7 @@ check[checks]("facts/goldens.rofl", "rules_js-walk-paths", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-promises", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-proxy", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-questions", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-rows", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-sources", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-tables", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).

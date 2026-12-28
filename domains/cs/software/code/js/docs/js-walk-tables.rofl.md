@@ -16,12 +16,12 @@ default: walk
 Reads:
 
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
-- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves)
+- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [ident_in](js-dataflow.rofl.md#ident_in), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
-- from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has)
+- from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [gives_fn](js-named-calls.rofl.md#gives_fn), [goes_deep](js-named-calls.rofl.md#goes_deep), [invokes](js-named-calls.rofl.md#invokes), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [field](js-prototypes.rofl.md#field)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
@@ -45,6 +45,7 @@ Reads:
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
+  - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="member"></a>`member`
   - <a id="pattern_elem"></a>`pattern_elem`
@@ -442,8 +443,8 @@ Declared as facts:
 
 > A LIST POURED INTO ANOTHER: `all.push(...more)`, `Array.prototype.push.apply(all, more)`, and into the arguments of a call, `seq(...fs.reverse())`.
 > What lies in it at a place not known is one thing of it, `among(more)` (of a call, only where the text shows it run a function that
-> gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless; and not of a part of a list, `h(...args.slice(0, -1))`,
-> whose things are not told from the rest)
+> gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless; and not of a part of a list, whose things are not told
+> from the rest, but for all of it save the last, below)
 
 <a id="poured"></a>`poured`(C, X, Y) either:
 
@@ -470,13 +471,61 @@ Declared as facts:
 
 A node N is an element of a node Y either:
 
-1. if [`strewn`](#strewn)(something, something, Y) and N is among(Y);
+1. if all of:
+   - [`strewn`](#strewn)(something, something, Y);
+   - N is among(Y);
+   - unless [`but_last`](#but_last)(Y, something);
 2. if all of:
    - [`poured`](#poured)(something, X, Y);
    - [`list_use`](js-walk-lists.rofl.md#list_use)(X, something, something);
    - N is among(Y).
 
 `used_here`(among(Y)) if among(a node Y) [is an element of](js-text.rofl.md#elof) Y.
+
+> `h(...args.slice(0, -1), last)`: all save the last, under a key of its own, `early`
+
+<a id="but_last"></a>`but_last`(Y, X) if all of:
+  - an invocation Y [calls a member](js-callgraph.rofl.md#member_call) of a node X "slice";
+  - Y [passes](js-dataflow.rofl.md#arg_at) a node Z at 0;
+  - [`literal`](#literal)(Z, 0);
+  - Y [passes](js-dataflow.rofl.md#arg_at) a node B at 1;
+  - [`neg_key`](js-dataflow.rofl.md#neg_key)(B, -1).
+
+`strewn`(C, I, Y) if all of:
+  - [`spread_args`](#spread_args)(C, I, Y);
+  - [`but_last`](#but_last)(Y, something);
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - F [has the rest parameter](js-dataflow.rofl.md#param_rest) at some index some node and some name.
+
+Among(Y) reads the key of a node X `early` if [`strewn`](#strewn)(something, something, Y) and [`but_last`](#but_last)(Y, X).
+
+`used_here`(among(Y)) if [`strewn`](#strewn)(something, something, Y) and [`but_last`](#but_last)(Y, something).
+
+`obj_key`(`early`) if [`but_last`](#but_last)(something, something).
+
+`has_k`(U, N) either:
+
+1. if all of:
+   - [`but_last`](#but_last)(something, something);
+   - [`rest`](js-text.rofl.md#rest)(U, something, something);
+   - N is `early`;
+2. if [`but_last`](#but_last)(something, something), [`array`](#array)(U), and N is `early`.
+
+`lands`(X, T), in the walk either:
+
+1. if all of:
+   - [`asked`](js-walk-literals.rofl.md#asked)(U, `early`, T);
+   - [`rest`](js-text.rofl.md#rest)(U, F, P);
+   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
+   - I >= P;
+   - an index N is I + 1;
+   - C [gets](js-jsx.rofl.md#arg) at N some node;
+2. if all of:
+   - [`asked`](js-walk-literals.rofl.md#asked)(L, `early`, T);
+   - [`elem_at`](js-dataflow.rofl.md#elem_at)(L, I, X) in the walk;
+   - N is I + 1;
+   - [`elem_at`](js-dataflow.rofl.md#elem_at)(L, N, something) in the walk.
 
 > WHAT A FUNCTION GIVES BACK OF A LIST: a thing of it, `(type) => kinds.get(type)`; the list sifted, `(hs) => hs.filter(Boolean)`; and what a closure
 > of its own, run there, gives: `match() { const m = () => this.rows; return m() }`
