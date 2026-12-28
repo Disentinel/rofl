@@ -1458,6 +1458,7 @@ check[checks]("facts/goldens.rofl", "tick_staged_first", world).
 check[checks]("facts/goldens.rofl", "two_arities", world).
 check[checks]("facts/goldens.rofl", "underscore_names", world).
 check[checks]("facts/goldens.rofl", "unify_occurs", world).
+check[checks]("facts/goldens.rofl", "unknown_passed_on", world).
 check[checks]("facts/goldens.rofl", "unknown_past_unknown", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
 check[checks]("facts/goldens.rofl", "ux_talk", world).
