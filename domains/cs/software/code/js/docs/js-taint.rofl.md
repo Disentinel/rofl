@@ -421,24 +421,24 @@ Declared as facts:
 
 <a id="ret_for"></a>`ret_for`(F, I, K) if F [returns](js-dataflow.rofl.md#returns) a node E and [`carries`](#carries)(E, only(K, arg(F, I))).
 
-`comes`(C, L) if all of:
+<a id="back_from"></a>`back_from`(C, X) if all of:
   - an invocation C [may run](js-answers.rofl.md#may_run) F;
   - [`ret_arg`](#ret_arg)(F, I);
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - [`carries`](#carries)(X, L).
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
 
-`comes`(C, only(K, L)) if all of:
+<a id="back_for"></a>`back_for`(C, X, K) if all of:
   - an invocation C [may run](js-answers.rofl.md#may_run) F;
   - [`ret_for`](#ret_for)(F, I, K);
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
+
+`comes`(C, L) if [`back_from`](#back_from)(C, X) and [`carries`](#carries)(X, L).
+
+`comes`(C, only(K, L)) if all of:
+  - [`back_for`](#back_for)(C, X, K);
   - [`carries`](#carries)(X, L);
   - [`said_of_all`](#said_of_all)(L).
 
-`comes`(C, only(K, L)) if all of:
-  - an invocation C [may run](js-answers.rofl.md#may_run) F;
-  - [`ret_for`](#ret_for)(F, I, K);
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - [`carries`](#carries)(X, only(K, L)).
+`comes`(C, only(K, L)) if [`back_for`](#back_for)(C, X, K) and [`carries`](#carries)(X, only(K, L)).
 
 `comes`(C, src(S)) if all of:
   - an invocation C [may run](js-answers.rofl.md#may_run) F;
@@ -573,28 +573,36 @@ Declared as facts:
    - CD [holds for its objects](js-prototypes.rofl.md#field) K and M;
    - [`getter`](js-named-calls.rofl.md#getter)(M, M) in the value.
 
+`comes`(C, arg(F, I)) if all of:
+  - [`far_back`](#far_back)(M, F, I);
+  - [`own_call`](js-jsx.rofl.md#own_call)(C, CD, M) in the taint;
+  - [`held_in`](#held_in)(CD, F, I).
+
+> (what a method gives back that another of its class was handed: few, where a class holds much and is called much)
+
+<a id="far_back"></a>`far_back`(M, F, I) if all of:
+  - M [returns](js-dataflow.rofl.md#returns) a node E;
+  - [`carries`](#carries)(E, arg(F, I));
+  - F differs from M.
+
+`comes`(C, only(K, arg(F, I))) if all of:
+  - [`far_for`](#far_for)(M, F, I, K);
+  - [`own_call`](js-jsx.rofl.md#own_call)(C, CD, M) in the taint;
+  - [`held_in`](#held_in)(CD, F, I).
+
+<a id="far_for"></a>`far_for`(M, F, I, K) if all of:
+  - M [returns](js-dataflow.rofl.md#returns) a node E;
+  - [`carries`](#carries)(E, only(K, arg(F, I)));
+  - F differs from M.
+
 `comes`(C, N) either:
 
 1. if all of:
-   - [`own_call`](js-jsx.rofl.md#own_call)(C, CD, M) in the taint;
-   - [`held_in`](#held_in)(CD, F, I);
-   - F differs from M;
-   - M [returns](js-dataflow.rofl.md#returns) a node E;
-   - [`carries`](#carries)(E, arg(F, I));
-   - N is arg(F, I);
-2. if all of:
-   - [`own_call`](js-jsx.rofl.md#own_call)(C, CD, M) in the taint;
-   - [`held_in`](#held_in)(CD, F, I);
-   - F differs from M;
-   - M [returns](js-dataflow.rofl.md#returns) a node E;
-   - [`carries`](#carries)(E, only(K, arg(F, I)));
-   - N is only(K, arg(F, I));
-3. if all of:
    - [`own_call`](js-jsx.rofl.md#own_call)(C, something, M) in the taint;
    - M [returns](js-dataflow.rofl.md#returns) a node E;
    - [`carries`](#carries)(E, held(S));
    - N is held(S);
-4. if all of:
+2. if all of:
    - [`own_call`](js-jsx.rofl.md#own_call)(C, something, M) in the taint;
    - M [returns](js-dataflow.rofl.md#returns) a node E;
    - [`carries`](#carries)(E, only(K, held(S)));
@@ -693,30 +701,21 @@ Declared as facts:
 
 <a id="sinks_arg"></a>`sinks_arg`(F, I, S, K) if [`hit`](#hit)(S, arg(F, I), K).
 
-`sinks_arg`(G, J, S, K) if all of:
+<a id="into_sink"></a>`into_sink`(X, S, K) if all of:
   - [`sinks_arg`](#sinks_arg)(F, I, S, K);
   - an invocation C [may run](js-answers.rofl.md#may_run) F;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - [`carries`](#carries)(X, arg(G, J)).
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
 
-`sinks_arg`(G, J, S, K) if all of:
-  - [`sinks_arg`](#sinks_arg)(F, I, S, K);
-  - an invocation C [may run](js-answers.rofl.md#may_run) F;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - [`carries`](#carries)(X, only(K, arg(G, J))).
+`sinks_arg`(G, J, S, K) if [`into_sink`](#into_sink)(X, S, K) and [`carries`](#carries)(X, arg(G, J) or only(K, arg(G, J))).
 
 `tainted`(S, Src, K) either:
 
 1. if all of:
-   - [`sinks_arg`](#sinks_arg)(F, I, S, K);
-   - an invocation C [may run](js-answers.rofl.md#may_run) F;
-   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - [`into_sink`](#into_sink)(X, S, K);
    - [`carries`](#carries)(X, L);
    - [`input_of`](js-dataflow.rofl.md#input_of)(L, Src) in the taint;
 2. if all of:
-   - [`sinks_arg`](#sinks_arg)(F, I, S, K);
-   - an invocation C [may run](js-answers.rofl.md#may_run) F;
-   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - [`into_sink`](#into_sink)(X, S, K);
    - [`carries`](#carries)(X, only(K, L));
    - [`input_of`](js-dataflow.rofl.md#input_of)(L, Src) in the taint.
 

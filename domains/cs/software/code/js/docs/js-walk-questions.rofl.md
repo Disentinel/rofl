@@ -36,7 +36,7 @@ Reads:
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [brought](js-walk-objects.rofl.md#brought), [class_of](js-walk-objects.rofl.md#class_of), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [met](js-walk-objects.rofl.md#met), [put_on](js-walk-objects.rofl.md#put_on)
 - from js-walk-origins: [read_by](js-walk-origins.rofl.md#read_by)
 - from js-walk-paths: [base_t](js-walk-paths.rofl.md#base_t), [not_at](js-walk-paths.rofl.md#not_at)
-- from js-walk-rows: [row_apart](js-walk-rows.rofl.md#row_apart)
+- from js-walk-rows: [k_apart](js-walk-rows.rofl.md#k_apart), [row_apart](js-walk-rows.rofl.md#row_apart), [row_key](js-walk-rows.rofl.md#row_key)
 - from js-walk-sources: [at_door](js-walk-sources.rofl.md#at_door), [back_door](js-walk-sources.rofl.md#back_door)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
@@ -456,12 +456,19 @@ A node E is asked a job N either:
 
 1. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
+   - [`asks_by`](#asks_by)(T, K, R);
+   - [`has_k`](js-named-calls.rofl.md#has_k)(E, K);
+   - N is at(K, R);
+   - unless [`k_apart`](js-walk-rows.rofl.md#k_apart)(E, K);
+2. if all of:
+   - [`row_key`](js-walk-rows.rofl.md#row_key)(something, E, K);
+   - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`has_k`](js-named-calls.rofl.md#has_k)(E, K);
    - [`asks_by`](#asks_by)(T, K, R);
    - N is at(K, R);
    - unless [`per_call`](js-walk-literals.rofl.md#per_call)(E, K);
    - unless [`row_apart`](js-walk-rows.rofl.md#row_apart)(E, K, T);
-2. if all of:
+3. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`puts_in`](js-taint.rofl.md#puts_in)(T, K, V) in the walk;
    - N is put(K, V).

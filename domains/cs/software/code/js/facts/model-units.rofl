@@ -2009,6 +2009,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", whole).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", number_read).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", ret_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", ret_for).
+unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", back_from).
+unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", back_for).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", handed_run).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", gives_handed).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", handed_back).
@@ -2021,6 +2023,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", in_field).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", input_of).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", held_in).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", own_call).
+unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", far_back).
+unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", far_for).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", sink_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", taint_line).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", reads_line).
@@ -2031,6 +2035,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", taint_code_cal
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", hit).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", tainted).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", sinks_arg).
+unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", into_sink).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", way_in).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", way_asked).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", way_open).
@@ -3628,13 +3633,18 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", fresh_list
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", made_of_list).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_param).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_key).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_k).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", run_on_object).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", laid_on_this).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_apart).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", k_apart).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_comes).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", lands).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_open).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_asked).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_t).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_t_asks).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_end).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", rd_t).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", row_behind).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", read_open).
@@ -3658,6 +3668,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", of_params)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", runs_for).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", runs_shared).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", shares_list).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", lent_new).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", lent_list).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", lent_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", lender).
@@ -3670,6 +3681,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", copy_stray
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", need).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", copy_holds).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", lent_by).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", lend_call).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-literals.rofl", holds).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-literals.rofl", in_literal).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-literals.rofl", asked).

@@ -33,6 +33,7 @@ Reads:
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [of](js-walk-language.rofl.md#of)
 - from js-walk-lists: [listed](js-walk-lists.rofl.md#listed)
+- from js-walk-literals: [per_call](js-walk-literals.rofl.md#per_call)
 - from js-walk-objects: [called](js-walk-objects.rofl.md#called), [obj_new](js-walk-objects.rofl.md#obj_new), [of_scope](js-walk-objects.rofl.md#of_scope), [own_mem](js-walk-objects.rofl.md#own_mem), [put_on](js-walk-objects.rofl.md#put_on), [ran](js-walk-objects.rofl.md#ran), [runs_on](js-walk-objects.rofl.md#runs_on)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un)
 - from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [hands_inside](js-walk-sources.rofl.md#hands_inside)
@@ -99,6 +100,8 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="row_key"></a>`row_key`(P, E, K) if [`row_kept`](#row_kept)(P, E) and [`row_param`](#row_param)(E, K, something, something).
 
+<a id="row_k"></a>`row_k`(P, K) if [`row_key`](#row_key)(P, something, K).
+
 > what is run on an object: a method, and a function the class puts on `this`, `this.on = (path, handler) => ..`
 
 <a id="run_on_object"></a>`run_on_object`(M) either:
@@ -116,6 +119,11 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="row_apart"></a>`row_apart`(E, K, fd(P)) if [`row_key`](#row_key)(P, E, K).
 
+<a id="k_apart"></a>`k_apart`(E, K) either:
+
+1. if [`row_key`](#row_key)(something, E, K);
+2. if [`per_call`](js-walk-literals.rofl.md#per_call)(E, K).
+
 <a id="row_comes"></a>`row_comes`(O, M, I, R) if all of:
   - [`row_asked`](#row_asked)(O, P, K, R);
   - [`row_key`](#row_key)(P, E, K);
@@ -130,37 +138,46 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="row_open"></a>`row_open`(O, P, T) if an object O [is asked of the object](js-walk-language.rofl.md#of) P and T, and [`row_kept`](#row_kept)(P, something).
 
-<a id="row_asked"></a>`row_asked`(O, P, K, R) either:
+> (told once for each question T that a place of rows stands for, whatever the number of objects: T, and what is behind it)
 
-1. if [`row_open`](#row_open)(O, P, T) and [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, R);
+<a id="row_asked"></a>`row_asked`(O, P, K, R) if [`row_open`](#row_open)(O, P, T) and [`row_t_asks`](#row_t_asks)(T, P, K, R).
+
+<a id="row_t"></a>`row_t`(T, P) if [`row_open`](#row_open)(something, P, T).
+
+<a id="row_t_asks"></a>`row_t_asks`(T, P, K, R) either:
+
+1. if all of:
+   - [`row_t`](#row_t)(T, P);
+   - [`row_k`](#row_k)(P, K);
+   - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, R);
 2. if all of:
-   - [`row_open`](#row_open)(O, P, T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) at(K, R);
-   - [`row_key`](#row_key)(P, something, K);
+   - [`row_t`](#row_t)(T, P);
+   - T [hands on](js-named-calls.rofl.md#jobs) at(K, R);
+   - [`row_k`](#row_k)(P, K);
 3. if all of:
-   - [`row_open`](#row_open)(O, P, T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
+   - [`row_end`](#row_end)(T, U);
+   - [`row_t`](#row_t)(T, P);
+   - [`row_k`](#row_k)(P, K);
    - [`asks_by`](js-walk-questions.rofl.md#asks_by)(U, K, R).
+
+<a id="row_end"></a>`row_end`(T, U) if [`row_t`](#row_t)(T, something) and a job T [hands on](js-named-calls.rofl.md#jobs) a job U.
 
 > (what stands behind a question asked once, `rd(T, K)`)
 
-<a id="row_behind"></a>`row_behind`(O, P, U) if all of:
-  - [`row_open`](#row_open)(O, P, T);
+<a id="row_behind"></a>`row_behind`(T, U) if all of:
+  - [`row_t`](#row_t)(T, something);
   - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
   - U [waits on a key](js-libraries.rofl.md#rd_t).
 
-`read_open`(U) if [`row_behind`](#row_behind)(something, something, U).
+`read_open`(U) if [`row_behind`](#row_behind)(something, U).
 
-`row_asked`(O, P, K, R) either:
+`row_t_asks`(T, P, K, R) if all of:
+  - [`row_behind`](#row_behind)(T, U);
+  - [`rd_at`](js-walk-questions.rofl.md#rd_at)(U, K, R);
+  - [`row_t`](#row_t)(T, P);
+  - [`row_k`](#row_k)(P, K).
 
-1. if all of:
-   - [`row_behind`](#row_behind)(O, P, U);
-   - [`rd_at`](js-walk-questions.rofl.md#rd_at)(U, K, R);
-   - [`row_key`](#row_key)(P, something, K);
-2. if all of:
-   - [`row_behind`](#row_behind)(O, P, U);
-   - [`rd_un`](js-walk-questions.rofl.md#rd_un)(U, W);
-   - [`asks_by`](js-walk-questions.rofl.md#asks_by)(W, K, R).
+`row_end`(T, W) if [`row_behind`](#row_behind)(T, U) and [`rd_un`](js-walk-questions.rofl.md#rd_un)(U, W).
 
 > ...up to the method that called it on `this`
 
@@ -341,10 +358,9 @@ A node X is asked a job N either:
 
 <a id="runs_shared"></a>`runs_shared`(C, M) if [`shares_list`](#shares_list)(U) and [`runs_for`](#runs_for)(U, C, M).
 
-<a id="shares_list"></a>`shares_list`(U) if all of:
-  - [`lent_list`](#lent_list)(O);
-  - [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O);
-  - [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, U).
+<a id="shares_list"></a>`shares_list`(U) if [`lent_new`](#lent_new)(E) and [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, U).
+
+<a id="lent_new"></a>`lent_new`(E) if [`lent_list`](#lent_list)(O) and [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O).
 
 <a id="lent_list"></a>`lent_list`(O) either:
 
@@ -444,9 +460,10 @@ A node X is asked a job N either:
 1. if [`lent_well`](#lent_well)(V) and [`put_on`](js-walk-objects.rofl.md#put_on)(O, K, V);
 2. if [`lent_well`](#lent_well)(V) and [`laid_o`](js-prototypes.rofl.md#laid_o)(O, K, V).
 
-<a id="lent_by"></a>`lent_by`(U, V) if all of:
+<a id="lent_by"></a>`lent_by`(U, V) if [`lend_call`](#lend_call)(C, V) and [`called`](js-walk-objects.rofl.md#called)(U, C).
+
+<a id="lend_call"></a>`lend_call`(C, V) if all of:
   - [`lender`](#lender)(M, V);
   - [`runs`](js-callgraph.rofl.md#runs)(C, M) in the walk;
-  - [`called`](js-walk-objects.rofl.md#called)(U, C);
   - unless [`calls_own`](#calls_own)(C, something, M).
 
