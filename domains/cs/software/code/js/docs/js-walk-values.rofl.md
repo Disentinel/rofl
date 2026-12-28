@@ -33,7 +33,7 @@ Reads:
 - from js-walk-language: [goes_from](js-walk-language.rofl.md#goes_from), [not_there](js-walk-language.rofl.md#not_there), [of](js-walk-language.rofl.md#of), [said](js-walk-language.rofl.md#said), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-objects: [asked_lit](js-walk-objects.rofl.md#asked_lit), [need_any](js-walk-objects.rofl.md#need_any), [out](js-walk-objects.rofl.md#out), [prim_need](js-walk-objects.rofl.md#prim_need)
-- from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [j_tok](js-walk-questions.rofl.md#j_tok), [leads](js-walk-questions.rofl.md#leads), [rd_un](js-walk-questions.rofl.md#rd_un), [step_k](js-walk-questions.rofl.md#step_k)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_lit](js-walk-questions.rofl.md#does_lit), [does_rd](js-walk-questions.rofl.md#does_rd), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [j_tok](js-walk-questions.rofl.md#j_tok), [leads](js-walk-questions.rofl.md#leads), [rd_un](js-walk-questions.rofl.md#rd_un), [step_k](js-walk-questions.rofl.md#step_k)
 - from js-walk-sources: [prim_from](js-walk-sources.rofl.md#prim_from), [text_for](js-walk-sources.rofl.md#text_for), [text_param](js-walk-sources.rofl.md#text_param)
 - from outside these files, in the flow:
   - <a id="handed_key"></a>`handed_key`
@@ -147,8 +147,7 @@ In the walk:
 `lit_k`(T, K) if a job T [holds the job](js-walk-questions.rofl.md#j_full) U and [`lit_k`](#lit_k)(U, K).
 
 <a id="lit_end"></a>`lit_end`(E, R) if all of:
-  - a node E [is asked](js-bundles.rofl.md#does) a job R;
-  - R [waits on a key](js-libraries.rofl.md#rd_t);
+  - [`does_rd`](js-walk-questions.rofl.md#does_rd)(E, R);
   - [`lit_tok`](#lit_tok)(R);
   - [`goes_from`](js-walk-language.rofl.md#goes_from)(E).
 
@@ -175,14 +174,11 @@ A node E is asked a job N either:
 
 `asked_lit`(E, T) either:
 
-1. if all of:
-   - a node E [is asked](js-bundles.rofl.md#does) a job T;
-   - [`lit_tok`](#lit_tok)(T);
-   - [`value_end`](js-named-calls.rofl.md#value_end)(E);
+1. if [`does_lit`](js-walk-questions.rofl.md#does_lit)(E, T) and [`value_end`](js-named-calls.rofl.md#value_end)(E);
 2. if all of:
-   - F [hands out](js-walk-objects.rofl.md#out) a job T;
+   - F [hands out](js-walk-objects.rofl.md#out) T;
    - [`lit_tok`](#lit_tok)(T);
-   - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;
+   - ret(F) [is filled from](js-walk-language.rofl.md#src) E;
    - [`value_end`](js-named-calls.rofl.md#value_end)(E);
    - unless [`fn_by_kind`](js-named-calls.rofl.md#fn_by_kind)(E).
 
@@ -353,7 +349,7 @@ A node P is asked a job N either:
 
 1. if all of:
    - [`left_over`](#left_over)(R, P);
-   - a node R [is asked](js-bundles.rofl.md#does) at(K, J);
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(R, at(K, J));
    - N is at(K, J);
    - unless [`named_in`](#named_in)(P, K);
 2. if all of:

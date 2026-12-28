@@ -111,22 +111,24 @@ ea_of[walk](J)          :- need[walk](_, _, ea(J)).
 ea_of[walk](J)          :- of[walk](_, _, ea(J)).
 ea_of[walk](J)          :- does[walk](_, ea(J)).
 ea_of[walk](J)          :- jobs[walk](_, ea(J)).
-jobs[walk](ea(J), X)    :- ea_of[walk](J), jobs[walk](J, at(each, T)), jobs[walk](T, X).
+ea_jobs[walk](J, R)     :- ea_of[walk](J), jobs_few[walk](J, R).
+jobs[walk](ea(J), X)    :- ea_jobs[walk](J, at(each, T)), jobs[walk](T, X).
 -- (`table.get(m)[0]`: by its place only where a method hands the list out; asked everywhere it doubled the walk of vscode)
 jobs[walk](ea(J), X)    :- asks_nth[walk](J, T), jobs_to[walk](T, X).
 asks_nth[walk](J, T)    :- by_nth[walk](J), jobs[walk](J, at(nth(_), T)).
 by_nth[walk](J)         :- direct[walk](J), of[walk](_, ret(F), J), hands_list[walk](F).
 hands_list[walk](F)     :- ret[walk](F, E), list_use[walk](E, _, _).
-jobs[walk](ea(J), ea(U)) :- ea_of[walk](J), jobs[walk](J, U), takes_el[walk](U).
+jobs[walk](ea(J), ea(U)) :- ea_jobs[walk](J, U), takes_el[walk](U).
 tok_b[walk](ea(J))      :- ea_of[walk](J).
 plain_t[walk](ea(J))    :- ea_of[walk](J).
 asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, at(each, _)).
 asks_el[walk](J)        :- asks_nth[walk](J, _).
-asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, U), takes_el[walk](U).
+asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, U), wants_el[walk](U).
+wants_el[walk](U)       :- takes_el[walk](U).
 -- a question asked once, `rd(T, K)`, is opened here: what stands behind it asks for the elements
 el_rd[walk](R)          :- need[walk](_, K, R), listed[walk](_, K), rd_t[walk](R).
 el_rd[walk](R)          :- of[walk](_, ret(F), R), yielded[walk](F, _), rd_t[walk](R).
-el_rd[walk](R)          :- ea_of[walk](J), jobs[walk](J, R), rd_t[walk](R).
+el_rd[walk](R)          :- ea_jobs[walk](_, R), rd_t[walk](R).
 read_open[walk](R)         :- el_rd[walk](R).
 ask_el[walk](R, T)      :- el_rd[walk](R), rd_at[walk](R, each, T).
 ask_el[walk](R, T)      :- el_rd[walk](R), rd_at[walk](R, nth(_), T).
@@ -134,11 +136,11 @@ ask_el[walk](R, ea(U))  :- el_rd[walk](R), rd_un[walk](R, U), takes_el[walk](U).
 ea_of[walk](U)          :- ask_el[walk](_, ea(U)).
 need[walk](O, el(K), X) :- need[walk](O, K, R), listed[walk](_, K), ask_el[walk](R, X).
 of[walk](O, gv(F), X)   :- of[walk](O, ret(F), R), yielded[walk](F, _), ask_el[walk](R, X).
-asks_el[walk](J)        :- direct[walk](J), jobs[walk](J, R), has_el[walk](R).
+wants_el[walk](R)       :- has_el[walk](R).
 has_el[walk](R)         :- ask_el[walk](R, _).
-jobs[walk](ea(J), X)    :- el_of[walk](J, T), jobs[walk](T, X).
-el_of[walk](J, T)       :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, T).
-jobs[walk](ea(J), ea(U)) :- ea_of[walk](J), jobs[walk](J, R), ask_el[walk](R, ea(U)).
+jobs[walk](ea(J), X)    :- el_of[walk](J, T), jobs_few[walk](T, X).
+el_of[walk](J, T)       :- ea_jobs[walk](J, R), ask_el[walk](R, T).
+jobs[walk](ea(J), ea(U)) :- ea_jobs[walk](J, R), ask_el[walk](R, ea(U)).
 direct[walk](to(N))     :- busy[walk](N).
 direct[walk](rs(C))     :- result[walk](C, _).
 direct[walk](fr(C))     :- inner[walk](C, _, _).
@@ -319,7 +321,7 @@ mapped[walk](C, X, G)   :- maps[walk](C, X), arg_at[flow](C, 0, F), node_of[flow
 -- (`copy(v) { .. v.children.map(copy) }`, by itself or through the functions it calls, walks a tree of any depth: its lists
 -- within lists are not told apart)
 of_itself[walk](C, G)   :- goes_to[walk](G, H), nearest_v[flow](H, C), list_op[walk](C, _, "map").
-goes_to[walk](G, G)     :- list_op[walk](X, _, "map"), arg_at[flow](X, 0, F), node_of[flow](F, G), fn_value[flow](G).
+goes_to[walk](G, G)     :- list_op[walk](X, _, "map"), arg_node[flow](X, 0, G), fn_value[flow](G).
 goes_to[walk](G, H)     :- goes_to[walk](G, M), leads_to[walk](M, H).
 leads_to[walk](M, H)    :- resolves[code](B, H), nearest_v[flow](M, B).
 leads_to[walk](M, H)    :- fn_value[flow](H), nearest_v[flow](M, H).
@@ -327,7 +329,7 @@ born[walk](C)           :- a_list[walk](C).
 has_k[walk](C, each)    :- a_list[walk](C).
 does[walk](C, at(nth(K), R)) :- a_list[walk](C), at_obj[walk](C, T), asks_by[walk](T, nth(K), R).
 from_else[walk](ret(F), C) :- src[walk](ret(F), C), a_list[walk](C).
-map_asks[walk](C, R)    :- a_list[walk](C), does[walk](C, R), rd_t[walk](R).
+map_asks[walk](C, R)    :- a_list[walk](C), does_rd[walk](C, R).
 -- put into another list, it is asked for by whoever takes it out there
 used_here[walk](U) :- puts[walk](_, el(_), U).
 used_here[walk](X) :- takes[walk](U, X), used_here[walk](U).

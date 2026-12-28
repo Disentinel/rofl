@@ -12,7 +12,7 @@ turn_name[walk](N, X)      :- one_of_all[walk](N, C), es_static_call[code](C, "O
 -- each thing of the list the host makes there and then
 one_of_all[walk](N, C)     :- of_names[walk](C), loop_decl[walk](D, C), binder_read[code](D, _, _, N).
 one_of_all[walk](R, C)     :- of_names[walk](C), loop_decl[walk](D, C), declarator_id[code](D, R), pat_in[code](R, _, _).
-one_of_all[walk](N, C)     :- of_names[walk](C), member_call[flow](E, C, W), goes_through(W), arg_at[flow](E, 0, H), node_of[flow](H, F), param[walk](N, F, 0).
+one_of_all[walk](N, C)     :- of_names[walk](C), member_call[flow](E, C, W), goes_through(W), arg_node[flow](E, 0, F), param[walk](N, F, 0).
 of_names[walk](C)          :- es_static_call[code](C, "Object", W, _), own_view(W).
 edb(own_view). edb(goes_through).
 own_view("keys"). own_view("values"). own_view("entries").
@@ -31,17 +31,17 @@ asker[walk](U)             :- all_own[walk](U, _).
 
 -- THE OBJECT THE CALL ITSELF HANDS, `each({ a: () => .., b: .. })`
 --   hands_table[walk](X, O)   the literal O is handed for the parameter X
-hands_table[walk](X, O)    :- table_gone[walk](X), param[walk](X, F, I), runs[walk](C, F), arg_at[flow](C, I, A), node_of[flow](A, O), literal_obj[walk](O).
+hands_table[walk](X, O)    :- table_gone[walk](X), param[walk](X, F, I), runs[walk](C, F), arg_node[flow](C, I, O), literal_obj[walk](O).
 table_gone[walk](X)        :- all_own[walk](_, X).
 table_gone[walk](X)        :- gone_in_pairs[walk](_, X).
-does[walk](V, J)           :- walked_by[walk](U, X), does[walk](U, J), hands_table[walk](X, O), has[walk](O, _, V).
-does[walk](V, J)           :- put_again[walk](U), all_own[walk](U, X), does[walk](U, J), hands_table[walk](X, O), has[walk](O, _, V), is_fn[walk](V).
+hands_q[walk](U, V)           :- walked_by[walk](U, X), hands_table[walk](X, O), has[walk](O, _, V).
+hands_q[walk](U, V)           :- put_again[walk](U), all_own[walk](U, X), hands_table[walk](X, O), has[walk](O, _, V), is_fn[walk](V).
 -- `for (const [k, f] of Object.entries(o))`: the second of each pair
 gone_in_pairs[walk](N, X)  :- one_of_all[walk](N, C), es_static_call[code](C, "Object", "entries", _), arg_at[flow](C, 0, X).
 does[walk](V, J)           :- gone_in_pairs[walk](N, X), does[walk](N, at(nth(1), T)), jobs[walk](T, J), hands_table[walk](X, O), has[walk](O, _, V).
 
 -- A TABLE FILLED BY NAME, `register(k, f) { this.map[k] = f }`: found by who goes through a table of that name, `each(env.map)`
-does[walk](V, J)           :- walks_field[walk](U, K), does[walk](U, J), kept_by_name[walk](K, V).
+hands_q[walk](U, V)           :- walks_field[walk](U, K), kept_by_name[walk](K, V).
 walks_field[walk](U, K)    :- walked_by[walk](U, X), mem[walk](X, _, K).
 walks_field[walk](U, K)    :- walked_by[walk](U, X), param[walk](X, F, I), resolves[code](C, F), arg_at[flow](C, I, A), mem[walk](A, _, K).
 walked_field[walk](K)      :- walks_field[walk](_, K).

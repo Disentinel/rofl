@@ -21,7 +21,7 @@ Reads:
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [declarator_id](js-dataflow.rofl.md#declarator_id), [pat_in](js-dataflow.rofl.md#pat_in)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-libraries: [jobs](js-libraries.rofl.md#jobs)
@@ -67,8 +67,7 @@ Reads:
    - [`of_names`](#of_names)(C);
    - an invocation E [calls a member](js-callgraph.rofl.md#member_call) of C a key W;
    - [`goes_through`](#goes_through)(W);
-   - E [passes](js-dataflow.rofl.md#arg_at) a node H at 0;
-   - H [holds the node](js-dataflow.rofl.md#node_of) F;
+   - E [is handed](js-dataflow.rofl.md#arg_node) at 0 a node F;
    - [`param`](js-named-calls.rofl.md#param)(N, F, 0).
 
 <a id="of_names"></a>`of_names`(C) if a call C [calls the static](js-globals.rofl.md#es_static_call) W of "Object" from some release and [`own_view`](#own_view)(W).
@@ -137,8 +136,7 @@ Declared as facts:
   - [`table_gone`](#table_gone)(X);
   - [`param`](js-named-calls.rofl.md#param)(X, F, I);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I;
-  - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+  - an invocation C [is handed](js-dataflow.rofl.md#arg_node) at an index I a node O;
   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
 
 <a id="table_gone"></a>`table_gone`(X) either:
@@ -146,17 +144,15 @@ Declared as facts:
 1. if [`all_own`](#all_own)(something, X);
 2. if [`gone_in_pairs`](#gone_in_pairs)(something, X).
 
-A node V is asked a job J either:
+`hands_q`(U, V) either:
 
 1. if all of:
    - [`walked_by`](#walked_by)(U, X);
-   - a node U [is asked](js-bundles.rofl.md#does) J;
    - [`hands_table`](#hands_table)(X, O);
    - [`has`](js-jsx.rofl.md#has)(O, something, V);
 2. if all of:
    - [`put_again`](#put_again)(U);
    - [`all_own`](#all_own)(U, X);
-   - a node U [is asked](js-bundles.rofl.md#does) J;
    - [`hands_table`](#hands_table)(X, O);
    - [`has`](js-jsx.rofl.md#has)(O, something, V);
    - V [is a function](js-text.rofl.md#is_fn).
@@ -177,10 +173,7 @@ A node is asked a job J if all of:
 
 > A TABLE FILLED BY NAME, `register(k, f) { this.map[k] = f }`: found by who goes through a table of that name, `each(env.map)`
 
-A node is asked a job J if all of:
-  - [`walks_field`](#walks_field)(U, K);
-  - a node U [is asked](js-bundles.rofl.md#does) J;
-  - [`kept_by_name`](#kept_by_name)(K, it).
+`hands_q`(U, V) if [`walks_field`](#walks_field)(U, K) and [`kept_by_name`](#kept_by_name)(K, V).
 
 <a id="walks_field"></a>`walks_field`(U, K) either:
 

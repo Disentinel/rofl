@@ -71,7 +71,7 @@ imp[walk](M, V) :- cjs_module_exports[code](M, File), cjs_exports[flow](File, V)
 -- (joi's compile.js calls itself so with whole schemas, and the walk over them does not end)
 could_enter[walk](C, F) :- free_global[code](E, "exports", File), member[value](N, E, K), callee[value](C, N), module_object[flow](P, File), member_value[flow](P, K, F), fn_node[code](F).
 -- `xs.reduce((a, b) => .., from)`: the call, and a, is `from` or what the function gave back the turn before
-folded[walk](C, F)  :- member_call[flow](C, _, G), folds(G), arg_at[flow](C, 0, A), node_of[flow](A, F), fn_value[flow](F), not settled[walk](C, _).
+folded[walk](C, F)  :- member_call[flow](C, _, G), folds(G), arg_node[flow](C, 0, F), fn_value[flow](F), not settled[walk](C, _).
 fold_of[walk](C, A) :- folded[walk](C, _), arg_at[flow](C, 1, A).
 fold_of[walk](C, R) :- folded[walk](C, F), returns[flow](F, R).
 takes[walk](C, X)   :- fold_of[walk](C, X).
@@ -109,7 +109,7 @@ puts[walk](O, K, V)  :- mwrite_at[flow](O, K, V).
 -- `put(o, s, key) { o[key] = s[key] }`: the call with a key written in it puts that key of what it hands, `copy(C, K)`
 key_store[walk](F, T, Q, V) :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, KN), object_of[code](L, O),
                                param[walk](O, F, T), param[walk](KN, F, Q).
-key_called[walk](C, F, T, K) :- key_store[walk](F, T, Q, _), resolves[code](C, F), arg_at[flow](C, Q, A), lit_of[flow](A, K).
+key_called[walk](C, F, T, K) :- key_store[walk](F, T, Q, _), resolves[code](C, F), arg_lit[flow](C, Q, K).
 puts[walk](O, K, A)  :- key_store[walk](F, T, Q, V), param[walk](V, F, I), key_called[walk](C, F, T, K), arg_at[flow](C, T, O),
                         arg_at[flow](C, I, A).
 puts[walk](O, K, copy(C, K)) :- key_copy[walk](F, T, Q, _), key_called[walk](C, F, T, K), arg_at[flow](C, T, O).
@@ -169,7 +169,7 @@ this_of[walk](T, M)       :- this_host[flow](M, T).
 tcls[walk](T, CD)      :- class_field_this[flow](CD, P), this_host[flow](P, T).
 tcls[walk](T, CD)      :- static_block_of[flow](CD, SB), this_host[flow](SB, T).
 sup[walk](C)           :- callee[value](C, N), super[value](N).
-supm[walk](N, K)       :- object_of[code](N, S), super[value](S), selects[flow](N, K).
+supm[walk](N, K)       :- member_key[flow](N, S, K), super[value](S).
 
 -- a call a class makes in its own body on what it holds (`listener.value(v)` in Emitter)
 own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), param[walk](X, M, _), field[walk](CD, _, M).

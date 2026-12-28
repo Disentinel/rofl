@@ -20,7 +20,7 @@ Reads:
 - from js-concurrency, in the task: [ends_in](js-concurrency.rofl.md#ends_in), [turned](js-concurrency.rofl.md#turned)
 - from js-controlflow, in the code: [guarded](js-controlflow.rofl.md#guarded)
 - from js-dataflow, in the code: [given_out](js-dataflow.rofl.md#given_out), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
-- from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use)
+- from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [part_of](js-dataflow.rofl.md#part_of)
 - from js-errors, in the error: [lets_out](js-errors.rofl.md#lets_out)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-libraries: [jobs](js-libraries.rofl.md#jobs)
@@ -29,7 +29,6 @@ Reads:
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at)
 - from js-text: [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [rest](js-text.rofl.md#rest), [this_of](js-text.rofl.md#this_of), [x_pdef](js-text.rofl.md#x_pdef)
 - from js-walk-arms: [is_arg](js-walk-arms.rofl.md#is_arg), [socket](js-walk-arms.rofl.md#socket)
-- from js-walk-copies: [part_of](js-walk-copies.rofl.md#part_of)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call), [named_call](js-walk-derived.rofl.md#named_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [keyed_by](js-walk-language.rofl.md#keyed_by), [src](js-walk-language.rofl.md#src)
@@ -232,11 +231,11 @@ A node X is asked a job N either:
 3. if [`onward`](#onward)(X, read(K), J) and N is at(K, J);
 4. if [`onward`](#onward)(X, read(K), J), `int` is type_of(K), and N is at(nth(K), J).
 
-<a id="loose"></a>F is asked with no call at hand J if [`run_for`](#run_for)(F, T) and a job T [hands on](js-libraries.rofl.md#jobs) J.
+<a id="loose_t"></a>`loose_t`(F, T) if [`run_for`](#run_for)(F, T).
 
 <a id="run_for"></a>`run_for`(F, T) if a node F [is asked](js-bundles.rofl.md#does) back(T) and F [is a function](js-text.rofl.md#is_fn).
 
-A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does) J and it [is a getter](js-named-calls.rofl.md#getter).
+<a id="loose"></a>A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does) J and it [is a getter](js-named-calls.rofl.md#getter).
 
 > THE OTHER HALF OF A CLOSURE: what it hands on. `map(fn) { return derived(() => fn(this.get())) }`: the function that `fn`
 > is was handed at a call X of `map`, so the argument beside it is worked out for the same X: `this` is what X is made on,
@@ -573,7 +572,7 @@ A node Y is asked a job J either:
 
 > G calls itself for each element of the same value: what fn does to the value it does to all inside it
 
-<a id="again"></a>`again`(Y, C, I, G, L) if [`with_it`](#with_it)(Y, C, I, G, G, L, `it`, X) and [`part_of`](js-walk-copies.rofl.md#part_of)(X, G, L).
+<a id="again"></a>`again`(Y, C, I, G, L) if [`with_it`](#with_it)(Y, C, I, G, G, L, `it`, X) and [`part_of`](js-dataflow.rofl.md#part_of)(X, G, L) in the walk.
 
 <a id="deep"></a>`deep`(C, I, G, L) if [`again`](#again)(something, C, I, G, L).
 

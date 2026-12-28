@@ -26,7 +26,7 @@ on_proto[walk](CD, K, V)   :- proto[walk](P, CD), mwrite_at[flow](P, K, V).
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), object_of[code](L, P), computed_key[code](L, KN), key_text_of[walk](KN, K), assign[value](A, L, V), plain_assign[flow](A).
 -- ...where the function is handed the class, the name and what goes under it, all three of one call: `register(P, 'run', f)`
 fills[walk](F, I, J, V)    :- proto_read[walk](P, X), param[walk](X, F, I), object_of[code](L, P), computed_key[code](L, KN), param[walk](KN, F, J), assign[value](A, L, V), plain_assign[flow](A).
-filled_at[walk](C, CD, K, V) :- fills[walk](F, I, J, V), resolves[code](C, F), arg_at[flow](C, I, Q), node_of[flow](Q, CD), cls[walk](CD), arg_at[flow](C, J, S), lit_of[flow](S, K).
+filled_at[walk](C, CD, K, V) :- fills[walk](F, I, J, V), resolves[code](C, F), arg_node[flow](C, I, CD), cls[walk](CD), arg_lit[flow](C, J, K).
 on_proto[walk](CD, K, V)   :- filled_at[walk](_, CD, K, V), not a_param[walk](V).
 on_proto[walk](CD, K, A)   :- filled_at[walk](C, CD, K, V), param[walk](V, _, M), arg_at[flow](C, M, A).
 -- `A.prototype = { m() {} }`, `Object.assign(A.prototype, { m }, more)`, `Object.defineProperty(A.prototype, 'm', { value: f })`
@@ -77,7 +77,7 @@ stands_on[walk](CD, B)     :- proto[walk](P, CD), assign[value](_, P, X), es_sta
 stands_on[walk](CD, B)     :- proto[walk](P, CD), assign[value](_, P, X), construct[value](X), callee[value](X, Y), node_of[flow](Y, B), cls[walk](B).
 stands_on[walk](CD, B)     :- es_static_call[code](X, "Object", "setPrototypeOf", _), arg_at[flow](X, 0, P), proto[walk](P, CD), arg_at[flow](X, 1, Q), proto[walk](Q, B), CD != B.
 stands_on[walk](CD, B)     :- proto[walk](P, CD), mwrite_at[flow](P, "__proto__", Q), proto[walk](Q, B).
-stands_on[walk](CD, B)     :- inherits_call[walk](C), arg_at[flow](C, 0, X), node_of[flow](X, CD), cls[walk](CD), arg_at[flow](C, 1, Y), node_of[flow](Y, B), cls[walk](B).
+stands_on[walk](CD, B)     :- inherits_call[walk](C), arg_node[flow](C, 0, CD), cls[walk](CD), arg_node[flow](C, 1, B), cls[walk](B).
 inherits_call[walk](C)     :- callee[value](C, N), prop_name[code](N, _, "inherits").
 inherits_call[walk](C)     :- callee[value](C, N), ref[value](N, "inherits").
 
@@ -101,7 +101,7 @@ by_number[walk](N, X)      :- member_expr[value](N, X, _), computed_key[code](N,
 -- a name the loop itself counts: `for (let i = 0; ...; i++) l[i]`, `while (++i < n) l[i]`
 counted[walk](I)           :- steps_by_one[walk](D), sees_binder[code](I, D).
 steps_by_one[walk](D)      :- assign[value](S, J, S), sees_binder[code](J, D).
-one_of[walk](U, X)         :- member_call[flow](C, X, W), walks_all[walk](W), arg_at[flow](C, 0, A), node_of[flow](A, F), param[walk](U, F, 0).
+one_of[walk](U, X)         :- member_call[flow](C, X, W), walks_all[walk](W), arg_node[flow](C, 0, F), param[walk](U, F, 0).
 walks_all[walk]("forEach"). walks_all[walk]("map"). walks_all[walk]("some"). walks_all[walk]("every"). walks_all[walk]("filter"). walks_all[walk]("find"). walks_all[walk]("flatMap").
 list_at[walk](X, L)        :- walked[walk](X), node_of[flow](X, L).
 list_at[walk](X, X)        :- walked[walk](X).
@@ -117,7 +117,7 @@ names_from[walk](X, M)     :- spread_elems[value](_, _, X), takes[walk](X, M).
 names_from[walk](X, M)     :- walked[walk](X), takes[walk](X, M).
 names_from[walk](X, M)     :- names_from[walk](X, Y), takes[walk](Y, M).
 list_at[walk](X, L)        :- walked[walk](X), names_of[walk](X, L).
-names_in[walk](C, K)       :- es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, A), node_of[flow](A, O), member_value[flow](O, K, _).
+names_in[walk](C, K)       :- es_static_call[code](C, "Object", "keys", _), arg_node[flow](C, 0, O), member_value[flow](O, K, _).
 -- ...the names of a table an object of this text keeps, `Object.keys(internals.types)`, with those written on it beside: `internals.types.binary = ..`
 names_in[walk](C, K)       :- keys_table[walk](C, L, P), has[walk](L, P, V), node_of[flow](V, O), member_value[flow](O, K, _).
 names_in[walk](C, K)       :- keys_table[walk](C, L, P), mem[walk](X, R, P), names_lit[walk](R, L), prop_name[code](M, X, K), assign[value](_, M, _).
@@ -149,7 +149,7 @@ laid_o[walk](O, K, V)      :- laid_on[walk](E, K, V), obj_new[walk](E, O).
 -- call gave back, and on no other thing `create` makes
 does[walk](C, J)           :- grown[walk](C, F), out[walk](F, J).
 grown[walk](C, F)          :- filled_with[walk](C, _, _), call[value](C), from_call[walk](ret(F), C).
-does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
+does[walk](P, at(K, J))    :- created_from[walk](C, P), does_few[walk](C, at(K, J)).
 born[walk](C)              :- created_from[walk](C, _).
 created_from[walk](C, P)   :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 0, P), not twin_of[walk](C, _).
 -- a copy made by a package: where members are written on it, it is an object of its own that stands on what it is a copy of;
@@ -159,15 +159,15 @@ created_from[walk](C, P)   :- copy_made[walk](C, P), laid_over[walk](C), not got
 takes[walk](C, P)          :- copy_made[walk](C, P), not laid_over[walk](C).
 copy_made[walk](C, P)      :- contract_call[flow](C, Pkg, Key), copies_argument(Pkg, Key, I), arg_at[flow](C, I, P).
 laid_over[walk](C)         :- copy_made[walk](C, _), node_of[flow](X, C), object_of[code](L, X), assign[value](_, L, _).
-does[walk](P, T)           :- created_from[walk](C, P), does[walk](C, T), full[walk](T).
-does[walk](P, R)           :- created_from[walk](C, P), does[walk](C, R), rd_t[walk](R).
+does[walk](P, T)           :- created_from[walk](C, P), does_full[walk](C, T).
+does[walk](P, R)           :- created_from[walk](C, P), does_rd[walk](C, R).
 -- it is a thing, as a literal is: what is asked of the function that gives it back, or of the field that keeps it, is asked of it
 does[walk](C, J)           :- created_from[walk](C, _), from_call[walk](ret(F), C), out[walk](F, J).
 does[walk](C, J)           :- created_from[walk](C, _), result[walk](C, J), from_call[walk](key(_, _), C).
 -- ...and a method of `base` finds on `this` what was written on the object made from it: `res.app = app`, then `this.app.set(..)`
 -- in a method of `base`. What was written goes down to the literal the methods stand in, as `made(K, V)`
 does[walk](P, made(K, V))  :- created_from[walk](C, P), outside_put[walk](C, K, V).
-does[walk](P, made(K, V))  :- created_from[walk](C, P), does[walk](C, made(K, V)).
+does[walk](P, made(K, V))  :- created_from[walk](C, P), does_few[walk](C, made(K, V)).
 does[walk](E, made(K, V))  :- does[walk](C, made(K, V)), runs[walk](C, F), src[walk](ret(F), E).
 -- `const st = Object.create(table[name])`: down to whatever lies in the table, through the askers of it; there it may be an
 -- object of a class, and `this` in the methods of that class is what was written on `st` too
@@ -176,7 +176,7 @@ lands[walk](V, J)          :- made_of[walk](CD, K, V), need_any[walk](CD, K, J).
 made_of[walk](CD, K, V)    :- does[walk](E, made(K, V)), new[walk](E, CD).
 does[walk](P, made(K, V))  :- does[walk](P, made(copied, S)), node_of[flow](S, L), has[walk](L, K, V).
 lands[walk](V, J)          :- does[walk](O, made(K, V)), this_asks[walk](O, K, J).
-this_asks[walk](O, K, J)   :- in_literal[walk](T, O), does[walk](T, at(K, J)).
+this_asks[walk](O, K, J)   :- in_literal[walk](T, O), does_few[walk](T, at(K, J)).
 this_asks[walk](O, K, J)   :- in_literal[walk](X, O), of_this[walk](X, at(K, J)).
 this_asks[walk](O, K, R)   :- lit_full[walk](O, T), asks_by[walk](T, K, R), does[walk](O, made(K, _)).
 this_asks[walk](O, K, R)   :- does[walk](O, as(F, -1)), does[walk](O, made(K, _)), full[walk](as(F, -1)), asks_by[walk](as(F, -1), K, R).
@@ -188,13 +188,12 @@ does[walk](X, on(P))       :- es_static_call[code](C, "Object", "setPrototypeOf"
 own_layer[walk](X, P)      :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P),
                               said_alike[walk](X, _).
 said_alike[walk](X, T)     :- layered[walk](X, T), sees_binder[code](X, D), sees_binder[code](T, D).
-said_alike[walk](X, T)     :- layered[walk](X, T), object_of[code](X, A), selects[flow](X, K), object_of[code](T, B), selects[flow](T, K),
+said_alike[walk](X, T)     :- layered[walk](X, T), member_key[flow](X, A, K), member_key[flow](T, B, K),
                               sees_binder[code](A, D), sees_binder[code](B, D).
-layered[walk](X, T)        :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_at[flow](C, 1, P),
-                              node_of[flow](P, W), twin_of[walk](W, T).
+layered[walk](X, T)        :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 0, X), arg_node[flow](C, 1, W), twin_of[walk](W, T).
 stood_on[walk](O, P)       :- does[walk](O, on(P)), literal_obj[walk](O).
 does[walk](P, at(K, J))    :- stood_on[walk](O, P), asked[walk](O, K, J).
 does[walk](P, T)           :- stood_on[walk](O, P), at_obj[walk](O, T).
-does[walk](P, R)           :- stood_on[walk](O, P), does[walk](O, R), rd_t[walk](R).
+does[walk](P, R)           :- stood_on[walk](O, P), does_rd[walk](O, R).
 does[walk](P, made(K, V))  :- stood_on[walk](O, P), has[walk](O, K, V).
 does[walk](P, made(K, V))  :- stood_on[walk](O, P), written[walk](O, K, V).

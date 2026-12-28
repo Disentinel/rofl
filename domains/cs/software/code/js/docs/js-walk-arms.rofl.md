@@ -281,7 +281,7 @@ Reads:
   - [`oxc_c`](#oxc_c)(P, `consequent`, something, X);
   - [`leaves_case`](#leaves_case)(X).
 
-<a id="leaves_case"></a>`leaves_case`(X) if [`oxc_k`](#oxc_k)(X, Kind) and [`leaving`](#leaving)(Kind).
+<a id="leaves_case"></a>`leaves_case`(X) if [`leaving`](#leaving)(Kind) and [`oxc_k`](#oxc_k)(X, Kind).
 
 `leaves_case`(B) if all of:
   - [`oxc_k`](#oxc_k)(B, `block_statement`);

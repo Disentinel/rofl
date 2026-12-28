@@ -23,11 +23,11 @@ get_by[walk](W, F, I)      :- path_get[walk](F, I), named_so[walk](F, W).
 put_by[walk](W, F, I, J)   :- path_put[walk](F, I, J), named_so[walk](F, W).
 named_so[walk](F, W)       :- class_method[code](_, F), key_name[code](F, W).
 -- the call C of the getter F reads the path K; the argument A is put under the path K by F, at its parameter J
-path_at[walk](C, F, K)     :- member_call[flow](C, _, W), get_by[walk](W, F, I), arg_at[flow](C, I, A), lit_of[flow](A, K), string is type_of(K).
-path_at[walk](C, F, K)     :- resolves[code](C, F), path_get[walk](F, I), arg_at[flow](C, I, A), lit_of[flow](A, K), string is type_of(K).
+path_at[walk](C, F, K)     :- member_call[flow](C, _, W), get_by[walk](W, F, I), arg_lit[flow](C, I, K), string is type_of(K).
+path_at[walk](C, F, K)     :- resolves[code](C, F), path_get[walk](F, I), arg_lit[flow](C, I, K), string is type_of(K).
 by_path[walk](C)           :- path_at[walk](C, _, _).
-path_val[walk](A, F, J, K) :- member_call[flow](C, _, W), put_by[walk](W, F, I, J), arg_at[flow](C, I, B), lit_of[flow](B, K), string is type_of(K), arg_at[flow](C, J, A).
-path_val[walk](A, F, J, K) :- resolves[code](C, F), path_put[walk](F, I, J), arg_at[flow](C, I, B), lit_of[flow](B, K), string is type_of(K), arg_at[flow](C, J, A).
+path_val[walk](A, F, J, K) :- member_call[flow](C, _, W), put_by[walk](W, F, I, J), arg_lit[flow](C, I, K), string is type_of(K), arg_at[flow](C, J, A).
+path_val[walk](A, F, J, K) :- resolves[code](C, F), path_put[walk](F, I, J), arg_lit[flow](C, I, K), string is type_of(K), arg_at[flow](C, J, A).
 at_path[walk](A, F, J)     :- path_val[walk](A, F, J, _).
 -- the jobs of the functions of the tree, and the steps they make in it from node to node
 way_job[walk](as(F, J))    :- path_put[walk](F, _, J).
@@ -83,10 +83,11 @@ does[walk](A, in_p(K, as(F, J))) :- tok[walk](as(F, J)), path_val[walk](A, F, J,
 tok_b[walk](in_p(K, T))    :- does[walk](_, in_p(K, T)).
 tok_b[walk](in_p(K, T))    :- not_at[walk](in_p(K, T)).
 on_way[walk](T, K)         :- tok_b[walk](in_p(K, T)).
-jobs[walk](in_p(K, T), X)  :- on_way[walk](T, K), jobs[walk](T, X), not_at[walk](X), not path_job[walk](X), not way_job[walk](X), not way_step[walk](X).
-jobs[walk](in_p(K, T), at(S, X)) :- on_way[walk](T, K), jobs[walk](T, at(S, X)), not path_job[walk](X), not way_step[walk](X).
-jobs[walk](in_p(K, T), in_p(K, U)) :- on_way[walk](T, K), jobs[walk](T, U), way_job[walk](U).
-jobs[walk](in_p(K, T), U)  :- on_way[walk](T, K), jobs[walk](T, of_p(Q)), path_near[walk](Q, K), job_of[walk](Q, K, U).
+way_jobs[walk](T, K, X)    :- on_way[walk](T, K), jobs_few[walk](T, X).
+jobs[walk](in_p(K, T), X)  :- way_jobs[walk](T, K, X), not_at[walk](X), not path_job[walk](X), not way_job[walk](X), not way_step[walk](X).
+jobs[walk](in_p(K, T), at(S, X)) :- way_jobs[walk](T, K, at(S, X)), not path_job[walk](X), not way_step[walk](X).
+jobs[walk](in_p(K, T), in_p(K, U)) :- way_jobs[walk](T, K, U), way_job[walk](U).
+jobs[walk](in_p(K, T), U)  :- way_jobs[walk](T, K, of_p(Q)), path_near[walk](Q, K), job_of[walk](Q, K, U).
 
 -- A TREE FILLED BY A PATH AND READ BY ITS NAMES, `add(root, "a.b", f); root.a.b()`: the path is written at the call, so `f` stands under
 -- `b` of what stands under `a`, and under no other name. `under(C, P)` is the branch the call C makes at the stem P of its path
@@ -102,7 +103,7 @@ puts[walk](R, K, A)        :- tree_val[walk](C, R, K, A), N is str_segs(K, "."),
 tree_val[walk](C, R, K, A) :- fills_tree[walk](C, F, K, A), path_root[walk](F, M), arg_at[flow](C, M, R).
 tree_val[walk](C, R, K, A) :- fills_tree[walk](C, F, K, A), top_of[walk](F, R), object_of[code](R, T), this_of[walk](T, _).
 tree_val[walk](C, R, K, A) :- fills_tree[walk](C, F, K, A), top_of[walk](F, R), literal_obj[walk](R).
-fills_tree[walk](C, F, K, A) :- resolves[code](C, F), goes_down[walk](F), path_put[walk](F, I, J), arg_at[flow](C, I, B), lit_of[flow](B, K), string is type_of(K),
+fills_tree[walk](C, F, K, A) :- resolves[code](C, F), goes_down[walk](F), path_put[walk](F, I, J), arg_lit[flow](C, I, K), string is type_of(K),
                               arg_at[flow](C, J, A).
 -- the root is what the way down starts from: a parameter, a field, an object in sight
 goes_down[walk](F)         :- cut_by_dots[walk](F, _), inside[tree](F, N), step_down[walk](N).

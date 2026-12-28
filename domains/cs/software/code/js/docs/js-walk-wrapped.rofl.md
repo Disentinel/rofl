@@ -17,7 +17,7 @@ Reads:
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [is_param](js-dataflow.rofl.md#is_param), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [describes_with](js-named-calls.rofl.md#describes_with), [gives_self](js-named-calls.rofl.md#gives_self), [param](js-named-calls.rofl.md#param)
@@ -59,8 +59,7 @@ A node is the value of a node O if it [calls the static](js-globals.rofl.md#es_s
   - [`lays_run`](#lays_run)(H, G, I, N, J);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) H;
   - C [passes](js-dataflow.rofl.md#arg_at) a node O at an index I;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index N;
-  - B [holds the literal](js-dataflow.rofl.md#lit_of) K;
+  - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, N, K);
   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J.
 
 > `for (const k in makers) { const make = makers[k]; Object.defineProperty(o, k, { get() { return make(this) } }) }`: one for each name of the table handed
@@ -80,8 +79,7 @@ A node is the value of a node O if it [calls the static](js-globals.rofl.md#es_s
   - [`lays_each`](#lays_each)(H, G, I, J);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) H;
   - C [passes](js-dataflow.rofl.md#arg_at) a node O at an index I;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index J;
-  - B [holds the node](js-dataflow.rofl.md#node_of) T;
+  - C [is handed](js-dataflow.rofl.md#arg_node) at an index J a node T;
   - [`has`](js-jsx.rofl.md#has)(T, K, X).
 
 `puts`(O, K, laid(C, K)) if [`laid_by`](js-walk-derived.rofl.md#laid_by)(C, something, O, K, something).
@@ -97,10 +95,7 @@ A job N hands on a job E either:
 
 > the getter's own `this` is the object it is laid on
 
-A node is asked a job J if all of:
-  - [`laid_by`](js-walk-derived.rofl.md#laid_by)(something, G, it, something, something);
-  - a node T [is the this of](js-text.rofl.md#this_of) G;
-  - T [is asked](js-bundles.rofl.md#does) J.
+`hands_q`(T, O) if [`laid_by`](js-walk-derived.rofl.md#laid_by)(something, G, O, something, something) and a node T [is the this of](js-text.rofl.md#this_of) G.
 
 > WHAT IS PUT ON THE OBJECT A CLASS OF A MAKER IS MAKING BY WHO IT IS HANDED TO: `make('Num', (inst, def) => { inst.parse = ..; memo.attach(inst) })`,
 > and there `attach(inst) { const base = inst.parse; inst.parse = (x) => base(x) }`. The objects of that class have both

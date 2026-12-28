@@ -39,7 +39,7 @@ Reads:
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [asks_of](js-concurrency.rofl.md#asks_of), [behind](js-concurrency.rofl.md#behind)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly)
 - from js-dataflow, in the code: [apart_writes](js-dataflow.rofl.md#apart_writes), [arm_under](js-dataflow.rofl.md#arm_under), [assign_binder](js-dataflow.rofl.md#assign_binder), [bin_op](js-dataflow.rofl.md#bin_op), [binder](js-dataflow.rofl.md#binder), [call_like](js-dataflow.rofl.md#call_like), [cw_binder](js-dataflow.rofl.md#cw_binder), [dead_site](js-dataflow.rofl.md#dead_site), [free_global](js-dataflow.rofl.md#free_global), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [param_wrap](js-dataflow.rofl.md#param_wrap), [sees_binder](js-dataflow.rofl.md#sees_binder), [un_op](js-dataflow.rofl.md#un_op)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [param_use](js-dataflow.rofl.md#param_use)
 - from js-dataflow, in the main: [falsy_value](js-dataflow.rofl.md#falsy_value), [settled_way](js-dataflow.rofl.md#settled_way), [strict_eq](js-dataflow.rofl.md#strict_eq), [truth_not](js-dataflow.rofl.md#truth_not)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-host, in the flow: [env_read](js-host.rofl.md#env_read)
@@ -728,7 +728,7 @@ Declared as facts:
 
 <a id="case_lit"></a>`case_lit`(Sw, V) if [`case_of`](#case_of)(Sw, something, V).
 
-<a id="switched"></a>`switched`(Sw, D) if [`case_in`](#case_in)(Sw, something) and [`nth`](#nth)(Sw, 0, D).
+<a id="switched"></a>`switched`(Sw, D) if [`case_in`](#case_in)(Sw, something), [`nth`](#nth)(Sw, I, D), and I is 0.
 
 <a id="case_reads"></a>`case_reads`(C, D) if [`case_in`](#case_in)(Sw, C) and [`switched`](#switched)(Sw, D).
 
@@ -815,16 +815,12 @@ Declared as facts:
 > its field (arg_from), or what the model cannot read (arg_unread). Left out, or a field an object literal does not
 > write, it is `undefined`.
 
-<a id="arg_val"></a>`arg_val`(X, J, "", V) if all of:
-  - [`gate_arg`](#gate_arg)(X, J, "");
-  - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-  - Y [holds the literal](js-dataflow.rofl.md#lit_of) V.
+<a id="arg_val"></a>`arg_val`(X, J, "", V) if [`gate_arg`](#gate_arg)(X, J, "") and [`arg_lit`](js-dataflow.rofl.md#arg_lit)(X, J, V).
 
 `arg_val`(X, J, K, V) if all of:
   - [`gate_arg`](#gate_arg)(X, J, K);
   - a key K differs from "";
-  - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-  - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+  - an invocation X [is handed](js-dataflow.rofl.md#arg_node) at an index J a node O;
   - [the member](js-dataflow.rofl.md#member_value) K of O holds a node N;
   - N [holds the literal](js-dataflow.rofl.md#lit_of) V.
 
@@ -850,8 +846,7 @@ Declared as facts:
 `arg_val`(X, J, K, `undefined`) if all of:
   - [`gate_arg`](#gate_arg)(X, J, K);
   - a key K differs from "";
-  - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at an index J;
-  - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+  - an invocation X [is handed](js-dataflow.rofl.md#arg_node) at an index J a node O;
   - O [is an object literal](js-dataflow.rofl.md#obj_lit);
   - unless [the member](js-dataflow.rofl.md#member_value) K of O holds some node;
   - unless [`spread_props`](#spread_props)(O, something, something).

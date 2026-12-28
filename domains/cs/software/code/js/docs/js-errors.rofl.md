@@ -50,12 +50,11 @@ Reads:
 - from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [runs](js-callgraph.rofl.md#runs)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
 - from js-controlflow, in the flow: [reject_call](js-controlflow.rofl.md#reject_call), [rejects_with](js-controlflow.rofl.md#rejects_with)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [tried](js-dataflow.rofl.md#tried)
+- from js-dataflow, in the flow: [arg_node](js-dataflow.rofl.md#arg_node), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [tried](js-dataflow.rofl.md#tried)
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
 - from js-es-effects, in the main: [amb_es_label](js-es-effects.rofl.md#amb_es_label)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [pkg_draws](js-jsx.rofl.md#pkg_draws)
 - from js-libraries, in the walk: [jobs](js-libraries.rofl.md#jobs)
-- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
@@ -270,15 +269,11 @@ Declared as facts:
    - a call C [calls back](js-callgraph.rofl.md#calls_back) F `later`;
    - [`may_fail`](#may_fail)(F).
 
-<a id="takes_fn"></a>`takes_fn`(C) if all of:
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-  - X [holds the node](js-dataflow.rofl.md#node_of) F;
-  - F [is a function value](js-surface.rofl.md#fn_value).
+<a id="takes_fn"></a>`takes_fn`(C) if an invocation C [is handed](js-dataflow.rofl.md#arg_node) at some index a node F and F [is a function value](js-surface.rofl.md#fn_value).
 
 <a id="promise_call"></a>`promise_call`(M, X, Key) if all of:
   - [the callee](js-callgraph.rofl.md#callee_of) of a call M is a node N;
-  - N [reads a key of](js-structure.rofl.md#object_of) a node X;
-  - N [selects](js-dataflow.rofl.md#selects) Key;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(N, X, Key);
   - [`err_promise_key`](#err_promise_key)(Key).
 
 > WHAT GETS OUT: an entry that fails, a promise dropped on the floor, a callback the event loop runs (a timer, an
@@ -396,8 +391,7 @@ Declared as facts:
 
 1. if G [answers to](js-callgraph.rofl.md#fn_name) a name N;
 2. if all of:
-   - G is a [function](js-callgraph.rofl.md#fn_node);
-   - P [is nearest to](#nearest_v) G;
+   - [`written_by`](#written_by)(G, P);
    - [`thrower_name`](#thrower_name)(P, N);
    - unless [`named_thrower`](#named_thrower)(G);
 3. if all of:
@@ -408,7 +402,9 @@ Declared as facts:
 
 <a id="named_thrower"></a>`named_thrower`(G) if G [answers to](js-callgraph.rofl.md#fn_name) some name.
 
-<a id="written_in"></a>`written_in`(G) if a [function](js-callgraph.rofl.md#fn_node) P [is nearest to](#nearest_v) a node G.
+<a id="written_in"></a>`written_in`(G) if [`written_by`](#written_by)(G, something).
+
+<a id="written_by"></a>`written_by`(a [function](js-callgraph.rofl.md#fn_node) G, P) if P [is nearest to](#nearest_v) G.
 
 <a id="throw_fn"></a>`throw_fn`(S, V, N) if all of:
   - [`throws`](#throws)(S, V);
@@ -571,5 +567,5 @@ Declared as facts:
 1. if some invocation [ends up running](js-answers.rofl.md#runs_here) G;
 2. if some invocation [may run](js-answers.rofl.md#may_run) G;
 3. if [`runs`](js-callgraph.rofl.md#runs)(something, G) in the walk;
-4. if some invocation [passes](js-dataflow.rofl.md#arg_at) a node X at some index and X [holds the node](js-dataflow.rofl.md#node_of) G.
+4. if some invocation [is handed](js-dataflow.rofl.md#arg_node) at some index G.
 

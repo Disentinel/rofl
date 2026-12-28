@@ -121,7 +121,7 @@ of_one_test[walk](N)       :- ident_in[code](N, Name, _), one_test(Name), not pa
 of_one_test[walk](N)       :- member[value](N, O, _), of_one_test[walk](O).
 of_one_test[walk](T)       :- callee[value](T, N), member[value](N, O, "each"), of_one_test[walk](O).
 edb(one_test). one_test("it"). one_test("test"). one_test("specify").
-held_by_test[walk](C, G)    :- test_body[walk](G), inside[tree](G, C), call[value](C).
+held_by_test[walk](C, G)    :- test_body[walk](G), inside[tree](G, C), plain_call[code](C).
 held_by_test[walk](F, G)    :- test_body[walk](G), inside[tree](G, F), fn_value[flow](F).
 in_a_test[walk](C)         :- held_by_test[walk](C, _).
 spills[walk](G)            :- writes_at[walk](L), written_name[walk](L, X), test_body[walk](G), inside[tree](G, X), not of_the_test[walk](X, G).
@@ -142,7 +142,7 @@ written_part[walk](L, O)   :- written_part[walk](L, P), object_of[code](P, O).
 kept_to[walk](F, G)        :- held_by_test[walk](F, G), fn_value[flow](F), not spills[walk](G).
 stays_in[walk](F)          :- kept_to[walk](F, _).
 run_there[walk](C, F)      :- stays_in[walk](F), does[walk](F, run(C)), not in_a_test[walk](C), not in_off[walk](C).
-run_there[walk](C, F)      :- kept_to[walk](F, G), does[walk](F, run(C)), held_by_test[walk](C, G).
+run_there[walk](C, F)      :- kept_to[walk](F, G), does_few[walk](F, run(C)), held_by_test[walk](C, G).
 
 -- the same of an object: what one test made with `new`, or by a call that did, is not what a call in another runs a method of (met_for, js-walk-objects.rofl)
 --   made_apart[walk](C, G)  the call or `new` C stands in the test G, which leaves nothing
@@ -169,7 +169,7 @@ maker_of[walk](F)          :- made_by_test[walk](_, F, _).
 made_beside[walk](F, File) :- maker_of[walk](F), resolves[code](C, F), not made_in_one[walk](C), not inside[tree](F, C), at[tree](C, File, _).
 made_in_one[walk](C)       :- made_by_test[walk](_, _, C).
 -- (`wrap(boot)`, `class My extends Boot`, `const make = boot`: called where nobody sees the arguments)
-lent_away[walk](F)         :- maker_of[walk](F), node_of[flow](X, F), arg_at[flow](C, I, X), not inherits_first[walk](C, I).
+lent_away[walk](F)         :- maker_of[walk](F), arg_node[flow](C, I, F), not inherits_first[walk](C, I).
 inherits_first[walk](C, 0) :- inherits_call[walk](C).
 lent_away[walk](F)         :- maker_of[walk](F), node_of[flow](X, F), extends[value](_, X).
 holds_tests[walk](File)    :- test_body[walk](G), at[tree](G, File, _).
@@ -182,18 +182,18 @@ nothing_said[walk](V)      :- literal[value](V, X), says_nothing(X).
 nothing_said[walk](V)      :- free_global[code](V, "undefined", _).
 edb(says_nothing). says_nothing(null). says_nothing(undefined). says_nothing(false).
 -- (`opts.timeout = Number(opts.timeout) || 0`, `this._opts = opts`, and nobody else writes either)
-defaulted[walk](L, F, I, K, V) :- maker_param[walk](U, F, I), object_of[code](L, U), selects[flow](L, K), assign[value](_, L, E), logical[value](E, "||", X, D), literal[value](D, V), of_same_key[walk](X, F, I, K).
+defaulted[walk](L, F, I, K, V) :- maker_param[walk](U, F, I), member_key[flow](L, U, K), assign[value](_, L, E), logical[value](E, "||", X, D), literal[value](D, V), of_same_key[walk](X, F, I, K).
 left_out[walk](F, I, K, V) :- defaulted[walk](_, F, I, K, V), not opts_made[walk](F, I), not set_beside[walk](K).
-set_beside[walk](K)        :- defaulted[walk](_, _, _, K, _), selects[flow](L, K), assign[value](_, L, _), object_of[code](L, X), not defaulted[walk](L, _, _, _, _), not this_of[walk](X, _).
+set_beside[walk](K)        :- defaulted[walk](_, _, _, K, _), assign[value](_, L, _), member_key[flow](L, X, K), not defaulted[walk](L, _, _, _, _), not this_of[walk](X, _).
 opts_made[walk](F, I)      :- maker_param[walk](L, F, I), assign[value](_, L, V), not bare_opts[walk](V).
 bare_opts[walk](V)         :- nothing_said[walk](V).
 bare_opts[walk](V)         :- literal_obj[walk](V), not has[walk](V, _, _), not poured_opt[walk](V).
 bare_opts[walk](V)         :- logical[value](V, _, U, W), maker_param[walk](U, _, _), literal_obj[walk](W), not has[walk](W, _, _), not poured_opt[walk](W).
-of_same_key[walk](X, F, I, K) :- maker_param[walk](U, F, I), object_of[code](X, U), selects[flow](X, K).
+of_same_key[walk](X, F, I, K) :- maker_param[walk](U, F, I), member_key[flow](X, U, K).
 of_same_key[walk](X, F, I, K) :- of_same_key[walk](A, F, I, K), arg_at[flow](X, 0, A), callee[value](X, N), free_global[code](N, "Number", _).
-kept_opts[walk](F, I, L)   :- left_out[walk](F, I, _, _), maker_param[walk](U, F, I), assign[value](_, T, U), object_of[code](T, S), this_of[walk](S, F), selects[flow](T, L), not put_twice[walk](T, L).
-put_twice[walk](T, L)      :- left_out[walk](F, _, _, _), this_of[walk](S, F), object_of[code](T, S), selects[flow](T, L), selects[flow](T2, L), assign[value](_, T2, _), T != T2.
-opts_read[walk](R, F, I, K, V) :- kept_opts[walk](F, I, L), left_out[walk](F, I, K, V), selects[flow](M, L), object_of[code](R, M), selects[flow](R, K).
+kept_opts[walk](F, I, L)   :- left_out[walk](F, I, _, _), maker_param[walk](U, F, I), assign[value](_, T, U), member_key[flow](T, S, L), this_of[walk](S, F), not put_twice[walk](T, L).
+put_twice[walk](T, L)      :- left_out[walk](F, _, _, _), this_of[walk](S, F), member_key[flow](T, S, L), selects[flow](T2, L), assign[value](_, T2, _), T != T2.
+opts_read[walk](R, F, I, K, V) :- kept_opts[walk](F, I, L), left_out[walk](F, I, K, V), selects[flow](M, L), member_key[flow](R, M, K).
 off_arm[walk](N, F, I, K)  :- opts_read[walk](R, F, I, K, V), binary[value](G, Op, R, S), literal[value](S, V), says_same(Op), tested_at[walk](N, G, falsy).
 off_arm[walk](N, F, I, K)  :- opts_read[walk](R, F, I, K, V), binary[value](G, Op, R, S), literal[value](S, V), says_other(Op), tested_at[walk](N, G, truthy).
 told_in_test[walk](G, F, I, it) :- made_by_test[walk](G, F, C), arg_at[flow](C, I, A), not nothing_said[walk](A).
@@ -212,14 +212,14 @@ named_too[walk](N, H)      :- arm_fn[walk](N, H), assign[value](_, L, H), select
 off_tree[walk](N, N)       :- off_arm[walk](N, _, _, _).
 off_tree[walk](H, N)       :- arm_fn[walk](N, H), not named_too[walk](N, H).
 off_part[walk](H, N)       :- off_tree[walk](T, N), inside[tree](T, H), fn_value[flow](H).
-off_part[walk](C, N)       :- off_tree[walk](T, N), inside[tree](T, C), call[value](C).
+off_part[walk](C, N)       :- off_tree[walk](T, N), inside[tree](T, C), plain_call[code](C).
 off_part[walk](H, N)       :- off_tree[walk](H, N), fn_value[flow](H).
 in_off[walk](H)            :- off_part[walk](H, _).
 shut_part[walk](G, H)      :- shut_in[walk](G, N), off_part[walk](H, N).
 open_part[walk](G, H)      :- in_off[walk](H), test_body[walk](G), not shut_part[walk](G, H).
-run_there[walk](C, F)      :- in_off[walk](F), is_fn[walk](F), does[walk](F, run(C)), not in_a_test[walk](C).
-run_there[walk](C, F)      :- in_off[walk](F), is_fn[walk](F), does[walk](F, run(C)), held_by_test[walk](C, G), open_part[walk](G, F).
-run_there[walk](C, F)      :- kept_to[walk](F, G), does[walk](F, run(C)), in_off[walk](C), open_part[walk](G, C).
+run_there[walk](C, F)      :- in_off[walk](F), is_fn[walk](F), does_few[walk](F, run(C)), not in_a_test[walk](C).
+run_there[walk](C, F)      :- in_off[walk](F), is_fn[walk](F), does_few[walk](F, run(C)), held_by_test[walk](C, G), open_part[walk](G, F).
+run_there[walk](C, F)      :- kept_to[walk](F, G), does_few[walk](F, run(C)), in_off[walk](C), open_part[walk](G, C).
 
 -- `this._server = server || this`: at an object made with nothing handed there the field is the object itself, at the others what was handed. What is
 -- asked of the field is asked of the class through that one `this`, so it is an object of its own, else_this(T), and a call in a test
@@ -231,8 +231,8 @@ has_heir[walk](CD)         :- es_static_call[code](C, "Object", "create", _), ar
 has_heir[walk](CD)         :- es_static_call[code](C, "Object", "setPrototypeOf", _), arg_at[flow](C, 1, Q), proto[walk](Q, CD).
 apart_this[walk](T)        :- self_else[walk](T, _, _).
 class_else[walk](else_this(T), CD) :- apart_this[walk](T), in_class[walk](T, CD).
-inst[walk](else_this(T), J) :- apart_this[walk](T), does[walk](T, J).
-hands_object[walk](C, I)   :- made_by_test[walk](_, F, C), self_else[walk](_, F, I), arg_at[flow](C, I, A), node_of[flow](A, O), literal_obj[walk](O).
+inst[walk](else_this(T), J) :- apart_this[walk](T), does_few[walk](T, J).
+hands_object[walk](C, I)   :- made_by_test[walk](_, F, C), self_else[walk](_, F, I), arg_node[flow](C, I, O), literal_obj[walk](O).
 calls_bare[walk](G, F, I)  :- made_by_test[walk](G, F, C), self_else[walk](_, F, I), not hands_object[walk](C, I).
 hides_from[walk](T, C)     :- self_else[walk](T, F, I), made_by_test[walk](G, F, _), not calls_bare[walk](G, F, I), not lent_beside[walk](G, F), not lent_away[walk](F), not spills[walk](G), held_by_test[walk](C, G).
 

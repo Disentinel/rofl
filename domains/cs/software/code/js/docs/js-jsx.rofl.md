@@ -19,11 +19,11 @@ default: walk
 
 Reads:
 
-- from js-bundles: [does](js-bundles.rofl.md#does)
 - from js-callgraph, in the code: [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node)
 - from js-dataflow, in the code: [exports_value](js-dataflow.rofl.md#exports_value)
 - from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [ctor](js-prototypes.rofl.md#ctor)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few)
 - from outside these files, in the ast_oxc:
   - <a id="child"></a>`child`
   - <a id="oxc_a"></a>`oxc_a`
@@ -197,7 +197,7 @@ Declared as facts:
 
 > and gives back what F does: `const page = <App/>; page.toString()`, a renderer that reads `page.tag`
 
-<a id="result"></a>An invocation is asked of its result J if it [is asked](js-bundles.rofl.md#does) J and [`own_call`](#own_call)(it, something).
+<a id="result"></a>An invocation is asked of its result J if [`does_few`](js-walk-questions.rofl.md#does_few)(it, J) and [`own_call`](#own_call)(it, something).
 
 > A PACKAGE'S
 

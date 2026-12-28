@@ -6,8 +6,8 @@ does[walk](O, put(K, V)) :- puts[walk](O, K, V), not of_scope[walk](O), known[wa
 does[walk](O, at(K, to(N))) :- mem[walk](N, O, K), not of_scope[walk](O), known[walk](K), busy[walk](N), not of_promise[walk](N).
 does[walk](O, at(K, to(E))) :- el_mem[walk](E, O, K), not of_scope[walk](O), known[walk](K), busy[walk](E).
 busy[walk](N) :- asker[walk](N), does[walk](N, _).
-busy[walk](N) :- guarded[walk](N), does[walk](N, _).
-busy[walk](N) :- back_door[walk](_, _, N, _), does[walk](N, _).
+busy[walk](N) :- guarded[walk](N), does_few[walk](N, _).
+busy[walk](N) :- back_door[walk](_, _, N, _), does_few[walk](N, _).
 asker[walk](N) :- mem[walk](N, _, _).
 asker[walk](E) :- el_mem[walk](E, _, _).
 asker[walk](U) :- elof[walk](U, _).
@@ -23,7 +23,7 @@ binds[walk](B) :- captures[walk](B, _, _, _, _).
 binds[walk](B) :- captures_this[walk](B, _, _).
 jobs[walk](ks(A, K), J) :- lands_key[walk](A, K, T), jobs_to[walk](T, J).
 -- (the questions asked again by an own field, by a key and by the elements of a list, gone through once)
-jobs_to[walk](T, J) :- asked_again[walk](T), jobs[walk](T, J).
+jobs_to[walk](T, J) :- asked_again[walk](T), jobs_few[walk](T, J).
 asked_again[walk](T) :- lands_key[walk](_, _, T).
 asked_again[walk](T) :- owned[walk](_, T).
 asked_again[walk](T) :- asks_nth[walk](_, T).
@@ -42,12 +42,15 @@ known[walk](K) :- ctorp[walk](_, K, _).
 does[walk](X, at(each, to(U))) :- elof[walk](U, X), busy[walk](U), not elof_at[walk](U, _).
 -- `xs[0]` is the first, not any
 does[walk](X, at(nth(K), to(U))) :- elof[walk](U, X), busy[walk](U), elof_at[walk](U, K).
-does[walk](V, J) :- each_of[walk](U, F, I), does[walk](U, J), runs[walk](C, F), arg[walk](C, I, A), elem[walk](A, V).
+hands_q[walk](U, V) :- each_of[walk](U, F, I), runs[walk](C, F), arg[walk](C, I, A), elem[walk](A, V).
+-- `hands_q(E, X)`: whatever is asked of E is asked of X. Every way of handing on that asks nothing of the question is said here, so that a question looks once
+-- where it goes and not once for each way
+does[walk](X, J) :- hands_q[walk](E, X), does[walk](E, J).
 does[walk](X, J) :- takes[walk](E, X), does[walk](E, J), not guarded[walk](E).
 does[walk](X, J) :- takes[walk](E, X), past_guard[walk](E, J).
-does[walk](X, J) :- brings[walk](E, X), does[walk](E, J).
+hands_q[walk](E, X) :- brings[walk](E, X).
 brings[walk](E, X) :- imp[walk](E, X), whole[walk](X).
-does[walk](R, J) :- same[walk](C, R), does[walk](C, J), not k_catch[walk](C).
+hands_q[walk](C, R) :- same[walk](C, R), not k_catch[walk](C).
 whole[walk](X) :- is_fn[walk](X).
 whole[walk](X) :- cls[walk](X).
 whole[walk](X) :- modm[walk](X, _, _).
@@ -61,7 +64,7 @@ keeper_at[walk](E, F, I) :- param[walk](E, F, I), keeper_fn[walk](F), not no_obj
 branch_at[walk](E)       :- in_arm[walk](E), not no_object[walk](E).
 -- (what a branch does is asked of the calls that take it, js-walk-arms.rofl)
 socket[walk](F, ar(E), J) :- armed[walk](F, E, _), at_arm[walk](E, J), not keeper_fn[walk](F).
-at_arm[walk](E, J)       :- branch_at[walk](E), does[walk](E, J), not guarded[walk](E).
+at_arm[walk](E, J)       :- branch_at[walk](E), does_few[walk](E, J), not guarded[walk](E).
 at_arm[walk](E, J)       :- branch_at[walk](E), past_guard[walk](E, J).
 at_arm[walk](E, what(A)) :- in_arm[walk](E), no_object[walk](E), does[walk](E, what(A)).
 -- `typeof x === 'function' ? x(el) : use(x)`: there x is any thing but a function: no call runs it, and what is asked of it further on
@@ -84,7 +87,7 @@ made_over[walk](B, F, I)  :- assign[value](A, L, _), plain_assign[flow](A), para
 right_in[walk](A, B)      :- assign[value](A, _, _), edge[tree](B, A).
 right_in[walk](A, B)      :- assign[value](A, _, _), edge[tree](B, S), edge[tree](S, A).
 no_call[walk](turned_past(E))    :- turned_past[walk](E).
-does[walk](turned_past(E), J)    :- turned_past[walk](E), does[walk](E, J).
+does[walk](turned_past(E), J)    :- turned_past[walk](E), does_few[walk](E, J).
 socket[walk](F, I, what(A)) :- no_object[walk](E), param[walk](E, F, I), does[walk](E, what(A)), not keeper_fn[walk](F), not in_arm[walk](E).
 -- `if (typeof x === 'object') .. else use(x)`, `typeof x === 'string' ? use(x) : ..`: at such a read x is no object, whatever
 -- objects the callers hand; only which string or number it is is asked of them
@@ -132,7 +135,7 @@ kind_test[walk](G, O, list) :- binary[value](G, "instanceof", O, C), free_global
 kind_test[walk](G, O, list) :- callback_site[code](G, "Array", "isArray"), arg_at[flow](G, 0, O).
 -- `isAsync(f) ? asyncify(f) : f`, where `isAsync` reads `f[Symbol.toStringTag] === 'AsyncFunction'`: whether a function is `async` its
 -- text says, so each function that comes goes one way
-kind_test[walk](G, O, async_fn) :- resolves[code](G, F), says_async[walk](F), nth[tree](G, 0, O).
+kind_test[walk](G, O, async_fn) :- resolves[code](G, F), says_async[walk](F), nth[tree](G, I, O), I = 0.
 kind_test[walk](G, O, async_fn) :- tag_test[walk](G, O).
 says_async[walk](F) :- returns[flow](F, G), tag_test[walk](G, O), param[walk](O, F, 0).
 tag_test[walk](G, O) :- binary[value](G, "===", N, A), literal[value](A, "AsyncFunction"), selects_c[flow](N, symbol_to_string_tag), object_of[code](N, O).
@@ -173,16 +176,16 @@ guarded[walk](U)     :- guard[walk](U, _, _).
 of_a_kind[walk](U)   :- guard[walk](U, truthy, _).
 no_list[walk](U)     :- guard[walk](U, falsy, list).
 past_guard[walk](U, gd(U)) :- guarded[walk](U), busy[walk](U).
-past_guard[walk](U, run(C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_own_door[walk](U), not no_call[walk](U), does[walk](U, run(C)).
-past_guard[walk](U, run_on(O, C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_own_door[walk](U), not no_call[walk](U), does[walk](U, run_on(O, C)).
-past_guard[walk](U, own(O, T)) :- guarded[walk](U), does[walk](U, own(O, T)).
+past_guard[walk](U, run(C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_own_door[walk](U), not no_call[walk](U), does_few[walk](U, run(C)).
+past_guard[walk](U, run_on(O, C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_own_door[walk](U), not no_call[walk](U), does_few[walk](U, run_on(O, C)).
+past_guard[walk](U, own(O, T)) :- guarded[walk](U), does_few[walk](U, own(O, T)).
 tok_b[walk](gd(U)) :- past_guard[walk](U, gd(U)).
 tok_b[walk](gu(U)) :- past_guard[walk](U, gd(U)).
 jobs[walk](gd(U), gu(U)) :- past_guard[walk](U, gd(U)).
-jobs[walk](gu(U), J) :- guarded[walk](U), does[walk](U, J).
+jobs[walk](gu(U), J) :- guarded[walk](U), does_few[walk](U, J).
 door[walk](gd(U), gu(U), U) :- guarded[walk](U).
 -- (`const options = args[0]` past `typeof args[0] === 'function'`, then `options[name]`: any name of what went through)
-holds[walk](O, at(each, J)) :- at_obj[walk](O, gu(U)), literal_obj[walk](O), guarded[walk](U), does[walk](U, at(each, J)).
+holds[walk](O, at(each, J)) :- at_obj[walk](O, gu(U)), literal_obj[walk](O), guarded[walk](U), does_few[walk](U, at(each, J)).
 let_in[walk](CD, U) :- guard[walk](U, truthy, A), above_said[walk](CD, A).
 kept_out[walk](CD, U) :- guard[walk](U, falsy, A), above_said[walk](CD, A).
 -- a class of the host, `e instanceof Error`: a class of the code is one where it stands on a class the code does not hold
@@ -195,7 +198,7 @@ kept_out[walk](CD, U) :- not_host[walk](U, Name), free_global[code](X, Name, _),
 edb(has_methods).
 has_methods("object"). has_methods("function").
 socket[walk](F, I, J) :- at_keeper[walk](F, I, J), outside[walk](J).
-at_keeper[walk](F, I, J) :- keeper_at[walk](E, F, I), does[walk](E, J), not guarded[walk](E).
+at_keeper[walk](F, I, J) :- keeper_at[walk](E, F, I), does_few[walk](E, J), not guarded[walk](E).
 at_keeper[walk](F, ar(E), J) :- armed[walk](F, E, _), at_arm[walk](E, J), keeper_fn[walk](F).
 at_keeper[walk](F, I, J) :- keeper_at[walk](E, F, I), past_guard[walk](E, J).
 outside[walk](T) :- at_keeper[walk](_, _, T), tok_b[walk](T).
@@ -234,7 +237,7 @@ free[walk](J) :- does[walk](_, J), Kind is functor_of(J), kind_at(free, Kind).
 free[walk](at(K, T)) :- socket[walk](_, _, at(K, T)).
 free[walk](back(T)) :- socket[walk](_, _, back(T)).
 -- opened at X: the jobs inside, one within another
-open[walk](E, T) :- does[walk](E, T), full[walk](T), runs_out[walk](E), not is_fn[walk](E).
+open[walk](E, T) :- does_full[walk](E, T), runs_out[walk](E), not is_fn[walk](E).
 runs_out[walk](E) :- is_host[walk](E, _).
 runs_out[walk](E) :- settler[walk](E, _, _).
 -- WHAT A PLACE RUNS, over the calls the walk found: `enters(X, F)`, X a call, a `new`, a read of a getter. A class stands

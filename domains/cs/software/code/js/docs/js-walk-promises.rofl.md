@@ -20,17 +20,17 @@ default: walk
 
 Reads:
 
-- from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts)
+- from js-bundles: [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts)
 - from js-callgraph, in the code: [expr_class](js-callgraph.rofl.md#expr_class), [resolves](js-callgraph.rofl.md#resolves)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
 - from js-dataflow, in the code: [binder](js-dataflow.rofl.md#binder), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [own_read](js-dataflow.rofl.md#own_read), [plain_assign](js-dataflow.rofl.md#plain_assign), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [member_key](js-dataflow.rofl.md#member_key), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [own_read](js-dataflow.rofl.md#own_read), [plain_assign](js-dataflow.rofl.md#plain_assign), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [this_host](js-dataflow.rofl.md#this_host)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [in_class](js-prototypes.rofl.md#in_class)
-- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
+- from js-structure, in the code: [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint-checks, in the taint: [settled_in](js-taint-checks.rofl.md#settled_in)
 - from js-text: [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_then](js-text.rofl.md#x_then)
@@ -38,7 +38,7 @@ Reads:
 - from js-walk-forms: [stands_here](js-walk-forms.rofl.md#stands_here), [then_does](js-walk-forms.rofl.md#then_does)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [src](js-walk-language.rofl.md#src)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
-- from js-walk-questions: [reader](js-walk-questions.rofl.md#reader)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [reader](js-walk-questions.rofl.md#reader)
 - from outside these files, in the tree:
   - <a id="nth"></a>`nth`
 - from outside these files, in the value:
@@ -110,20 +110,20 @@ A node is the value of a node V if [`own_read`](js-dataflow.rofl.md#own_read)(it
 
 1. if all of:
    - [`own_put`](#own_put)(C, K, V);
-   - a node C [is asked](js-bundles.rofl.md#does) at(K, to(N));
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(C, at(K, to(N)));
    - E is to(N);
    - unless [`of_value`](#of_value)(N);
 2. if all of:
    - [`own_put`](#own_put)(C, K, V);
-   - a node C [is asked](js-bundles.rofl.md#does) at(K, R);
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(C, at(K, R));
    - [`reader`](js-walk-questions.rofl.md#reader)(R, N);
    - E is to(N);
    - unless [`of_value`](#of_value)(N).
 
 `read_by`(R) if all of:
   - [`own_put`](#own_put)(C, K, something);
-  - a node C [is asked](js-bundles.rofl.md#does) at(K, a job R);
-  - R [waits on a key](js-libraries.rofl.md#rd_t).
+  - [`does_few`](js-walk-questions.rofl.md#does_few)(C, at(K, R));
+  - a job R [waits on a key](js-libraries.rofl.md#rd_t).
 
 <a id="of_value"></a>`of_value`(N) if all of:
   - [`own_put`](#own_put)(something, K, something);
@@ -189,16 +189,14 @@ A node is the value of a node M if [`just_put`](#just_put)(it, M).
   - [`x_then`](js-text.rofl.md#x_then)(M, something, something);
   - [`assign`](#assign)(X, L, M);
   - X [is plain](js-dataflow.rofl.md#plain_assign);
-  - a node L [reads a key of](js-structure.rofl.md#object_of) a node T;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(L, T, K);
   - some node [hosts](js-dataflow.rofl.md#this_host) T;
   - [`nth`](#nth)(B, I, X);
   - J is I + 1;
   - [`nth`](#nth)(B, J, Q);
   - [`returns`](js-dataflow.rofl.md#returns)(Q, R) in the value;
-  - a node R [reads a key of](js-structure.rofl.md#object_of) a node T2;
-  - some node [hosts](js-dataflow.rofl.md#this_host) T2;
-  - L [selects](js-dataflow.rofl.md#selects) K;
-  - R [selects](js-dataflow.rofl.md#selects) K.
+  - [`member_key`](js-dataflow.rofl.md#member_key)(R, T2, K);
+  - some node [hosts](js-dataflow.rofl.md#this_host) T2.
 
 <a id="put_now"></a>`put_now`(R) if [`just_put`](#just_put)(R, something).
 

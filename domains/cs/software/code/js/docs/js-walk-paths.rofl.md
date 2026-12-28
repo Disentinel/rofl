@@ -20,9 +20,8 @@ Reads:
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-jsx: [result](js-jsx.rofl.md#result)
-- from js-libraries: [jobs](js-libraries.rofl.md#jobs)
 - from js-named-calls: [asker](js-named-calls.rofl.md#asker), [part_read](js-named-calls.rofl.md#part_read)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
@@ -32,7 +31,7 @@ Reads:
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [ret_lit](js-walk-literals.rofl.md#ret_lit)
 - from js-walk-objects: [goes_down](js-walk-objects.rofl.md#goes_down), [kept_fn](js-walk-objects.rofl.md#kept_fn)
-- from js-walk-questions: [leads](js-walk-questions.rofl.md#leads), [not_at](js-walk-questions.rofl.md#not_at), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [jobs_few](js-walk-questions.rofl.md#jobs_few), [leads](js-walk-questions.rofl.md#leads), [not_at](js-walk-questions.rofl.md#not_at), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -128,14 +127,12 @@ Phrases this file defines in one step, each by the sentence it stands for:
 1. if all of:
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key W;
    - [`get_by`](#get_by)(W, F, I);
-   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-   - X [holds the literal](js-dataflow.rofl.md#lit_of) K;
+   - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, I, K);
    - `string` is type_of(K);
 2. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`path_get`](#path_get)(F, I);
-   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-   - X [holds the literal](js-dataflow.rofl.md#lit_of) K;
+   - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, I, K);
    - `string` is type_of(K).
 
 `by_path`(C) if [`path_at`](#path_at)(C, something, something).
@@ -145,15 +142,13 @@ Phrases this file defines in one step, each by the sentence it stands for:
 1. if all of:
    - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key W;
    - [`put_by`](#put_by)(W, F, I, J);
-   - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index I;
-   - B [holds the literal](js-dataflow.rofl.md#lit_of) K;
+   - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, I, K);
    - `string` is type_of(K);
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
 2. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`path_put`](#path_put)(F, I, J);
-   - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index I;
-   - B [holds the literal](js-dataflow.rofl.md#lit_of) K;
+   - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, I, K);
    - `string` is type_of(K);
    - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J.
 
@@ -356,27 +351,23 @@ A job N is a door either:
 
 <a id="on_way"></a>`on_way`(T, K) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
 
-In_p(K, a job T)
+<a id="way_jobs"></a>`way_jobs`(T, K, X) if [`on_way`](#on_way)(T, K) and [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, X).
+
+In_p(K, T)
 
 - hands on a job X if all of:
-  - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-libraries.rofl.md#jobs) X;
+  - [`way_jobs`](#way_jobs)(T, K, X);
   - [`not_at`](js-walk-questions.rofl.md#not_at)(X);
   - unless [`path_job`](#path_job)(X);
   - unless [`way_job`](#way_job)(X);
   - unless [`way_step`](#way_step)(X).
 - hands on at(S, X) if all of:
-  - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-libraries.rofl.md#jobs) at(S, X);
+  - [`way_jobs`](#way_jobs)(T, K, at(S, X));
   - unless [`path_job`](#path_job)(X);
   - unless [`way_step`](#way_step)(X).
-- hands on in_p(K, a job U) if all of:
-  - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-libraries.rofl.md#jobs) U;
-  - [`way_job`](#way_job)(U).
+- hands on in_p(K, U) if [`way_jobs`](#way_jobs)(T, K, U) and [`way_job`](#way_job)(U).
 - hands on a job U if all of:
-  - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-libraries.rofl.md#jobs) of_p(Q);
+  - [`way_jobs`](#way_jobs)(T, K, of_p(Q));
   - [`path_near`](#path_near)(Q, K);
   - [`job_of`](#job_of)(Q, K, U).
 
@@ -436,8 +427,7 @@ In_p(K, a job T)
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
   - [`goes_down`](js-walk-objects.rofl.md#goes_down)(F);
   - [`path_put`](#path_put)(F, I, J);
-  - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index I;
-  - B [holds the literal](js-dataflow.rofl.md#lit_of) K;
+  - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, I, K);
   - `string` is type_of(K);
   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J.
 

@@ -36,7 +36,7 @@ Reads:
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [obj_lit](js-dataflow.rofl.md#obj_lit)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
@@ -94,17 +94,14 @@ In the field:
 1. if all of:
    - [`form_new`](#form_new)(X);
    - a node O [holds the node](js-dataflow.rofl.md#node_of) X;
-   - a node N [reads a key of](js-structure.rofl.md#object_of) O;
-   - [the callee](js-callgraph.rofl.md#callee_of) of a call C is N;
-   - N [selects](js-dataflow.rofl.md#selects) Put;
+   - [`member_key`](js-dataflow.rofl.md#member_key)(N, O, Put);
+   - [the callee](js-callgraph.rofl.md#callee_of) of a call C is a node N;
    - [`form_put`](#form_put)(Put);
-   - C [passes](js-dataflow.rofl.md#arg_at) a node K at 0;
-   - K [holds the literal](js-dataflow.rofl.md#lit_of) Key;
+   - [`arg_lit`](js-dataflow.rofl.md#arg_lit)(C, 0, Key);
    - C [passes](js-dataflow.rofl.md#arg_at) a node V at 1;
 2. if all of:
    - [`form_new`](#form_new)(X);
-   - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
-   - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+   - an invocation X [is handed](js-dataflow.rofl.md#arg_node) at 0 a node O;
    - O [is an object literal](js-dataflow.rofl.md#obj_lit);
    - [the member](js-dataflow.rofl.md#member_value) Key of O holds a node V.
 
@@ -122,8 +119,7 @@ Declared as facts:
 2. if a node E [holds the node](js-dataflow.rofl.md#node_of) X and [`form_entry`](#form_entry)(X, Key, V);
 3. if all of:
    - a call E [calls the static](js-globals.rofl.md#es_static_call) "stringify" of "JSON" from some release;
-   - E [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
-   - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+   - E [is handed](js-dataflow.rofl.md#arg_node) at 0 a node O;
    - O [is an object literal](js-dataflow.rofl.md#obj_lit);
    - [the member](js-dataflow.rofl.md#member_value) Key of O holds a node V.
 
@@ -142,8 +138,7 @@ Declared as facts:
 
 1. if an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index and [`fields_here`](#fields_here)(X, Key, V);
 2. if all of:
-   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-   - X [holds the node](js-dataflow.rofl.md#node_of) O;
+   - an invocation C [is handed](js-dataflow.rofl.md#arg_node) at some index a node O;
    - O [is an object literal](js-dataflow.rofl.md#obj_lit);
    - F [is nearest to](#nearest_v) O;
    - F [is nearest to](#nearest_v) C;

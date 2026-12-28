@@ -32,7 +32,7 @@ Reads:
 - from js-concurrency, in the task: [checked](js-concurrency.rofl.md#checked)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly)
 - from js-dataflow, in the code: [arm_under](js-dataflow.rofl.md#arm_under), [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [fixed_read](js-dataflow.rofl.md#fixed_read), [free_global](js-dataflow.rofl.md#free_global), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [truth_of](js-dataflow.rofl.md#truth_of), [un_op](js-dataflow.rofl.md#un_op)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [sure_arm](js-dataflow.rofl.md#sure_arm), [write_of](js-dataflow.rofl.md#write_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [member_key](js-dataflow.rofl.md#member_key), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [sure_arm](js-dataflow.rofl.md#sure_arm), [write_of](js-dataflow.rofl.md#write_of)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-guards, in the gate: [after_return](js-guards.rofl.md#after_return), [switched](js-guards.rofl.md#switched), [tells](js-guards.rofl.md#tells)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
@@ -897,8 +897,7 @@ Declared as facts:
 2. if [`spoken`](#spoken)(X), F [uses](js-dataflow.rofl.md#param_use) N at a node X, and E is par(F, N);
 3. if all of:
    - [`spoken`](#spoken)(X);
-   - a node X [reads a key of](js-structure.rofl.md#object_of) a node O;
-   - X [selects](js-dataflow.rofl.md#selects) K;
+   - [`member_key`](js-dataflow.rofl.md#member_key)(X, O, K);
    - [`place`](#place)(O, P);
    - E is of(P, K);
 4. if [`spoken`](#spoken)(X), [`taken_as_is`](#taken_as_is)(X, Y), and [`place`](#place)(Y, E).
@@ -941,8 +940,7 @@ Declared as facts:
 3. if all of:
    - [`stands`](#stands)(of(P, K));
    - [`read_at`](#read_at)(O, P);
-   - a node E [reads a key of](js-structure.rofl.md#object_of) a node O;
-   - E [selects](js-dataflow.rofl.md#selects) K;
+   - [`member_key`](js-dataflow.rofl.md#member_key)(E, O, K);
    - X is of(P, K).
 
 <a id="means"></a>`means`(T, P, How, K) if [`says`](#says)(T, X, How, K) and [`place`](#place)(X, P).

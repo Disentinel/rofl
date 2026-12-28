@@ -73,20 +73,21 @@ k_catch[walk](M) :- x_then[walk](M, _, K), K = "catch".
 k_catch[walk](M) :- x_nargs[walk](M, 2), x_then[walk](M, _, K), K = "then".
 -- `p.catch(h)` gives what p gives, and no rejection of p: whoever waits for it waits for h, not for p. `val(T)`: T without its waits
 kept_value[walk](M, R) :- k_catch[walk](M), same[walk](M, R).
-does[walk](R, run(C)) :- kept_value[walk](M, R), does[walk](M, run(C)).
-does[walk](R, at(K, J)) :- kept_value[walk](M, R), does[walk](M, at(K, J)).
-does[walk](R, back(J)) :- kept_value[walk](M, R), does[walk](M, back(J)).
-does[walk](R, put(K, V)) :- kept_value[walk](M, R), does[walk](M, put(K, V)).
-does[walk](R, what(A)) :- kept_value[walk](M, R), does[walk](M, what(A)).
+does[walk](R, run(C)) :- kept_value[walk](M, R), does_few[walk](M, run(C)).
+does[walk](R, at(K, J)) :- kept_value[walk](M, R), does_few[walk](M, at(K, J)).
+does[walk](R, back(J)) :- kept_value[walk](M, R), does_few[walk](M, back(J)).
+does[walk](R, put(K, V)) :- kept_value[walk](M, R), does_few[walk](M, put(K, V)).
+does[walk](R, what(A)) :- kept_value[walk](M, R), does_few[walk](M, what(A)).
 does[walk](R, val(T)) :- kept_value[walk](M, R), kept_tok[walk](M, T).
-kept_tok[walk](M, T) :- kept_value[walk](M, _), does[walk](M, T), tok[walk](T).
+kept_tok[walk](M, T) :- kept_value[walk](M, _), does_tok[walk](M, T).
 val[walk](T) :- kept_tok[walk](_, T).
 val[walk](U) :- val[walk](T), j_tok[walk](T, U).
 tok[walk](val(T)) :- val[walk](T).
 jobs[walk](val(T), val(U)) :- val[walk](T), j_tok[walk](T, U).
 kind_at(val, run). kind_at(val, at). kind_at(val, back). kind_at(val, put).
 kind_at(val, what).
-jobs[walk](val(T), J) :- val[walk](T), jobs[walk](T, J), Kind is functor_of(J), kind_at(val, Kind).
+val_asks[walk](T, J) :- val[walk](T), jobs_few[walk](T, J).
+jobs[walk](val(T), J) :- val_asks[walk](T, J), Kind is functor_of(J), kind_at(val, Kind).
 -- all of a list
 jobs[walk](all(A), wait(A)) :- waited[walk](C, A), x_comb[walk](C, _).
 does[walk](X, at(each, all(A))) :- waited[walk](C, A), x_comb[walk](C, K), K != "resolve", arg[walk](C, 0, X).
@@ -96,7 +97,7 @@ each_waited[walk](C, A) :- inner[walk](C, _, at(each, all(A))).
 does[walk](X, wait(A)) :- each_waited[walk](C, A), hruns[walk](C, _, H), x_ret[walk](H, X).
 -- `new Promise((resolve, reject) => ..)`: a use N of its parameter K, wherever it is run
 settler[walk](N, C, K) :- x_exec[walk](C, _), hruns[walk](C, 0, E), param[walk](N, E, K).
-settles[walk](R, C, K) :- settler[walk](N, C, K), does[walk](N, run(R)).
+settles[walk](R, C, K) :- settler[walk](N, C, K), does_few[walk](N, run(R)).
 does[walk](X, wait(A)) :- waited[walk](C, A), settles[walk](R, C, 0), arg[walk](R, 0, X).
 -- what it is rejected with is what a handler or a catch was given
 says[walk](R, C, X) :- settles[walk](R, C, 1), arg[walk](R, 0, X).
@@ -105,7 +106,7 @@ passed[walk](T, A) :- waited[walk](C, A), says[walk](_, C, X), x_use[walk](X, P)
 on_reject[walk](M, X, 0) :- x_then[walk](M, X, K), K = "catch".
 on_reject[walk](M, X, 1) :- x_then[walk](M, X, K), K = "then".
 does[walk](X, wait(A)) :- waited[walk](C, A), says[walk](_, C, E), param[walk](E, H, 0), hruns[walk](M, I, H), on_reject[walk](M, X, I).
-does[walk](X, wait(A)) :- waited[walk](C, A), settler[walk](N, C, 1), does[walk](N, hrun(M, I)), on_reject[walk](M, X, I).
+does[walk](X, wait(A)) :- waited[walk](C, A), settler[walk](N, C, 1), does_few[walk](N, hrun(M, I)), on_reject[walk](M, X, I).
 -- a wait that goes through a function asked once: `w(T)` stands for all who wait there
 waits[walk](T) :- w_in[walk](T, _).
 w_in[walk](T, wait(A)) :- tok_b[walk](T), jobs[walk](T, wait(A)).
@@ -122,9 +123,10 @@ wait_job[walk](X) :- jobs[walk](X, wait(_)).
 wait_job[walk](X) :- wait_next[walk](X, _).
 wait_next[walk](X, U) :- jobs[walk](X, U), waits[walk](U).
 wait_k[walk](T, K) :- j_full[walk](T, U), wait_k[walk](U, K).
-waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), callee[walk](C, _).
+waited[walk](C, w(T)) :- does_wait[walk](C, T), callee[walk](C, _).
+does_wait[walk](C, T) :- does[walk](C, T), waits[walk](T).
 waited[walk](C, w(T)) :- inner[walk](C, _, T), waits[walk](T).
-waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), x_exec[walk](C, _).
+waited[walk](C, w(T)) :- does_wait[walk](C, T), x_exec[walk](C, _).
 born_of[walk](F, w(T)) :- out[walk](F, T), waits[walk](T), x_async[walk](F).
 -- `read() { return this.get() }`: only the wait goes on by the class; the rest of what is done with the result goes by the object
 does[walk](E, wait(w(T))) :- out[walk](F, T), waits[walk](T), src[walk](ret(F), E), callee[walk](E, N), of_own[walk](N).

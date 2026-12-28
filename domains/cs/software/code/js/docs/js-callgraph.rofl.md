@@ -27,7 +27,7 @@ Reads:
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be)
 - from js-controlflow: [pattern_accessor](js-controlflow.rofl.md#pattern_accessor), [pattern_next](js-controlflow.rofl.md#pattern_next)
 - from js-dataflow: [assigned](js-dataflow.rofl.md#assigned), [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [call_like](js-dataflow.rofl.md#call_like), [cjs_file](js-dataflow.rofl.md#cjs_file), [class_method](js-dataflow.rofl.md#class_method), [class_or_namespace](js-dataflow.rofl.md#class_or_namespace), [class_slot](js-dataflow.rofl.md#class_slot), [decl_at_top](js-dataflow.rofl.md#decl_at_top), [declarator_id](js-dataflow.rofl.md#declarator_id), [export_local](js-dataflow.rofl.md#export_local), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [imports_ns](js-dataflow.rofl.md#imports_ns), [logic_op](js-dataflow.rofl.md#logic_op), [named_decl](js-dataflow.rofl.md#named_decl), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [obj_prop](js-dataflow.rofl.md#obj_prop), [own_name](js-dataflow.rofl.md#own_name), [param_local](js-dataflow.rofl.md#param_local), [param_wrap](js-dataflow.rofl.md#param_wrap), [pat_in](js-dataflow.rofl.md#pat_in), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [ts_namespace](js-dataflow.rofl.md#ts_namespace), [var_decl](js-dataflow.rofl.md#var_decl)
-- from js-dataflow, in the flow: [applies](js-dataflow.rofl.md#applies), [arg_at](js-dataflow.rofl.md#arg_at), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [class_field_this](js-dataflow.rofl.md#class_field_this), [class_like](js-dataflow.rofl.md#class_like), [class_member_static](js-dataflow.rofl.md#class_member_static), [class_method_of](js-dataflow.rofl.md#class_method_of), [ctor_of](js-dataflow.rofl.md#ctor_of), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_node](js-dataflow.rofl.md#has_node), [input_param](js-dataflow.rofl.md#input_param), [invoked](js-dataflow.rofl.md#invoked), [isa](js-dataflow.rofl.md#isa), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_any](js-dataflow.rofl.md#member_any), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_obj_any](js-dataflow.rofl.md#member_obj_any), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of), [this_host](js-dataflow.rofl.md#this_host), [yields](js-dataflow.rofl.md#yields)
+- from js-dataflow, in the flow: [applies](js-dataflow.rofl.md#applies), [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [class_field_this](js-dataflow.rofl.md#class_field_this), [class_like](js-dataflow.rofl.md#class_like), [class_member_static](js-dataflow.rofl.md#class_member_static), [class_method_of](js-dataflow.rofl.md#class_method_of), [ctor_of](js-dataflow.rofl.md#ctor_of), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_node](js-dataflow.rofl.md#has_node), [input_param](js-dataflow.rofl.md#input_param), [invoked](js-dataflow.rofl.md#invoked), [isa](js-dataflow.rofl.md#isa), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_any](js-dataflow.rofl.md#member_any), [member_key](js-dataflow.rofl.md#member_key), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_obj_any](js-dataflow.rofl.md#member_obj_any), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of), [this_host](js-dataflow.rofl.md#this_host), [yields](js-dataflow.rofl.md#yields)
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype), [lib_member](js-dataflow.rofl.md#lib_member)
 - from js-es-effects, in the main: [host_calls_back](js-es-effects.rofl.md#host_calls_back)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
@@ -38,7 +38,7 @@ Reads:
 - from js-model, in the main: [unknown_type](js-model.rofl.md#unknown_type)
 - from js-modules: [binding](js-modules.rofl.md#binding), [default_declaration](js-modules.rofl.md#default_declaration), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [reexport_spec](js-modules.rofl.md#reexport_spec), [spec_external](js-modules.rofl.md#spec_external), [spec_internal](js-modules.rofl.md#spec_internal)
 - from js-named-calls, in the walk: [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
-- from js-structure: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [value_expr](js-structure.rofl.md#value_expr)
+- from js-structure: [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
@@ -799,9 +799,8 @@ A call
 
 1. if all of:
    - [the prototype](js-dataflow.rofl.md#prototype_of) of a node O is P;
-   - a node N [reads a key of](js-structure.rofl.md#object_of) O;
-   - [the callee](#callee_of) of C is N;
-   - N [selects](js-dataflow.rofl.md#selects) Key;
+   - [`member_key`](js-dataflow.rofl.md#member_key)(N, O, Key);
+   - [the callee](#callee_of) of C is a node N;
    - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
 2. if C [is a host site](js-host.rofl.md#host_site) of some host from P at Key;
 3. if all of:
@@ -811,18 +810,16 @@ A call
    - Key is `itself`;
 4. if all of:
    - [the callee](#callee_of) of C is a node M;
-   - M [reads a key of](js-structure.rofl.md#object_of) a node G;
-   - G [refers to the free](js-dataflow.rofl.md#free_global) P in some file;
-   - P [is a global](#lib_global) since some release with some form;
-   - M [selects](js-dataflow.rofl.md#selects) Key.
+   - [`member_key`](js-dataflow.rofl.md#member_key)(M, G, Key);
+   - a node G [refers to the free](js-dataflow.rofl.md#free_global) P in some file;
+   - P [is a global](#lib_global) since some release with some form.
 
 <a id="calls_back"></a>A call C calls back a node F a when When either:
 
 1. if all of:
    - C [is a callback site](#callback_site) of an origin O at Key;
    - O [calls back its argument](js-es-effects.rofl.md#host_calls_back) Key and I and When;
-   - C [passes](js-dataflow.rofl.md#arg_at) a node X at I;
-   - X [holds the node](js-dataflow.rofl.md#node_of) F;
+   - C [is handed](js-dataflow.rofl.md#arg_node) at I F;
    - F [is a function value](js-surface.rofl.md#fn_value);
 2. if all of:
    - C [is a callback site](#callback_site) of an origin O at Key;
@@ -928,10 +925,9 @@ In the audit:
 <a id="stdlib_member"></a>A call calls the stdlib member Key of a prototype P if all of:
   - it [is unresolved](#unresolved_call) with some shape;
   - [the callee](#callee_of) of it is a node N;
-  - N [reads a key of](js-structure.rofl.md#object_of) a node O;
-  - [the prototype](js-dataflow.rofl.md#prototype_of) of O is P;
-  - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
-  - N [selects](js-dataflow.rofl.md#selects) Key.
+  - [`member_key`](js-dataflow.rofl.md#member_key)(N, O, Key);
+  - [the prototype](js-dataflow.rofl.md#prototype_of) of a node O is P;
+  - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype).
 
 Declared as facts:
 
@@ -1457,8 +1453,7 @@ An invocation
   - [`call`](#call)(it);
   - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - [`member`](#member)(N, something, something);
-  - a node N [selects](js-dataflow.rofl.md#selects) Key;
-  - N [reads a key of](js-structure.rofl.md#object_of) R.
+  - [`member_key`](js-dataflow.rofl.md#member_key)(N, R, Key).
 - <a id="call_on"></a>calls on a node O and Key if it [calls a member](#member_call) of a node R Key and R [holds the data](js-dataflow.rofl.md#data_of) O.
 
 <a id="call_finds"></a>`call_finds`(C) either:
@@ -1656,9 +1651,8 @@ In the flow:
 
 <a id="global_key"></a>`global_key`(Name, Key) if all of:
   - [`member_written`](#member_written)(N);
-  - a node N [reads a key of](js-structure.rofl.md#object_of) a node G;
-  - G [is the global](js-globals.rofl.md#es_global) Name of some release with some form;
-  - N [selects](js-dataflow.rofl.md#selects) Key.
+  - [`member_key`](js-dataflow.rofl.md#member_key)(N, G, Key);
+  - a node G [is the global](js-globals.rofl.md#es_global) Name of some release with some form.
 
 <a id="global_open"></a>`global_open`(Name) either:
 
@@ -1792,7 +1786,8 @@ Declared as facts:
    - [`callee`](js-jsx.rofl.md#callee)(X, N) in the type;
    - [`ref`](#ref)(N, Name) in the type;
    - [`keeps_members`](#keeps_members)(Name);
-   - [`nth`](#nth)(X, 0, Y);
+   - [`nth`](#nth)(X, I, Y);
+   - I is 0;
 3. if [`oxc_k`](#oxc_k)(X, `tsparenthesized_type`) and [`oxc_c`](#oxc_c)(X, `type_annotation`, 0, Y);
 4. if [`union_part`](#union_part)(X, Y).
 
@@ -2373,19 +2368,12 @@ A node
   - CD [has the field site](js-dataflow.rofl.md#class_field_this) P;
   - P [hosts](js-dataflow.rofl.md#this_host) it;
   - unless [`static`](#static)(P).
+- is declared of the type T2 if [`typed_member`](#typed_member)(it, T, Key) and [`member_type`](#member_type)(T, Key, T2).
+- is declared of the library L if [`typed_member`](#typed_member)(it, T, Key) and [`member_lib`](#member_lib)(T, Key, L).
 
-A [member access](js-dataflow.rofl.md#member_node_v)
+> a member read off a value of a declared type
 
-- is declared of the type T2 if all of:
-  - it [reads a key of](js-structure.rofl.md#object_of) a node O;
-  - O [is declared of the type](#declared) T;
-  - it [selects](js-dataflow.rofl.md#selects) Key;
-  - [`member_type`](#member_type)(T, Key, T2).
-- is declared of the library L if all of:
-  - it [reads a key of](js-structure.rofl.md#object_of) a node O;
-  - O [is declared of the type](#declared) T;
-  - it [selects](js-dataflow.rofl.md#selects) Key;
-  - [`member_lib`](#member_lib)(T, Key, L).
+<a id="typed_member"></a>`typed_member`(N, T, Key) if a node O [is declared of the type](#declared) T and [`member_key`](js-dataflow.rofl.md#member_key)(N, O, Key).
 
 > what TypeScript infers from declarations alone: `new C()` is a C, a call is what its
 > method or function is declared to return, and a binder with no annotation is what its
@@ -2528,10 +2516,8 @@ A node R is declared of the library N either:
 
 1. if R [refers to the free](js-dataflow.rofl.md#free_global) Name in some file and [`host_global_type`](#host_global_type)(something, Name, N);
 2. if all of:
-   - R is a [member access](js-dataflow.rofl.md#member_node_v);
-   - R [reads a key of](js-structure.rofl.md#object_of) a node O;
-   - O [is declared of the library](#declared_lib) P;
-   - R [selects](js-dataflow.rofl.md#selects) Key;
+   - [`member_key`](js-dataflow.rofl.md#member_key)(R, O, Key);
+   - a node O [is declared of the library](#declared_lib) P;
    - [`host_up`](#host_up)(P, B);
    - [`host_type_prop`](#host_type_prop)(something, B, Key, N).
 
@@ -2591,18 +2577,18 @@ In the type:
 3. if all of:
    - [`executes_if`](#executes_if)(something, G, `truthy` or `falsy`);
    - [`call`](#call)(G);
-   - an invocation G [is handed](js-structure.rofl.md#arg_node) at some index O;
+   - [`arg_node`](js-dataflow.rofl.md#arg_node)(G, something, O) in the code;
 4. if all of:
    - [`logical`](#logical)(P, something, G, something);
-   - an invocation G [is handed](js-structure.rofl.md#arg_node) at some index O;
+   - [`arg_node`](js-dataflow.rofl.md#arg_node)(G, something, O) in the code;
    - unless [`assign`](#assign)(P, something, something);
 5. if all of:
    - [`unary`](#unary)(P, something, G);
-   - an invocation G [is handed](js-structure.rofl.md#arg_node) at some index O;
+   - [`arg_node`](js-dataflow.rofl.md#arg_node)(G, something, O) in the code;
    - unless [`assign`](#assign)(P, something, something);
 6. if all of:
    - [`logical`](#logical)(P, something, something, G);
-   - an invocation G [is handed](js-structure.rofl.md#arg_node) at some index O;
+   - [`arg_node`](js-dataflow.rofl.md#arg_node)(G, something, O) in the code;
    - unless [`assign`](#assign)(P, something, something).
 
 In the code:

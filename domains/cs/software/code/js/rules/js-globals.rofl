@@ -30,15 +30,13 @@ global_unattributed[audit](E, Name) :- free_global[code](E, Name, _),
 -- 4. THE STATIC SURFACE — one join, keyed by (global, key) once
 -- `selects[flow]` has answered the key; `Math["max"]` is `Math.max`.
 es_static[code](N, Name, Key, Rel) :- es_global[code](O, Name, _, _),
-                                      object_of[code](N, O),
-                                      selects[flow](N, Key), lib_static(Name, Key, Rel).
+                                      member_key[flow](N, O, Key), lib_static(Name, Key, Rel).
 
 -- a member off a KNOWN global that TypeScript does not carry: a newer
 -- edition, a HOST extension (`Error.captureStackTrace` is V8's) or a typo;
 -- non-empty on purpose, the fixture puts a site in it
 es_static_unattributed[audit](N, Name, Key) :- es_global[code](O, Name, _, _),
-                                               object_of[code](N, O),
-                                               selects[flow](N, Key),
+                                               member_key[flow](N, O, Key),
                                                not lib_static(Name, Key, _).
 
 -- a well-known symbol or `Math.PI` is a KEY and not a call; `lib_static_shape`
@@ -105,11 +103,10 @@ es_prototype_gap[audit](Name, Rel) :- lib_global(Name, Rel, Form), constructible
                                       not lib_global_prototype(Name, _).
 
 es_instance_unattributed[audit](C, Name, Key) :- unresolved_call[code](C, _), callee_of[code](C, N),
-                                                 object_of[code](N, O),
+                                                 member_key[flow](N, O, Key),
                                                  node_of[flow](O, X),
                                                  es_instance[flow](X, Name, _),
-                                                 not lib_global_prototype(Name, _),
-                                                 selects[flow](N, Key).
+                                                 not lib_global_prototype(Name, _).
 
 -- the world of execution (suspends, hidden_call, transfers, fallback, coerces) and narrows in [type]: the doc's «Миры поведения»
 imports(execution, value). imports(execution, tree). imports(execution, code). imports(execution, flow). imports(execution, main).

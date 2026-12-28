@@ -20,7 +20,7 @@ Reads:
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-controlflow, in the flow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
@@ -51,11 +51,10 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 - Fl(C) hands on at(`each`, J) if [`flat_asks`](#flat_asks)(C, something, J).
 
-A node is asked a job J if all of:
+`hands_q`(C, X) if all of:
   - [`settles`](js-taint-checks.rofl.md#settles)(R, C, 0) in the walk;
-  - an invocation R [gets](js-jsx.rofl.md#arg) at 0 it;
-  - a node C [is asked](js-bundles.rofl.md#does) J;
-  - unless [`by_caller`](js-walk-language.rofl.md#by_caller)(C, it).
+  - an invocation R [gets](js-jsx.rofl.md#arg) at 0 a node X;
+  - unless [`by_caller`](js-walk-language.rofl.md#by_caller)(C, X).
 
 `lands`(X, J), in the walk if all of:
   - [`settles`](js-taint-checks.rofl.md#settles)(R, C, 1) in the walk;
@@ -90,8 +89,7 @@ A node U is the value of a node X either:
 
 <a id="then_does"></a>`then_does`(M, X, F) if all of:
   - [`x_then`](js-text.rofl.md#x_then)(M, X, "then");
-  - an invocation M [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
-  - Y [holds the node](js-dataflow.rofl.md#node_of) F;
+  - an invocation M [is handed](js-dataflow.rofl.md#arg_node) at 0 a node F;
   - F [is a function value](js-surface.rofl.md#fn_value).
 
 `has`(C, `rejected`, V) if [`x_refuse`](js-text.rofl.md#x_refuse)(C) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node V at 0.
@@ -100,8 +98,7 @@ A node
 
 - reads the key of a node X `rejected` if all of:
   - [`on_reject`](js-walk-throws.rofl.md#on_reject)(M, X, I);
-  - an invocation M [passes](js-dataflow.rofl.md#arg_at) a node Y at an index I;
-  - Y [holds the node](js-dataflow.rofl.md#node_of) F;
+  - an invocation M [is handed](js-dataflow.rofl.md#arg_node) at an index I a node F;
   - [`param`](js-named-calls.rofl.md#param)(it, F, 0).
 - is asked at(`rejected`, to(a node U)) if [`caught_wait`](#caught_wait)(U, it) and U [is asked something](js-walk-effects.rofl.md#busy).
 
@@ -300,10 +297,7 @@ An invocation gets at an index J a node Y if all of:
 
 > a pattern whose place is a member: `[o.f, o.g] = pair`, `for (o.f of xs)`
 
-`puts`(O, K, into(T)) if all of:
-  - [`into_at`](#into_at)(T);
-  - a node T [reads a key of](js-structure.rofl.md#object_of) a node O;
-  - T [selects](js-dataflow.rofl.md#selects) K.
+`puts`(O, K, into(T)) if [`into_at`](#into_at)(T) and [`member_key`](js-dataflow.rofl.md#member_key)(T, O, K).
 
 <a id="into_at"></a>`into_at`(T) either:
 

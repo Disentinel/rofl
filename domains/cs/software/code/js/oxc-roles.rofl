@@ -29,7 +29,19 @@ ox_wrapped[ast_oxc](X, Z) :- ox_wrapper_kind(K), node[ast_oxc](X, K, _), child[a
 ox_within[ast_oxc](X, Z)  :- ox_wrapped[ast_oxc](X, Z), not ox_wrapped[ast_oxc](Z, _).
 ox_within[ast_oxc](X, Y)  :- ox_wrapped[ast_oxc](X, Z), ox_within[ast_oxc](Z, Y).
 oxc_c[ast_oxc](P, F, I, C) :- child[ast_oxc](P, F, I, C), not ox_wrapped[ast_oxc](C, _).
-oxc_c[ast_oxc](P, F, I, C) :- child[ast_oxc](P, F, I, X), ox_within[ast_oxc](X, C).
+oxc_c[ast_oxc](P, F, I, C) :- ox_within[ast_oxc](X, C), child[ast_oxc](P, F, I, X).
+-- `ox_use(S, Role, X)`: X stands in the field of S that plays the role, by the tables below; `ox_field(Kind, Field, Role)` is all of them. The tree is met by
+-- its few kinds and fields once here, and not once for each table
+ox_use(S, Role, X) :- oxc_c[ast_oxc](S, F, 0, X), oxc_k[ast_oxc](S, K), ox_field(K, F, Role).
+ox_field(K, F, step(I))        :- ox_step_field(K, F, I).
+ox_field(K, F, through)        :- ox_steps_through(K, F).
+ox_field(K, F, type_name)      :- ox_type_name_field(K, F).
+ox_field(K, F, heritage)       :- ox_heritage(K, F).
+ox_field(K, F, gives)          :- ox_gives_field(K, F).
+ox_field(K, F, value)          :- ox_value_field(K, F).
+ox_field(K, F, pattern)        :- ox_pat_field(K, F).
+ox_field(K, F, branch(G, How)) :- ox_cond_field(K, F, G, How).
+ox_field(K, G, cond(G))        :- ox_cond_field(K, _, G, _).
 view oxc_a(N, K, V).
 oxc_a[ast_oxc](N, K, V) :- attr[ast_oxc](N, K, V).
 view oxc_name(N, V).
@@ -103,7 +115,7 @@ ox_steps_through(spread_element, argument).
 
 ox_slot(Seq, I, S) :- ox_seq_field(K, F, Off), oxc_k[ast_oxc](Seq, K), oxc_c[ast_oxc](Seq, F, J, S),
                    not oxc_k[ast_oxc](S, elision), I is J + Off.
-ox_slot(Seq, I, S) :- ox_step_field(K, F, I), oxc_k[ast_oxc](Seq, K), oxc_c[ast_oxc](Seq, F, 0, S).
+ox_slot(Seq, I, S) :- ox_use(Seq, step(I), S).
 -- the property of `o[k]`, the computed key and the value of a property in an object literal
 ox_slot(M, 1, E) :- oxc_k[ast_oxc](M, computed_member_expression), oxc_c[ast_oxc](M, expression, 0, E).
 ox_literal_prop(P) :- oxc_k[ast_oxc](O, object_expression), oxc_c[ast_oxc](O, properties, _, P),
@@ -120,8 +132,8 @@ ox_slot(T, 0, B) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, block, 0
 ox_slot(L, 2, B) :- oxc_k[ast_oxc](L, for_statement), oxc_c[ast_oxc](L, body, 0, B), not child[ast_oxc](L, test, 0, _).
 
 -- a child as the model sees it: ox_through(S, X), the wrapper S stands for X
-ox_through(S, X) :- oxc_k[ast_oxc](S, K), ox_steps_through(K, F), oxc_c[ast_oxc](S, F, 0, X), oxc_k[ast_oxc](X, KX), not ox_steps_through(KX, _).
-ox_through(S, X) :- oxc_k[ast_oxc](S, K), ox_steps_through(K, F), oxc_c[ast_oxc](S, F, 0, Y), ox_through(Y, X).
+ox_through(S, X) :- ox_use(S, through, X), oxc_k[ast_oxc](X, KX), not ox_steps_through(KX, _).
+ox_through(S, X) :- ox_use(S, through, Y), ox_through(Y, X).
 
 -- a node no wrapper steps through is a node of the role tree; the guard is written out at its four uses rather than
 -- kept as a relation, which held a row per node of the tree (423 559 of 14.4 M at vscode 250)
@@ -159,7 +171,7 @@ edb(ox_heritage).
 ox_heritage(tsclass_implements, expression).
 ox_heritage(tsinterface_heritage, type_name).
 ox_type_name_field(tsqualified_name, left).
-ox_type_ref_site(N) :- ox_type_name_field(K, F), oxc_k[ast_oxc](P, K), oxc_c[ast_oxc](P, F, 0, N).
+ox_type_ref_site(N) :- ox_use(_, type_name, N).
 ref[value](N, Name) :- oxc_k[ast_oxc](N, identifier_reference), oxc_name[ast_oxc](N, Name), not ox_type_ref_site(N).
 ref[type](N, Name)  :- oxc_k[ast_oxc](N, identifier_reference), oxc_name[ast_oxc](N, Name), ox_type_ref_site(N).
 edb(ox_ts_keyword).
@@ -206,10 +218,10 @@ ox_lit_key(K) :- oxc_k[ast_oxc](K, string_literal).
 ox_lit_key(K) :- oxc_k[ast_oxc](K, numeric_literal).
 ox_member_kind(object_property). ox_member_kind(method_definition). ox_member_kind(property_definition). ox_member_kind(accessor_property).
 -- a key is static when written plain or as a literal: `{ 1: x }`, `{ "a": x }` and `{ ["a"]: x }` alike
-edb(ox_key_field).
-ox_key_field(key). ox_key_field(name).
-ox_static_key(M, K, F)  :- ox_key_field(F), oxc_c[ast_oxc](M, F, 0, K), not oxc_a[ast_oxc](M, computed, true).
-ox_static_key(M, K, F)  :- ox_key_field(F), oxc_c[ast_oxc](M, F, 0, K), oxc_a[ast_oxc](M, computed, true), ox_lit_key(K).
+ox_keyed(M, K, key)     :- oxc_c[ast_oxc](M, key, 0, K).
+ox_keyed(M, K, name)    :- oxc_c[ast_oxc](M, name, 0, K).
+ox_static_key(M, K, F)  :- ox_keyed(M, K, F), not oxc_a[ast_oxc](M, computed, true).
+ox_static_key(M, K, F)  :- ox_keyed(M, K, F), oxc_a[ast_oxc](M, computed, true), ox_lit_key(K).
 key[value](M, Name)  :- ox_member_kind(MK), oxc_k[ast_oxc](M, MK), ox_static_key(M, K, key), ox_key_name(K, Name), not ox_type_only(M).
 key_expr[value](M, E) :- ox_member_kind(MK), oxc_k[ast_oxc](M, MK), oxc_c[ast_oxc](M, key, 0, E), oxc_a[ast_oxc](M, computed, true), not ox_lit_key(E), not ox_type_only(M).
 key_expr[type](M, E)  :- ox_type_only(M), oxc_c[ast_oxc](M, key, 0, E), oxc_a[ast_oxc](M, computed, true), not ox_lit_key(E).
@@ -410,7 +422,7 @@ discards[value](S, E)   :- oxc_k[ast_oxc](S, sequence_expression), oxc_c[ast_oxc
 edb(ox_gives_field). ox_gives_field(conditional_expression, consequent).
 ox_gives_field(conditional_expression, alternate). ox_gives_field(logical_expression, left).
 ox_gives_field(logical_expression, right).
-gives[value](E, X)      :- ox_gives_field(Kind, Field), oxc_k[ast_oxc](E, Kind), oxc_c[ast_oxc](E, Field, 0, X).
+gives[value](E, X)      :- ox_use(E, gives, X).
 
 -- patterns, declared (binding_*) and assigned (*_assignment_target) alike
 pattern_prop[value](P, Key, T) :- oxc_k[ast_oxc](P, object_pattern), oxc_c[ast_oxc](P, properties, _, BP),
@@ -464,7 +476,7 @@ has[type](C, M) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, body, 0, B), oxc_
 value[value](M, V) :- oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, V), not ox_method_member(M, _).
 edb(ox_value_field). ox_value_field(property_definition, value). ox_value_field(accessor_property, value).
 ox_value_field(tsenum_member, initializer). ox_value_field(export_default_declaration, declaration).
-value[value](M, V) :- ox_value_field(Kind, Field), oxc_k[ast_oxc](M, Kind), oxc_c[ast_oxc](M, Field, 0, V).
+value[value](M, V) :- ox_use(M, value, V).
 mark[value](M, static)   :- oxc_a[ast_oxc](M, static, true).
 extends[value](C, E) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, heritage_expression, 0, E).
 extends[value](C, E) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, super_class, 0, E).
@@ -511,8 +523,7 @@ ox_cond_field(for_of_statement, left, right, next).
 ox_cond_field(for_in_statement, body, right, next).
 ox_cond_field(for_in_statement, left, right, next).
 ox_cond_field(try_statement, handler, block, thrown).
-ox_branch(N, G, How) :- ox_by(S, F, G, How), oxc_c[ast_oxc](S, F, 0, N).
-ox_by(S, F, G, How)  :- ox_cond_field(K, F, GF, How), oxc_k[ast_oxc](S, K), oxc_c[ast_oxc](S, GF, 0, G).
+ox_branch(N, G, How) :- ox_use(S, branch(F, How), N), ox_use(S, cond(F), G).
 ox_branch(R, L, How) :- logical[value](N, Op, L, R), oxc_k[ast_oxc](N, logical_expression), ox_logical_how(Op, How).
 ox_branch(R, L, How) :- ox_assign_parts(_, Op, L, R), ox_logical_how(Op, How).
 executes_if[value](N, G, How) :- ox_branch(N, G, How), oxc_k[ast_oxc](N, KN), not ox_steps_through(KN, _).
@@ -557,7 +568,7 @@ throws[value](T, V) :- oxc_k[ast_oxc](T, throw_statement), oxc_c[ast_oxc](T, arg
 ox_label_of(L, Name) :- oxc_c[ast_oxc](L, label, 0, I), oxc_name[ast_oxc](I, Name).
 labeled_as[value](X, Name) :- oxc_k[ast_oxc](L, labeled_statement), ox_label_of(L, Name), oxc_c[ast_oxc](L, body, 0, X), oxc_k[ast_oxc](X, KX), not ox_steps_through(KX, _).
 labeled_as[value](X, Name) :- oxc_k[ast_oxc](L, labeled_statement), ox_label_of(L, Name), oxc_c[ast_oxc](L, body, 0, B), ox_through(B, X).
-jumps_to[value](J, Name) :- oxc_k[ast_oxc](J, K), K != labeled_statement, ox_label_of(J, Name).
+jumps_to[value](J, Name) :- ox_label_of(J, Name), not node[ast_oxc](J, labeled_statement, _).
 
 -- what runs after an await runs later: every later step of each sequence the suspension is inside, up to its function
 ox_wait_up(A, A) :- oxc_k[ast_oxc](A, await_expression).
@@ -627,7 +638,7 @@ ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, object_pattern), oxc_c[ast_oxc](X, proper
 edb(ox_pat_field). ox_pat_field(object_pattern, rest). ox_pat_field(binding_property, value).
 ox_pat_field(array_pattern, rest). ox_pat_field(assignment_pattern, left).
 ox_pat_field(binding_rest_element, argument).
-ox_pat_down(X, Y) :- ox_pat_field(Kind, Field), oxc_k[ast_oxc](X, Kind), oxc_c[ast_oxc](X, Field, 0, Y).
+ox_pat_down(X, Y) :- ox_use(X, pattern, Y).
 ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, array_pattern), oxc_c[ast_oxc](X, elements, _, Y).
 ox_ns_body(Ns, X) :- ox_in_program(P, _, X), namespace[value](P, Ns).
 ox_ns_body(B, X)  :- namespace[value](M, B), M != B, oxc_c[ast_oxc](B, body, _, X).
@@ -712,8 +723,8 @@ callee[type](R, N)    :- mark[type](R, call), oxc_c[ast_oxc](R, type_name, 0, N)
 passes[type](R, N)    :- oxc_k[ast_oxc](R, tstype_reference), oxc_c[ast_oxc](R, type_name, 0, N), not child[ast_oxc](R, type_arguments, 0, _).
 extends[type](T, H)   :- oxc_k[ast_oxc](T, tsinterface_declaration), oxc_c[ast_oxc](T, extends, _, H).
 mark[type](H, call)   :- ox_heritage(K, _), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, type_arguments, 0, _).
-callee[type](H, N)    :- ox_heritage(K, F), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, F, 0, N), mark[type](H, call).
-passes[type](H, N)    :- ox_heritage(K, F), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, F, 0, N), not mark[type](H, call).
+callee[type](H, N)    :- ox_use(H, heritage, N), mark[type](H, call).
+passes[type](H, N)    :- ox_use(H, heritage, N), not mark[type](H, call).
 nth[tree](T, 0, E)    :- oxc_k[ast_oxc](T, tsarray_type), oxc_c[ast_oxc](T, element_type, 0, E).
 nth[tree](R, I, A)    :- mark[type](R, call), oxc_c[ast_oxc](R, type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, I, A).
 nth[tree](U, I, T)    :- oxc_k[ast_oxc](U, tsunion_type), oxc_c[ast_oxc](U, types, I, T), not ox_solo(U, _).

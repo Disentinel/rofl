@@ -39,7 +39,7 @@ does[walk](A, back(J)) :- onward[walk](A, run, J).
 does[walk](A, at(K, back(J))) :- onward[walk](A, call(K), J).
 does[walk](A, at(K, J)) :- onward[walk](A, read(K), J).
 does[walk](A, at(nth(K), J)) :- onward[walk](A, read(K), J), int is type_of(K).
-loose[walk](F, J) :- run_for[walk](F, T), jobs[walk](T, J).
+loose_t[walk](F, T) :- run_for[walk](F, T).
 run_for[walk](F, T) :- does[walk](F, back(T)), is_fn[walk](F).
 loose[walk](F, J) :- does[walk](F, J), getter[walk](F).
 

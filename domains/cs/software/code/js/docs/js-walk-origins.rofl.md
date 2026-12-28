@@ -38,7 +38,7 @@ Reads:
 - from js-walk-lists: [a_list](js-walk-lists.rofl.md#a_list), [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use)
 - from js-walk-objects: [out](js-walk-objects.rofl.md#out), [put_over](js-walk-objects.rofl.md#put_over)
 - from js-walk-proxy: [lets_whole](js-walk-proxy.rofl.md#lets_whole), [named_true](js-walk-proxy.rofl.md#named_true), [proxied](js-walk-proxy.rofl.md#proxied), [ret_holds](js-walk-proxy.rofl.md#ret_holds), [trap_of](js-walk-proxy.rofl.md#trap_of)
-- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader)
+- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [does_few](js-walk-questions.rofl.md#does_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -82,7 +82,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 > (under a symbol of the program: a plain name, `x.next = y`, is written to whatever a function is handed, and every thing of the host that
 > comes there would hold it)
 
-`lands`(V, J), in the walk if [`laid_on_host`](#laid_on_host)(X, K, V) and a node X [is asked](js-bundles.rofl.md#does) at(K, J).
+`lands`(V, J), in the walk if [`laid_on_host`](#laid_on_host)(X, K, V) and [`does_few`](js-walk-questions.rofl.md#does_few)(X, at(K, J)).
 
 <a id="laid_on_host"></a>`laid_on_host`(X, K, V) if all of:
   - [`from_host`](#from_host)(X);
@@ -267,12 +267,11 @@ A node is asked at("get", tg(P)) if [`far_proxy`](#far_proxy)(P) and [`proxied`]
   - [`proxied`](js-walk-proxy.rofl.md#proxied)(P, T, something);
   - a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD.
 
-A node is asked a job J if all of:
+`hands_q`(P, T) if all of:
   - [`far_proxy`](#far_proxy)(P);
   - [`lets_whole`](js-walk-proxy.rofl.md#lets_whole)(P);
-  - [`proxied`](js-walk-proxy.rofl.md#proxied)(P, it, something);
-  - it [is the this of](js-text.rofl.md#this_of) some function;
-  - a node P [is asked](js-bundles.rofl.md#does) J.
+  - [`proxied`](js-walk-proxy.rofl.md#proxied)(P, T, something);
+  - a node T [is the this of](js-text.rofl.md#this_of) some function.
 
 > `const shown = c.commands.filter(..); shown.push(help); return shown`: the list the host made is the one given back, with what was put in it.
 > (only of `filter`: with `map` and `concat` too, every list a function gives back would hold what is put in any, and whole src/vs of vscode
@@ -455,10 +454,10 @@ An invocation gets at 0 a node V if all of:
 
 <a id="asks_folded"></a>`asks_folded`(X, F, K) if all of:
   - [`reads_folded`](#reads_folded)(N, F, K);
-  - a node N [is asked](js-bundles.rofl.md#does) run(an invocation X);
-  - X [calls what is at](js-jsx.rofl.md#callee) some node.
+  - [`does_few`](js-walk-questions.rofl.md#does_few)(N, run(X));
+  - an invocation X [calls what is at](js-jsx.rofl.md#callee) some node.
 
-`looked`(J) if [`reads_folded`](#reads_folded)(N, something, something) and a node N [is asked](js-bundles.rofl.md#does) a job J.
+`looked`(J) if [`reads_folded`](#reads_folded)(N, something, something) and [`does_few`](js-walk-questions.rofl.md#does_few)(N, J).
 
 <a id="reads_folded"></a>`reads_folded`(N, F, K) if all of:
   - [`own_folded`](#own_folded)(F, CD);
@@ -485,11 +484,12 @@ An invocation gets at 0 a node V if all of:
   - [`made_for_it`](#made_for_it)(R, S);
   - [`folded_by`](#folded_by)(S, F).
 
-`looked`(J) if all of:
+`looked`(J) if [`folds_key`](#folds_key)(something, N) and [`does_few`](js-walk-questions.rofl.md#does_few)(N, J).
+
+<a id="folds_key"></a>`folds_key`(F, N) if all of:
   - [`own_folded`](#own_folded)(F, CD);
   - [`own_key`](js-dataflow.rofl.md#own_key)(CD, N, something) in the walk;
-  - [`inside`](#inside)(F, N);
-  - a node N [is asked](js-bundles.rofl.md#does) a job J.
+  - [`inside`](#inside)(F, N).
 
 <a id="own_folded"></a>`own_folded`(F, CD) if all of:
   - [`folds_in`](#folds_in)(F, something, K, something, something);

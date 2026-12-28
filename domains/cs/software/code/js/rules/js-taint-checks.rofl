@@ -229,7 +229,7 @@ taint_both("&&", truthy). taint_both("||", falsy). taint_each("&&", falsy). tain
 -- THE PLACE A TEST SPEAKS OF: a name in its scope, `o.k` of such a name; and what the whole test says of it
 place[taint](X, pl(D, N))  :- spoken[taint](X), binder_read[code](D, N, _, X).
 place[taint](X, par(F, N)) :- spoken[taint](X), param_use[flow](F, N, X).
-place[taint](X, of(P, K))  :- spoken[taint](X), object_of[code](X, O), selects[flow](X, K), place[taint](O, P).
+place[taint](X, of(P, K))  :- spoken[taint](X), member_key[flow](X, O, K), place[taint](O, P).
 place[taint](X, P)         :- spoken[taint](X), taken_as_is[taint](X, Y), place[taint](Y, P).
 spoken[taint](X) :- says[taint](_, X, _, _).
 spoken[taint](X) :- call_keeps[taint](_, X, _).
@@ -244,7 +244,7 @@ edb(taint_still). taint_still("toString"). taint_still("toLowerCase"). taint_sti
 stands[taint](P) :- place[taint](_, P).
 read_at[taint](E, pl(D, N))  :- stands[taint](pl(D, N)), binder_read[code](D, N, _, E).
 read_at[taint](E, par(F, N)) :- stands[taint](par(F, N)), param_use[flow](F, N, E).
-read_at[taint](E, of(P, K))  :- stands[taint](of(P, K)), read_at[taint](O, P), object_of[code](E, O), selects[flow](E, K).
+read_at[taint](E, of(P, K))  :- stands[taint](of(P, K)), read_at[taint](O, P), member_key[flow](E, O, K).
 means[taint](T, P, How, K) :- says[taint](T, X, How, K), place[taint](X, P).
 -- a name that holds nothing is no danger: `if (x && bad(x)) throw ..`
 means[taint](X, P, falsy, K) :- means_of[taint](P, K), read_at[taint](X, P), in_test[taint](X).

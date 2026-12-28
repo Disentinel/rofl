@@ -156,7 +156,8 @@ plain_t[walk](fm(B, W)) :- framed[walk](B, W, _).
 plain_t[walk](fm(B, loose)) :- loose[walk](B, _).
 plain_t[walk](ks(A, K)) :- lands_key[walk](A, K, _).
 plain_t[walk](ob(O, P)) :- of[walk](O, P, back(_)).
-loose[walk](M, J) :- given[walk](M, T), jobs[walk](T, J).
+loose[walk](M, J) :- loose_t[walk](M, T), jobs[walk](T, J).
+loose_t[walk](M, T) :- given[walk](M, T).
 given[walk](M, T) :- gives[walk](_, M, T).
 of[walk](O, ret(M), J) :- gives[walk](O, M, J).
 of[walk](any(CD), ret(F), rs(C)) :- runs_on[walk](any(CD), C, F), result[walk](C, _), returns_own[walk](F).
@@ -246,8 +247,8 @@ lands[walk](B, T) :- brought[walk](_, _, B, T), not is_fn[walk](B).
 does[walk](B, run(C)) :- brought[walk](_, _, B, T), jobs_in[walk](T, run(C)), is_fn[walk](B).
 framed[walk](B, W, J) :- brought[walk](_, W, B, back(T)), is_fn[walk](B), jobs[walk](T, J).
 framed[walk](B, W, J) :- brought[walk](_, W, B, T), plain_t[walk](T), is_fn[walk](B), jobs_in[walk](T, back(S)), jobs[walk](S, J).
-socket[walk](M, I, J) :- fed[walk](any(CD), M, I, T), jobs[walk](T, J), not own_key_fn[walk](M, I, J).
-socket[walk](M, I, J) :- fed[walk](s(CD), M, I, T), jobs[walk](T, J).
+socket[walk](M, I, J) :- fed[walk](any(CD), M, I, T), jobs_few[walk](T, J), not own_key_fn[walk](M, I, J).
+socket[walk](M, I, J) :- fed[walk](s(CD), M, I, T), jobs_few[walk](T, J).
 -- A FUNCTION HANDED TO `new` AND RUN BY A METHOD ON WHAT THE METHOD IS HANDED: `new Keyed(k => ..)`, `get(k) { .. this.toKey(k) .. }`.
 -- `run_on(made(E), C)`: C runs it for the objects made at E, so what it is handed comes from the calls on those and on no others.
 filled_by[walk](CD, K, M, I) :- kept[walk](CD, K, V), is_param[walk](V, M, I), a_ctor[walk](M).
