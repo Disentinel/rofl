@@ -683,10 +683,11 @@ Declared as facts:
 
 In the code:
 
-<a id="eff_op_inspects"></a>A node N inspects either:
+<a id="eff_op_inspects"></a>A node inspects if [`binary`](#binary)(it, "===" or "!==", something, something).
 
-1. if [`binary`](#binary)(N, "===" or "!==", something, something);
-2. if [`unary`](#unary)(N, "typeof" or "void" or "!", something).
+`op_only_looks` includes "typeof", "void", "!".
+
+A node inspects if [`op_only_looks`](#op_only_looks)(Op) and [`unary`](#unary)(it, Op, something).
 
 In the flow:
 
@@ -731,6 +732,7 @@ A node
 
 Declared as facts:
 
+- <a id="op_only_looks"></a>`op_only_looks` — rows in this file
 - <a id="eff_conv_key"></a>A key Key is a conversion key — rows in this file
 
 > what a parameter is handed is asked once, at the parameter, whether it converts itself

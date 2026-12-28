@@ -5451,31 +5451,28 @@ In the flow:
 > the value written, an input of another function: a parameter, a `this`, a field, a hop; or what an input holds at
 > a key, but not an input read at this key, whose literal reads it already stands for
 
-`wk`(G, S, KV, N, E) either:
+<a id="kind_at"></a>`kind_at` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `wk` | `param` |
+| `wk` | `this` |
+| `wk` | `field` |
+
+`wk`(G, S, KV, N, J) either:
 
 1. if all of:
    - [`wk_put`](#wk_put)(G, S, KV, V);
-   - a node V [may be](js-api-effects.rofl.md#may_be) as `input` param(F, I);
+   - a node V [may be](js-api-effects.rofl.md#may_be) as `input` J;
+   - Kind is functor_of(J);
+   - [`kind_at`](#kind_at)(`wk`, Kind);
    - N is `input`;
-   - E is param(F, I);
-   - unless [`input_of`](#input_of)(param(F, I), G);
+   - unless [`input_of`](#input_of)(J, G);
 2. if all of:
-   - [`wk_put`](#wk_put)(G, S, KV, V);
-   - a node V [may be](js-api-effects.rofl.md#may_be) as `input` this(M);
-   - N is `input`;
-   - E is this(M);
-   - unless [`input_of`](#input_of)(this(M), G);
-3. if all of:
-   - [`wk_put`](#wk_put)(G, S, KV, V);
-   - a node V [may be](js-api-effects.rofl.md#may_be) as `input` field(M, K);
-   - N is `input`;
-   - E is field(M, K);
-   - unless [`input_of`](#input_of)(field(M, K), G);
-4. if all of:
    - [`wk_put`](#wk_put)(G, S, KV, V);
    - a node V [may be](js-api-effects.rofl.md#may_be) as `input` pfield(Src, K);
    - N is `input`;
-   - E is pfield(Src, K);
+   - J is pfield(Src, K);
    - unless [`kread_src`](#kread_src)(Src, KV).
 
 <a id="kread_src"></a>`kread_src`(Src, KV) if [`pf_keyed`](#pf_keyed)(pfield(Src, KV)).
@@ -5577,9 +5574,15 @@ In the flow:
 > the caller's summary says which function's own writes land on which of its inputs (`wruns`; where a
 > call on the input decides the method, the key in `on_in` and the class in `cls_runs`), and an instance reads them where they were written.
 
-<a id="wconst"></a>`wconst`(G, S) if [`wsum`](#wsum)(G, S, something, `node` or `inst` or `lit`, something).
+`held_sort` includes `node`, `inst`, `lit`.
+
+<a id="wconst"></a>`wconst`(G, S) if [`held_sort`](#held_sort)(Sort) and [`wsum`](#wsum)(G, S, something, Sort, something).
 
 <a id="wruns"></a>`wruns`(G, S, G, S) if [`wconst`](#wconst)(G, S).
+
+Declared as facts:
+
+- <a id="held_sort"></a>`held_sort` — rows in this file
 
 > Where a call on the input decides the method, the input says only the key it is called with (`on_in`), and the
 > class says what its method under that key runs (`cls_runs`); the two meet where an instance lands. Said per class
@@ -5620,11 +5623,10 @@ In the flow:
    - [`on_in`](#on_in)(M, S, MKey);
    - [`cls_runs`](#cls_runs)(C, MKey, M2, SM2).
 
-<a id="inst_put"></a>`inst_put`(I, Key, N, X) either:
-
-1. if [`lands`](#lands)(I, M, SM), [`wsum`](#wsum)(M, SM, Key, `node`, X), and N is `node`;
-2. if [`lands`](#lands)(I, M, SM), [`wsum`](#wsum)(M, SM, Key, `inst`, X), and N is `inst`;
-3. if [`lands`](#lands)(I, M, SM), [`wsum`](#wsum)(M, SM, Key, `lit`, X), and N is `lit`.
+<a id="inst_put"></a>`inst_put`(I, Key, Sort, X) if all of:
+  - [`held_sort`](#held_sort)(Sort);
+  - [`lands`](#lands)(I, M, SM);
+  - [`wsum`](#wsum)(M, SM, Key, Sort, X).
 
 > read back where a member is read at all (`member_plain`, `class_member_static`): not an array's index
 
@@ -7529,13 +7531,23 @@ A node may be as `node` a class SD if all of:
 > it is neither null nor undefined: a function, a class, an object or array literal, a regexp, a literal, or a `const`
 > or `let` never written again whose initialiser is one of these
 
+`right_dead_where` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "\|\|" | `truthy` |
+| "&&" | `falsy` |
+| "??" | `truthy` |
+
 In the code:
 
 <a id="dead_right"></a>`dead_right`(E, R) either:
 
-1. if a node E [is a logical operation](#logic_op) by "||" or "??" of a node L and R, and [`truth_of`](#truth_of)(L, `truthy`);
-2. if a node E [is a logical operation](#logic_op) by "&&" of a node L and R, and [`truth_of`](#truth_of)(L, `falsy`);
-3. if all of:
+1. if all of:
+   - [`right_dead_where`](#right_dead_where)(Op, Truth);
+   - a node E [is a logical operation](#logic_op) by an operator Op of a node L and R;
+   - [`truth_of`](#truth_of)(L, Truth);
+2. if all of:
    - a node E [is a logical operation](#logic_op) by "??" of a node L and R;
    - [`truth_of`](#truth_of)(L, `falsy`);
    - unless [`truth_of`](#truth_of)(L, `nullish`).
@@ -7554,6 +7566,10 @@ In the code:
 10. if X [refers to the free](#free_global) "undefined" in some file and N is `nullish`;
 11. if [`passes`](js-fields.rofl.md#passes)(X, Y) in the value and [`truth_of`](#truth_of)(Y, N);
 12. if [`fixed_read`](#fixed_read)(X, Init) and [`truth_of`](#truth_of)(Init, N).
+
+Declared as facts:
+
+- <a id="right_dead_where"></a>`right_dead_where` — rows in this file
 
 > a read of a `const` or `let` that nothing writes again: its initialiser (a read before it throws)
 

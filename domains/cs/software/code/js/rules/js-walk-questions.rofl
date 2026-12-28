@@ -28,13 +28,11 @@ ro_of[walk](T, ro(T)) :- ro_from[walk](T), base_t[walk](T).
 ro_of[walk](ro(T), ro(T)) :- ro_from[walk](ro(T)).
 jobs[walk](ro(T), T) :- ro_of[walk](T, ro(T)), base_t[walk](T).
 tok_b[walk](ro(T)) :- ro_of[walk](_, ro(T)).
-base_t[walk](gd(U)) :- tok_b[walk](gd(U)).
-base_t[walk](gu(U)) :- tok_b[walk](gu(U)).
-base_t[walk](lo(F)) :- tok_b[walk](lo(F)).
-base_t[walk](fd(P)) :- tok_b[walk](fd(P)).
-base_t[walk](rt(F)) :- tok_b[walk](rt(F)).
-base_t[walk](as(F, I)) :- tok_b[walk](as(F, I)).
-base_t[walk](ea(J)) :- tok_b[walk](ea(J)).
+-- `kind_at(Step, Kind)`: the step lets a question of this kind through; the kind is the question's name, `at` of `at(K, J)`
+edb(kind_at).
+kind_at(base_t, gd). kind_at(base_t, gu). kind_at(base_t, lo). kind_at(base_t, fd). kind_at(base_t, rt).
+kind_at(base_t, as). kind_at(base_t, ea).
+base_t[walk](J) :- tok_b[walk](J), Kind is functor_of(J), kind_at(base_t, Kind).
 rd_t[walk](rd(T, K)) :- does[walk](_, at(K, rd(T, K))).
 rd_t[walk](rd(T, K)) :- inst[walk](_, at(K, rd(T, K))).
 rd_t[walk](rd(T, K)) :- holds[walk](_, at(K, rd(T, K))).
@@ -51,10 +49,8 @@ wants_run[walk](U) :- in_job[walk](_, U).
 wants_run[walk](T) :- open[walk](E, T), is_fn[walk](E).
 wants_run[walk](U) :- wants_run[walk](T), j_tok[walk](T, U), not shut[walk](T).
 wants_run[walk](U) :- wants_run[walk](R), rd_un[walk](R, U), tok_b[walk](U).
-runs_in[walk](R, run(C)) :- wants_run[walk](R), rd_un[walk](R, run(C)).
-runs_in[walk](R, run_on(O, C)) :- wants_run[walk](R), rd_un[walk](R, run_on(O, C)).
-runs_in[walk](R, back(J)) :- wants_run[walk](R), rd_un[walk](R, back(J)).
-runs_in[walk](R, hrun(M, I)) :- wants_run[walk](R), rd_un[walk](R, hrun(M, I)).
+kind_at(runs_in, run). kind_at(runs_in, run_on). kind_at(runs_in, back). kind_at(runs_in, hrun).
+runs_in[walk](R, J) :- wants_run[walk](R), rd_un[walk](R, J), Kind is functor_of(J), kind_at(runs_in, Kind).
 runs_in[walk](R, J) :- wants_run[walk](R), rd_un[walk](R, U), runs_in[walk](U, J).
 jobs_in[walk](T, J) :- looked[walk](T), jobs[walk](T, J).
 looked_for[walk](T, R) :- looked[walk](T), jobs[walk](T, R), rd_t[walk](R).
@@ -94,54 +90,22 @@ goes_to_rd[walk](rd(T, K), rd(U, K)) :- step_k[walk](T, K, U).
 goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, U), rd_t[walk](U).
 goes_to_rd[walk](rd(T, K), U) :- stood[walk](T, K), j_at[walk](T, K, X), hands_rd[walk](X, U).
 -- (what is not opened where the job is told: `tok_b` has the answers already)
-hands_rd[walk](to(A), U) :- jobs[walk](to(A), U), rd_t[walk](U).
-hands_rd[walk](rs(A), U) :- jobs[walk](rs(A), U), rd_t[walk](U).
-hands_rd[walk](fr(A), U) :- jobs[walk](fr(A), U), rd_t[walk](U).
-hands_rd[walk](fm(A, B), U) :- jobs[walk](fm(A, B), U), rd_t[walk](U).
-hands_rd[walk](ks(A, B), U) :- jobs[walk](ks(A, B), U), rd_t[walk](U).
-hands_rd[walk](ob(A, B), U) :- jobs[walk](ob(A, B), U), rd_t[walk](U).
-hands_rd[walk](par(A, B), U) :- jobs[walk](par(A, B), U), rd_t[walk](U).
-hands_rd[walk](cp(A, B), U) :- jobs[walk](cp(A, B), U), rd_t[walk](U).
-hands_rd[walk](dp(A, B), U) :- jobs[walk](dp(A, B), U), rd_t[walk](U).
-hands_rd[walk](th(A, B), U) :- jobs[walk](th(A, B), U), rd_t[walk](U).
-hands_rd[walk](me(A, B, C), U) :- jobs[walk](me(A, B, C), U), rd_t[walk](U).
-hands_rd[walk](kt(A, B, C), U) :- jobs[walk](kt(A, B, C), U), rd_t[walk](U).
+kind_at(hands_rd, to). kind_at(hands_rd, rs). kind_at(hands_rd, fr). kind_at(hands_rd, fm). kind_at(hands_rd, ks).
+kind_at(hands_rd, ob). kind_at(hands_rd, par). kind_at(hands_rd, cp). kind_at(hands_rd, dp). kind_at(hands_rd, th).
+kind_at(hands_rd, me). kind_at(hands_rd, kt).
+hands_rd[walk](J, U) :- jobs[walk](J, U), rd_t[walk](U), Kind is functor_of(J), kind_at(hands_rd, Kind).
 hands_rd[walk](as(A, B), U) :- jobs[walk](as(A, B), U), rd_t[walk](U), kept_fn[walk](A).
 read_open[walk](U) :- goes_to_rd[walk](_, U).
 rd_at[walk](R, K, J) :- goes_to_rd[walk](R, U), rd_at[walk](U, K, J).
 rd_un[walk](R, J) :- goes_to_rd[walk](R, U), rd_un[walk](U, J).
-not_at[walk](to(A)) :- jobs[walk](_, to(A)).
-not_at[walk](rs(A)) :- jobs[walk](_, rs(A)).
-not_at[walk](fr(A)) :- jobs[walk](_, fr(A)).
-not_at[walk](fm(A, B)) :- jobs[walk](_, fm(A, B)).
-not_at[walk](ks(A, B)) :- jobs[walk](_, ks(A, B)).
-not_at[walk](ob(A, B)) :- jobs[walk](_, ob(A, B)).
-not_at[walk](par(A, B)) :- jobs[walk](_, par(A, B)).
-not_at[walk](cp(A, B)) :- jobs[walk](_, cp(A, B)).
-not_at[walk](dp(A, B)) :- jobs[walk](_, dp(A, B)).
-not_at[walk](me(A, B, C)) :- jobs[walk](_, me(A, B, C)).
-not_at[walk](kw(A)) :- jobs[walk](_, kw(A)).
-not_at[walk](th(A, B)) :- jobs[walk](_, th(A, B)).
-not_at[walk](as(A, B)) :- jobs[walk](_, as(A, B)).
-not_at[walk](rt(A)) :- jobs[walk](_, rt(A)).
-not_at[walk](fd(A)) :- jobs[walk](_, fd(A)).
-not_at[walk](run(A)) :- jobs[walk](_, run(A)).
-not_at[walk](run_on(A, B)) :- jobs[walk](_, run_on(A, B)).
-not_at[walk](back(A)) :- jobs[walk](_, back(A)).
-not_at[walk](hrun(A, B)) :- jobs[walk](_, hrun(A, B)).
-not_at[walk](put(A, B)) :- jobs[walk](_, put(A, B)).
-not_at[walk](own(A, B)) :- jobs[walk](_, own(A, B)).
-not_at[walk](gd(A)) :- jobs[walk](_, gd(A)).
-not_at[walk](gu(A)) :- jobs[walk](_, gu(A)).
-not_at[walk](what(A)) :- jobs[walk](_, what(A)).
-not_at[walk](wait(A)) :- jobs[walk](_, wait(A)).
-not_at[walk](els(A)) :- jobs[walk](_, els(A)).
-not_at[walk](ea(A)) :- jobs[walk](_, ea(A)).
-not_at[walk](said(A)) :- jobs[walk](_, said(A)).
-not_at[walk](by(A)) :- jobs[walk](_, by(A)).
-not_at[walk](swap(A)) :- jobs[walk](_, swap(A)).
-not_at[walk](kept(A, B, C)) :- jobs[walk](_, kept(A, B, C)).
-not_at[walk](kt(A, B, C)) :- jobs[walk](_, kt(A, B, C)).
+kind_at(not_at, to). kind_at(not_at, rs). kind_at(not_at, fr). kind_at(not_at, fm). kind_at(not_at, ks).
+kind_at(not_at, ob). kind_at(not_at, par). kind_at(not_at, cp). kind_at(not_at, dp). kind_at(not_at, me).
+kind_at(not_at, kw). kind_at(not_at, th). kind_at(not_at, as). kind_at(not_at, rt). kind_at(not_at, fd).
+kind_at(not_at, run). kind_at(not_at, run_on). kind_at(not_at, back). kind_at(not_at, hrun). kind_at(not_at, put).
+kind_at(not_at, own). kind_at(not_at, gd). kind_at(not_at, gu). kind_at(not_at, what). kind_at(not_at, wait).
+kind_at(not_at, els). kind_at(not_at, ea). kind_at(not_at, said). kind_at(not_at, by). kind_at(not_at, swap).
+kind_at(not_at, kept). kind_at(not_at, kt).
+not_at[walk](J) :- jobs[walk](_, J), Kind is functor_of(J), kind_at(not_at, Kind).
 not_at[walk](back(X)) :- j_at[walk](_, _, back(X)).
 rd_un[walk](R, J) :- rd_in[walk](R, J), not_at[walk](J).
 does[walk](E, J) :- ends_at[walk](E, R), rd_un[walk](R, J).

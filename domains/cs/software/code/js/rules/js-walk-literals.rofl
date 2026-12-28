@@ -75,9 +75,8 @@ lands[walk](A, J) :- from_up[walk](C, U), by_call[walk](C, I, K), j_at[walk](U, 
 per_call[walk](O, K) :- keeps_param[walk](O, K, _, _), literal_obj[walk](O).
 in_place[walk](O, T) :- per_call[walk](O, _), does[walk](O, T), not_back[walk](T), full[walk](T).
 in_place[walk](O, U) :- in_place[walk](O, T), j_lit[walk](T, U).
-not_back[walk](as(F, I)) :- tok[walk](as(F, I)).
-not_back[walk](fd(P)) :- tok[walk](fd(P)).
-not_back[walk](cp(F, I)) :- tok[walk](cp(F, I)).
+kind_at(not_back, as). kind_at(not_back, fd). kind_at(not_back, cp).
+not_back[walk](J) :- tok[walk](J), Kind is functor_of(J), kind_at(not_back, Kind).
 does[walk](O, at(K, J)) :- in_place[walk](O, T), per_call[walk](O, K), j_at[walk](T, K, J).
 
 runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not laid_under[walk](C, F), not stays_in[walk](F), not getter[walk](F), not by_length[walk](C), not by_list_n[walk](C).

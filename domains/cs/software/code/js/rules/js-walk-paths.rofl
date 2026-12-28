@@ -66,12 +66,9 @@ jobs[walk](to(C), of_p(K)) :- asked_at[walk](C, K, _), asker[walk](C).
 jobs[walk](fr(C), of_p(K)) :- asked_at[walk](C, K, _), hangs[walk](C, _, _).
 jobs[walk](of_p(K), J)     :- asked_at[walk](_, K, J).
 tok_b[walk](of_p(K))       :- asked_at[walk](_, K, _).
-base_t[walk](of_p(K))      :- tok_b[walk](of_p(K)).
-list_deep[walk](of_p(K))   :- tok_b[walk](of_p(K)).
-not_at[walk](of_p(K))      :- jobs[walk](_, of_p(K)).
-base_t[walk](by_p(K, P))     :- tok_b[walk](by_p(K, P)).
-list_deep[walk](by_p(K, P))  :- tok_b[walk](by_p(K, P)).
-not_at[walk](by_p(K, P))     :- jobs[walk](_, by_p(K, P)).
+kind_at(base_t, of_p). kind_at(base_t, by_p). kind_at(base_t, in_p).
+kind_at(list_deep, of_p). kind_at(list_deep, by_p). kind_at(list_deep, in_p).
+kind_at(not_at, of_p). kind_at(not_at, by_p). kind_at(not_at, in_p).
 -- what stands above K is asked for the next part of it, and what stands below it what the value of K is asked under that part
 tok_b[walk](T)             :- goes_part[walk](K, P, _, _), job_of[walk](K, P, T), tok_b[walk](of_p(K)).
 tok_b[walk](T)             :- below_part[walk](K, _, _, P), job_of[walk](K, P, T), tok_b[walk](of_p(K)).
@@ -85,9 +82,6 @@ jobs[walk](U, rd(T, S))    :- below_part[walk](K, P, S, Q), job_of[walk](K, P, T
 does[walk](A, in_p(K, as(F, J))) :- tok[walk](as(F, J)), path_val[walk](A, F, J, K), handed_by[walk](F, J, A), not kept_fn[walk](F).
 tok_b[walk](in_p(K, T))    :- does[walk](_, in_p(K, T)).
 tok_b[walk](in_p(K, T))    :- not_at[walk](in_p(K, T)).
-base_t[walk](in_p(K, T))   :- tok_b[walk](in_p(K, T)).
-list_deep[walk](in_p(K, T)) :- tok_b[walk](in_p(K, T)).
-not_at[walk](in_p(K, T))   :- jobs[walk](_, in_p(K, T)).
 on_way[walk](T, K)         :- tok_b[walk](in_p(K, T)).
 jobs[walk](in_p(K, T), X)  :- on_way[walk](T, K), jobs[walk](T, X), not_at[walk](X), not path_job[walk](X), not way_job[walk](X), not way_step[walk](X).
 jobs[walk](in_p(K, T), at(S, X)) :- on_way[walk](T, K), jobs[walk](T, at(S, X)), not path_job[walk](X), not way_step[walk](X).

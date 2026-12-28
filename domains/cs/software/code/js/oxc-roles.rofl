@@ -108,9 +108,8 @@ ox_slot(Seq, I, S) :- ox_step_field(K, F, I), oxc_k[ast_oxc](Seq, K), oxc_c[ast_
 ox_slot(M, 1, E) :- oxc_k[ast_oxc](M, computed_member_expression), oxc_c[ast_oxc](M, expression, 0, E).
 ox_literal_prop(P) :- oxc_k[ast_oxc](O, object_expression), oxc_c[ast_oxc](O, properties, _, P),
                    oxc_k[ast_oxc](P, object_property), not ox_method_member(P, _).
-ox_slot(P, 0, E) :- ox_literal_prop(P), oxc_a[ast_oxc](P, computed, true), oxc_c[ast_oxc](P, key, 0, E).
-ox_slot(P, 1, V) :- ox_literal_prop(P), oxc_a[ast_oxc](P, computed, true), oxc_c[ast_oxc](P, value, 0, V).
-ox_slot(P, 0, V) :- ox_literal_prop(P), oxc_a[ast_oxc](P, computed, false), oxc_c[ast_oxc](P, value, 0, V).
+edb(ox_slot_field). ox_slot_field(0, true, key). ox_slot_field(1, true, value). ox_slot_field(0, false, value).
+ox_slot(P, I, E) :- ox_slot_field(I, Computed, Field), ox_literal_prop(P), oxc_a[ast_oxc](P, computed, Computed), oxc_c[ast_oxc](P, Field, 0, E).
 -- an assignment that is not logical evaluates its value unconditionally
 ox_slot(A, 1, R) :- ox_assign_parts(A, Op, _, R), not ox_logical_op(Op).
 -- the tests of a switch, after its discriminant and in their order
@@ -234,7 +233,15 @@ passes[type](T, L) :- oxc_k[ast_oxc](T, tsliteral_type), oxc_c[ast_oxc](T, liter
 ox_key_of(N) :- oxc_c[ast_oxc](M, key, 0, N), oxc_a[ast_oxc](M, computed, false).
 ox_key_of(N) :- oxc_c[ast_oxc](M, id, 0, N), oxc_k[ast_oxc](M, tsenum_member).
 
-mark[value](T, template)           :- oxc_k[ast_oxc](T, template_literal).
+-- a node whose kind alone says its mark
+edb(ox_mark_kind). ox_mark_kind(template, template_literal). ox_mark_kind(call, call_expression).
+ox_mark_kind(call, import_expression). ox_mark_kind(construct, new_expression).
+ox_mark_kind(jsx_element, jsxelement). ox_mark_kind(private, private_field_expression).
+ox_mark_kind(this, this_expression). ox_mark_kind(super, super). ox_mark_kind(new_target, new_target).
+ox_mark_kind(import_meta, import_meta). ox_mark_kind(object, object_expression).
+ox_mark_kind(array, array_expression). ox_mark_kind(regexp, reg_exp_literal). ox_mark_kind(class, class).
+ox_mark_kind(object, tsenum_declaration).
+mark[value](T, Mark) :- ox_mark_kind(Mark, Kind), oxc_k[ast_oxc](T, Kind).
 template_part[value](T, I, Q) :- mark[value](T, template), oxc_c[ast_oxc](T, quasis, J, Q), I is J * 2.
 template_part[value](T, I, X) :- mark[value](T, template), oxc_c[ast_oxc](T, expressions, J, X), I is J * 2 + 1.
 literal[value](Q, V)         :- mark[value](T, template), oxc_c[ast_oxc](T, quasis, _, Q), oxc_a[ast_oxc](Q, value_cooked, V).
@@ -243,10 +250,6 @@ literal[value](Q, V)         :- mark[value](T, template), oxc_c[ast_oxc](T, quas
 
 ox_call_like(C) :- oxc_k[ast_oxc](C, call_expression).
 ox_call_like(C) :- oxc_k[ast_oxc](C, new_expression).
-mark[value](C, call)      :- oxc_k[ast_oxc](C, call_expression).
-mark[value](C, call)      :- oxc_k[ast_oxc](C, import_expression).
-mark[value](C, construct) :- oxc_k[ast_oxc](C, new_expression).
-mark[value](E, jsx_element) :- oxc_k[ast_oxc](E, jsxelement).
 tagged[value](C, Tag, Q) :- oxc_k[ast_oxc](C, tagged_template_expression),
                             oxc_c[ast_oxc](C, tag, 0, Tag), oxc_c[ast_oxc](C, quasi, 0, Q).
 callee[value](C, N) :- ox_call_like(C), oxc_c[ast_oxc](C, callee, 0, N).
@@ -264,12 +267,9 @@ ox_type_only(M) :- oxc_k[ast_oxc](M, method_definition), oxc_c[ast_oxc](M, value
 ox_type_only(M) :- oxc_k[ast_oxc](M, property_definition), oxc_a[ast_oxc](M, declare, true).
 ox_type_only(M) :- oxc_k[ast_oxc](M, property_definition), oxc_a[ast_oxc](M, type, "TSAbstractPropertyDefinition").
 ox_type_only_method(M, Fn) :- ox_type_only(M), oxc_k[ast_oxc](M, method_definition), oxc_c[ast_oxc](M, value, 0, Fn).
-ox_method_member(M, Fn) :- oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, Fn),
-                        oxc_a[ast_oxc](M, method, true).
-ox_method_member(M, Fn) :- oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, Fn),
-                        oxc_a[ast_oxc](M, kind, "Get").
-ox_method_member(M, Fn) :- oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, Fn),
-                        oxc_a[ast_oxc](M, kind, "Set").
+edb(ox_method_attr). ox_method_attr(method, true). ox_method_attr(kind, "Get"). ox_method_attr(kind, "Set").
+ox_method_member(M, Fn) :- ox_method_attr(Attr, Val), oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, Fn),
+                        oxc_a[ast_oxc](M, Attr, Val).
 ox_wrapped_fn(Fn) :- ox_method_member(_, Fn).
 ox_wrapped_fn(Fn) :- ox_type_only_method(_, Fn).
 ox_fn_node(F, F)  :- oxc_k[ast_oxc](F, function), not ox_wrapped_fn(F).
@@ -323,16 +323,11 @@ member[value](N, O, Key)  :- oxc_k[ast_oxc](N, static_member_expression), oxc_c[
                              oxc_c[ast_oxc](N, property, 0, P), oxc_name[ast_oxc](P, Key).
 member[value](N, O, Key)  :- oxc_k[ast_oxc](N, private_field_expression), oxc_c[ast_oxc](N, object, 0, O),
                              oxc_c[ast_oxc](N, field, 0, P), oxc_name[ast_oxc](P, Key).
-mark[value](N, private)         :- oxc_k[ast_oxc](N, private_field_expression).
 member_expr[value](N, O, E) :- oxc_k[ast_oxc](N, computed_member_expression), oxc_c[ast_oxc](N, object, 0, O),
                                oxc_c[ast_oxc](N, expression, 0, E).
 mark[value](N, optional)  :- oxc_a[ast_oxc](N, optional, true), not oxc_k[ast_oxc](N, formal_parameter), not ox_type_member(N),
                        not oxc_k[ast_oxc](N, property_definition), not oxc_k[ast_oxc](N, method_definition).
-mark[value](T, this)       :- oxc_k[ast_oxc](T, this_expression).
-mark[value](S, super)      :- oxc_k[ast_oxc](S, super).
-mark[value](M, new_target) :- oxc_k[ast_oxc](M, new_target).
 mark[value](M, new_target) :- oxc_k[ast_oxc](M, meta_property), oxc_c[ast_oxc](M, meta, 0, X), oxc_name[ast_oxc](X, "new").
-mark[value](M, import_meta) :- oxc_k[ast_oxc](M, import_meta).
 mark[value](M, import_meta) :- oxc_k[ast_oxc](M, meta_property), oxc_c[ast_oxc](M, meta, 0, X), oxc_name[ast_oxc](X, "import").
 
 -- BINDINGS AND ASSIGNMENTS ----------------------------------------------------------------------------
@@ -357,9 +352,9 @@ decl[value](T, param)    :- param[value](_, _, T).
 decl[value](T, param)    :- rest_params[value](_, _, T).
 assign[value](P, T, V)   :- oxc_k[ast_oxc](P, formal_parameter), oxc_c[ast_oxc](P, pattern, 0, T), oxc_c[ast_oxc](P, initializer, 0, V).
 decl[value](T, catch)    :- oxc_k[ast_oxc](P, catch_parameter), oxc_c[ast_oxc](P, pattern, 0, T).
-decl[value](E, enum)      :- oxc_k[ast_oxc](E, tsenum_declaration).
-decl[value](N, namespace) :- oxc_k[ast_oxc](N, tsnamespace_declaration).
-decl[value](N, namespace) :- oxc_k[ast_oxc](N, tsmodule_declaration).
+edb(ox_decl_node). ox_decl_node(enum, tsenum_declaration). ox_decl_node(namespace, tsnamespace_declaration).
+ox_decl_node(namespace, tsmodule_declaration).
+decl[value](E, Decl)      :- ox_decl_node(Decl, Kind), oxc_k[ast_oxc](E, Kind).
 target[value](D, I)       :- oxc_k[ast_oxc](D, K), ox_ns_or_enum(K), oxc_c[ast_oxc](D, id, 0, I).
 edb(ox_ns_or_enum).
 ox_ns_or_enum(tsenum_declaration). ox_ns_or_enum(tsnamespace_declaration). ox_ns_or_enum(tsmodule_declaration).
@@ -412,10 +407,10 @@ discards[value](S, E)   :- oxc_k[ast_oxc](S, for_statement), oxc_c[ast_oxc](S, i
 discards[value](S, E)   :- oxc_k[ast_oxc](S, for_statement), oxc_c[ast_oxc](S, update, 0, E).
 discards[value](S, E)   :- oxc_k[ast_oxc](S, sequence_expression), oxc_c[ast_oxc](S, expressions, I, E),
                            N is count(J : child[ast_oxc](S, expressions, J, _)), I < N - 1.
-gives[value](E, X)      :- oxc_k[ast_oxc](E, conditional_expression), oxc_c[ast_oxc](E, consequent, 0, X).
-gives[value](E, X)      :- oxc_k[ast_oxc](E, conditional_expression), oxc_c[ast_oxc](E, alternate, 0, X).
-gives[value](E, X)      :- oxc_k[ast_oxc](E, logical_expression), oxc_c[ast_oxc](E, left, 0, X).
-gives[value](E, X)      :- oxc_k[ast_oxc](E, logical_expression), oxc_c[ast_oxc](E, right, 0, X).
+edb(ox_gives_field). ox_gives_field(conditional_expression, consequent).
+ox_gives_field(conditional_expression, alternate). ox_gives_field(logical_expression, left).
+ox_gives_field(logical_expression, right).
+gives[value](E, X)      :- ox_gives_field(Kind, Field), oxc_k[ast_oxc](E, Kind), oxc_c[ast_oxc](E, Field, 0, X).
 
 -- patterns, declared (binding_*) and assigned (*_assignment_target) alike
 pattern_prop[value](P, Key, T) :- oxc_k[ast_oxc](P, object_pattern), oxc_c[ast_oxc](P, properties, _, BP),
@@ -461,18 +456,15 @@ ox_elems_len(P, I) :- ox_rest_pat(P), not oxc_a[ast_oxc](P, elements_len, _), I 
 
 -- VALUES -----------------------------------------------------------------------------------------------
 
-mark[value](O, object) :- oxc_k[ast_oxc](O, object_expression).
-mark[value](A, array)  :- oxc_k[ast_oxc](A, array_expression).
-mark[value](R, regexp) :- oxc_k[ast_oxc](R, reg_exp_literal).
 regex[value](R, V, F) :- oxc_k[ast_oxc](R, reg_exp_literal), oxc_a[ast_oxc](R, regex_pattern_text, V), oxc_a[ast_oxc](R, regex_flags, F).
-mark[value](C, class)  :- oxc_k[ast_oxc](C, class).
 has[value](O, M) :- oxc_k[ast_oxc](O, object_expression), oxc_c[ast_oxc](O, properties, _, M), not oxc_k[ast_oxc](M, spread_element).
 has[value](C, M) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, body, 0, B), oxc_c[ast_oxc](B, body, _, M),
                     not oxc_k[ast_oxc](M, static_block), not ox_type_only(M).
 has[type](C, M) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, body, 0, B), oxc_c[ast_oxc](B, body, _, M), ox_type_only(M).
 value[value](M, V) :- oxc_k[ast_oxc](M, object_property), oxc_c[ast_oxc](M, value, 0, V), not ox_method_member(M, _).
-value[value](M, V) :- oxc_k[ast_oxc](M, property_definition), oxc_c[ast_oxc](M, value, 0, V).
-value[value](M, V) :- oxc_k[ast_oxc](M, accessor_property), oxc_c[ast_oxc](M, value, 0, V).
+edb(ox_value_field). ox_value_field(property_definition, value). ox_value_field(accessor_property, value).
+ox_value_field(tsenum_member, initializer). ox_value_field(export_default_declaration, declaration).
+value[value](M, V) :- ox_value_field(Kind, Field), oxc_k[ast_oxc](M, Kind), oxc_c[ast_oxc](M, Field, 0, V).
 mark[value](M, static)   :- oxc_a[ast_oxc](M, static, true).
 extends[value](C, E) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, heritage_expression, 0, E).
 extends[value](C, E) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, super_class, 0, E).
@@ -480,11 +472,9 @@ static_block[value](C, B) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, body, 0
                              oxc_k[ast_oxc](B, static_block).
 decorated[value](X, E) :- oxc_c[ast_oxc](X, decorators, _, D), oxc_c[ast_oxc](D, expression, 0, E).
 -- an enum is an object: each member a key and its initializer
-mark[value](E, object)  :- oxc_k[ast_oxc](E, tsenum_declaration).
 nth[tree](E, I, M) :- oxc_k[ast_oxc](E, tsenum_declaration), oxc_c[ast_oxc](E, body, 0, B), oxc_c[ast_oxc](B, members, I, M).
 has[value](E, M)  :- oxc_k[ast_oxc](E, tsenum_declaration), nth[tree](E, _, M).
 key[value](M, Key) :- oxc_k[ast_oxc](M, tsenum_member), oxc_c[ast_oxc](M, id, 0, K), ox_key_name(K, Key).
-value[value](M, V) :- oxc_k[ast_oxc](M, tsenum_member), oxc_c[ast_oxc](M, initializer, 0, V).
 spread_props[value](O, I, X) :- oxc_k[ast_oxc](O, object_expression), oxc_c[ast_oxc](O, properties, I, S),
                                 oxc_k[ast_oxc](S, spread_element), oxc_c[ast_oxc](S, argument, 0, X).
 spread_elems[value](A, I, X) :- oxc_k[ast_oxc](A, array_expression), oxc_c[ast_oxc](A, elements, I, S),
@@ -559,10 +549,9 @@ rebinds[value](S, O)          :- oxc_k[ast_oxc](S, with_statement), oxc_c[ast_ox
 tries[value](T, B) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, handler, 0, _), oxc_c[ast_oxc](T, block, 0, B).
 finalizes[value](Fin, B) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, finalizer, 0, Fin), oxc_c[ast_oxc](T, block, 0, B).
 finalizes[value](Fin, C) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, finalizer, 0, Fin), oxc_c[ast_oxc](T, handler, 0, C).
-exits[value](J, return)   :- oxc_k[ast_oxc](J, return_statement).
-exits[value](J, break)    :- oxc_k[ast_oxc](J, break_statement).
-exits[value](J, continue) :- oxc_k[ast_oxc](J, continue_statement).
-exits[value](J, throw)    :- oxc_k[ast_oxc](J, throw_statement).
+edb(ox_exit_kind). ox_exit_kind(return, return_statement). ox_exit_kind(break, break_statement).
+ox_exit_kind(continue, continue_statement). ox_exit_kind(throw, throw_statement).
+exits[value](J, Exit)   :- ox_exit_kind(Exit, Kind), oxc_k[ast_oxc](J, Kind).
 throws[value](T, V) :- oxc_k[ast_oxc](T, throw_statement), oxc_c[ast_oxc](T, argument, 0, V).
 -- a label goes onto the statement it names, and onto the jump that names it
 ox_label_of(L, Name) :- oxc_c[ast_oxc](L, label, 0, I), oxc_name[ast_oxc](I, Name).
@@ -635,12 +624,11 @@ ox_exported_place(E, M, B) :- ox_exported_decl(E, V), oxc_k[ast_oxc](V, variable
 ox_pat_ident(P, P) :- oxc_c[ast_oxc](_, id, 0, P).
 ox_pat_ident(P, Y) :- ox_pat_ident(P, X), ox_pat_down(X, Y).
 ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, object_pattern), oxc_c[ast_oxc](X, properties, _, Y).
-ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, object_pattern), oxc_c[ast_oxc](X, rest, 0, Y).
-ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, binding_property), oxc_c[ast_oxc](X, value, 0, Y).
+edb(ox_pat_field). ox_pat_field(object_pattern, rest). ox_pat_field(binding_property, value).
+ox_pat_field(array_pattern, rest). ox_pat_field(assignment_pattern, left).
+ox_pat_field(binding_rest_element, argument).
+ox_pat_down(X, Y) :- ox_pat_field(Kind, Field), oxc_k[ast_oxc](X, Kind), oxc_c[ast_oxc](X, Field, 0, Y).
 ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, array_pattern), oxc_c[ast_oxc](X, elements, _, Y).
-ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, array_pattern), oxc_c[ast_oxc](X, rest, 0, Y).
-ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, assignment_pattern), oxc_c[ast_oxc](X, left, 0, Y).
-ox_pat_down(X, Y) :- oxc_k[ast_oxc](X, binding_rest_element), oxc_c[ast_oxc](X, argument, 0, Y).
 ox_ns_body(Ns, X) :- ox_in_program(P, _, X), namespace[value](P, Ns).
 ox_ns_body(B, X)  :- namespace[value](M, B), M != B, oxc_c[ast_oxc](B, body, _, X).
 -- a declared name is a member of the world its binding is in
@@ -655,7 +643,6 @@ key[type](B, Key)  :- ox_type_place(_, B), oxc_name[ast_oxc](B, Key).
 value[type](B, B)  :- ox_type_place(_, B).
 has[value](P, E)   :- ox_in_program(P, _, E), oxc_k[ast_oxc](E, export_default_declaration).
 key[value](E, "default") :- oxc_k[ast_oxc](E, export_default_declaration).
-value[value](E, D) :- oxc_k[ast_oxc](E, export_default_declaration), oxc_c[ast_oxc](E, declaration, 0, D).
 spread_props[value](P, I, S) :- ox_in_program(P, I, E), oxc_k[ast_oxc](E, export_all_declaration), not child[ast_oxc](E, exported, 0, _),
                                 oxc_c[ast_oxc](E, source, 0, S).
 -- export * as ns from 'm': the exported name is the member, the module its value
@@ -690,8 +677,9 @@ ox_type_member(M) :- oxc_k[ast_oxc](B, tsinterface_body), oxc_c[ast_oxc](B, body
 ox_type_member(M) :- oxc_k[ast_oxc](L, tstype_literal), oxc_c[ast_oxc](L, members, _, M).
 has[type](I, M) :- oxc_k[ast_oxc](I, tsinterface_declaration), oxc_c[ast_oxc](I, body, 0, B), oxc_c[ast_oxc](B, body, _, M).
 has[type](L, M) :- oxc_k[ast_oxc](L, tstype_literal), oxc_c[ast_oxc](L, members, _, M).
-mark[type](I, object) :- oxc_k[ast_oxc](I, tsinterface_declaration).
-mark[type](L, object) :- oxc_k[ast_oxc](L, tstype_literal).
+edb(ox_type_mark). ox_type_mark(object, tsinterface_declaration). ox_type_mark(object, tstype_literal).
+ox_type_mark(call, tsarray_type).
+mark[type](I, Mark) :- ox_type_mark(Mark, Kind), oxc_k[ast_oxc](I, Kind).
 key[type](M, Key) :- ox_type_member(M), ox_static_key(M, K, key), ox_key_name(K, Key).
 key[type](M, Key) :- ox_type_only(M), ox_static_key(M, K, key), ox_key_name(K, Key).
 value[type](M, M) :- ox_type_member(M), oxc_k[ast_oxc](M, tsmethod_signature).
@@ -726,7 +714,6 @@ extends[type](T, H)   :- oxc_k[ast_oxc](T, tsinterface_declaration), oxc_c[ast_o
 mark[type](H, call)   :- ox_heritage(K, _), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, type_arguments, 0, _).
 callee[type](H, N)    :- ox_heritage(K, F), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, F, 0, N), mark[type](H, call).
 passes[type](H, N)    :- ox_heritage(K, F), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, F, 0, N), not mark[type](H, call).
-mark[type](T, call)   :- oxc_k[ast_oxc](T, tsarray_type).
 nth[tree](T, 0, E)    :- oxc_k[ast_oxc](T, tsarray_type), oxc_c[ast_oxc](T, element_type, 0, E).
 nth[tree](R, I, A)    :- mark[type](R, call), oxc_c[ast_oxc](R, type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, I, A).
 nth[tree](U, I, T)    :- oxc_k[ast_oxc](U, tsunion_type), oxc_c[ast_oxc](U, types, I, T), not ox_solo(U, _).
