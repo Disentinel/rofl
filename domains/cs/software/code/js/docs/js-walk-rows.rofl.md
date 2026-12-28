@@ -17,20 +17,22 @@ Reads:
 
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [puts](js-bundles.rofl.md#puts)
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
-- from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [private_binds](js-dataflow.rofl.md#private_binds), [private_method](js-dataflow.rofl.md#private_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [plain_assign](js-dataflow.rofl.md#plain_assign)
+- from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [private_binds](js-dataflow.rofl.md#private_binds), [private_method](js-dataflow.rofl.md#private_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
-- from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [free](js-named-calls.rofl.md#free), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t)
+- from js-named-calls: [free](js-named-calls.rofl.md#free), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [laid_o](js-prototypes.rofl.md#laid_o)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [sets_this](js-text.rofl.md#sets_this)
 - from js-walk: [no_object](js-walk.rofl.md#no_object)
 - from js-walk-arms: [in_arm](js-walk-arms.rofl.md#in_arm)
+- from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [of](js-walk-language.rofl.md#of)
 - from js-walk-lists: [listed](js-walk-lists.rofl.md#listed)
@@ -48,6 +50,8 @@ Reads:
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
   - <a id="ref"></a>`ref`
+  - <a id="spread_elems"></a>`spread_elems`
+  - <a id="unary"></a>`unary`
 
 ## Words
 
@@ -153,7 +157,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, R);
 2. if all of:
    - [`row_t`](#row_t)(T, P);
-   - T [hands on](js-named-calls.rofl.md#jobs) at(K, R);
+   - T [hands on](js-libraries.rofl.md#jobs) at(K, R);
    - [`row_k`](#row_k)(P, K);
 3. if all of:
    - [`row_end`](#row_end)(T, U);
@@ -161,13 +165,13 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`row_k`](#row_k)(P, K);
    - [`asks_by`](js-walk-questions.rofl.md#asks_by)(U, K, R).
 
-<a id="row_end"></a>`row_end`(T, U) if [`row_t`](#row_t)(T, something) and a job T [hands on](js-named-calls.rofl.md#jobs) a job U.
+<a id="row_end"></a>`row_end`(T, U) if [`row_t`](#row_t)(T, something) and a job T [hands on](js-libraries.rofl.md#jobs) a job U.
 
 > (what stands behind a question asked once, `rd(T, K)`)
 
 <a id="row_behind"></a>`row_behind`(T, U) if all of:
   - [`row_t`](#row_t)(T, something);
-  - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
+  - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
   - U [waits on a key](js-libraries.rofl.md#rd_t).
 
 `read_open`(U) if [`row_behind`](#row_behind)(something, U).
@@ -255,10 +259,10 @@ Rw(O, M, I)
 - hands on a job R if [`row_comes`](#row_comes)(O, M, I, R) and R [waits on a key](js-libraries.rofl.md#rd_t).
 - hands on a job J if all of:
   - [`row_comes`](#row_comes)(O, M, I, R);
-  - a job R [hands on](js-named-calls.rofl.md#jobs) J;
+  - a job R [hands on](js-libraries.rofl.md#jobs) J;
   - [`free`](js-named-calls.rofl.md#free)(J).
 - hands on back(T) if [`row_comes`](#row_comes)(O, M, I, back(T)).
-- hands on back(T) if [`row_comes`](#row_comes)(O, M, I, R) and a job R [hands on](js-named-calls.rofl.md#jobs) back(T).
+- hands on back(T) if [`row_comes`](#row_comes)(O, M, I, R) and a job R [hands on](js-libraries.rofl.md#jobs) back(T).
 
 `kind_at` lists:
 
@@ -271,7 +275,7 @@ Rw(O, M, I)
 A node is asked a job J if all of:
   - [`row_lands`](#row_lands)(it, O, M, I);
   - [`row_comes`](#row_comes)(O, M, I, R);
-  - a job R [hands on](js-named-calls.rofl.md#jobs) J;
+  - a job R [hands on](js-libraries.rofl.md#jobs) J;
   - Kind is functor_of(J);
   - [`kind_at`](js-dataflow.rofl.md#kind_at)(`row_does`, Kind).
 
@@ -464,4 +468,113 @@ A node is asked a job J if all of:
   - [`lender`](#lender)(M, V);
   - [`runs`](js-callgraph.rofl.md#runs)(C, M) in the walk;
   - unless [`calls_own`](#calls_own)(C, something, M).
+
+> A PLACE TAKEN IN TURN IS OF THIS CALL. `const useCallback = (f, deps) => { const i = node.n++; if (changed(kept[i]?.[1], deps)) kept[i] = [f, deps]; else f = kept[i][0];
+> return f }`: the counter starts again only where the same calls come in the same order (a hook at each render), so what lies at `kept[i]` was put
+> there by this very call, and not by whoever else puts into the list. Who reads the list another way still meets all of it.
+>   turn_no[walk](D, F)      D is the number F took, `const i = o.n++`       turn_at[walk](S, L, D)   S is the place D of the list L, `kept[i]`
+>   turn_is[walk](U, L, D)   U is what lies there, also by a name            turn_val[walk](L, D, N, V)  V is put there at N
+
+<a id="turn_no"></a>`turn_no`(D, F) if all of:
+  - [`decl`](#decl)(D, `const`);
+  - D [takes its value from](js-dataflow.rofl.md#decl_value) a node E;
+  - [`unary`](#unary)(E, "++", X);
+  - [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value;
+  - [`turn_count`](#turn_count)(X);
+  - F [is nearest to](#nearest_v) E.
+
+<a id="turn_count"></a>`turn_count`(X) either:
+
+1. if [`unary`](#unary)(something, "++", X) and a node X [reads a key of](js-structure.rofl.md#object_of) some node;
+2. if all of:
+   - [`unary`](#unary)(something, "++", X);
+   - [`passes`](js-fields.rofl.md#passes)(X, Y) in the value;
+   - a node Y [reads a key of](js-structure.rofl.md#object_of) some node.
+
+<a id="turn_at"></a>`turn_at`(S, L, D) if all of:
+  - [`turn_by`](#turn_by)(S, D);
+  - a node S [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - [`turn_list`](#turn_list)(O, L).
+
+<a id="turn_by"></a>`turn_by`(S, D) if all of:
+  - [`turn_no`](#turn_no)(D, something);
+  - a node P [sees](js-dataflow.rofl.md#sees_binder) D;
+  - a node S [has the computed key](js-dataflow.rofl.md#computed_key) P.
+
+<a id="turn_list"></a>`turn_list`(O, N) either:
+
+1. if all of:
+   - [`turn_by`](#turn_by)(S, something);
+   - a node S [reads a key of](js-structure.rofl.md#object_of) a node O;
+   - O [sees](js-dataflow.rofl.md#sees_binder) B;
+   - [`decl`](#decl)(B, `const`);
+   - N is at(B);
+2. if all of:
+   - [`turn_by`](#turn_by)(S, something);
+   - a node S [reads a key of](js-structure.rofl.md#object_of) a node O;
+   - O [selects](js-dataflow.rofl.md#selects) K;
+   - O [reads a key of](js-structure.rofl.md#object_of) a node X;
+   - X [sees](js-dataflow.rofl.md#sees_binder) B;
+   - [`decl`](#decl)(B, `const`);
+   - N is at(B, K).
+
+<a id="turn_put"></a>`turn_put`(L, D, W) if [`turn_at`](#turn_at)(S, L, D) and [`assign`](#assign)(something, S, W).
+
+<a id="turn_is"></a>`turn_is`(S, L, D) if [`turn_at`](#turn_at)(S, L, D).
+
+`turn_is`(Y, L, D) if [`turn_at`](#turn_at)(S, L, D) and [`assign`](#assign)(Y, S, something).
+
+`turn_is`(E, L, D) if [`turn_is`](#turn_is)(X, L, D) and [`passes`](js-fields.rofl.md#passes)(E, X) in the value.
+
+`turn_is`(U, L, D) if all of:
+  - [`turn_is`](#turn_is)(E, L, D);
+  - B [takes its value from](js-dataflow.rofl.md#decl_value) a node E;
+  - [`decl`](#decl)(B, `const`);
+  - a node U [sees](js-dataflow.rofl.md#sees_binder) B.
+
+<a id="turn_part"></a>`turn_part`(X, L, D, N) if all of:
+  - [`turn_is`](#turn_is)(U, L, D);
+  - a node X [reads a key of](js-structure.rofl.md#object_of) a node U;
+  - X [selects](js-dataflow.rofl.md#selects) N;
+  - `int` is type_of(N);
+  - unless [`turn_odd`](#turn_odd)(L, D).
+
+<a id="turn_odd"></a>`turn_odd`(L, D) either:
+
+1. if [`turn_put`](#turn_put)(L, D, W), unless [`array`](#array)(W);
+2. if [`turn_put`](#turn_put)(L, D, W) and [`spread_elems`](#spread_elems)(W, something, something).
+
+<a id="turn_val"></a>`turn_val`(L, D, N, V) either:
+
+1. if [`turn_put`](#turn_put)(L, D, W) and a node W [has the element](js-dataflow.rofl.md#array_elem) at an index N a node V;
+2. if [`turn_part`](#turn_part)(X, L, D, N) and [`assign`](#assign)(something, X, V).
+
+<a id="turn_known"></a>`turn_known`(X) if all of:
+  - [`turn_part`](#turn_part)(X, L, D, N);
+  - [`turn_val`](#turn_val)(L, D, N, something);
+  - unless [`set_whole`](#set_whole)(X);
+  - unless [`turn_later`](#turn_later)(L, D, N).
+
+<a id="set_whole"></a>`set_whole`(X) if all of:
+  - [`assign`](#assign)(Y, X, something);
+  - Y [is plain](js-dataflow.rofl.md#plain_assign);
+  - [`turn_part`](#turn_part)(X, something, something, something).
+
+`turn_known`(S) if [`turn_at`](#turn_at)(S, L, D) and [`turn_put`](#turn_put)(L, D, something).
+
+A node is the value of a node V if all of:
+  - [`turn_part`](#turn_part)(it, L, D, N);
+  - [`turn_val`](#turn_val)(L, D, N, V);
+  - unless [`turn_later`](#turn_later)(L, D, N).
+
+> (`(next) => { kept[i][0] = next }`: put there by whoever calls that function, later)
+
+<a id="turn_later"></a>`turn_later`(L, D, N) if all of:
+  - [`turn_part`](#turn_part)(X, L, D, N);
+  - [`assign`](#assign)(something, X, something);
+  - [`turn_no`](#turn_no)(D, F);
+  - G [is nearest to](#nearest_v) a node X;
+  - F differs from G.
+
+A node is the value of a node W if [`turn_at`](#turn_at)(it, L, D) and [`turn_put`](#turn_put)(L, D, W).
 

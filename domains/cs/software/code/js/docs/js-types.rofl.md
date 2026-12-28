@@ -36,8 +36,9 @@ Reads:
 - from js-errors, in the error: [written_in](js-errors.rofl.md#written_in)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new)
+- from js-libraries, in the walk: [jobs](js-libraries.rofl.md#jobs)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
@@ -793,7 +794,7 @@ In the typed:
 1. if [`heir_at`](#heir_at)(something, CD, Key);
 2. if [`heir_read`](#heir_read)(something, CD, Key).
 
-<a id="heir_at"></a>`heir_at`(C, CD, Key) if [`heir_run`](#heir_run)(T, CD, Key) and a job T [hands on](js-named-calls.rofl.md#jobs) run(C).
+<a id="heir_at"></a>`heir_at`(C, CD, Key) if [`heir_run`](#heir_run)(T, CD, Key) and a job T [hands on](js-libraries.rofl.md#jobs) run(C).
 
 <a id="heir_run"></a>`heir_run`(T, CD, Key) either:
 

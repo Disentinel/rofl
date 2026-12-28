@@ -21,8 +21,8 @@ Reads:
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-guards, in the gate: [comes_in](js-guards.rofl.md#comes_in), [shut](js-guards.rofl.md#shut), [written](js-guards.rofl.md#written)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [spread](js-jsx.rofl.md#spread)
-- from js-libraries: [looked](js-libraries.rofl.md#looked), [obj_key](js-libraries.rofl.md#obj_key), [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [class_k](js-named-calls.rofl.md#class_k), [full](js-named-calls.rofl.md#full), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs), [looked](js-libraries.rofl.md#looked), [obj_key](js-libraries.rofl.md#obj_key), [rd_t](js-libraries.rofl.md#rd_t)
+- from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [class_k](js-named-calls.rofl.md#class_k), [full](js-named-calls.rofl.md#full), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [new_said](js-prototypes.rofl.md#new_said)
 - from js-taint, in the main: [puts_in](js-taint.rofl.md#puts_in)
 - from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
@@ -36,7 +36,7 @@ Reads:
 - from js-walk-literals: [by_fn_kind](js-walk-literals.rofl.md#by_fn_kind), [in_literal](js-walk-literals.rofl.md#in_literal), [per_call](js-walk-literals.rofl.md#per_call)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [brought](js-walk-objects.rofl.md#brought), [class_of](js-walk-objects.rofl.md#class_of), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [met](js-walk-objects.rofl.md#met), [put_on](js-walk-objects.rofl.md#put_on)
 - from js-walk-origins: [read_by](js-walk-origins.rofl.md#read_by)
-- from js-walk-rows: [row_apart](js-walk-rows.rofl.md#row_apart)
+- from js-walk-rows: [k_apart](js-walk-rows.rofl.md#k_apart), [row_apart](js-walk-rows.rofl.md#row_apart), [row_key](js-walk-rows.rofl.md#row_key)
 - from js-walk-sources: [at_door](js-walk-sources.rofl.md#at_door), [back_door](js-walk-sources.rofl.md#back_door)
 - from outside these files, in the value:
   - <a id="array"></a>`array`
@@ -195,11 +195,11 @@ Declared as facts:
    - [`kind_at`](js-dataflow.rofl.md#kind_at)(`runs_in`, Kind);
 2. if [`wants_run`](#wants_run)(R), [`rd_un`](#rd_un)(R, U), and [`runs_in`](#runs_in)(U, J).
 
-`jobs_in`(T, J) if [`looked`](js-libraries.rofl.md#looked)(T) and a job T [hands on](js-named-calls.rofl.md#jobs) a job J.
+`jobs_in`(T, J) if [`looked`](js-libraries.rofl.md#looked)(T) and a job T [hands on](js-libraries.rofl.md#jobs) a job J.
 
 <a id="looked_for"></a>`looked_for`(T, R) if all of:
   - [`looked`](js-libraries.rofl.md#looked)(T);
-  - a job T [hands on](js-named-calls.rofl.md#jobs) a job R;
+  - a job T [hands on](js-libraries.rofl.md#jobs) a job R;
   - R [waits on a key](js-libraries.rofl.md#rd_t).
 
 `comes_in`(R), in the walk if [`looked_for`](#looked_for)(something, R).
@@ -241,7 +241,7 @@ A node E ends at a job R either:
    - [`keeper_fn`](js-walk-objects.rofl.md#keeper_fn)(F).
 
 <a id="in_tok"></a>`in_tok`(T, R) if all of:
-  - a job T [hands on](js-named-calls.rofl.md#jobs) a job R;
+  - a job T [hands on](js-libraries.rofl.md#jobs) a job R;
   - T [is a door](js-walk-lists.rofl.md#tok_b);
   - R [waits on a key](js-libraries.rofl.md#rd_t).
 
@@ -273,7 +273,7 @@ A job N hands on under its key J either:
 1. if all of:
    - [`stood`](#stood)(T, K);
    - a job T [asks the key](#j_at) K and X;
-   - X [hands on](js-named-calls.rofl.md#jobs) J;
+   - X [hands on](js-libraries.rofl.md#jobs) J;
    - N is rd(T, K);
 2. if all of:
    - [`stood`](#stood)(T, K);
@@ -349,12 +349,12 @@ A job N hands on under its key J either:
 <a id="hands_rd"></a>`hands_rd`(J, U) either:
 
 1. if all of:
-   - a job J [hands on](js-named-calls.rofl.md#jobs) a job U;
+   - a job J [hands on](js-libraries.rofl.md#jobs) a job U;
    - U [waits on a key](js-libraries.rofl.md#rd_t);
    - Kind is functor_of(J);
    - [`kind_at`](js-dataflow.rofl.md#kind_at)(`hands_rd`, Kind);
 2. if all of:
-   - as(X, B) [hands on](js-named-calls.rofl.md#jobs) a job U;
+   - as(X, B) [hands on](js-libraries.rofl.md#jobs) a job U;
    - U [waits on a key](js-libraries.rofl.md#rd_t);
    - X [is kept](js-walk-objects.rofl.md#kept_fn);
    - J is as(X, B).
@@ -405,7 +405,7 @@ A job N hands on under its key J either:
 <a id="not_at"></a>`not_at`(J) either:
 
 1. if all of:
-   - some job [hands on](js-named-calls.rofl.md#jobs) a job J;
+   - some job [hands on](js-libraries.rofl.md#jobs) a job J;
    - Kind is functor_of(J);
    - [`kind_at`](js-dataflow.rofl.md#kind_at)(`not_at`, Kind);
 2. if some job [asks the key](#j_at) some key and back(X), and J is back(X).
@@ -459,12 +459,19 @@ A node E is asked a job N either:
 
 1. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
+   - [`asks_by`](#asks_by)(T, K, R);
+   - [`has_k`](js-named-calls.rofl.md#has_k)(E, K);
+   - N is at(K, R);
+   - unless [`k_apart`](js-walk-rows.rofl.md#k_apart)(E, K);
+2. if all of:
+   - [`row_key`](js-walk-rows.rofl.md#row_key)(something, E, K);
+   - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`has_k`](js-named-calls.rofl.md#has_k)(E, K);
    - [`asks_by`](#asks_by)(T, K, R);
    - N is at(K, R);
    - unless [`per_call`](js-walk-literals.rofl.md#per_call)(E, K);
    - unless [`row_apart`](js-walk-rows.rofl.md#row_apart)(E, K, T);
-2. if all of:
+3. if all of:
    - E [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`puts_in`](js-taint.rofl.md#puts_in)(T, K, V) in the walk;
    - N is put(K, V).
@@ -596,7 +603,7 @@ A job T holds work either:
 4. if [`j_run_on`](#j_run_on)(T, something, something);
 5. if [`j_own`](#j_own)(T, something).
 
-<a id="j_own"></a>`j_own`(T, own(O, S)) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) own(O, S).
+<a id="j_own"></a>`j_own`(T, own(O, S)) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) own(O, S).
 
 <a id="owns_in"></a>`owns_in`(T, J) either:
 
@@ -826,7 +833,7 @@ A node is asked a job T if all of:
 
 <a id="in_job"></a>`in_job`(T, U) if all of:
   - [`looked`](js-libraries.rofl.md#looked)(T);
-  - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
+  - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
   - U [is a door](js-walk-lists.rofl.md#tok_b).
 
 `jobs_in`(T, J) if [`in_job`](#in_job)(T, U) and [`runs_in`](#runs_in)(U, J).
@@ -861,20 +868,20 @@ A node is asked a job T if all of:
 
 > a job inside a job, by its kind and key
 
-<a id="j_at"></a>A job asks the key K and J if it [is a door](js-walk-lists.rofl.md#tok_b) and it [hands on](js-named-calls.rofl.md#jobs) at(K, J).
+<a id="j_at"></a>A job asks the key K and J if it [is a door](js-walk-lists.rofl.md#tok_b) and it [hands on](js-libraries.rofl.md#jobs) at(K, J).
 
-<a id="j_run"></a>`j_run`(T, C) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) run(C).
+<a id="j_run"></a>`j_run`(T, C) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) run(C).
 
-<a id="j_run_on"></a>`j_run_on`(T, O, C) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) run_on(O, C).
+<a id="j_run_on"></a>`j_run_on`(T, O, C) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) run_on(O, C).
 
-<a id="j_back"></a>`j_back`(T, J) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) back(J).
+<a id="j_back"></a>`j_back`(T, J) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) back(J).
 
-<a id="j_hrun"></a>`j_hrun`(T, M, I) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) hrun(M, I).
+<a id="j_hrun"></a>`j_hrun`(T, M, I) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) hrun(M, I).
 
-<a id="j_put"></a>`j_put`(T, K, V) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) put(K, V).
+<a id="j_put"></a>`j_put`(T, K, V) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) put(K, V).
 
 <a id="j_tok"></a>`j_tok`(T, U) if all of:
-  - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
+  - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
   - U [is a door](js-walk-lists.rofl.md#tok_b);
   - T [is a door](js-walk-lists.rofl.md#tok_b).
 

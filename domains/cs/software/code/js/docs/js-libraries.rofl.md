@@ -20,7 +20,7 @@ default: walk
 
 Reads:
 
-- from js-api-effects, in the effect: [api_call](js-api-effects.rofl.md#api_call)
+- from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [api_call](js-api-effects.rofl.md#api_call)
 - from js-bundles: [does](js-bundles.rofl.md#does)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module)
@@ -167,12 +167,37 @@ Declared as facts:
 | "@tanstack/react-query" | "useInfiniteQuery" | "queryFn" |
 | "@tanstack/react-query" | "useSuspenseQuery" | "queryFn" |
 
+> host_runs_key(R, M, K): node's M of the module R runs the function under the key K of its options: how a request is given its
+> socket, and how a name is looked up (`lookup` given to http itself is not named: where the socket is made by a function it is
+> net that runs it, and of 27 names over the records 25 were at the wrong call)
+
+In the main:
+
+<a id="host_runs_key"></a>`host_runs_key`(N, M, E) either:
+
+1. if [`http_asks`](#http_asks)(M), N is "http", and E is "createConnection";
+2. if [`http_asks`](#http_asks)(M), N is "https", and E is "createConnection".
+
+`host_runs_key` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| "net" | "connect" | "lookup" |
+| "net" | "createConnection" | "lookup" |
+| "tls" | "connect" | "lookup" |
+
+`http_asks` includes "request", "get".
+
 `lib_member_runs` lists:
 
 | arg 1 | arg 2 | arg 3 | arg 4 |
 |---|---|---|---|
 | "@tanstack/react-query" | "useMutation" | "mutationFn" | "mutate" |
 | "@tanstack/react-query" | "useMutation" | "mutationFn" | "mutateAsync" |
+
+Declared as facts:
+
+- <a id="http_asks"></a>`http_asks` — rows in this file
 
 > lib_lays(P, F): the call puts what its other arguments hold on the first, and gives the first back
 
@@ -197,6 +222,8 @@ Declared as facts:
 - <a id="lib_lays"></a>`lib_lays` — rows in this file
 
 > THE CALLS OF THEM
+
+In the walk:
 
 <a id="lib_known"></a>`lib_known`(P, F) either:
 
@@ -252,6 +279,21 @@ A node is asked a job J if [`typed_same`](#typed_same)(C, it) and a node C [is a
 
 1. if [`lib_site`](#lib_site)(C, P, F) and [`lib_runs`](#lib_runs)(P, F, I, W);
 2. if [`opt_run`](#opt_run)(C, K, something), I is opt(K), and W is `at_once_caught`.
+
+> a function the host is handed under a key of its options, which stand first or after a url, a port or a path
+
+`x_cb`(C, opt(K), `at_once`) if [`host_opt`](#host_opt)(C, K, something).
+
+A key K is asked for if [`host_runs_key`](#host_runs_key)(something, something, K).
+
+<a id="jobs"></a>A job hands on it if [`host_opt`](#host_opt)(C, K, something) and it is hrun(C, opt(K)).
+
+<a id="host_opt"></a>`host_opt`(C, K, O) if all of:
+  - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and M;
+  - [`host_runs_key`](#host_runs_key)(R, M, K);
+  - C [gets](js-jsx.rofl.md#arg) at some index a node O.
+
+A node is asked at(K, hrun(C, opt(K))) if [`host_opt`](#host_opt)(C, K, it).
 
 <a id="opt_run"></a>`opt_run`(C, K, V) if all of:
   - [`lib_site`](#lib_site)(C, P, F);

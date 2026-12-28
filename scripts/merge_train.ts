@@ -34,7 +34,7 @@ const QUEUE = 'queue', RED = 'train-red';
 // the jobs of ci.yml a pull request must have green on its head before the train takes it
 const FAST = ['model', 'clippy', 'node'];
 // and those a branch older than they are has not got: green where they ran
-const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks', 'doors', 'readers', 'hosts', 'vscode'];
+const NEWER = ['editor', 'notebook', 'cargo (1)', 'cargo (2)', 'checks', 'doors', 'checkpoint', 'readers', 'hosts', 'vscode'];
 // generated files, a directory by its closing slash: on a conflict the stack's side is kept and the file made again, in
 // this order, the goldens last (the demos' too: the stack's side has lost what the request blessed of them)
 const MADE: [string, string[]][] = [

@@ -1,0 +1,6 @@
+# `cargo run` prints seen.rofl: the line of every panic of src/main.rs
+[package]
+name = "panics"
+version = "0.1.0"
+edition = "2021"
+[workspace]

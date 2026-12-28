@@ -54,7 +54,7 @@ Reads:
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
 - from js-es-effects, in the main: [amb_es_label](js-es-effects.rofl.md#amb_es_label)
 - from js-jsx, in the walk: [pkg_draws](js-jsx.rofl.md#pkg_draws)
-- from js-named-calls, in the walk: [jobs](js-named-calls.rofl.md#jobs)
+- from js-libraries, in the walk: [jobs](js-libraries.rofl.md#jobs)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
@@ -478,7 +478,7 @@ Declared as facts:
    - [`lands_at`](js-walk-throws.rofl.md#lands_at)(C, N);
 4. if all of:
    - [`would_wait`](#would_wait)(Fn, T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) wait(C);
+   - a job T [hands on](js-libraries.rofl.md#jobs) wait(C);
    - [`lands_at`](js-walk-throws.rofl.md#lands_at)(C, N).
 
 <a id="would_wait"></a>`would_wait`(Fn, T) if all of:
