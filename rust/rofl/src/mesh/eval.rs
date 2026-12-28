@@ -397,6 +397,15 @@ pub fn rule_layer(t: u64) -> u64 {
         stratum_of(t)
     }
 }
+/// Whether the value of `row` is none a min, max or join lattice `rel` orders or joins.
+fn off_carrier(prog: &Program, rel: usize, row: &[Val]) -> bool {
+    let r = &prog.rels[rel];
+    let (Some(op), Some(v)) = (r.lat.as_deref(), row.last().filter(|v| r.own == Some(row.len() - 1) && **v != unk())) else { return false };
+    match crate::mesh::join::Join::of(op) {
+        Some(j) => crate::mesh::join::value(j, *v).is_none(),
+        None => matches!(op, "min" | "max") && val::as_int(*v).is_none() && !crate::mesh::why::TAGS.lock().unwrap().contains_key(&r.name),
+    }
+}
 /// Whether what is unknown is said at `t`: in a change only once what is known of the layer is settled.
 fn says_unknown(t: u64) -> bool {
     epoch_of(t) == 0 || phase(t) == UNK
@@ -670,6 +679,9 @@ pub struct Cx {
     touched: Vec<(u32, u32)>,
     pub gone_rows: Vec<(u32, u32)>,
     pub negseed: bool,
+    /// The lattice cells held unknown, and those of them this change came to hold.
+    pub holed: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    pub hold_come: Vec<(usize, Vec<Val>)>,
     /// What tells the derivation at hand (`stand`), for the fact it concludes.
     pub stands_on: u16,
     /// The fact a derivation of which is looked for, and whether one was found.
@@ -2197,6 +2209,8 @@ impl Cx {
             nbroken: Default::default(),
             founded: Default::default(),
             touched: Vec::new(),
+            holed: prog.held_holes.clone(),
+            hold_come: Vec::new(),
             gone_rows: Vec::new(),
             reseed: Default::default(),
             negseed: false,
@@ -2391,7 +2405,7 @@ impl Cx {
         let row = &self.sets[rel].row(i).to_vec()[..];
         let f = fid(rel, row);
         if phase(cur) == HELD {
-            if joined || !self.over.contains(&f) || self.held.contains(&f) || !self.supported(prog, f, wit) {
+            if joined || self.holds(prog, rel, row) || !self.over.contains(&f) || self.held.contains(&f) || !self.supported(prog, f, wit) {
                 return;
             }
             self.mark(f, true);
@@ -2491,6 +2505,28 @@ impl Cx {
         }
     }
 
+    /// Whether `row` of `rel` is a value of a lattice's cell held unknown.
+    fn holds(&self, prog: &Program, rel: usize, row: &[Val]) -> bool {
+        !self.holed.is_empty() && prog.rels[rel].lat.is_some() && prog.rels[rel].own.is_some_and(|k| k < row.len() && (self.holed.contains(&(rel, row[..k].to_vec())) || self.holed.contains(&(rel, Vec::new()))))
+    }
+
+    /// The cells of layer `s` this change came to hold go, with every value they held.
+    fn hold_cells(&mut self, prog: &Program, s: u32) {
+        for (rel, key) in self.hold_come.clone().into_iter().filter(|c| prog.rels[c.0].stratum == s && brk!("held_cell_keeps_its_value" => false; true)) {
+            let Some(i) = self.sets[rel].cell_row(&key) else { continue };
+            for i in self.sets[rel].key_rows(i) {
+                let f = fid(rel, self.sets[rel].row(i));
+                if prog.given.read().unwrap().contains(&f) || prog.wit && self.sets[rel].witnesses(i).iter().any(|w| w[0] & 0xffff_ffff == AXIOM) {
+                    crate::mesh::declined("a value given of a lattice's cell is held back by an unknown");
+                }
+                if !self.over.contains(&f) {
+                    self.over_rows.push((rel as u32, i as u32));
+                    self.mark(f, false);
+                }
+            }
+        }
+    }
+
     /// Fact `f` may go (or is held after all): every worker is told.
     fn mark(&mut self, f: u64, held: bool) {
         if held { &mut self.held } else { &mut self.over }.insert(f);
@@ -2585,6 +2621,11 @@ impl Cx {
         }
     }
 
+    /// Whether the fact at hand was given, no rule's: a change that says anew what is unknown would not come by it.
+    fn is_given(&self, prog: &Program, wit: &[u64]) -> bool {
+        if prog.wit { wit.first().is_some_and(|w| w & 0xffff_ffff == AXIOM) } else { self.stands_on == GIVEN }
+    }
+
     /// A fact this worker owns: held already, or new for the next round.
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
         if phase(cur) < ADD {
@@ -2600,33 +2641,24 @@ impl Cx {
             self.carry(rel);
             return self.derive_unknown(prog, rel, row, cur);
         }
-        // a value off a min or max lattice's carrier, the numbers, holes its cell
-        if let (Some(crate::mesh::store::Order::Min | crate::mesh::store::Order::Max), Some(k)) = (self.sets[rel].lat, prog.rels[rel].own) {
-            let v = row[row.len() - 1];
-            if k + 1 == row.len() && val::as_int(v).is_none() && v != unk() && !crate::mesh::why::TAGS.lock().unwrap().contains_key(&prog.rels[rel].name) {
-                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
-                let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
-                self.derive_unknown(prog, rel, &cell, cur);
-                return;
+        // a value off a lattice's carrier holes its cell
+        if off_carrier(prog, rel, row) {
+            if self.is_given(prog, wit) {
+                prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
             }
-        }
-        // and off a join lattice's carrier likewise
-        if let (Some(j), Some(k)) = (prog.rels[rel].lat.as_deref().and_then(crate::mesh::join::Join::of), prog.rels[rel].own) {
-            let v = row[row.len() - 1];
-            if k + 1 == row.len() && v != unk() && crate::mesh::join::value(j, v).is_none() {
-                self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
-                let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
-                self.derive_unknown(prog, rel, &cell, cur);
-                return;
-            }
+            let k = row.len() - 1;
+            self.hole_fact(prog, lattice_term(&prog.rels[rel].name, &row[..k]), "agg_type_error", cur);
+            let cell: Vec<Val> = row[..k].iter().copied().chain([unk()]).collect();
+            self.derive_unknown(prog, rel, &cell, cur);
+            return;
         }
         // a cell left a hole takes no known value
-        if !prog.held_holes.is_empty() && !prog.doms.contains_key(&rel) {
-            if let (Some(_), Some(k)) = (&prog.rels[rel].lat, prog.rels[rel].own) {
-                if k < row.len() && (prog.held_holes.contains(&(rel, row[..k].to_vec())) || prog.held_holes.contains(&(rel, Vec::new()))) {
-                    return;
-                }
+        if self.holds(prog, rel, row) && !prog.doms.contains_key(&rel) {
+            // (a value given is told by no rule: a change that holds the cell no more would not find it)
+            if self.is_given(prog, wit) {
+                prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
             }
+            return;
         }
         // a subsumptive relation: a value its key's front dominates starts nothing; one that dominates a member of
         // the front takes its place there
@@ -3013,6 +3045,9 @@ impl Cx {
             if why != "support_withdrawn" {
                 prog.faulted_rules.lock().unwrap().insert(at);
             }
+            if let Some((rel, key)) = cell_of(prog, at) {
+                prog.cells_said.lock().unwrap().insert((rel, key, why == "agg_type_error"));
+            }
             if epoch_of(cur) > 0 {
                 again_or_not(prog, None, cur);
             }
@@ -3030,7 +3065,9 @@ impl Cx {
         if self.hunt.is_some() || brk!("cell_two_reasons" => true; false) {
             return self.hole_fact(prog, cell, "support_withdrawn", cur);
         }
-        prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
+        if prog.deep.get(rel) != Some(&false) {
+            prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         if self.left_out.insert(cell) {
             self.pending_wd.push((cell, rel, key.iter().copied().chain([unk()]).collect()));
         }
@@ -3406,8 +3443,14 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             conclude_unknown(prog, cx, p, cur, &mut row, n);
             return;
         }
-        // (what is known is settled when the unknown is said)
-        if phase(cur) == UNK {
+        // (what is known is settled when the unknown is said: a value off its lattice's carrier among it, by its rule run again)
+        let off = prog.rels[rule.head.rel].lat.is_some() && off_carrier(prog, rule.head.rel, &row[..n]);
+        if off && phase(cur) >= ADD {
+            if let Some(at) = prog.faulted_at.get(plan.rule) {
+                at.fetch_max(epoch_of(cur) + says_unknown(cur) as u64, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+        if off != (phase(cur) == UNK) && epoch_of(cur) > 0 {
             return;
         }
         let one = if cx.hunts.is_empty() { None } else { Some(fid(rule.head.rel, &row[..n])) };
@@ -3416,6 +3459,8 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         }
         if prog.stands.get(rule.head.rel).is_some_and(|&x| x) {
             cx.stands_on = stand(prog, plan.rule, slots);
+        } else {
+            cx.stands_on = 0;
         }
         if cx.just_told(prog, rule.head.rel, &row[..n], cur) {
             return;
@@ -3900,8 +3945,36 @@ fn said_again(prog: &Program, at: Val) -> bool {
     match d.text(f).as_deref() {
         Some("$rule") => true,
         Some("$cell") => prog.aggs.iter().any(|a| a.cell.as_ref().is_some_and(|c| c.0 == args[0] && val::int(c.1) == args[1]) && prog.deep.get(a.into) == Some(&false)),
+        Some("$lattice") => cell_of(prog, at).is_some_and(|(r, key)| !key.is_empty() && prog.deep.get(r) == Some(&false)),
         _ => false,
     }
+}
+
+/// The lattice cell of this tick that `at` names, by its relation and its key: no key where every cell of it is meant.
+pub fn cell_of(prog: &Program, at: Val) -> Option<(usize, Vec<Val>)> {
+    let d = val::dict();
+    let Some(val::Entry::Func(f, a)) = d.get(at) else { return None };
+    if d.text(f).as_deref() != Some("$lattice") {
+        return None;
+    }
+    let n = d.text(*a.first()?)?;
+    if a.len() == 1 {
+        return Some((prog.rels.iter().position(|r| r.lat.is_some() && r.name.split('[').next() == Some(n.as_str()))?, Vec::new()));
+    }
+    if a.len() != 4 || val::as_int(a[2]) != Some(tick()) {
+        return None;
+    }
+    let name = format!("{n}[{}]", d.text(a[1])?);
+    let mut key = Vec::new();
+    let mut l = a[3];
+    while let Some(val::Entry::Func(c, xs)) = d.get(l) {
+        if xs.len() != 2 || d.text(c).as_deref() != Some("$cons") {
+            break;
+        }
+        key.push(xs[0]);
+        l = xs[1];
+    }
+    Some((prog.rels.iter().position(|r| r.name == name && r.lat.is_some() && r.own.unwrap_or(r.arity - 1) == key.len())?, key))
 }
 
 /// A hole of an aggregate's cell, said when its rule asks the cell: at once for the first of its rule's body.
@@ -4362,12 +4435,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
 #[cold]
 fn again_or_not(prog: &Program, rel: Option<usize>, cur: u64) {
     if rel.is_some_and(|r| prog.deep.get(r) == Some(&true)) || prog.deep_met.load(std::sync::atomic::Ordering::Relaxed) || !says_unknown(cur) {
-        crate::mesh::declined(DEEP);
+        crate::mesh::declined(crate::mesh::delta::why_deep(prog));
     }
 }
-
-/// Why a change is not taken by delta where an unknown reaches what does not say it again.
-pub const DEEP: &str = "an unknown reaches a lattice, an aggregate, a closure or a rule that reads holes";
 
 /// A conclusion reached through an unknown: kept apart with what it rests on.
 #[cold]
@@ -4443,7 +4513,7 @@ fn conclude_unknown(prog: &Program, cx: &mut Cx, p: usize, cur: u64, row: &mut [
             let from: Vec<_> = cx.uread.iter().map(|(rel, row)| match lat_of(prog, *rel).filter(|&(_, k)| k <= row.len()) {
                 Some((l, k)) if !row[..k].contains(&unk()) => (true, l, row[..k].to_vec()),
                 // every cell of a lattice
-                Some((l, _)) if prog.held_holes.contains(&(l, Vec::new())) => (true, l, Vec::new()),
+                Some((l, _)) if cx.holed.contains(&(l, Vec::new())) => (true, l, Vec::new()),
                 _ => (false, *rel, row.clone()),
             }).filter(|f| *f != to).collect();
             if !from.is_empty() {
@@ -4839,6 +4909,12 @@ impl Worker {
             self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
             self.cx.empty_gone.clear();
             self.cx.empty_come.clear();
+            let hold = Arc::clone(&self.prog.hold.lock().unwrap());
+            if hold.at == e {
+                self.cx.holed = hold.cells.clone();
+                self.cx.hold_come = hold.come.clone();
+                self.cx.reseed.extend(hold.back.iter().filter(|_| brk!("cell_held_no_more_lost" => false; true)).cloned());
+            }
             self.unsay(e);
         }
     }
@@ -4861,6 +4937,9 @@ impl Worker {
                 prog.cell_holes.lock().unwrap().clear();
                 prog.regions_capped.lock().unwrap().clear();
                 prog.regions_decided.lock().unwrap().clear();
+                prog.lat_faults.lock().unwrap().clear();
+                prog.reached.lock().unwrap().clear();
+                prog.cells_said.lock().unwrap().clear();
                 prog.wild_at.iter().for_each(|m| m.store(0, std::sync::atomic::Ordering::Relaxed));
             }
         }
@@ -4938,6 +5017,32 @@ impl Worker {
         }
     }
 
+    /// The cells of layer `s` held unknown, said so; and, in the first, the faults of the change before that stand.
+    fn say_cells(&mut self, s: u32, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let hold = Arc::clone(&prog.hold.lock().unwrap());
+        if hold.at != epoch_of(t) {
+            return;
+        }
+        if let (0, 0, Some(h)) = (s, self.cx.me, prog.hole) {
+            for f in hold.faults.chunks(2) {
+                prog.faulted_rules.lock().unwrap().insert(f[0]);
+                self.cx.emit(&prog, h, f, t, &[AXIOM]);
+            }
+        }
+        for (rel, key) in hold.cells.iter().filter(|c| prog.rels[c.0].stratum == s) {
+            if owner_fact(*rel, key, self.cx.peers) != self.cx.me {
+                continue;
+            }
+            let r = &prog.rels[*rel];
+            let row: Vec<Val> = key.iter().copied().chain(std::iter::repeat_n(unk(), r.arity - key.len())).collect();
+            if prog.edges_on {
+                prog.edges.lock().unwrap().push((crate::mesh::shrug::target(&r.name, &row), lattice_term(&r.name, key)));
+            }
+            self.cx.derive_unknown(&prog, *rel, &row, t);
+        }
+    }
+
     /// What is unknown of layer `s` said anew, all that is known of it settled: every rule that met a fault, that negates
     /// what may be, or that says otherwise by which premise it reads first, run whole as the layer's first pass runs it; by
     /// any other every row left unknown below read as new.
@@ -4946,6 +5051,7 @@ impl Worker {
         let prog = Arc::clone(&self.prog);
         let e = epoch_of(t);
         self.cx.said_whole.clear();
+        self.say_cells(s, t);
         self.fold(s as u64, t);
         let maybe = |r: usize| prog.unk_rows.get(r).is_some_and(|f| f.load(Relaxed));
         {
@@ -5039,6 +5145,7 @@ impl Worker {
             let mut news = Vec::new();
             match phase(t) {
                 OVER => {
+                    self.cx.hold_cells(&prog, s);
                     self.unknown_negs(s, t, true);
                     // the groups of this layer's aggregates whose members came or went: told to the worker that folds them
                     let mut moved: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
@@ -5114,7 +5221,7 @@ impl Worker {
                     }
                     let seeds: Vec<(u32, u32, u64, u64)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s).filter_map(|&(r, i)| {
                         let f = at(&self.cx, r, i);
-                        if self.cx.held.contains(&f) || self.cx.is_cnt[r as usize] || matches!(self.cx.sets[r as usize].lat, Some(crate::mesh::store::Order::Join(_))) {
+                        if self.cx.held.contains(&f) || self.cx.is_cnt[r as usize] || self.cx.holds(&prog, r as usize, self.cx.sets[r as usize].row(i as usize)) || matches!(self.cx.sets[r as usize].lat, Some(crate::mesh::store::Order::Join(_))) {
                             return None;
                         }
                         self.cx.sets[r as usize].witnesses(i as usize).into_iter().find(|w| self.cx.supported(&prog, f, w)).map(|w| (r, i, f, broken_key(f, &w)))
@@ -5205,7 +5312,7 @@ impl Worker {
         for (r, i) in rows {
             let row = if self.cx.sets[r as usize].w == 0 { Vec::new() } else { self.cx.sets[r as usize].row(i as usize).to_vec() };
             let f = fid(r as usize, &row);
-            if self.cx.held.contains(&f) {
+            if self.cx.held.contains(&f) || self.cx.holds(&prog, r as usize, &row) {
                 continue;
             }
             if given.contains(&f) {
@@ -5246,7 +5353,7 @@ impl Worker {
     /// every worker is told the cell, to derive it again from what is left.
     fn cells_gone(&mut self, s: u32) {
         let prog = Arc::clone(&self.prog);
-        let mut cells: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
+        let mut cells: crate::mesh::HashMap<(usize, Vec<Val>), usize> = Default::default();
         for &(r, i) in &self.cx.over_rows {
             let r = r as usize;
             let (Some(_), Some(k)) = (&prog.rels[r].lat, prog.rels[r].own) else { continue };
@@ -5255,25 +5362,18 @@ impl Worker {
             }
             let row = self.cx.sets[r].row(i as usize);
             if !self.cx.held.contains(&fid(r, row)) {
-                cells.insert((r, row[..k].to_vec()));
+                cells.insert((r, row[..k].to_vec()), i as usize);
             }
         }
         if cells.is_empty() {
             return;
         }
         // (only the cells that go: a cell whose rows that may go are all held keeps the value it holds)
-        let sets = &self.cx.sets;
-        let more: Vec<(u32, u32)> = self
-            .cx
-            .over_rows
-            .iter()
-            .filter(|&&(r, i)| prog.rels[r as usize].stratum == s && prog.rels[r as usize].own.is_some_and(|k| prog.rels[r as usize].lat.is_some() && cells.contains(&(r as usize, sets[r as usize].row(i as usize)[..k].to_vec()))))
-            .flat_map(|&(r, i)| sets[r as usize].key_rows(i as usize).into_iter().map(move |j| (r, j as u32)))
-            .collect();
+        let more: Vec<(u32, u32)> = cells.iter().flat_map(|(c, &i)| self.cx.sets[c.0].key_rows(i).into_iter().map(|j| (c.0 as u32, j as u32))).collect();
         self.cx.over_rows.extend(more);
         self.cx.over_rows.sort_unstable();
         self.cx.over_rows.dedup();
-        for (rel, key) in cells {
+        for (rel, key) in cells.into_keys() {
             for o in (0..self.cx.peers).filter(|&o| o != self.cx.me) {
                 self.cx.out_hop[o].push(RSD | rel as u64);
                 self.cx.out_hop[o].extend_from_slice(&key);
@@ -5746,7 +5846,9 @@ impl Worker {
         let on = crate::mesh::shrug::on_a_hole(&prog, left.iter().map(|x| x.0).collect());
         let left = left.into_iter().filter(|x| (on.contains(&x.0) || prog.rels[x.1].lat.is_some()) && brk!("left_out_unsaid" => false; true));
         if below.is_none() {
-            return left.collect();
+            let left: Vec<Late> = left.collect();
+            prog.cells_said.lock().unwrap().extend(left.iter().filter_map(|x| cell_of(&prog, x.0)).map(|(r, k)| (r, k, false)));
+            return left;
         }
         for (a, _, _) in left {
             self.cx.hole_fact(&prog, a, "support_withdrawn", t);

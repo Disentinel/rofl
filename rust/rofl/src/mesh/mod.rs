@@ -2628,7 +2628,8 @@ pub fn main(args: Vec<String>) {
     } else if churn > 0 { std::mem::take(&mut churned) } else { vec![[gone_rows.clone(), then_rows.clone()]] };
     let mut then_by: Vec<Vec<[Vec<(usize, Vec<u64>)>; 2]>> = vec![vec![Default::default(); changes.len()]; workers];
     if live {
-        let moved: Vec<usize> = changes.iter().flatten().flatten().filter_map(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
+        // (a cell held unknown is derived again by any change)
+        let moved: Vec<usize> = changes.iter().flatten().flatten().filter_map(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).copied()).chain(prog.hold.lock().unwrap().back.iter().map(|c| c.0)).collect();
         aged |= delta::ages(&prog, &gate, &moved);
         // (a session filled tells of each row how many derivations it has, its history's among them)
         if aged && (by_history(&prog) || fill && HOLD.load(std::sync::atomic::Ordering::Relaxed)) {
@@ -3005,6 +3006,8 @@ pub fn main(args: Vec<String>) {
                         resid.acts.lock().unwrap().push(sc.worker().sync_activator_for(info.address.to_vec()));
                     }
                     let mut parked = false;
+                    let takes = live || resident;
+                    let (mut late, mut held_rounds) = (Vec::new(), 0);
                     let mut wk = pump::Pump::new(Worker::new(me, peers, prog, shards));
                     wk.cx.threads = threads;
                     wk.cx.again = still_same;
@@ -3050,12 +3053,33 @@ pub fn main(args: Vec<String>) {
                                     // a change given after the fixpoint: fired in its layer 0 as a world's first facts are
                                     // (every worker says so, whichever holds the unknown, or the rest wait for it)
                                     if live && epoch_of(*c.time()) == 0 && delta::holds_deep(&wk.prog) {
-                                        declined(eval::DEEP);
+                                        declined(delta::why_deep(&wk.prog));
                                     }
                                     // a change: what it takes out marked as it is given, what it adds given in the first layer's
                                     // last passes; each layer then goes five times (eval::phase)
                                     let t = *c.time();
                                     let end = if epoch_of(t) > 0 { eval::PHASES * wk.prog.strata as u64 } else { wk.prog.strata as u64 };
+                                    // (what a cell of a lattice left a hole is held by the change after: told once every
+                                    // worker has said its own)
+                                    if s == end && takes {
+                                        if epoch_of(t) > 0 {
+                                            let p = Arc::clone(&wk.prog);
+                                            wk.cx.prune_witnesses(&p);
+                                        }
+                                        late = wk.settle_wd(None, t);
+                                        c.downgrade(&(t + time(1, 0, 0)));
+                                        continue;
+                                    }
+                                    let end = end + takes as u64;
+                                    if s == end && !parked && takes && holds_next(&wk.prog, epoch_of(t), held_rounds) {
+                                        held_rounds += 1;
+                                        let e = epoch_of(t) + 1;
+                                        wk.load_epoch(e, &[]);
+                                        let c2 = c.delayed(&(e << 56));
+                                        wk.flush(&c2, output);
+                                        c.downgrade(&((e << 56) | time(1, 0, 0)));
+                                        continue;
+                                    }
                                     if s == end && parked {
                                         let Some(ch) = resid.inbox[me].lock().unwrap().pop_front() else { break };
                                         then_facts.push_back(ch);
@@ -3065,6 +3089,7 @@ pub fn main(args: Vec<String>) {
                                     if s == end && !then_facts.is_empty() {
                                         let [gone, adds] = then_facts.pop_front().unwrap();
                                         let e = epoch_of(t) + 1;
+                                        held_rounds = 0;
                                         wk.load_epoch(e, &gone);
                                         change_adds = Some(adds);
                                         let c2 = c.delayed(&(e << 56));
@@ -3085,10 +3110,6 @@ pub fn main(args: Vec<String>) {
                                         continue;
                                     }
                                     if s == end {
-                                        if epoch_of(t) > 0 {
-                                            let p = Arc::clone(&wk.prog);
-                                            wk.cx.prune_witnesses(&p);
-                                        }
                                         if epoch_of(t) > 0 && !still && !wk.cx.next_holes.is_empty() {
                                             declined("the change made unknowns");
                                         }
@@ -3096,13 +3117,13 @@ pub fn main(args: Vec<String>) {
                                             resid.unknown.lock().unwrap().extend(wk.unknown_now());
                                         }
                                         if resident && epoch_of(t) > 0 {
-                                            resid.late.lock().unwrap().extend(wk.settle_wd(None, 0));
+                                            resid.late.lock().unwrap().append(&mut late);
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
                                             parked = true;
                                             resid.done();
                                             break;
                                         }
-                                        late_holes.lock().unwrap().extend(wk.settle_wd(None, 0));
+                                        late_holes.lock().unwrap().extend(if takes { std::mem::take(&mut late) } else { wk.settle_wd(None, 0) });
                                         let mut res = results.lock().unwrap();
                                         order.lock().unwrap().push(me);
                                         if std::env::var("MESH_SHARE_HOMES").is_ok() {
@@ -3647,7 +3668,7 @@ pub fn main(args: Vec<String>) {
     let (moot, stand) = moot_faults(&prog, &mut results);
     one_reason(&prog, &mut results);
     // a lattice cell this evaluation left a hole withdraws its value from every reader: evaluated again with it held
-    if wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
+    if !live && wfs_child.is_none() && ds_child.is_none() && shrug_child.is_none() && cells_child.is_none() && widen_child.is_none() && below_of.is_none() {
         let cells = lattice_holes(&prog, &results);
         let round: u32 = knob("MESH_HOLED_ROUND").and_then(|x| x.parse().ok()).unwrap_or(0);
         let cells: crate::mesh::HashSet<(usize, Vec<u64>)> = cells.into_iter().filter(|c| !moot.contains(c)).collect();
@@ -3663,22 +3684,12 @@ pub fn main(args: Vec<String>) {
             for (r, k) in moot.iter().chain(prog.moot.iter()).collect::<std::collections::BTreeSet<_>>() {
                 all.entry((format!("!{}", prog.rels[*r].name), k.len())).or_default().extend_from_slice(k);
             }
-            // a fault met round a lattice's own recursion stands, though the value it was met over is held: unless what
-            // the recursion started from is a hole itself
             let why = val::dict().atom("agg_type_error");
             let named: HashSet<u64> = prog.hole.map(|h| results[h].2.chunks(2).filter(|r| r[1] == why).map(|r| r[0]).collect()).unwrap_or_default();
             let off: Vec<(usize, u64)> = if named.is_empty() { Vec::new() } else { cells.iter().map(|c| (c.0, eval::lattice_term(&prog.rels[c.0].name, &c.1))).filter(|c| named.contains(&c.1)).collect() };
-            let held: std::collections::BTreeSet<usize> = cells.iter().map(|c| c.0).collect();
-            let deps = if stand.is_empty() && off.is_empty() { Vec::new() } else { prog.deps() };
-            let ring = |a: usize, b: usize| plan::reach(&deps, a, b) && plan::reach(&deps, b, a);
-            let held_below = |l: usize| held.iter().any(|&c| plan::reach(&deps, l, c) && !ring(l, c));
-            let faults: Vec<u64> = stand.iter().filter(|f| f.3.iter().any(|(rel, _)| ring(f.4 .0, *rel)) && !held_below(f.4 .0)).flat_map(|f| {
-                let why = val::dict().atom(f.2);
-                [f.0, why, val::dict().func(val::dict().atom("$rule"), &[f.1]), why]
-            }).chain(off.iter().filter(|c| ring(c.0, c.0) && !held_below(c.0)).flat_map(|c| [c.1, why])).chain(prog.ring_faults.iter().copied()).collect();
+            let faults = ring_faults(&prog, &cells, &stand, &off, &prog.ring_faults);
             if !faults.is_empty() && brk!("ring_fault_lost" => false; true) {
-                let rows: std::collections::BTreeSet<&[u64]> = faults.chunks(2).collect();
-                all.insert(("$faults".to_string(), 2), rows.into_iter().flatten().copied().collect());
+                all.insert(("$faults".to_string(), 2), faults);
             }
             let f = crate::tmp::at("mesh-holed");
             wfs::write(f.to_str().unwrap(), all.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows)));
@@ -4220,7 +4231,7 @@ pub fn main(args: Vec<String>) {
                 if keep_state {
                     *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
                         (true, _) if !partly => Err("a wall cut it"),
-                        _ if !partly && delta::holds_deep(&prog) => Err(eval::DEEP),
+                        _ if !partly && delta::holds_deep(&prog) => Err(delta::why_deep(&prog)),
                         (_, Some(why)) => Err(why),
                         _ if raised && sealed => Err("nothing of it changed"),
                         (true, _) if sealed => Err("a wall cut it"),
@@ -4857,38 +4868,56 @@ fn one_reason(prog: &plan::Program, results: &mut [store::Gathered]) {
 }
 
 fn lattice_holes(prog: &plan::Program, results: &[store::Gathered]) -> crate::mesh::HashSet<(usize, Vec<u64>)> {
-    let mut out = crate::mesh::HashSet::default();
-    let Some(h) = prog.hole else { return out };
+    let Some(h) = prog.hole else { return Default::default() };
     let d = val::dict();
-    for row in results[h].2.chunks(2) {
-        let Some(val::Entry::Func(f, a)) = d.get(row[0]) else { continue };
-        // (a lattice a wall left open is a bound, not a hole to evaluate again with)
-        if d.text(f).as_deref() == Some("$lattice") && a.len() == 1 && !matches!(d.text(row[1]).as_deref(), Some("budget_exhausted" | "space_exhausted" | "memory_exhausted" | "nesting_exhausted")) {
-            let n = d.text(a[0]).unwrap_or_default();
-            if let Some(i) = prog.rels.iter().position(|r| r.lat.is_some() && r.name.split('[').next() == Some(n.as_str())) {
-                out.insert((i, Vec::new()));
+    // (a lattice a wall left open is a bound, not a hole to evaluate again with)
+    let open = |row: &[u64], c: &(usize, Vec<u64>)| c.1.is_empty() && matches!(d.text(row[1]).as_deref(), Some("budget_exhausted" | "space_exhausted" | "memory_exhausted" | "nesting_exhausted"));
+    results[h].2.chunks(2).filter_map(|row| eval::cell_of(prog, row[0]).filter(|c| !open(row, c))).collect()
+}
+
+/// The faults that stand though the value they were met over is held now, as rows of `hole`: those met round a lattice's own
+/// recursion, unless what the recursion started from is a hole itself. `off` are the cells a value off their carrier holed.
+fn ring_faults(prog: &plan::Program, cells: &crate::mesh::HashSet<(usize, Vec<u64>)>, stand: &[plan::LatFault], off: &[(usize, u64)], before: &[u64]) -> Vec<u64> {
+    let held: std::collections::BTreeSet<usize> = cells.iter().map(|c| c.0).collect();
+    let deps = if stand.is_empty() && off.is_empty() { Vec::new() } else { prog.deps() };
+    let ring = |a: usize, b: usize| plan::reach(&deps, a, b) && plan::reach(&deps, b, a);
+    let held_below = |l: usize| held.iter().any(|&c| plan::reach(&deps, l, c) && !ring(l, c));
+    let faults: Vec<u64> = stand.iter().filter(|f| f.3.iter().any(|(rel, _)| ring(f.4 .0, *rel)) && !held_below(f.4 .0)).flat_map(|f| {
+        let why = val::dict().atom(f.2);
+        [f.0, why, val::dict().func(val::dict().atom("$rule"), &[f.1]), why]
+    }).chain(off.iter().filter(|c| ring(c.0, c.0) && !held_below(c.0)).flat_map(|c| [c.1, val::dict().atom("agg_type_error")])).chain(before.iter().copied()).collect();
+    let rows: std::collections::BTreeSet<&[u64]> = faults.chunks(2).collect();
+    rows.into_iter().flatten().copied().collect()
+}
+
+/// What the change after `e` holds unknown, `e` done on every worker, said once by the first to ask: the cells `e` left holes
+/// with those it held, evaluated again so; where it left none more, the next change of the facts holds none, and those held
+/// are derived again. True where `e` is to be followed by such a change of no fact.
+fn holds_next(prog: &plan::Program, e: u64, rounds: u32) -> bool {
+    let mut at = prog.hold.lock().unwrap();
+    if at.at <= e {
+        let held = if at.at == e && e > 0 { at.cells.clone() } else { prog.held_holes.clone() };
+        let said = prog.cells_said.lock().unwrap();
+        let mut cells = held.clone();
+        cells.extend(said.iter().map(|c| (c.0, c.1.clone())));
+        *at = Arc::new(if cells.len() == held.len() {
+            plan::Hold { at: e + 1, back: held.into_iter().collect(), ..Default::default() }
+        } else {
+            let faults = prog.lat_faults.lock().unwrap();
+            // (in a change what is known is settled before a fault is said: over the values it holds)
+            // (the cells and members read as facts were told of the world with none held)
+            if prog.rels.iter().any(|r| warm::is_cell(&r.name)) {
+                declined("a cell read as a fact is left a hole");
             }
-            continue;
-        }
-        if d.text(f).as_deref() != Some("$lattice") || a.len() != 4 || val::as_int(a[2]) != Some(eval::tick()) {
-            continue;
-        }
-        let (Some(n), Some(b)) = (d.text(a[0]), d.text(a[1])) else { continue };
-        let name = format!("{n}[{b}]");
-        let mut key = Vec::new();
-        let mut l = a[3];
-        while let Some(val::Entry::Func(c, xs)) = d.get(l) {
-            if xs.len() != 2 || d.text(c).as_deref() != Some("$cons") {
-                break;
+            if e == 0 && faults.iter().any(|f| f.2 == "arith_overflow" && !f.3.is_empty()) || rounds >= 4 || delta::holds_deep(prog) {
+                declined(delta::why_deep(prog));
             }
-            key.push(xs[0]);
-            l = xs[1];
-        }
-        if let Some(i) = prog.rels.iter().position(|r| r.name == name && r.lat.is_some() && r.own.unwrap_or(r.arity - 1) == key.len()) {
-            out.insert((i, key));
-        }
+            let off: Vec<(usize, u64)> = said.iter().filter(|c| c.2).map(|c| (c.0, eval::lattice_term(&prog.rels[c.0].name, &c.1))).collect();
+            let faults = ring_faults(prog, &cells, &faults, &off, if at.at == e { &at.faults } else { &prog.ring_faults });
+            plan::Hold { at: e + 1, come: cells.iter().filter(|c| !held.contains(*c)).cloned().collect(), cells, back: Vec::new(), faults }
+        });
     }
-    out
+    !at.cells.is_empty()
 }
 
 /// Whether the processes of the world reached each other: the communication gave this one its workers.
