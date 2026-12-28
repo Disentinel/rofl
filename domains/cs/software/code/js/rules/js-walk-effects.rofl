@@ -203,6 +203,23 @@ does_too[walk](X, F, G) :- heard_own[walk](X, G), does_it[walk](X, F).
 heard_own[walk](X, G) :- made_in[walk](O, F), acts_on[walk](O, X, M), does_it[walk](X, F), leads_to_run[walk](M, C), held_run[walk](O, C, G).
 made_in[walk](O, F) :- held_run[walk](O, _, _), made_by[walk](O, C, _), does_it[walk](C, F).
 made_in[walk](o(top, W, E), F) :- held_run[walk](o(top, W, E), _, _), does_it[walk](E, F).
+-- WHO MADE THE OBJECT AND PUT INTO IT KNOWS WHAT IT RUNS: `const app = new App(); app.get(g)`, then `app.fire()`, in the maker or in
+-- a function written in it. (One made at the top of a file is everybody's, a registry of commands: putting into it runs nothing.)
+-- Who `fire` runs is open for `fire`; where one of the open does E and what was put into this very app
+-- does E, the call does E. `may[walk](M, E)`: below M is a call that runs one of several, or what it was handed, and that one does E
+may[walk](M, E)      :- open_call[walk](C), answer[walk](C, G), fe[walk](G, E), does_it[walk](C, M).
+may[walk](M, E)      :- handed_run[walk](C, G), fe[walk](G, E), does_it[walk](C, M).
+may[walk](M, E)      :- may[walk](G, E), enters[walk](C, G), does_it[walk](C, M).
+may[walk](M, E)      :- may[walk](G, E), does_too[walk](_, M, G).
+on_local[walk](X, O) :- callee[walk](X, N), mem[walk](N, Y, _), local_new[walk](Y, O).
+local_new[walk](Y, O) :- mem[walk](_, Y, _), takes[walk](Y, O), new[walk](O, _), does_it[walk](O, F), is_fn[walk](F).
+might[walk](Y, O, E) :- on_local[walk](Y, O), enters[walk](Y, M), may[walk](M, E).
+might_at[walk](O)    :- might[walk](_, O, _).
+put_into[walk](O, G) :- might_at[walk](O), on_local[walk](X, O), hands_in[walk](X, G), not hands_run[walk](X, G).
+hands_in[walk](X, G)   :- handed_fn[walk](X, _, G).
+hands_in[walk](X, G)   :- arg[walk](X, _, A), runs[walk](A, H), x_ret[walk](H, G), is_fn[walk](G).
+put_does[walk](O, E) :- put_into[walk](O, G), fe[walk](G, E).
+te[walk](F, E)       :- might[walk](Y, O, E), put_does[walk](O, E), does_it[walk](Y, F).
 -- a method taken off its object and called later (`queue.push(effect.run.bind(effect))`, then `job()`) is run on that object
 acts_on[walk](O, X, M) :- taken_off[walk](O, M, run(X)).
 acts_on[walk](O, X, M) :- taken_off[walk](O, M, T), jobs_in[walk](T, run(X)).

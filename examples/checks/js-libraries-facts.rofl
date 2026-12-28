@@ -1813,6 +1813,10 @@ node[ast_oxc](n4a3b217bc1cada0a_sn5i3hhdkt5n1, comment, "src/heir.js").
 line[ast_oxc](n4a3b217bc1cada0a_sn5i3hhdkt5n1, 19).
 attr[ast_oxc](n4a3b217bc1cada0a_sn5i3hhdkt5n1, kind, "Line").
 child[ast_oxc](n4a3b217bc1cada0a_root, comments, 2, n4a3b217bc1cada0a_sn5i3hhdkt5n1).
+node[ast_oxc](n4a3b217bc1cada0a_chv0o5lrdv7j4, comment, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_chv0o5lrdv7j4, 40).
+attr[ast_oxc](n4a3b217bc1cada0a_chv0o5lrdv7j4, kind, "Line").
+child[ast_oxc](n4a3b217bc1cada0a_root, comments, 3, n4a3b217bc1cada0a_chv0o5lrdv7j4).
 node[ast_oxc](n4a3b217bc1cada0a_hq22e05107f71, variable_declaration, "src/heir.js").
 line[ast_oxc](n4a3b217bc1cada0a_hq22e05107f71, 2).
 attr[ast_oxc](n4a3b217bc1cada0a_hq22e05107f71, kind, "Const").
@@ -3967,6 +3971,399 @@ attr[ast_oxc](n4a3b217bc1cada0a_iscbhmdv8shvd, generator, false).
 attr[ast_oxc](n4a3b217bc1cada0a_iscbhmdv8shvd, async, false).
 attr[ast_oxc](n4a3b217bc1cada0a_iscbhmdv8shvd, declare, false).
 child[ast_oxc](n4a3b217bc1cada0a_root, body, 24, n4a3b217bc1cada0a_iscbhmdv8shvd).
+node[ast_oxc](n4a3b217bc1cada0a_elidtbk1skl84, class, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_elidtbk1skl84, 41).
+end[ast_oxc](n4a3b217bc1cada0a_elidtbk1skl84, 41).
+node[ast_oxc](n4a3b217bc1cada0a_204atn4jbula6, binding_identifier, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_204atn4jbula6, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_204atn4jbula6, name, "App").
+child[ast_oxc](n4a3b217bc1cada0a_elidtbk1skl84, id, 0, n4a3b217bc1cada0a_204atn4jbula6).
+node[ast_oxc](n4a3b217bc1cada0a_ntt3fi284bf97, class_body, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ntt3fi284bf97, 41).
+node[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, method_definition, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, 41).
+end[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, type, "MethodDefinition").
+attr[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, kind, "Constructor").
+attr[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, computed, false).
+attr[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, static, false).
+node[ast_oxc](n4a3b217bc1cada0a_mgk4geov58ac3, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_mgk4geov58ac3, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_mgk4geov58ac3, name, "constructor").
+child[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, key, 0, n4a3b217bc1cada0a_mgk4geov58ac3).
+node[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, function, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, 41).
+end[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, 41).
+node[ast_oxc](n4a3b217bc1cada0a_0l27n1fu7j8f7, formal_parameters, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_0l27n1fu7j8f7, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_0l27n1fu7j8f7, kind, "UniqueFormalParameters").
+child[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, params, 0, n4a3b217bc1cada0a_0l27n1fu7j8f7).
+node[ast_oxc](n4a3b217bc1cada0a_1eq41l9vgpaj2, function_body, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_1eq41l9vgpaj2, 41).
+node[ast_oxc](n4a3b217bc1cada0a_q7gpej5cefiad, expression_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_q7gpej5cefiad, 41).
+node[ast_oxc](n4a3b217bc1cada0a_1tijdeeq9k1h7, assignment_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_1tijdeeq9k1h7, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_1tijdeeq9k1h7, operator, "Assign").
+node[ast_oxc](n4a3b217bc1cada0a_lf9adu17dtspb, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_lf9adu17dtspb, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_lf9adu17dtspb, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_gmcit80c8h6p7, this_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_gmcit80c8h6p7, 41).
+child[ast_oxc](n4a3b217bc1cada0a_lf9adu17dtspb, object, 0, n4a3b217bc1cada0a_gmcit80c8h6p7).
+node[ast_oxc](n4a3b217bc1cada0a_tggogpfihtm88, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_tggogpfihtm88, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_tggogpfihtm88, name, "hs").
+child[ast_oxc](n4a3b217bc1cada0a_lf9adu17dtspb, property, 0, n4a3b217bc1cada0a_tggogpfihtm88).
+child[ast_oxc](n4a3b217bc1cada0a_1tijdeeq9k1h7, left, 0, n4a3b217bc1cada0a_lf9adu17dtspb).
+node[ast_oxc](n4a3b217bc1cada0a_74gvb633rvn97, array_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_74gvb633rvn97, 41).
+child[ast_oxc](n4a3b217bc1cada0a_1tijdeeq9k1h7, right, 0, n4a3b217bc1cada0a_74gvb633rvn97).
+child[ast_oxc](n4a3b217bc1cada0a_q7gpej5cefiad, expression, 0, n4a3b217bc1cada0a_1tijdeeq9k1h7).
+child[ast_oxc](n4a3b217bc1cada0a_1eq41l9vgpaj2, statements, 0, n4a3b217bc1cada0a_q7gpej5cefiad).
+child[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, body, 0, n4a3b217bc1cada0a_1eq41l9vgpaj2).
+attr[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, type, "FunctionExpression").
+attr[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, generator, false).
+attr[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, async, false).
+attr[ast_oxc](n4a3b217bc1cada0a_rbqess7nrq645, declare, false).
+child[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, value, 0, n4a3b217bc1cada0a_rbqess7nrq645).
+attr[ast_oxc](n4a3b217bc1cada0a_nhnpea1p4ras4, optional, false).
+child[ast_oxc](n4a3b217bc1cada0a_ntt3fi284bf97, body, 0, n4a3b217bc1cada0a_nhnpea1p4ras4).
+node[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, method_definition, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, 41).
+end[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, type, "MethodDefinition").
+attr[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, kind, "Method").
+attr[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, computed, false).
+attr[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, static, false).
+node[ast_oxc](n4a3b217bc1cada0a_40sqko1sbho8d, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_40sqko1sbho8d, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_40sqko1sbho8d, name, "on").
+child[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, key, 0, n4a3b217bc1cada0a_40sqko1sbho8d).
+node[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, function, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, 41).
+end[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, 41).
+node[ast_oxc](n4a3b217bc1cada0a_a48mc1emh0bu1, formal_parameters, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_a48mc1emh0bu1, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_a48mc1emh0bu1, kind, "UniqueFormalParameters").
+node[ast_oxc](n4a3b217bc1cada0a_nou149oimt9e7, formal_parameter, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_nou149oimt9e7, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_nou149oimt9e7, optional, false).
+attr[ast_oxc](n4a3b217bc1cada0a_nou149oimt9e7, readonly, false).
+node[ast_oxc](n4a3b217bc1cada0a_hihqo6mcsic47, binding_identifier, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_hihqo6mcsic47, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_hihqo6mcsic47, name, "h").
+child[ast_oxc](n4a3b217bc1cada0a_nou149oimt9e7, pattern, 0, n4a3b217bc1cada0a_hihqo6mcsic47).
+child[ast_oxc](n4a3b217bc1cada0a_a48mc1emh0bu1, items, 0, n4a3b217bc1cada0a_nou149oimt9e7).
+child[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, params, 0, n4a3b217bc1cada0a_a48mc1emh0bu1).
+node[ast_oxc](n4a3b217bc1cada0a_g2p3j84ekm9a5, function_body, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_g2p3j84ekm9a5, 41).
+node[ast_oxc](n4a3b217bc1cada0a_naf3m14df8nd5, expression_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_naf3m14df8nd5, 41).
+node[ast_oxc](n4a3b217bc1cada0a_bos4ar8e2cgl1, call_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_bos4ar8e2cgl1, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_bos4ar8e2cgl1, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_4tofuft103527, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_4tofuft103527, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_4tofuft103527, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_0k7jkjjhj32pc, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_0k7jkjjhj32pc, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_0k7jkjjhj32pc, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_39b4q5blir61a, this_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_39b4q5blir61a, 41).
+child[ast_oxc](n4a3b217bc1cada0a_0k7jkjjhj32pc, object, 0, n4a3b217bc1cada0a_39b4q5blir61a).
+node[ast_oxc](n4a3b217bc1cada0a_ptkci9vptc1sd, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ptkci9vptc1sd, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_ptkci9vptc1sd, name, "hs").
+child[ast_oxc](n4a3b217bc1cada0a_0k7jkjjhj32pc, property, 0, n4a3b217bc1cada0a_ptkci9vptc1sd).
+child[ast_oxc](n4a3b217bc1cada0a_4tofuft103527, object, 0, n4a3b217bc1cada0a_0k7jkjjhj32pc).
+node[ast_oxc](n4a3b217bc1cada0a_037rbbi52q675, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_037rbbi52q675, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_037rbbi52q675, name, "push").
+child[ast_oxc](n4a3b217bc1cada0a_4tofuft103527, property, 0, n4a3b217bc1cada0a_037rbbi52q675).
+child[ast_oxc](n4a3b217bc1cada0a_bos4ar8e2cgl1, callee, 0, n4a3b217bc1cada0a_4tofuft103527).
+node[ast_oxc](n4a3b217bc1cada0a_t9f8992sokpd, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_t9f8992sokpd, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_t9f8992sokpd, name, "h").
+child[ast_oxc](n4a3b217bc1cada0a_bos4ar8e2cgl1, arguments, 0, n4a3b217bc1cada0a_t9f8992sokpd).
+child[ast_oxc](n4a3b217bc1cada0a_naf3m14df8nd5, expression, 0, n4a3b217bc1cada0a_bos4ar8e2cgl1).
+child[ast_oxc](n4a3b217bc1cada0a_g2p3j84ekm9a5, statements, 0, n4a3b217bc1cada0a_naf3m14df8nd5).
+child[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, body, 0, n4a3b217bc1cada0a_g2p3j84ekm9a5).
+attr[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, type, "FunctionExpression").
+attr[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, generator, false).
+attr[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, async, false).
+attr[ast_oxc](n4a3b217bc1cada0a_gfpokpjc98pfc, declare, false).
+child[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, value, 0, n4a3b217bc1cada0a_gfpokpjc98pfc).
+attr[ast_oxc](n4a3b217bc1cada0a_57p4mf25cf912, optional, false).
+child[ast_oxc](n4a3b217bc1cada0a_ntt3fi284bf97, body, 1, n4a3b217bc1cada0a_57p4mf25cf912).
+node[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, method_definition, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, 41).
+end[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, type, "MethodDefinition").
+attr[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, kind, "Method").
+attr[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, computed, false).
+attr[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, static, false).
+node[ast_oxc](n4a3b217bc1cada0a_bu4ubi3hu4f94, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_bu4ubi3hu4f94, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_bu4ubi3hu4f94, name, "fire").
+child[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, key, 0, n4a3b217bc1cada0a_bu4ubi3hu4f94).
+node[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, function, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, 41).
+end[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, 41).
+node[ast_oxc](n4a3b217bc1cada0a_4vsg4va1d0404, formal_parameters, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_4vsg4va1d0404, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_4vsg4va1d0404, kind, "UniqueFormalParameters").
+child[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, params, 0, n4a3b217bc1cada0a_4vsg4va1d0404).
+node[ast_oxc](n4a3b217bc1cada0a_9tv3ptp6hmbo9, function_body, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_9tv3ptp6hmbo9, 41).
+node[ast_oxc](n4a3b217bc1cada0a_vtag2dqkiqoq6, for_of_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_vtag2dqkiqoq6, 41).
+node[ast_oxc](n4a3b217bc1cada0a_0ta3cpo4dsiv6, variable_declaration, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_0ta3cpo4dsiv6, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_0ta3cpo4dsiv6, kind, "Const").
+attr[ast_oxc](n4a3b217bc1cada0a_0ta3cpo4dsiv6, declare, false).
+node[ast_oxc](n4a3b217bc1cada0a_nkf0193na4449, variable_declarator, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_nkf0193na4449, 41).
+node[ast_oxc](n4a3b217bc1cada0a_42v369f48bk77, binding_identifier, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_42v369f48bk77, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_42v369f48bk77, name, "h").
+child[ast_oxc](n4a3b217bc1cada0a_nkf0193na4449, id, 0, n4a3b217bc1cada0a_42v369f48bk77).
+child[ast_oxc](n4a3b217bc1cada0a_0ta3cpo4dsiv6, declarations, 0, n4a3b217bc1cada0a_nkf0193na4449).
+child[ast_oxc](n4a3b217bc1cada0a_vtag2dqkiqoq6, left, 0, n4a3b217bc1cada0a_0ta3cpo4dsiv6).
+node[ast_oxc](n4a3b217bc1cada0a_ak9tj0lvgi1ge, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ak9tj0lvgi1ge, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_ak9tj0lvgi1ge, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_ntklu10cfq3ke, this_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ntklu10cfq3ke, 41).
+child[ast_oxc](n4a3b217bc1cada0a_ak9tj0lvgi1ge, object, 0, n4a3b217bc1cada0a_ntklu10cfq3ke).
+node[ast_oxc](n4a3b217bc1cada0a_3ee5b0hfncj57, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_3ee5b0hfncj57, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_3ee5b0hfncj57, name, "hs").
+child[ast_oxc](n4a3b217bc1cada0a_ak9tj0lvgi1ge, property, 0, n4a3b217bc1cada0a_3ee5b0hfncj57).
+child[ast_oxc](n4a3b217bc1cada0a_vtag2dqkiqoq6, right, 0, n4a3b217bc1cada0a_ak9tj0lvgi1ge).
+node[ast_oxc](n4a3b217bc1cada0a_3249ilvqulp2, expression_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_3249ilvqulp2, 41).
+node[ast_oxc](n4a3b217bc1cada0a_g5ep92qlg5ku9, call_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_g5ep92qlg5ku9, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_g5ep92qlg5ku9, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_uqo2godkltlp2, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_uqo2godkltlp2, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_uqo2godkltlp2, name, "h").
+child[ast_oxc](n4a3b217bc1cada0a_g5ep92qlg5ku9, callee, 0, n4a3b217bc1cada0a_uqo2godkltlp2).
+node[ast_oxc](n4a3b217bc1cada0a_7r9nf31moninf, numeric_literal, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_7r9nf31moninf, 41).
+attr[ast_oxc](n4a3b217bc1cada0a_7r9nf31moninf, value, 1).
+child[ast_oxc](n4a3b217bc1cada0a_g5ep92qlg5ku9, arguments, 0, n4a3b217bc1cada0a_7r9nf31moninf).
+child[ast_oxc](n4a3b217bc1cada0a_3249ilvqulp2, expression, 0, n4a3b217bc1cada0a_g5ep92qlg5ku9).
+child[ast_oxc](n4a3b217bc1cada0a_vtag2dqkiqoq6, body, 0, n4a3b217bc1cada0a_3249ilvqulp2).
+attr[ast_oxc](n4a3b217bc1cada0a_vtag2dqkiqoq6, await, false).
+child[ast_oxc](n4a3b217bc1cada0a_9tv3ptp6hmbo9, statements, 0, n4a3b217bc1cada0a_vtag2dqkiqoq6).
+child[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, body, 0, n4a3b217bc1cada0a_9tv3ptp6hmbo9).
+attr[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, type, "FunctionExpression").
+attr[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, generator, false).
+attr[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, async, false).
+attr[ast_oxc](n4a3b217bc1cada0a_q968tvctlv828, declare, false).
+child[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, value, 0, n4a3b217bc1cada0a_q968tvctlv828).
+attr[ast_oxc](n4a3b217bc1cada0a_r8nrv11l3j6vf, optional, false).
+child[ast_oxc](n4a3b217bc1cada0a_ntt3fi284bf97, body, 2, n4a3b217bc1cada0a_r8nrv11l3j6vf).
+child[ast_oxc](n4a3b217bc1cada0a_elidtbk1skl84, body, 0, n4a3b217bc1cada0a_ntt3fi284bf97).
+attr[ast_oxc](n4a3b217bc1cada0a_elidtbk1skl84, type, "ClassDeclaration").
+attr[ast_oxc](n4a3b217bc1cada0a_elidtbk1skl84, declare, false).
+child[ast_oxc](n4a3b217bc1cada0a_root, body, 25, n4a3b217bc1cada0a_elidtbk1skl84).
+node[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, function, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, 42).
+end[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, 46).
+node[ast_oxc](n4a3b217bc1cada0a_7u2qktjt7pa51, binding_identifier, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_7u2qktjt7pa51, 42).
+attr[ast_oxc](n4a3b217bc1cada0a_7u2qktjt7pa51, name, "app_read").
+child[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, id, 0, n4a3b217bc1cada0a_7u2qktjt7pa51).
+node[ast_oxc](n4a3b217bc1cada0a_6r0fodvn82or8, formal_parameters, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_6r0fodvn82or8, 42).
+attr[ast_oxc](n4a3b217bc1cada0a_6r0fodvn82or8, kind, "FormalParameter").
+child[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, params, 0, n4a3b217bc1cada0a_6r0fodvn82or8).
+node[ast_oxc](n4a3b217bc1cada0a_2enbr6gct3lu4, function_body, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_2enbr6gct3lu4, 42).
+node[ast_oxc](n4a3b217bc1cada0a_lf26qglm6jqg5, variable_declaration, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_lf26qglm6jqg5, 43).
+attr[ast_oxc](n4a3b217bc1cada0a_lf26qglm6jqg5, kind, "Const").
+attr[ast_oxc](n4a3b217bc1cada0a_lf26qglm6jqg5, declare, false).
+node[ast_oxc](n4a3b217bc1cada0a_h5c6ceoindo3e, variable_declarator, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_h5c6ceoindo3e, 43).
+node[ast_oxc](n4a3b217bc1cada0a_otn4su90ovfuf, binding_identifier, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_otn4su90ovfuf, 43).
+attr[ast_oxc](n4a3b217bc1cada0a_otn4su90ovfuf, name, "app").
+child[ast_oxc](n4a3b217bc1cada0a_h5c6ceoindo3e, id, 0, n4a3b217bc1cada0a_otn4su90ovfuf).
+node[ast_oxc](n4a3b217bc1cada0a_5fia0t7k627h7, new_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_5fia0t7k627h7, 43).
+node[ast_oxc](n4a3b217bc1cada0a_u99u96eteuo79, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_u99u96eteuo79, 43).
+attr[ast_oxc](n4a3b217bc1cada0a_u99u96eteuo79, name, "App").
+child[ast_oxc](n4a3b217bc1cada0a_5fia0t7k627h7, callee, 0, n4a3b217bc1cada0a_u99u96eteuo79).
+child[ast_oxc](n4a3b217bc1cada0a_h5c6ceoindo3e, init, 0, n4a3b217bc1cada0a_5fia0t7k627h7).
+child[ast_oxc](n4a3b217bc1cada0a_lf26qglm6jqg5, declarations, 0, n4a3b217bc1cada0a_h5c6ceoindo3e).
+child[ast_oxc](n4a3b217bc1cada0a_2enbr6gct3lu4, statements, 0, n4a3b217bc1cada0a_lf26qglm6jqg5).
+node[ast_oxc](n4a3b217bc1cada0a_ojln9gmd9uab9, expression_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ojln9gmd9uab9, 44).
+node[ast_oxc](n4a3b217bc1cada0a_ri8c1tjrrdbc1, call_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ri8c1tjrrdbc1, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_ri8c1tjrrdbc1, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_ohtht3kgi2ge7, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ohtht3kgi2ge7, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_ohtht3kgi2ge7, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_6ojh2e12abupd, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_6ojh2e12abupd, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_6ojh2e12abupd, name, "app").
+child[ast_oxc](n4a3b217bc1cada0a_ohtht3kgi2ge7, object, 0, n4a3b217bc1cada0a_6ojh2e12abupd).
+node[ast_oxc](n4a3b217bc1cada0a_0ok5922ks30f6, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_0ok5922ks30f6, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_0ok5922ks30f6, name, "on").
+child[ast_oxc](n4a3b217bc1cada0a_ohtht3kgi2ge7, property, 0, n4a3b217bc1cada0a_0ok5922ks30f6).
+child[ast_oxc](n4a3b217bc1cada0a_ri8c1tjrrdbc1, callee, 0, n4a3b217bc1cada0a_ohtht3kgi2ge7).
+node[ast_oxc](n4a3b217bc1cada0a_0nas8u0ip3hv2, arrow_function_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_0nas8u0ip3hv2, 44).
+end[ast_oxc](n4a3b217bc1cada0a_0nas8u0ip3hv2, 44).
+node[ast_oxc](n4a3b217bc1cada0a_1cq55vsbqprh4, formal_parameters, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_1cq55vsbqprh4, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_1cq55vsbqprh4, kind, "ArrowFormalParameters").
+child[ast_oxc](n4a3b217bc1cada0a_0nas8u0ip3hv2, params, 0, n4a3b217bc1cada0a_1cq55vsbqprh4).
+node[ast_oxc](n4a3b217bc1cada0a_0mebq9v1301o6, call_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_0mebq9v1301o6, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_0mebq9v1301o6, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_cv9jgl3h6vr65, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_cv9jgl3h6vr65, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_cv9jgl3h6vr65, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_eeupubh5ldnm, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_eeupubh5ldnm, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_eeupubh5ldnm, name, "fs").
+child[ast_oxc](n4a3b217bc1cada0a_cv9jgl3h6vr65, object, 0, n4a3b217bc1cada0a_eeupubh5ldnm).
+node[ast_oxc](n4a3b217bc1cada0a_c2lv6vdce2r81, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_c2lv6vdce2r81, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_c2lv6vdce2r81, name, "readFileSync").
+child[ast_oxc](n4a3b217bc1cada0a_cv9jgl3h6vr65, property, 0, n4a3b217bc1cada0a_c2lv6vdce2r81).
+child[ast_oxc](n4a3b217bc1cada0a_0mebq9v1301o6, callee, 0, n4a3b217bc1cada0a_cv9jgl3h6vr65).
+node[ast_oxc](n4a3b217bc1cada0a_07gk6vlmboagb, string_literal, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_07gk6vlmboagb, 44).
+attr[ast_oxc](n4a3b217bc1cada0a_07gk6vlmboagb, value, "q").
+child[ast_oxc](n4a3b217bc1cada0a_0mebq9v1301o6, arguments, 0, n4a3b217bc1cada0a_07gk6vlmboagb).
+child[ast_oxc](n4a3b217bc1cada0a_0nas8u0ip3hv2, body, 0, n4a3b217bc1cada0a_0mebq9v1301o6).
+attr[ast_oxc](n4a3b217bc1cada0a_0nas8u0ip3hv2, async, false).
+child[ast_oxc](n4a3b217bc1cada0a_ri8c1tjrrdbc1, arguments, 0, n4a3b217bc1cada0a_0nas8u0ip3hv2).
+child[ast_oxc](n4a3b217bc1cada0a_ojln9gmd9uab9, expression, 0, n4a3b217bc1cada0a_ri8c1tjrrdbc1).
+child[ast_oxc](n4a3b217bc1cada0a_2enbr6gct3lu4, statements, 1, n4a3b217bc1cada0a_ojln9gmd9uab9).
+node[ast_oxc](n4a3b217bc1cada0a_dc5emdv499vr6, return_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_dc5emdv499vr6, 45).
+node[ast_oxc](n4a3b217bc1cada0a_d1pe7i99g0u3a, call_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_d1pe7i99g0u3a, 45).
+attr[ast_oxc](n4a3b217bc1cada0a_d1pe7i99g0u3a, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_kspbvl6c99llc, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_kspbvl6c99llc, 45).
+attr[ast_oxc](n4a3b217bc1cada0a_kspbvl6c99llc, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_kj7k58g50tm32, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_kj7k58g50tm32, 45).
+attr[ast_oxc](n4a3b217bc1cada0a_kj7k58g50tm32, name, "app").
+child[ast_oxc](n4a3b217bc1cada0a_kspbvl6c99llc, object, 0, n4a3b217bc1cada0a_kj7k58g50tm32).
+node[ast_oxc](n4a3b217bc1cada0a_v6t7g60b2qtnb, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_v6t7g60b2qtnb, 45).
+attr[ast_oxc](n4a3b217bc1cada0a_v6t7g60b2qtnb, name, "fire").
+child[ast_oxc](n4a3b217bc1cada0a_kspbvl6c99llc, property, 0, n4a3b217bc1cada0a_v6t7g60b2qtnb).
+child[ast_oxc](n4a3b217bc1cada0a_d1pe7i99g0u3a, callee, 0, n4a3b217bc1cada0a_kspbvl6c99llc).
+child[ast_oxc](n4a3b217bc1cada0a_dc5emdv499vr6, argument, 0, n4a3b217bc1cada0a_d1pe7i99g0u3a).
+child[ast_oxc](n4a3b217bc1cada0a_2enbr6gct3lu4, statements, 2, n4a3b217bc1cada0a_dc5emdv499vr6).
+child[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, body, 0, n4a3b217bc1cada0a_2enbr6gct3lu4).
+attr[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, type, "FunctionDeclaration").
+attr[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, generator, false).
+attr[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, async, false).
+attr[ast_oxc](n4a3b217bc1cada0a_pobb4m790okmc, declare, false).
+child[ast_oxc](n4a3b217bc1cada0a_root, body, 26, n4a3b217bc1cada0a_pobb4m790okmc).
+node[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, function, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, 47).
+end[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, 51).
+node[ast_oxc](n4a3b217bc1cada0a_799s81s3acp83, binding_identifier, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_799s81s3acp83, 47).
+attr[ast_oxc](n4a3b217bc1cada0a_799s81s3acp83, name, "app_none").
+child[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, id, 0, n4a3b217bc1cada0a_799s81s3acp83).
+node[ast_oxc](n4a3b217bc1cada0a_9u8rhvpinjd25, formal_parameters, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_9u8rhvpinjd25, 47).
+attr[ast_oxc](n4a3b217bc1cada0a_9u8rhvpinjd25, kind, "FormalParameter").
+child[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, params, 0, n4a3b217bc1cada0a_9u8rhvpinjd25).
+node[ast_oxc](n4a3b217bc1cada0a_92gstul839jn6, function_body, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_92gstul839jn6, 47).
+node[ast_oxc](n4a3b217bc1cada0a_asv2k96c7h2i6, variable_declaration, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_asv2k96c7h2i6, 48).
+attr[ast_oxc](n4a3b217bc1cada0a_asv2k96c7h2i6, kind, "Const").
+attr[ast_oxc](n4a3b217bc1cada0a_asv2k96c7h2i6, declare, false).
+node[ast_oxc](n4a3b217bc1cada0a_bjjaqts01vo86, variable_declarator, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_bjjaqts01vo86, 48).
+node[ast_oxc](n4a3b217bc1cada0a_9gnnttpc3s206, binding_identifier, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_9gnnttpc3s206, 48).
+attr[ast_oxc](n4a3b217bc1cada0a_9gnnttpc3s206, name, "app").
+child[ast_oxc](n4a3b217bc1cada0a_bjjaqts01vo86, id, 0, n4a3b217bc1cada0a_9gnnttpc3s206).
+node[ast_oxc](n4a3b217bc1cada0a_a986ftp57kah5, new_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_a986ftp57kah5, 48).
+node[ast_oxc](n4a3b217bc1cada0a_1jndjepieje7, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_1jndjepieje7, 48).
+attr[ast_oxc](n4a3b217bc1cada0a_1jndjepieje7, name, "App").
+child[ast_oxc](n4a3b217bc1cada0a_a986ftp57kah5, callee, 0, n4a3b217bc1cada0a_1jndjepieje7).
+child[ast_oxc](n4a3b217bc1cada0a_bjjaqts01vo86, init, 0, n4a3b217bc1cada0a_a986ftp57kah5).
+child[ast_oxc](n4a3b217bc1cada0a_asv2k96c7h2i6, declarations, 0, n4a3b217bc1cada0a_bjjaqts01vo86).
+child[ast_oxc](n4a3b217bc1cada0a_92gstul839jn6, statements, 0, n4a3b217bc1cada0a_asv2k96c7h2i6).
+node[ast_oxc](n4a3b217bc1cada0a_4719upodfn4v8, expression_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_4719upodfn4v8, 49).
+node[ast_oxc](n4a3b217bc1cada0a_mok8r76970mk2, call_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_mok8r76970mk2, 49).
+attr[ast_oxc](n4a3b217bc1cada0a_mok8r76970mk2, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_ef745aaanjs9e, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ef745aaanjs9e, 49).
+attr[ast_oxc](n4a3b217bc1cada0a_ef745aaanjs9e, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_ps7023v1r2bq3, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_ps7023v1r2bq3, 49).
+attr[ast_oxc](n4a3b217bc1cada0a_ps7023v1r2bq3, name, "app").
+child[ast_oxc](n4a3b217bc1cada0a_ef745aaanjs9e, object, 0, n4a3b217bc1cada0a_ps7023v1r2bq3).
+node[ast_oxc](n4a3b217bc1cada0a_r8bsrfomoe4vf, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_r8bsrfomoe4vf, 49).
+attr[ast_oxc](n4a3b217bc1cada0a_r8bsrfomoe4vf, name, "on").
+child[ast_oxc](n4a3b217bc1cada0a_ef745aaanjs9e, property, 0, n4a3b217bc1cada0a_r8bsrfomoe4vf).
+child[ast_oxc](n4a3b217bc1cada0a_mok8r76970mk2, callee, 0, n4a3b217bc1cada0a_ef745aaanjs9e).
+node[ast_oxc](n4a3b217bc1cada0a_1ma0hpa0u4hgd, arrow_function_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_1ma0hpa0u4hgd, 49).
+end[ast_oxc](n4a3b217bc1cada0a_1ma0hpa0u4hgd, 49).
+node[ast_oxc](n4a3b217bc1cada0a_oum8vfou5l01b, formal_parameters, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_oum8vfou5l01b, 49).
+attr[ast_oxc](n4a3b217bc1cada0a_oum8vfou5l01b, kind, "ArrowFormalParameters").
+child[ast_oxc](n4a3b217bc1cada0a_1ma0hpa0u4hgd, params, 0, n4a3b217bc1cada0a_oum8vfou5l01b).
+node[ast_oxc](n4a3b217bc1cada0a_879nj8uprlg3e, numeric_literal, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_879nj8uprlg3e, 49).
+attr[ast_oxc](n4a3b217bc1cada0a_879nj8uprlg3e, value, 1).
+child[ast_oxc](n4a3b217bc1cada0a_1ma0hpa0u4hgd, body, 0, n4a3b217bc1cada0a_879nj8uprlg3e).
+attr[ast_oxc](n4a3b217bc1cada0a_1ma0hpa0u4hgd, async, false).
+child[ast_oxc](n4a3b217bc1cada0a_mok8r76970mk2, arguments, 0, n4a3b217bc1cada0a_1ma0hpa0u4hgd).
+child[ast_oxc](n4a3b217bc1cada0a_4719upodfn4v8, expression, 0, n4a3b217bc1cada0a_mok8r76970mk2).
+child[ast_oxc](n4a3b217bc1cada0a_92gstul839jn6, statements, 1, n4a3b217bc1cada0a_4719upodfn4v8).
+node[ast_oxc](n4a3b217bc1cada0a_k6rc7mtjq0qpa, return_statement, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_k6rc7mtjq0qpa, 50).
+node[ast_oxc](n4a3b217bc1cada0a_bcpm2vnvk2u17, call_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_bcpm2vnvk2u17, 50).
+attr[ast_oxc](n4a3b217bc1cada0a_bcpm2vnvk2u17, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_jdb9nms6r2386, static_member_expression, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_jdb9nms6r2386, 50).
+attr[ast_oxc](n4a3b217bc1cada0a_jdb9nms6r2386, optional, false).
+node[ast_oxc](n4a3b217bc1cada0a_6gnb03bjj494c, identifier_reference, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_6gnb03bjj494c, 50).
+attr[ast_oxc](n4a3b217bc1cada0a_6gnb03bjj494c, name, "app").
+child[ast_oxc](n4a3b217bc1cada0a_jdb9nms6r2386, object, 0, n4a3b217bc1cada0a_6gnb03bjj494c).
+node[ast_oxc](n4a3b217bc1cada0a_284fcsqhqavt9, identifier_name, "src/heir.js").
+line[ast_oxc](n4a3b217bc1cada0a_284fcsqhqavt9, 50).
+attr[ast_oxc](n4a3b217bc1cada0a_284fcsqhqavt9, name, "fire").
+child[ast_oxc](n4a3b217bc1cada0a_jdb9nms6r2386, property, 0, n4a3b217bc1cada0a_284fcsqhqavt9).
+child[ast_oxc](n4a3b217bc1cada0a_bcpm2vnvk2u17, callee, 0, n4a3b217bc1cada0a_jdb9nms6r2386).
+child[ast_oxc](n4a3b217bc1cada0a_k6rc7mtjq0qpa, argument, 0, n4a3b217bc1cada0a_bcpm2vnvk2u17).
+child[ast_oxc](n4a3b217bc1cada0a_92gstul839jn6, statements, 2, n4a3b217bc1cada0a_k6rc7mtjq0qpa).
+child[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, body, 0, n4a3b217bc1cada0a_92gstul839jn6).
+attr[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, type, "FunctionDeclaration").
+attr[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, generator, false).
+attr[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, async, false).
+attr[ast_oxc](n4a3b217bc1cada0a_9v3kdt29lirrc, declare, false).
+child[ast_oxc](n4a3b217bc1cada0a_root, body, 27, n4a3b217bc1cada0a_9v3kdt29lirrc).
 file[ast_oxc](n4a3b217bc1cada0a_root, "src/heir.js").
 node[ast_oxc](na2d969770fbca6d3_root, program, "src/hooks.ts").
 line[ast_oxc](na2d969770fbca6d3_root, 1).

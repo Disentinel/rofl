@@ -36,3 +36,16 @@ function put_write() { const w = new Out(); w.write('1'); }
 function end_read() { const w = new Out(); w.end(); }
 function in_read() { const r = new In(); r.read(); }
 function cork_none() { const w = new Out(); w.cork(); }
+
+// an app keeps what others put into it, and whoever made this very app and put a function in knows what it runs
+class App { constructor() { this.hs = []; } on(h) { this.hs.push(h); } fire() { for (const h of this.hs) h(1); } }
+function app_read() {
+  const app = new App();
+  app.on(() => fs.readFileSync('q'));
+  return app.fire();
+}
+function app_none() {
+  const app = new App();
+  app.on(() => 1);
+  return app.fire();
+}
