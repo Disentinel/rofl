@@ -151,6 +151,15 @@ ran[v8]("keys.js", "wiped").
 ran[v8]("kinds.js", "kd.made").
 ran[v8]("kinds.js", "kd.prun").
 ran[v8]("kinds.js", "kd.qrun").
+ran[v8]("laid-over.js", "box-note").
+ran[v8]("laid-over.js", "late").
+ran[v8]("laid-over.js", "p-worker").
+ran[v8]("laid-over.js", "plain-note").
+ran[v8]("laid-over.js", "plain-put").
+ran[v8]("laid-over.js", "plain-wrap").
+ran[v8]("laid-over.js", "r-worker").
+ran[v8]("laid-over.js", "ranked-put").
+ran[v8]("laid-over.js", "ranked-wrap").
 ran[v8]("laid.js", "lkLeaf").
 ran[v8]("laid.js", "lkMake").
 ran[v8]("laid.js", "lkOther").
@@ -561,6 +570,20 @@ saw[v8]("copied.js", "rootText", "s").
 saw[v8]("copied.js", "strTold", "s").
 saw[v8]("copied.js", "tests", "one").
 saw[v8]("copied.js", "wrapTell", 1).
+saw[v8]("count-handed-on.js", "kept-field", "kept-none").
+saw[v8]("count-handed-on.js", "kept-list", "kept-two").
+saw[v8]("count-handed-on.js", "nested-one", "n-one").
+saw[v8]("count-handed-on.js", "nested-two", "n-two").
+saw[v8]("count-handed-on.js", "of-more", "bound").
+saw[v8]("count-handed-on.js", "of-more", "pair").
+saw[v8]("count-handed-on.js", "of-more", "triple").
+saw[v8]("count-handed-on.js", "of-none", "arguments").
+saw[v8]("count-handed-on.js", "of-none", "zero").
+saw[v8]("count-handed-on.js", "of-one", "default").
+saw[v8]("count-handed-on.js", "of-one", "rest").
+saw[v8]("count-handed-on.js", "of-one", "single").
+saw[v8]("count-handed-on.js", "run-0", "zero").
+saw[v8]("count-handed-on.js", "text", "q").
 saw[v8]("count.js", "ct.0", "none").
 saw[v8]("count.js", "ct.1", "some").
 saw[v8]("count.js", "ct.get", "got").
@@ -680,6 +703,19 @@ saw[v8]("kinds.js", "kd.p", "P").
 saw[v8]("kinds.js", "kd.pb", "P").
 saw[v8]("kinds.js", "kd.q", "Q").
 saw[v8]("kinds.js", "kd.qb", "Q").
+saw[v8]("laid-over.js", "box-note", "box-note").
+saw[v8]("laid-over.js", "box-put", "ranked-put").
+saw[v8]("laid-over.js", "either", "plain-put").
+saw[v8]("laid-over.js", "handed", "ranked-put").
+saw[v8]("laid-over.js", "late", "late").
+saw[v8]("laid-over.js", "p", "plain-put").
+saw[v8]("laid-over.js", "p-twice", "plain-put").
+saw[v8]("laid-over.js", "r", "ranked-put").
+saw[v8]("laid-over.js", "r-note", "plain-note").
+saw[v8]("laid-over.js", "r-twice", "ranked-put").
+saw[v8]("laid-over.js", "under", "plain-put").
+saw[v8]("laid-over.js", "wrapped", "plain-wrap").
+saw[v8]("laid-over.js", "wrapped", "ranked-wrap").
 saw[v8]("laid.js", "lkGiven", "leaf").
 saw[v8]("laid.js", "lkLazy", "leaf").
 saw[v8]("laid.js", "lkLazyDef", "leaf").

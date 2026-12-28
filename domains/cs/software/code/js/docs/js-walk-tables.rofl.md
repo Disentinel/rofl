@@ -19,11 +19,11 @@ Reads:
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
-- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
+- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has)
-- from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [gives_fn](js-named-calls.rofl.md#gives_fn), [goes_deep](js-named-calls.rofl.md#goes_deep), [invokes](js-named-calls.rofl.md#invokes), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param)
+- from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [gives_fn](js-named-calls.rofl.md#gives_fn), [goes_deep](js-named-calls.rofl.md#goes_deep), [invokes](js-named-calls.rofl.md#invokes), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
@@ -46,6 +46,7 @@ Reads:
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
+  - <a id="call"></a>`call`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="member"></a>`member`
@@ -436,6 +437,133 @@ A node is asked at(`own`, to(a node U)) if [`own_led`](#own_led)(U, it) and U [i
 Declared as facts:
 
 - <a id="test_word"></a>`test_word` — rows in this file
+
+> WHAT ONE TEST MAKES IS NOT MET BY ANOTHER. `test('a', () => boot({ after() {} }))`, `test('b', () => boot().use((s) => s.after(f)))`: the library is
+> one text, so the walk hands the server of one test to the plug-in of the other; the run never does. A function written in a test is run by a
+> call written in a test only where the test is the same. (A test that writes to a name around it, `handler = () => ..`, `routes.push(..)`,
+> `console.log = ..`, or hands a thing to a function that does, `keep(f)`, may leave it to the next one, and is not held to this.)
+>   test_body[walk](G)   the function G is the body of one test      held_by_test[walk](N, G)  the call or the function N is written in it
+>   spills[walk](G)      G leaves something to the next one       kept_to[walk](F, G)  the function F, written in G, stays there
+>   run_there[walk](C, F)  C may run F, which stays in its test
+
+<a id="test_body"></a>`test_body`(G) if all of:
+  - [`of_one_test`](#of_one_test)(N);
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node G at some index;
+  - G [is a function value](js-surface.rofl.md#fn_value);
+  - unless C [resolves to](js-callgraph.rofl.md#resolves) some function.
+
+<a id="of_one_test"></a>`of_one_test`(N) if all of:
+  - N [reads](js-dataflow.rofl.md#ident_in) Name in some file;
+  - [`one_test`](#one_test)(Name);
+  - unless [`param`](js-named-calls.rofl.md#param)(N, something, something).
+
+`of_one_test`(N) if [`member`](#member)(N, O, something) and [`of_one_test`](#of_one_test)(O).
+
+`of_one_test`(T) if all of:
+  - [`callee`](js-jsx.rofl.md#callee)(T, N) in the value;
+  - [`member`](#member)(N, O, "each");
+  - [`of_one_test`](#of_one_test)(O).
+
+`one_test` includes "it", "test", "specify".
+
+<a id="held_by_test"></a>`held_by_test`(C, G) either:
+
+1. if [`test_body`](#test_body)(G), [`inside`](#inside)(G, C), and [`call`](#call)(C);
+2. if all of:
+   - [`test_body`](#test_body)(G);
+   - [`inside`](#inside)(G, C);
+   - C [is a function value](js-surface.rofl.md#fn_value).
+
+<a id="in_a_test"></a>`in_a_test`(C) if [`held_by_test`](#held_by_test)(C, something).
+
+<a id="spills"></a>`spills`(G) either:
+
+1. if all of:
+   - [`writes_at`](#writes_at)(L);
+   - [`written_name`](#written_name)(L, X);
+   - [`test_body`](#test_body)(G);
+   - [`inside`](#inside)(G, X);
+   - unless [`of_the_test`](#of_the_test)(X, G);
+2. if all of:
+   - [`held_by_test`](#held_by_test)(C, G);
+   - a call C [resolves to](js-callgraph.rofl.md#resolves) H;
+   - [`keeps_it`](#keeps_it)(H, I);
+   - C [passes](js-dataflow.rofl.md#arg_at) some node at an index I.
+
+<a id="keeps_it"></a>`keeps_it`(H, I) if all of:
+  - [`sets_down`](#sets_down)(L, V);
+  - [`param`](js-named-calls.rofl.md#param)(V, H, I);
+  - [`written_name`](#written_name)(L, X);
+  - a node X [sees](js-dataflow.rofl.md#sees_binder) D;
+  - D [is at the top](js-dataflow.rofl.md#binder_at_top).
+
+<a id="sets_down"></a>`sets_down`(L, V) either:
+
+1. if [`assign`](#assign)(Y, L, V) and Y [is plain](js-dataflow.rofl.md#plain_assign);
+2. if [`put_in`](js-named-calls.rofl.md#put_in)(L, V).
+
+<a id="of_the_test"></a>`of_the_test`(X, G) either:
+
+1. if all of:
+   - [`writes_at`](#writes_at)(L);
+   - [`written_name`](#written_name)(L, X);
+   - a node X [sees](js-dataflow.rofl.md#sees_binder) D;
+   - [`test_body`](#test_body)(G);
+   - [`inside`](#inside)(G, D);
+2. if all of:
+   - [`writes_at`](#writes_at)(L);
+   - [`written_name`](#written_name)(L, X);
+   - [`param`](js-named-calls.rofl.md#param)(X, F, something);
+   - [`held_by_test`](#held_by_test)(F, G).
+
+<a id="writes_at"></a>`writes_at`(L) either:
+
+1. if all of:
+   - [`sets_down`](#sets_down)(L, something);
+   - [`test_body`](#test_body)(G);
+   - [`inside`](#inside)(G, L);
+2. if all of:
+   - [`sets_down`](#sets_down)(L, something);
+   - [`run_by_test`](#run_by_test)(H);
+   - [`inside`](#inside)(H, L).
+
+<a id="run_by_test"></a>`run_by_test`(H) if [`in_a_test`](#in_a_test)(C) and a call C [resolves to](js-callgraph.rofl.md#resolves) H.
+
+<a id="written_name"></a>`written_name`(L, N) either:
+
+1. if all of:
+   - [`writes_at`](#writes_at)(L);
+   - L [reads](js-dataflow.rofl.md#ident_in) some name in some file;
+   - N is L;
+2. if [`written_part`](#written_part)(L, N) and N [reads](js-dataflow.rofl.md#ident_in) some name in some file.
+
+<a id="written_part"></a>`written_part`(L, O) either:
+
+1. if [`writes_at`](#writes_at)(L) and a node L [reads a key of](js-structure.rofl.md#object_of) a node O;
+2. if [`written_part`](#written_part)(L, P) and a node P [reads a key of](js-structure.rofl.md#object_of) a node O.
+
+<a id="kept_to"></a>`kept_to`(F, G) if all of:
+  - [`held_by_test`](#held_by_test)(F, G);
+  - F [is a function value](js-surface.rofl.md#fn_value);
+  - unless [`spills`](#spills)(G).
+
+<a id="stays_in"></a>`stays_in`(F) if [`kept_to`](#kept_to)(F, something).
+
+<a id="run_there"></a>`run_there`(C, F) either:
+
+1. if all of:
+   - [`stays_in`](#stays_in)(F);
+   - a node F [is asked](js-bundles.rofl.md#does) run(C);
+   - unless [`in_a_test`](#in_a_test)(C);
+2. if all of:
+   - [`kept_to`](#kept_to)(F, G);
+   - a node F [is asked](js-bundles.rofl.md#does) run(C);
+   - [`held_by_test`](#held_by_test)(C, G).
+
+Declared as facts:
+
+- <a id="one_test"></a>`one_test` — rows in this file
 
 > A LIST POURED INTO ANOTHER: `all.push(...more)`, `Array.prototype.push.apply(all, more)`, and into the arguments of a call, `seq(...fs.reverse())`.
 > What lies in it at a place not known is one thing of it, `among(more)` (of a call, only where the text shows it run a function that

@@ -42,7 +42,7 @@ Reads:
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [of](js-walk-language.rofl.md#of), [returns_own](js-walk-language.rofl.md#returns_own), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [asks_nth](js-walk-lists.rofl.md#asks_nth), [el_mem](js-walk-lists.rofl.md#el_mem), [on_list](js-walk-lists.rofl.md#on_list), [tok_b](js-walk-lists.rofl.md#tok_b)
-- from js-walk-literals: [length_test](js-walk-literals.rofl.md#length_test)
+- from js-walk-literals: [by_fn_kind](js-walk-literals.rofl.md#by_fn_kind), [length_test](js-walk-literals.rofl.md#length_test)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [asked_again](js-walk-objects.rofl.md#asked_again), [filled_call](js-walk-objects.rofl.md#filled_call), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [meets](js-walk-objects.rofl.md#meets), [met](js-walk-objects.rofl.md#met), [of_scope](js-walk-objects.rofl.md#of_scope), [out](js-walk-objects.rofl.md#out), [owned](js-walk-objects.rofl.md#owned)
 - from js-walk-origins: [of_step](js-walk-origins.rofl.md#of_step)
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path), [by_path](js-walk-paths.rofl.md#by_path)
@@ -482,7 +482,7 @@ F is asked of its argument at an index I a job J either:
   - [`selects_c`](js-dataflow.rofl.md#selects_c)(N, `symbol_to_string_tag`);
   - a node N [reads a key of](js-structure.rofl.md#object_of) a node O.
 
-<a id="by_fn_kind"></a>`by_fn_kind`(U) if [`guard`](js-concurrency.rofl.md#guard)(U, something, `async_fn`) in the walk.
+`by_fn_kind`(U) if [`guard`](js-concurrency.rofl.md#guard)(U, something, `async_fn`) in the walk.
 
 > what is tested, by how it is written: `x`, `x.k`, `this.k`
 
@@ -609,14 +609,14 @@ F is asked of its argument at an index I a job J either:
    - a node U [is asked](js-bundles.rofl.md#does) run(C);
    - N is run(C);
    - unless [`of_a_kind`](#of_a_kind)(U);
-   - unless [`by_fn_kind`](#by_fn_kind)(U);
+   - unless [`by_fn_kind`](js-walk-literals.rofl.md#by_fn_kind)(U);
    - unless [`no_call`](js-walk-arms.rofl.md#no_call)(U);
 3. if all of:
    - [`guarded`](js-controlflow.rofl.md#guarded)(U) in the walk;
    - a node U [is asked](js-bundles.rofl.md#does) run_on(O, C);
    - N is run_on(O, C);
    - unless [`of_a_kind`](#of_a_kind)(U);
-   - unless [`by_fn_kind`](#by_fn_kind)(U);
+   - unless [`by_fn_kind`](js-walk-literals.rofl.md#by_fn_kind)(U);
    - unless [`no_call`](js-walk-arms.rofl.md#no_call)(U);
 4. if all of:
    - [`guarded`](js-controlflow.rofl.md#guarded)(U) in the walk;

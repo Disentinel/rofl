@@ -48,7 +48,7 @@
 | [js-walk-keys](js-walk-keys.rofl.md) | 49 | 30 | 1 | 29 | 0 | 94 | 9 | 0 | 2 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 741 | 233 | 18 | 186 | 5 | 1349 | 104 | 8 | 38 | 0 |
 | [js-walk-lists](js-walk-lists.rofl.md) | 281 | 125 | 10 | 113 | 0 | 607 | 45 | 0 | 6 | 0 |
-| [js-walk-literals](js-walk-literals.rofl.md) | 102 | 45 | 2 | 41 | 0 | 201 | 16 | 0 | 6 | 0 |
+| [js-walk-literals](js-walk-literals.rofl.md) | 131 | 65 | 2 | 61 | 0 | 285 | 21 | 0 | 9 | 0 |
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 8 | 37 | 0 | 186 | 8 | 0 | 3 | 0 |
 | [js-walk-objects](js-walk-objects.rofl.md) | 287 | 141 | 19 | 122 | 1 | 677 | 49 | 0 | 8 | 0 |
 | [js-walk-options](js-walk-options.rofl.md) | 44 | 27 | 3 | 24 | 0 | 96 | 8 | 0 | 4 | 0 |
@@ -60,13 +60,13 @@
 | [js-walk-questions](js-walk-questions.rofl.md) | 256 | 75 | 15 | 60 | 0 | 515 | 44 | 0 | 2 | 0 |
 | [js-walk-rows](js-walk-rows.rofl.md) | 89 | 50 | 4 | 46 | 0 | 223 | 16 | 0 | 7 | 0 |
 | [js-walk-sources](js-walk-sources.rofl.md) | 172 | 73 | 15 | 57 | 0 | 435 | 32 | 0 | 9 | 0 |
-| [js-walk-tables](js-walk-tables.rofl.md) | 134 | 70 | 8 | 61 | 0 | 329 | 26 | 0 | 10 | 0 |
+| [js-walk-tables](js-walk-tables.rofl.md) | 163 | 86 | 8 | 76 | 0 | 391 | 34 | 0 | 11 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 117 | 38 | 4 | 34 | 0 | 249 | 28 | 0 | 0 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 93 | 41 | 6 | 34 | 0 | 162 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 239 | 87 | 15 | 70 | 0 | 475 | 50 | 0 | 17 | 0 |
 
-2919 heads without a phrase across these files.
+2952 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2186,6 +2186,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `place` in the typed and in the walk
 - `open_key` in the flow and in the walk
 - `asked` in the task and in the walk
+- `guard` in the race and in the walk
 - `own_param` in the typed and in the walk
 - `own_run` in the task and in the walk
 - `made_cls` in the typed and in the walk
@@ -2203,7 +2204,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk
 - `returns` in the flow and in the walk
-- `guard` in the race and in the walk
 - `assigned` in the code and in the walk
 - `guarded` in the code and in the walk
 - `outside` in the task and in the walk
