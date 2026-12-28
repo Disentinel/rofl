@@ -28,8 +28,8 @@ Reads:
 - from js-guards, in the gate: [stands_for](js-guards.rofl.md#stands_for), [written](js-guards.rofl.md#written)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
 - from js-libraries, in the main: [lib_lays](js-libraries.rofl.md#lib_lays)
-- from js-libraries: [lib_here](js-libraries.rofl.md#lib_here), [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [fills](js-named-calls.rofl.md#fills), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [twin_of](js-named-calls.rofl.md#twin_of)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs), [lib_here](js-libraries.rofl.md#lib_here), [rd_t](js-libraries.rofl.md#rd_t)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [fills](js-named-calls.rofl.md#fills), [full](js-named-calls.rofl.md#full), [got_proto](js-named-calls.rofl.md#got_proto), [need](js-named-calls.rofl.md#need), [outside_put](js-named-calls.rofl.md#outside_put), [param](js-named-calls.rofl.md#param), [twin_of](js-named-calls.rofl.md#twin_of)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
@@ -667,7 +667,7 @@ A node P is asked a job N either:
 A node is asked made(K, V) if all of:
   - [`born`](js-named-calls.rofl.md#born)(it);
   - it [is asked](js-bundles.rofl.md#does) rs(C);
-  - rs(C) [hands on](js-named-calls.rofl.md#jobs) made(K, V).
+  - rs(C) [hands on](js-libraries.rofl.md#jobs) made(K, V).
 
 `lands`(V, J), in the walk if [`made_of`](js-dataflow.rofl.md#made_of)(CD, K, V) in the walk and [`need_any`](js-walk-objects.rofl.md#need_any)(CD, K, J).
 

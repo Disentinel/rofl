@@ -22,7 +22,8 @@ Reads:
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-jsx: [result](js-jsx.rofl.md#result)
-- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [jobs](js-named-calls.rofl.md#jobs), [part_read](js-named-calls.rofl.md#part_read)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs)
+- from js-named-calls: [asker](js-named-calls.rofl.md#asker), [part_read](js-named-calls.rofl.md#part_read)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
@@ -137,7 +138,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - X [holds the literal](js-dataflow.rofl.md#lit_of) K;
    - `string` is type_of(K).
 
-<a id="by_path"></a>`by_path`(C) if [`path_at`](#path_at)(C, something, something).
+`by_path`(C) if [`path_at`](#path_at)(C, something, something).
 
 <a id="path_val"></a>`path_val`(X, F, J, K) either:
 
@@ -297,13 +298,13 @@ Of_p(K) is a door if [`asked_at`](#asked_at)(something, K, something).
 
 `list_deep`(of_p(K)) if of_p(K) [is a door](js-walk-lists.rofl.md#tok_b).
 
-<a id="not_at"></a>`not_at`(of_p(K)) if some job [hands on](js-named-calls.rofl.md#jobs) of_p(K).
+<a id="not_at"></a>`not_at`(of_p(K)) if some job [hands on](js-libraries.rofl.md#jobs) of_p(K).
 
 `base_t`(by_p(K, P)) if by_p(K, P) [is a door](js-walk-lists.rofl.md#tok_b).
 
 `list_deep`(by_p(K, P)) if by_p(K, P) [is a door](js-walk-lists.rofl.md#tok_b).
 
-`not_at`(by_p(K, P)) if some job [hands on](js-named-calls.rofl.md#jobs) by_p(K, P).
+`not_at`(by_p(K, P)) if some job [hands on](js-libraries.rofl.md#jobs) by_p(K, P).
 
 > what stands above K is asked for the next part of it, and what stands below it what the value of K is asked under that part
 
@@ -355,7 +356,7 @@ A job N is a door either:
 
 `list_deep`(in_p(K, T)) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
 
-`not_at`(in_p(K, T)) if some job [hands on](js-named-calls.rofl.md#jobs) in_p(K, T).
+`not_at`(in_p(K, T)) if some job [hands on](js-libraries.rofl.md#jobs) in_p(K, T).
 
 <a id="on_way"></a>`on_way`(T, K) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
 
@@ -363,23 +364,23 @@ In_p(K, a job T)
 
 - hands on a job X if all of:
   - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-named-calls.rofl.md#jobs) X;
+  - T [hands on](js-libraries.rofl.md#jobs) X;
   - [`not_at`](#not_at)(X);
   - unless [`path_job`](#path_job)(X);
   - unless [`way_job`](#way_job)(X);
   - unless [`way_step`](#way_step)(X).
 - hands on at(S, X) if all of:
   - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-named-calls.rofl.md#jobs) at(S, X);
+  - T [hands on](js-libraries.rofl.md#jobs) at(S, X);
   - unless [`path_job`](#path_job)(X);
   - unless [`way_step`](#way_step)(X).
 - hands on in_p(K, a job U) if all of:
   - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-named-calls.rofl.md#jobs) U;
+  - T [hands on](js-libraries.rofl.md#jobs) U;
   - [`way_job`](#way_job)(U).
 - hands on a job U if all of:
   - [`on_way`](#on_way)(T, K);
-  - T [hands on](js-named-calls.rofl.md#jobs) of_p(Q);
+  - T [hands on](js-libraries.rofl.md#jobs) of_p(Q);
   - [`path_near`](#path_near)(Q, K);
   - [`job_of`](#job_of)(Q, K, U).
 

@@ -143,7 +143,7 @@ loop_use[walk](R, X)  :- loop_decl[walk](D, X), declarator_id[code](D, R), pat_i
 loop_decl[walk](D, X) :- iterates[value](S, T, X), for_of[code](S), edge[tree](T, D), declarator_id[code](D, _).
 in_sight[walk](X)     :- elem[walk](X, _).
 in_sight[walk](X)     :- takes[walk](X, Y), in_sight[walk](Y).
-elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, P), not says_symbol[walk](P), not says_name[walk](P).
+elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, P), not says_symbol[walk](P), not says_name[walk](P), not turn_known[walk](N).
 says_name[walk](P)   :- computed_key[code](_, P), literal[value](P, K), string is type_of(K).
 says_symbol[walk](P) :- symbol_key[code](P, _).
 says_symbol[walk](P) :- symbol_ref[code](P, _).

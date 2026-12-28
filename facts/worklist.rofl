@@ -5914,7 +5914,9 @@ work(w_js_a_mark_laid_on_a_function,
 work_state(w_js_a_mark_laid_on_a_function, open).
 work(w_js_a_hook_keeps_what_every_component_put,
   "WHAT ONE COMPONENT PUT INTO A HOOK IS READ BY EVERY COMPONENT (2026-12-27). hono: useState, useCallback, useEffect and the signals keep their state in an array on the node being rendered, `const stateArray = (node[DOM_STASH][1][STASH_SATE] ||= []); stateArray[hookIndex] ||= ..`, and the model has one array for all: 479 of 6591 names no test saw; 208 more are the setter `() => {}` of the arm of useState taken when nothing is being rendered, named at every `setCount(..)`. Next: the array under a key of a node is of the component whose render stands above the call.").
-work_state(w_js_a_hook_keeps_what_every_component_put, open).
+work_state(w_js_a_hook_keeps_what_every_component_put, done).
+work_closed_by(w_js_a_hook_keeps_what_every_component_put, "domains/cs/software/code/js/rules/js-walk-rows.rofl").
+work_closed_by(w_js_a_hook_keeps_what_every_component_put, "domains/cs/software/code/js/rules/js-walk-closures.rofl").
 work(w_js_new_is_said_to_run_what_a_field_calls,
   "new X() IS SAID TO CALL WHAT THE INITIALISER OF A FIELD OF X CALLS (2026-12-27). `class Node { #children = createNullObject() }`: the call in the initialiser has its name, and `new Node()` is said to run createNullObject too (runs[code] by eff_constructs, js-effects.rofl), so that callers and errors come through the constructor. A run shows it from the field alone: 70 names in hono, 7 in undici. Next: one relation for what is called here and one for what comes of it, and `callers` reads the first.").
 work_state(w_js_new_is_said_to_run_what_a_field_calls, open).
@@ -6067,3 +6069,9 @@ work_state(w_rust_an_index_is_named_a_panic_like_an_assert, open).
 work(w_a_hole_said_by_a_reader_of_holes,
   "A HOLE SAID BY A RULE THAT READS HOLES IS NOT SURELY SEEN BY ANOTHER READER (2026-12-28). `q(X, Y) :- p(X, Y), hole[$kernel](_, arith_zero_divisor)` over an unknown p, then `r(X) :- q(X, _)`: r leaves support_withdrawn, and `u(X, W) :- n(X), hole[$kernel](_, W)` misses it on mesh, where TypeScript has it; `not hole` beside it concludes what does not hold. Next: order two readers of `hole` where one may leave a hole (it reads a relation that may be unknown) and the other cannot, and refuse by name the ring where each may.").
 work_state(w_a_hole_said_by_a_reader_of_holes, open).
+work(w_js_a_setter_of_a_component_shown_as_text,
+  "THE EMPTY SETTER OF A HOOK CALLED WITH NOTHING BEING RENDERED IS NAMED AT EVERY `setCount(..)` (2026-12-28). hono: `const useState = (v) => { if (!buildDataStack.at(-1)) return [v, () => {}]; .. }`, 218 of 5103 names no test saw. Such a component is being written out as text and nobody presses its button, so its handlers never run; but the code does not say so, and where a component calls its setter itself the name is true. Next: only with a declared fact that `onClick` and its like of a page written as text are never called.").
+work_state(w_js_a_setter_of_a_component_shown_as_text, open).
+work(w_js_a_pair_given_back_is_of_each_call,
+  "THE PARTS OF A PAIR A FUNCTION GIVES BACK ARE NOT TOLD APART BY CALL (2026-12-28). `const pair = (init) => [init, (next) => ..]; const [a] = pair(f); const [b] = pair(g)`: a is said to be f or g. In hono what is left of it is some ten names; the little program examples/checks/v8/src/slots-of-a-hook.js shows it (`state of one` is also what `two` began with). Next: the part N of what a call gives, where it is a parameter, is the argument of that call.").
+work_state(w_js_a_pair_given_back_is_of_each_call, open).

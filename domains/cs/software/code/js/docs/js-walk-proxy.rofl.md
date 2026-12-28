@@ -32,7 +32,8 @@ Reads:
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new)
-- from js-named-calls: [gives_self](js-named-calls.rofl.md#gives_self), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [under_param](js-named-calls.rofl.md#under_param), [value_of](js-named-calls.rofl.md#value_of)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs)
+- from js-named-calls: [gives_self](js-named-calls.rofl.md#gives_self), [param](js-named-calls.rofl.md#param), [under_param](js-named-calls.rofl.md#under_param), [value_of](js-named-calls.rofl.md#value_of)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [ret](js-text.rofl.md#ret)
@@ -444,7 +445,7 @@ In the walk:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - [`handed_at`](js-walk-closures.rofl.md#handed_at)(F, X);
    - [`runs_any`](js-walk-closures.rofl.md#runs_any)(X, M);
-   - cp(F, I) [hands on](js-named-calls.rofl.md#jobs) some job;
+   - cp(F, I) [hands on](js-libraries.rofl.md#jobs) some job;
    - an invocation X [gets](js-jsx.rofl.md#arg) at an index L a node Y;
    - N is `it`;
    - E is cp(F, I);
@@ -456,7 +457,7 @@ In the walk:
    - [`stem`](js-walk-arms.rofl.md#stem)(S, X);
    - [`by_wrapper`](js-walk-arms.rofl.md#by_wrapper)(S, D, something);
    - [`runs`](js-callgraph.rofl.md#runs)(D, M) in the walk;
-   - cp(F, I) [hands on](js-named-calls.rofl.md#jobs) some job;
+   - cp(F, I) [hands on](js-libraries.rofl.md#jobs) some job;
    - [`laid`](js-walk-arms.rofl.md#laid)(S, D, L, Y);
    - N is `it`;
    - E is cp(F, I);
@@ -728,19 +729,19 @@ A node is asked run(C) if [`part_given`](#part_given)(F, it) and F [hands out](j
 
 `opened`(U) if all of:
   - [`by_owner`](#by_owner)(something, T);
-  - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
+  - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
   - U [is a door](js-walk-lists.rofl.md#tok_b).
 
 `reads_in`(E, N) either:
 
 1. if all of:
    - [`by_owner`](#by_owner)(F, T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) at(something, to(N));
+   - a job T [hands on](js-libraries.rofl.md#jobs) at(something, to(N));
    - [`a_mem`](js-walk-sources.rofl.md#a_mem)(N);
    - E is rt(F);
 2. if all of:
    - [`by_owner`](#by_owner)(F, T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
+   - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
    - [`reads_in`](#reads_in)(U, N);
    - E is rt(F).
 

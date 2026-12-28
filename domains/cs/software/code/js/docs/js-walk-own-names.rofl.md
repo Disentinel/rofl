@@ -24,7 +24,8 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
-- from js-named-calls: [goes_deep](js-named-calls.rofl.md#goes_deep), [holds_read](js-named-calls.rofl.md#holds_read), [in_turn](js-named-calls.rofl.md#in_turn), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs)
+- from js-named-calls: [goes_deep](js-named-calls.rofl.md#goes_deep), [holds_read](js-named-calls.rofl.md#holds_read), [in_turn](js-named-calls.rofl.md#in_turn), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
@@ -170,7 +171,7 @@ A node V is asked a job J either:
 A node is asked a job J if all of:
   - [`gone_in_pairs`](#gone_in_pairs)(N, X);
   - a node N [is asked](js-bundles.rofl.md#does) at(nth(1), a job T);
-  - T [hands on](js-named-calls.rofl.md#jobs) J;
+  - T [hands on](js-libraries.rofl.md#jobs) J;
   - [`hands_table`](#hands_table)(X, O);
   - [`has`](js-jsx.rofl.md#has)(O, something, it).
 

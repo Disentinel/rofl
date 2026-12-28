@@ -18,8 +18,8 @@ Reads:
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-dataflow, in the flow: [tried](js-dataflow.rofl.md#tried)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [pkg_draws](js-jsx.rofl.md#pkg_draws)
-- from js-libraries: [born_of](js-libraries.rofl.md#born_of), [rd_t](js-libraries.rofl.md#rd_t), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
-- from js-named-calls: [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param)
+- from js-libraries: [born_of](js-libraries.rofl.md#born_of), [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
+- from js-named-calls: [enters](js-named-calls.rofl.md#enters), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class)
 - from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
 - from js-taint-checks, in the taint: [says](js-taint-checks.rofl.md#says), [settles](js-taint-checks.rofl.md#settles)
@@ -75,10 +75,10 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 
 <a id="iters"></a>`iters`(T) either:
 
-1. if a job T [is a job of its own](js-walk-questions.rofl.md#tok) and T [hands on](js-named-calls.rofl.md#jobs) iter(something);
+1. if a job T [is a job of its own](js-walk-questions.rofl.md#tok) and T [hands on](js-libraries.rofl.md#jobs) iter(something);
 2. if all of:
    - a job T [is a job of its own](js-walk-questions.rofl.md#tok);
-   - T [hands on](js-named-calls.rofl.md#jobs) a job U;
+   - T [hands on](js-libraries.rofl.md#jobs) a job U;
    - [`iters`](#iters)(U).
 
 <a id="drawn"></a>`drawn`(F, T) if all of:
@@ -88,12 +88,12 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 
 `drawn`(F, U) if all of:
   - [`drawn`](#drawn)(F, T);
-  - a job T [hands on](js-named-calls.rofl.md#jobs) a job U;
+  - a job T [hands on](js-libraries.rofl.md#jobs) a job U;
   - [`iters`](#iters)(U).
 
 `born_of`(F, L) either:
 
-1. if [`drawn`](#drawn)(F, T) and a job T [hands on](js-named-calls.rofl.md#jobs) iter(L);
+1. if [`drawn`](#drawn)(F, T) and a job T [hands on](js-libraries.rofl.md#jobs) iter(L);
 2. if F [hands out](js-walk-objects.rofl.md#out) iter(L) and [`x_gen`](js-text.rofl.md#x_gen)(F).
 
 <a id="lands_at"></a>`lands_at`(L, T) either:
@@ -305,27 +305,27 @@ A job N hands on a job E either:
 1. if [`val`](#val)(T), [`j_tok`](js-walk-questions.rofl.md#j_tok)(T, U), N is val(T), and E is val(U);
 2. if all of:
    - [`val`](#val)(T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) run(C);
+   - a job T [hands on](js-libraries.rofl.md#jobs) run(C);
    - N is val(T);
    - E is run(C);
 3. if all of:
    - [`val`](#val)(T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) at(K, J);
+   - a job T [hands on](js-libraries.rofl.md#jobs) at(K, J);
    - N is val(T);
    - E is at(K, J);
 4. if all of:
    - [`val`](#val)(T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) back(J);
+   - a job T [hands on](js-libraries.rofl.md#jobs) back(J);
    - N is val(T);
    - E is back(J);
 5. if all of:
    - [`val`](#val)(T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) put(K, V);
+   - a job T [hands on](js-libraries.rofl.md#jobs) put(K, V);
    - N is val(T);
    - E is put(K, V);
 6. if all of:
    - [`val`](#val)(T);
-   - a job T [hands on](js-named-calls.rofl.md#jobs) what(A);
+   - a job T [hands on](js-libraries.rofl.md#jobs) what(A);
    - N is val(T);
    - E is what(A).
 
@@ -409,14 +409,14 @@ A node X is asked a job Y either:
 
 <a id="waits"></a>`waits`(T) if [`w_in`](#w_in)(T, something).
 
-<a id="w_in"></a>`w_in`(T, wait(A)) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-named-calls.rofl.md#jobs) wait(A).
+<a id="w_in"></a>`w_in`(T, wait(A)) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and T [hands on](js-libraries.rofl.md#jobs) wait(A).
 
 `w_in`(T, U) if a job T [is a door](js-walk-lists.rofl.md#tok_b) and [`wait_next`](#wait_next)(T, U).
 
 `w_in`(rd(T, K), wait(A)) if all of:
   - [`wait_at`](#wait_at)(T, K);
   - a job T [asks the key](js-walk-questions.rofl.md#j_at) K and X;
-  - X [hands on](js-named-calls.rofl.md#jobs) wait(A).
+  - X [hands on](js-libraries.rofl.md#jobs) wait(A).
 
 `w_in`(rd(T, K), U) if all of:
   - [`wait_at`](#wait_at)(T, K);
@@ -441,10 +441,10 @@ A node X is asked a job Y either:
 
 <a id="wait_job"></a>`wait_job`(X) either:
 
-1. if a job X [hands on](js-named-calls.rofl.md#jobs) wait(something);
+1. if a job X [hands on](js-libraries.rofl.md#jobs) wait(something);
 2. if [`wait_next`](#wait_next)(X, something).
 
-<a id="wait_next"></a>`wait_next`(X, U) if a job X [hands on](js-named-calls.rofl.md#jobs) a job U and [`waits`](#waits)(U).
+<a id="wait_next"></a>`wait_next`(X, U) if a job X [hands on](js-libraries.rofl.md#jobs) a job U and [`waits`](#waits)(U).
 
 `wait_k`(T, K) if a job T [holds the job](js-walk-questions.rofl.md#j_full) U and [`wait_k`](#wait_k)(U, K).
 

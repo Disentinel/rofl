@@ -22,8 +22,8 @@ Reads:
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-guards, in the gate: [direct](js-guards.rofl.md#direct), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
-- from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [jobs](js-named-calls.rofl.md#jobs), [named_store](js-named-calls.rofl.md#named_store), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [popped_twice](js-named-calls.rofl.md#popped_twice), [pops_rest](js-named-calls.rofl.md#pops_rest), [put_in](js-named-calls.rofl.md#put_in)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [named_store](js-named-calls.rofl.md#named_store), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [popped_twice](js-named-calls.rofl.md#popped_twice), [pops_rest](js-named-calls.rofl.md#pops_rest), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
@@ -429,18 +429,18 @@ Key(Y, in(K, Q)) is filled from a node X if all of:
 1. if [`need`](js-named-calls.rofl.md#need)(something, something, ea(J));
 2. if some object [is asked of the object](js-walk-language.rofl.md#of) some place and ea(J);
 3. if some node [is asked](js-bundles.rofl.md#does) ea(J);
-4. if some job [hands on](js-named-calls.rofl.md#jobs) ea(J).
+4. if some job [hands on](js-libraries.rofl.md#jobs) ea(J).
 
 Ea(a job J) hands on a job X if all of:
   - [`ea_of`](#ea_of)(J);
-  - J [hands on](js-named-calls.rofl.md#jobs) at(`each`, a job T);
-  - T [hands on](js-named-calls.rofl.md#jobs) X.
+  - J [hands on](js-libraries.rofl.md#jobs) at(`each`, a job T);
+  - T [hands on](js-libraries.rofl.md#jobs) X.
 
 > (`table.get(m)[0]`: by its place only where a method hands the list out; asked everywhere it doubled the walk of vscode)
 
 Ea(J) hands on a job X if [`asks_nth`](#asks_nth)(J, T) and [`jobs_to`](js-walk.rofl.md#jobs_to)(T, X).
 
-<a id="asks_nth"></a>`asks_nth`(J, T) if [`by_nth`](#by_nth)(J) and a job J [hands on](js-named-calls.rofl.md#jobs) at(nth(something), T).
+<a id="asks_nth"></a>`asks_nth`(J, T) if [`by_nth`](#by_nth)(J) and a job J [hands on](js-libraries.rofl.md#jobs) at(nth(something), T).
 
 <a id="by_nth"></a>`by_nth`(J) if all of:
   - [`direct`](js-guards.rofl.md#direct)(J) in the walk;
@@ -449,17 +449,17 @@ Ea(J) hands on a job X if [`asks_nth`](#asks_nth)(J, T) and [`jobs_to`](js-walk.
 
 <a id="hands_list"></a>`hands_list`(F) if F [gives back](js-text.rofl.md#ret) a node E and [`list_use`](#list_use)(E, something, something).
 
-Ea(a job J) hands on ea(a job U) if [`ea_of`](#ea_of)(J), J [hands on](js-named-calls.rofl.md#jobs) U, and [`takes_el`](#takes_el)(U).
+Ea(a job J) hands on ea(a job U) if [`ea_of`](#ea_of)(J), J [hands on](js-libraries.rofl.md#jobs) U, and [`takes_el`](#takes_el)(U).
 
 `plain_t`(ea(J)) if [`ea_of`](#ea_of)(J).
 
 <a id="asks_el"></a>`asks_el`(J) either:
 
-1. if [`direct`](js-guards.rofl.md#direct)(J) in the walk and a job J [hands on](js-named-calls.rofl.md#jobs) at(`each`, something);
+1. if [`direct`](js-guards.rofl.md#direct)(J) in the walk and a job J [hands on](js-libraries.rofl.md#jobs) at(`each`, something);
 2. if [`asks_nth`](#asks_nth)(J, something);
 3. if all of:
    - [`direct`](js-guards.rofl.md#direct)(J) in the walk;
-   - a job J [hands on](js-named-calls.rofl.md#jobs) a job U;
+   - a job J [hands on](js-libraries.rofl.md#jobs) a job U;
    - [`takes_el`](#takes_el)(U).
 
 > a question asked once, `rd(T, K)`, is opened here: what stands behind it asks for the elements
@@ -476,7 +476,7 @@ Ea(a job J) hands on ea(a job U) if [`ea_of`](#ea_of)(J), J [hands on](js-named-
    - R [waits on a key](js-libraries.rofl.md#rd_t);
 3. if all of:
    - [`ea_of`](#ea_of)(J);
-   - a job J [hands on](js-named-calls.rofl.md#jobs) a job R;
+   - a job J [hands on](js-libraries.rofl.md#jobs) a job R;
    - R [waits on a key](js-libraries.rofl.md#rd_t).
 
 <a id="read_open"></a>`read_open`(R) if [`el_rd`](#el_rd)(R).
@@ -504,21 +504,21 @@ An object is asked of the object gv(F) and X if all of:
 
 `asks_el`(J) if all of:
   - [`direct`](js-guards.rofl.md#direct)(J) in the walk;
-  - a job J [hands on](js-named-calls.rofl.md#jobs) a job R;
+  - a job J [hands on](js-libraries.rofl.md#jobs) a job R;
   - [`has_el`](#has_el)(R).
 
 <a id="has_el"></a>`has_el`(R) if [`ask_el`](#ask_el)(R, something).
 
-Ea(J) hands on a job X if [`el_of`](#el_of)(J, T) and a job T [hands on](js-named-calls.rofl.md#jobs) X.
+Ea(J) hands on a job X if [`el_of`](#el_of)(J, T) and a job T [hands on](js-libraries.rofl.md#jobs) X.
 
 <a id="el_of"></a>`el_of`(J, T) if all of:
   - [`ea_of`](#ea_of)(J);
-  - a job J [hands on](js-named-calls.rofl.md#jobs) a job R;
+  - a job J [hands on](js-libraries.rofl.md#jobs) a job R;
   - [`ask_el`](#ask_el)(R, T).
 
 Ea(a job J) hands on ea(U) if all of:
   - [`ea_of`](#ea_of)(J);
-  - J [hands on](js-named-calls.rofl.md#jobs) a job R;
+  - J [hands on](js-libraries.rofl.md#jobs) a job R;
   - [`ask_el`](#ask_el)(R, ea(U)).
 
 `direct`(E), in the walk either:
