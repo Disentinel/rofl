@@ -200,9 +200,10 @@ py_noisy_try[py](T) :- py_try_body[py](T, B), py_seq[py](B, _, S), not py_quiet_
 py_live_handler[py](T, H) :- py_handler[py](T, H), py_noisy_try[py](T).
 py_live_handler[py](T, H) :- py_handler[py](T, H), py_try_body[py](T, B), py_esc0[py](_, S, raise, C), py_seq[py](B, _, S),
                              py_may_catch[py](H, C).
-py_handler_ok[py](M, T, I) :- py_mode(M), py_try_body[py](T, _), child[ast_ts](T, c, I, X), not py_live_handler[py](T, X).
+py_no_catch[py](T, I) :- py_try_body[py](T, _), child[ast_ts](T, c, I, X), not py_live_handler[py](T, X).
 py_handler_ok[py](M, T, I) :- py_live_handler[py](T, X), py_hblock[py](X, B), py_done[py](M, B), child[ast_ts](T, c, I, X).
 py_try_ok[py](M, T, 0) :- py_mode(M), py_try_body[py](T, _).
+py_try_ok[py](M, T, I2) :- py_try_ok[py](M, T, I), py_no_catch[py](T, I), I2 is I + 1.
 py_try_ok[py](M, T, I2) :- py_try_ok[py](M, T, I), py_handler_ok[py](M, T, I), I2 is I + 1.
 py_try_all[py](M, T) :- py_try_ok[py](M, T, N), not child[ast_ts](T, c, N, _).
 py_done[py](M, T) :- py_try_body[py](T, B), py_done[py](M, B), py_try_all[py](M, T).

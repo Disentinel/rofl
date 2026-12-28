@@ -59,7 +59,7 @@ part_asked[walk](of_one(part(E, K)), T) :- need[walk](O, K, T), has_part[walk](E
 part_asked[walk](any(part(E, K)), T) :- need[walk](any(E), K, T), has_part[walk](E, K).
 inst[walk](P, T)            :- part_asked[walk](P, T).
 inst[walk](P, at(K, J))     :- part_asked[walk](P, T), jobs[walk](T, at(K, J)).
-class_of[walk](of_one(P), P) :- part_asked[walk](of_one(P), _).
+class_else[walk](of_one(P), P) :- part_asked[walk](of_one(P), _).
 of_any[walk](any(CD))       :- cls[walk](CD).
 -- `zod.run = zod.parse` in the maker: of every class it makes
 same_member[walk](F, K, L, L2) :- part_in[walk](F, X, K), mwrite_at[flow](X, L, V), mem[walk](V, Y, L2), part_in[walk](F, Y, K).

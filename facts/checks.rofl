@@ -3835,6 +3835,7 @@ check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-for
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("vscode_side_effects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -3897,6 +3898,7 @@ check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-forms.rofl
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_instances", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -3958,6 +3960,7 @@ check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_rest", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4019,6 +4022,7 @@ check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-forms
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4083,6 +4087,7 @@ check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-forms.ro
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_api_effects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4150,6 +4155,7 @@ check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-forms.rof
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_es_effects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4219,6 +4225,7 @@ check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_taint", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4289,6 +4296,7 @@ check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_errors", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4357,6 +4365,7 @@ check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-forms.rofl
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_workspace", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4422,6 +4431,7 @@ check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-forms.rofl"
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_deadcode", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4488,6 +4498,7 @@ check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_throws", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4555,6 +4566,7 @@ check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-forms.rofl
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-language.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 check_file("js_libraries", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
@@ -4622,6 +4634,7 @@ check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-forms.rofl"
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-language.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 check_file("js_emitters", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
@@ -4689,6 +4702,7 @@ check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-forms.rofl")
 check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-language.rofl").
 check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 check_file("js_bundles", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
@@ -4756,6 +4770,7 @@ check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-language.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 check_file("js_handed", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
@@ -4822,6 +4837,7 @@ check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-forms.rofl")
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-language.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 check_file("js_own_jsx", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").
@@ -4894,6 +4910,7 @@ check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-forms.ro
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -4968,6 +4985,7 @@ check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_guards", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5041,6 +5059,7 @@ check_file("js_types", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5112,6 +5131,7 @@ check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-forms.ro
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_type_places", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5184,6 +5204,7 @@ check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-forms.r
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5256,6 +5277,7 @@ check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-forms.ro
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5394,6 +5416,7 @@ check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-form
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_callers_by_name", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5467,6 +5490,7 @@ check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_definitions_globals", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5541,6 +5565,7 @@ check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-forms.
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5615,6 +5640,7 @@ check_file("js_search", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_search", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_search", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5688,6 +5714,7 @@ check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_fields", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5751,6 +5778,7 @@ check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-forms.rofl
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("concat_value", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5814,6 +5842,7 @@ check_file("services", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("services", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("services", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5901,6 +5930,7 @@ check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-fo
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("vscode_surface_split", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -5964,6 +5994,7 @@ check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-forms.rof
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("scan_requests", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -6210,6 +6241,7 @@ check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-forms.r
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("parity_polyglot", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -6360,6 +6392,7 @@ check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-forms.r
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_leaky", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -6422,6 +6455,7 @@ check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-forms.r
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_clean", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -6484,6 +6518,7 @@ check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-for
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_forgetful", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -6546,6 +6581,7 @@ check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-fo
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("lifecycle_overwrites", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -6619,6 +6655,7 @@ check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-forms.r
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_assign_order", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -8281,6 +8318,7 @@ check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("checks_js", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9080,6 +9118,7 @@ check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-forms.rofl
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("react_oracle", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9151,6 +9190,7 @@ check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-forms.rofl")
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("react_deps", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9223,6 +9263,7 @@ check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-forms.rofl"
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("react_cross", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9353,6 +9394,7 @@ check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-forms
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_walk_instances", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9427,6 +9469,7 @@ check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-forms.rofl")
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_by_name", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9501,6 +9544,7 @@ check_file("js_record", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_record", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_record", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9579,6 +9623,7 @@ check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-forms.rofl
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_by_object", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9787,6 +9832,7 @@ check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-forms.rofl")
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_objects", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9861,6 +9907,7 @@ check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-effects.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_ways", "domains/cs/software/code/js/rules/js-walk-values.rofl").
@@ -9916,6 +9963,8 @@ check_file("js_v8", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-fields.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-search.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-text.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-bundles.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-jsx.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-prototypes.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-named-calls.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk.rofl").
@@ -9943,6 +9992,11 @@ check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-container.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-own-names.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-paths.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-forms.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-options.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
+check_file("js_v8", "domains/cs/software/code/js/rules/js-libraries.rofl").
 check_file("js_v8", "domains/cs/software/code/js/rules/js-answers.rofl").
 check_file("js_v8", "domains/cs/software/code/js/oxc-roles.rofl").
 check_file("js_v8", "examples/checks/js-v8-facts.rofl").
@@ -10006,6 +10060,7 @@ check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-forms.rofl")
 check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-options.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-tables.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-keys.rofl").
+check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-origins.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-language.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-promises.rofl").
 check_file("js_strings", "domains/cs/software/code/js/rules/js-walk-proxy.rofl").

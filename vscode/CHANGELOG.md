@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 (preview, ROFL 2.2.0)
+
+- The kernel is ROFL 2.2.0: an edit of a cell costs what it moves, an answer that is short says why, and a name of an
+  underscore and a capital (`_Foo`) is a variable. See docs/releases/2.2.md.
+
 ## 2.1.0 (preview, ROFL 2.1.0)
 
 - The kernel is ROFL 2.1.0, with the JavaScript model 2.0.0: a call goes to the function that really came there, and is

@@ -2366,10 +2366,12 @@ impl Program {
         let stratum = self.rules[r].stratum;
         let body = self.rules[r].body.clone();
         let pos: Vec<usize> = (0..body.len()).filter(|&i| matches!(body[i], B::Pos(_))).collect();
-        // a layer's first pass starts at the premise that is likely the smallest: the one with the most constants
+        // a layer's first pass starts at the premise that is likely the smallest: one the layer itself concludes, of which
+        // there is next to nothing yet, or the one with the most constants
         let first = pos.iter().copied().filter(|&i| matches!(&body[i], B::Pos(a) if self.rels[a.rel].tree.is_none())).max_by_key(|&i| {
             let B::Pos(a) = &body[i] else { unreachable!() };
-            (a.args.iter().filter(|t| matches!(t, T::Const(_))).count(), std::cmp::Reverse(i))
+            let own = self.rels[a.rel].stratum == stratum && self.rels[a.rel].lat.is_none();
+            (own, a.args.iter().filter(|t| matches!(t, T::Const(_))).count(), std::cmp::Reverse(i))
         });
         let plan = self.plan(r, first, None)?;
         self.plans.push(plan);

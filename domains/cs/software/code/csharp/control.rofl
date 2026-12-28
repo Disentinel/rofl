@@ -310,9 +310,10 @@ cc_noisy_try[csharp](T) :- cc_try_body[csharp](T, B), cc_seq[csharp](B, _, S), n
 cc_live_handler[csharp](T, H) :- cc_handler[csharp](T, H), cc_noisy_try[csharp](T).
 cc_live_handler[csharp](T, H) :- cc_handler[csharp](T, H), cc_try_body[csharp](T, B), cc_esc0[csharp](_, S, raise, C), cc_seq[csharp](B, _, S),
                                  cc_may_catch[csharp](H, C).
-cc_handler_ok[csharp](M, T, I) :- cc_mode(M), cc_try_body[csharp](T, _), child[ast_ts](T, c, I, X), not cc_live_handler[csharp](T, X).
+cc_no_catch[csharp](T, I) :- cc_try_body[csharp](T, _), child[ast_ts](T, c, I, X), not cc_live_handler[csharp](T, X).
 cc_handler_ok[csharp](M, T, I) :- cc_live_handler[csharp](T, X), cc_hblock[csharp](X, B), cc_done[csharp](M, B), child[ast_ts](T, c, I, X).
 cc_try_ok[csharp](M, T, 0) :- cc_mode(M), cc_try_body[csharp](T, _).
+cc_try_ok[csharp](M, T, I2) :- cc_try_ok[csharp](M, T, I), cc_no_catch[csharp](T, I), I2 is I + 1.
 cc_try_ok[csharp](M, T, I2) :- cc_try_ok[csharp](M, T, I), cc_handler_ok[csharp](M, T, I), I2 is I + 1.
 cc_try_all[csharp](M, T) :- cc_try_ok[csharp](M, T, N), not child[ast_ts](T, c, N, _).
 cc_done[csharp](M, T) :- cc_try_body[csharp](T, B), cc_done[csharp](M, B), cc_try_all[csharp](M, T).

@@ -27,7 +27,8 @@ imports(main, php).
 
 -- ===================================================================== WHAT HOLDS A BODY
 -- a function, a method, a closure, an arrow function, and a file's top; the nearest one above a node
-phf_owner_node[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
+phf_owner_node[php](F) :- phf_body_fn[php](F).
+phf_body_fn[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
 phf_owner_node[php](P) :- file[ast_ts](P, _, php).
 edb(phf_fn_kind).
 phf_fn_kind(method_declaration). phf_fn_kind(function_definition). phf_fn_kind(anonymous_function). phf_fn_kind(arrow_function).

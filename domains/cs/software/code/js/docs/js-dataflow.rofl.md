@@ -545,12 +545,14 @@ A node sees the declaration X if all of:
 <a id="free_global"></a>A node refers to the free Name in File if it [is read at the top of](#top_read) Name and File, unless Name [is declared at the top of](#top_declares) File.
 
 > A WELL-KNOWN SYMBOL is a key of its own kind: `[Symbol.iterator]` and a
-> method called `iterator` are two members. The thirteen are the language's.
+> method called `iterator` are two members. The fifteen are the language's.
 
 `well_known_symbol` lists:
 
 | name | key |
 |---|---|
+| "asyncDispose" | `symbol_async_dispose` |
+| "dispose" | `symbol_dispose` |
 | "asyncIterator" | `symbol_async_iterator` |
 | "hasInstance" | `symbol_has_instance` |
 | "isConcatSpreadable" | `symbol_is_concat_spreadable` |

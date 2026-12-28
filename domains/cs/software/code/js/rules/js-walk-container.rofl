@@ -24,7 +24,17 @@ box_class[walk](S, C)      :- box_call[walk](S, _, A), cref[walk](A, C), not di_
 new_seen[walk](S, C)       :- box_class[walk](S, C).
 new_at[walk](S)            :- box_class[walk](S, _).
 runs_plain[walk](S, M)     :- box_class[walk](S, C), near_ctor[walk](C, M).
-arg[walk](S, J, A)         :- box_call[walk](S, I, _), box_class[walk](S, _), arg_at[flow](S, N, A), N > I, J is N - I - 1.
+arg[walk](S, J, A)         :- box_call[walk](S, I, _), box_class[walk](S, _), not box_described[walk](S), arg_at[flow](S, N, A), N > I, J is N - I - 1.
+-- `box.createInstance(new SyncDescriptor(Foo, [a]), b)`: the class is said by the descriptor, and its list comes before what S hands over
+box_desc[walk](S, D, C)    :- box_call[walk](S, _, D), new_of[flow](D, _), arg_at[flow](D, 0, X), cref[walk](X, C).
+box_described[walk](S)     :- box_desc[walk](S, _, _).
+box_said[walk](S)          :- box_described[walk](S).
+box_class[walk](S, C)      :- box_desc[walk](S, _, C), not di_create[walk](S, _).
+box_list[walk](S, L)       :- box_desc[walk](S, D, _), arg_at[flow](D, 1, L), array[value](L).
+arg[walk](S, J, A)         :- box_list[walk](S, L), array_elem[flow](L, J, A), not spread_elems[value](L, J, A).
+box_listed[walk](S, K)     :- box_list[walk](S, L), K is count(J : array_elem[flow](L, J, _)).
+box_listed[walk](S, 0)     :- box_desc[walk](S, D, _), not arg_at[flow](D, 1, _).
+arg[walk](S, J, A)         :- box_listed[walk](S, K), box_call[walk](S, I, _), arg_at[flow](S, N, A), N > I, J is N - I - 1 + K.
 -- A CLASS KNOWN ONLY AT RUN TIME, `createInstance(desc.ctor, this.editor)`: whose constructors run there is said, and no more. What is made
 -- is no object of the walk, and the constructor is handed nothing: one such call makes all 86 contributions of vscode's editor, and through
 -- the editor each asked for all the settings, whose keys are not known, and the whole did not end. A call on what it gave is said unknown

@@ -69,5 +69,3 @@ lint_role_book(value). lint_role_book(type). lint_role_book(tree).
 -- the order of a node's parts, said by the converters whose languages need it
 lint_given(nth, tree, "the order of the parts of a node: a language whose rules read no order has no rows of it") :- not cl_head(_, nth, tree).
 lint_given(strict, tree, "the order of the parts of a node: a language whose rules read no order has no rows of it") :- not cl_head(_, strict, tree).
--- a tree gives a node one parent, so the row is the key
-shape_owed(r460c08b5, project_then_negate, w_lint_a_join_whose_size_is_the_answer).  -- mute[tree](N) :- edge[tree](_, N), not roled[tree](N), not nth[tree](_, _, N), not nth[tree](N, _, _), not strict[tree](N).

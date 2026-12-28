@@ -17,6 +17,3 @@ lint_inside(T, "var/2.1", X) :- cs_part(T), T = var(X, _).
 lint_inside(T, "var/2.2", X) :- cs_part(T), T = var(_, X).
 
 -- what waits for work, each a rule of an open item of facts/worklist.rofl; its numbers are in met.rofl
-shape_owed(r80cd4a8f, cross_product, w_lint_a_join_whose_size_is_the_answer).  -- pc_handler_ok[php](M, T, I) :- pc_mode(M), pc_try_body[php](T, _), chi
-shape_owed(r8ed3026b, twin_bodies, w_models_rules_that_read_much_for_little).  -- phs_fn[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
-shape_owed(rcf2e4b28, twin_bodies, w_models_rules_that_read_much_for_little).  -- phf_owner_node[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
