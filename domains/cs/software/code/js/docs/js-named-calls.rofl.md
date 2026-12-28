@@ -30,7 +30,7 @@ Reads:
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-guards, in the gate: [asks_at](js-guards.rofl.md#asks_at), [hands_on](js-guards.rofl.md#hands_on), [tells](js-guards.rofl.md#tells), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain)
-- from js-libraries: [rd_t](js-libraries.rofl.md#rd_t)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [copy_made](js-prototypes.rofl.md#copy_made), [created_from](js-prototypes.rofl.md#created_from), [ctor](js-prototypes.rofl.md#ctor), [described](js-prototypes.rofl.md#described), [field](js-prototypes.rofl.md#field), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [key_text_of](js-prototypes.rofl.md#key_text_of), [names_in](js-prototypes.rofl.md#names_in), [new_said](js-prototypes.rofl.md#new_said), [one_name](js-prototypes.rofl.md#one_name), [proto](js-prototypes.rofl.md#proto), [proto_read](js-prototypes.rofl.md#proto_read), [walks_all](js-prototypes.rofl.md#walks_all)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -163,7 +163,7 @@ A node is asked at(el(a key K), T) if all of:
 1. if [`j_els`](#j_els)(T, X);
 2. if T [holds the job](js-walk-questions.rofl.md#j_full) U and [`els_in`](#els_in)(U, X).
 
-<a id="j_els"></a>`j_els`(U, T) if a job U [is a door](js-walk-lists.rofl.md#tok_b) and U [hands on](#jobs) els(T).
+<a id="j_els"></a>`j_els`(U, T) if a job U [is a door](js-walk-lists.rofl.md#tok_b) and U [hands on](js-libraries.rofl.md#jobs) els(T).
 
 <a id="full"></a>A job holds work if [`j_els`](#j_els)(it, something).
 
@@ -179,7 +179,7 @@ A node is asked at(el(a key K), T) if all of:
 
 1. if all of:
    - [`els_at`](#els_at)(L, T);
-   - a job T [hands on](#jobs) what(A);
+   - a job T [hands on](js-libraries.rofl.md#jobs) what(A);
    - [`names_in`](js-prototypes.rofl.md#names_in)(L, K);
    - N is `lit`;
 2. if all of:
@@ -208,15 +208,15 @@ A node L is asked a job N either:
 1. if all of:
    - [`grouped_by`](#grouped_by)(C, L, By);
    - [`given_back`](#given_back)(C, at(K, U));
-   - a job U [hands on](#jobs) els(T);
+   - a job U [hands on](js-libraries.rofl.md#jobs) els(T);
    - N is els(kt(K, By, T));
 2. if all of:
    - [`grouped_freely`](#grouped_freely)(C, L);
    - [`given_back`](#given_back)(C, at(something, U));
-   - a job U [hands on](#jobs) els(T);
+   - a job U [hands on](js-libraries.rofl.md#jobs) els(T);
    - N is els(T).
 
-<a id="jobs"></a>Kt(K, By, T) hands on kept(K, By, T) if some node [is asked](js-bundles.rofl.md#does) els(kt(K, By, T)).
+Kt(K, By, T) hands on kept(K, By, T) if some node [is asked](js-bundles.rofl.md#does) els(kt(K, By, T)).
 
 `looked`(R) if [`grouped`](#grouped)(C, something) and [`given_back`](#given_back)(C, at(something, R)).
 
@@ -232,11 +232,11 @@ A node E is asked a job J either:
 1. if all of:
    - [`sorted`](#sorted)(E, K, By, T);
    - [`kind_is`](#kind_is)(E, By, K);
-   - a job T [hands on](#jobs) J;
+   - a job T [hands on](js-libraries.rofl.md#jobs) J;
 2. if all of:
    - [`sorted`](#sorted)(E, something, By, T);
    - [`has_kind`](#has_kind)(E, By, V);
-   - a job T [hands on](#jobs) J;
+   - a job T [hands on](js-libraries.rofl.md#jobs) J;
    - unless a node V [holds the literal](js-dataflow.rofl.md#lit_of) some literal.
 
 <a id="sorted"></a>`sorted`(E, K, By, T) either:
@@ -259,7 +259,7 @@ A node E is asked a job J either:
 1. if [`j_kept`](#j_kept)(T, K, By, X);
 2. if T [holds the job](js-walk-questions.rofl.md#j_full) U and [`kept_in`](#kept_in)(U, K, By, X).
 
-<a id="j_kept"></a>`j_kept`(U, K, By, T) if a job U [hands on](#jobs) kept(K, By, T) and U [is a door](js-walk-lists.rofl.md#tok_b).
+<a id="j_kept"></a>`j_kept`(U, K, By, T) if a job U [hands on](js-libraries.rofl.md#jobs) kept(K, By, T) and U [is a door](js-walk-lists.rofl.md#tok_b).
 
 A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 
@@ -298,7 +298,7 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 
 > the jobs in which a name is looked for, however deep
 
-<a id="names_a"></a>`names_a`(T) if [`for_a_call`](#for_a_call)(X) and a job T [hands on](#jobs) what(X).
+<a id="names_a"></a>`names_a`(T) if [`for_a_call`](#for_a_call)(X) and a job T [hands on](js-libraries.rofl.md#jobs) what(X).
 
 <a id="for_a_call"></a>`for_a_call`(KN) either:
 
@@ -310,9 +310,9 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 
 `names_a`(T) if [`names_a`](#names_a)(U) and [`asks_at`](js-guards.rofl.md#asks_at)(T, something, U) in the walk.
 
-`names_a`(T) if [`names_a`](#names_a)(U) and a job T [hands on](#jobs) a job U.
+`names_a`(T) if [`names_a`](#names_a)(U) and a job T [hands on](js-libraries.rofl.md#jobs) a job U.
 
-`names_a`(T) if a job T [hands on](#jobs) els(something).
+`names_a`(T) if a job T [hands on](js-libraries.rofl.md#jobs) els(something).
 
 `names_a`(rd(T, K)) if rd(T, K) [waits on a key](js-libraries.rofl.md#rd_t) and [`names_k`](#names_k)(T, K).
 
@@ -321,7 +321,7 @@ A job holds work if [`j_kept`](#j_kept)(it, something, something, something).
 1. if [`names_a`](#names_a)(U) and [`asks_at`](js-guards.rofl.md#asks_at)(T, K, U) in the walk;
 2. if T [holds the job](js-walk-questions.rofl.md#j_full) U and [`names_k`](#names_k)(U, K).
 
-`asks_at`(T, K, U), in the walk if a job T [hands on](#jobs) at(K, U).
+`asks_at`(T, K, U), in the walk if a job T [hands on](js-libraries.rofl.md#jobs) at(K, U).
 
 > `kind.toLowerCase()` of a name is the name in small letters
 
@@ -1783,7 +1783,10 @@ Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `n
 
 <a id="rd_in"></a>A job N hands on under its key J either:
 
-1. if [`by_name`](#by_name)(T, X), a job X [hands on](#jobs) J, and N is rd(T, `named`);
+1. if all of:
+   - [`by_name`](#by_name)(T, X);
+   - a job X [hands on](js-libraries.rofl.md#jobs) J;
+   - N is rd(T, `named`);
 2. if [`by_name`](#by_name)(T, back(X)), N is rd(T, `named`), and J is back(X).
 
 <a id="goes_to_rd"></a>`goes_to_rd`(N, E) either:
@@ -2072,7 +2075,7 @@ A node is asked run(C) if all of:
   - [`asked`](js-concurrency.rofl.md#asked)(B, `each`, to(N)) in the walk;
   - [`by_a_name`](#by_a_name)(N);
   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
-  - to(N) [hands on](#jobs) run(C);
+  - to(N) [hands on](js-libraries.rofl.md#jobs) run(C);
   - [`has`](js-jsx.rofl.md#has)(B, something, it);
   - it [is a function](js-text.rofl.md#is_fn);
   - unless [`key_said`](#key_said)(N).
@@ -2083,7 +2086,7 @@ A node is asked run(C) if all of:
   - [`asked`](js-concurrency.rofl.md#asked)(B, `each`, to(N)) in the walk;
   - [`key_says`](#key_says)(N, K);
   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(B);
-  - to(N) [hands on](#jobs) run(C);
+  - to(N) [hands on](js-libraries.rofl.md#jobs) run(C);
   - [`has`](js-jsx.rofl.md#has)(B, K, it);
   - it [is a function](js-text.rofl.md#is_fn).
 
@@ -2183,13 +2186,13 @@ A node M is asked a job X either:
 
 1. if all of:
    - [`made_near`](#made_near)(N, CD);
-   - to(N) [hands on](#jobs) run(C);
+   - to(N) [hands on](js-libraries.rofl.md#jobs) run(C);
    - [`look`](js-walk-objects.rofl.md#look)(CD, something, M);
    - M [is a function](js-text.rofl.md#is_fn);
    - X is run(C);
 2. if all of:
    - [`read_off`](#read_off)(N, E);
-   - to(N) [hands on](#jobs) run(C);
+   - to(N) [hands on](js-libraries.rofl.md#jobs) run(C);
    - [`swapped`](#swapped)(E, M);
    - X is run(C).
 

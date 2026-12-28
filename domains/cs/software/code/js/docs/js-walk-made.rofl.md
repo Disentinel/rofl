@@ -23,7 +23,8 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new)
-- from js-named-calls: [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param)
+- from js-libraries: [jobs](js-libraries.rofl.md#jobs)
+- from js-named-calls: [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [imp](js-text.rofl.md#imp), [modm](js-text.rofl.md#modm), [this_of](js-text.rofl.md#this_of)
@@ -222,7 +223,7 @@ A class holds for its objects K and F if [`laid_fn`](#laid_fn)(it, K, something,
 An object
 
 - asks of the object T if [`part_asked`](#part_asked)(it, T).
-- asks of the object at(K, J) if [`part_asked`](#part_asked)(it, T) and a job T [hands on](js-named-calls.rofl.md#jobs) at(K, J).
+- asks of the object at(K, J) if [`part_asked`](#part_asked)(it, T) and a job T [hands on](js-libraries.rofl.md#jobs) at(K, J).
 
 `class_else`(of_one(P), P) if [`part_asked`](#part_asked)(of_one(P), something).
 

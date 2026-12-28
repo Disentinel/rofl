@@ -62,6 +62,18 @@ hangs_in[walk](C, I, M, L, read(K), E) :- hung[walk](C, I, E), inner_call[walk](
 hangs_in[walk](C, I, M, L, read(each), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), elof[walk](E, X), is_param[walk](X, M, L).
 hangs_in[walk](C, I, M, L, read(each), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), by_hand[walk](E, M, L).
 hangs_on[walk](C, I, M, L, W, E) :- hangs_in[walk](C, I, M, L, W, E).
+-- `const once = (make, arg) => make(() => arg)`, `once((get) => .. get() .., fn)`: what `get()` gives is the argument beside the function
+-- it stands in, of the same call of `once`.   beside_fn(X, X0, C, I, M): X is such a call, X0 the call of `once`, C in M hands it its function at I
+beside_fn[walk](X, X0, C, I, M) :- callee[walk](X, N), is_param[walk](N, F, I), handed_in[walk](X0, M, J, F), inner_call[walk](C, M, J), not lets_out[walk](M, J).
+given_beside[walk](X, A) :- beside_fn[walk](X, X0, C, I, M), lends_arg[walk](C, I, M, L), arg[walk](X0, L, A), not given_unlike[walk](X).
+lends_arg[walk](C, I, M, L) :- arg_is_fn[walk](C, I, M, E), gives_written[walk](E, V), as_param[walk](V, M, L).
+given_unlike[walk](X) :- beside_fn[walk](X, _, C, I, _), not lends_arg[walk](C, I, _, _).
+given_unlike[walk](X) :- beside_fn[walk](X, _, C, I, M), arg_is_fn[walk](C, I, M, E), gives_written[walk](E, V), not as_param[walk](V, M, _), not nothing_said[walk](V), not goes_on_to[walk](V).
+arg_is_fn[walk](C, I, M, E) :- inner_call[walk](C, M, _), arg[walk](C, I, E), is_fn[walk](E).
+goes_on_to[walk](V) :- takes[walk](V, _).
+by_path[walk](X) :- given_beside[walk](X, _).
+does[walk](A, J) :- given_beside[walk](X, A), result[walk](X, J).
+does[walk](A, J) :- given_beside[walk](X, A), inner[walk](X, _, J).
 -- AN ITERATOR MADE BY HAND: `const next = iterator(xs); const el = next(); f(el.value)`, where `iterator(xs) { return () => ({ value: xs[++i] }) }`:
 -- what lies under `value` is an element of xs.   steps_over(H, I, K): H gives back a function whose results hold an element of H's I under K
 by_hand[walk](E, M, L)    :- mem[walk](E, X, K), takes[walk](X, D), callee[walk](D, N), takes[walk](N, T), resolves[code](T, H), steps_over[walk](H, I, K),

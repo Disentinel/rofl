@@ -347,6 +347,11 @@ api_effect(javascript, "performance", "now", clock). api_effect(typescript, "per
 api_effect(javascript, "performance", "timeOrigin", clock). api_effect(typescript, "performance", "timeOrigin", clock).
 api_effect(javascript, "performance", "mark", clock). api_effect(typescript, "performance", "mark", clock).
 api_effect(javascript, "performance", "measure", clock). api_effect(typescript, "performance", "measure", clock).
+-- node's own spelling of it, `require("perf_hooks").performance`
+api_effect(javascript, "perf_hooks.performance", "now", clock). api_effect(typescript, "perf_hooks.performance", "now", clock).
+api_effect(javascript, "perf_hooks.performance", "timeOrigin", clock). api_effect(typescript, "perf_hooks.performance", "timeOrigin", clock).
+api_effect(javascript, "perf_hooks.performance", "mark", clock). api_effect(typescript, "perf_hooks.performance", "mark", clock).
+api_effect(javascript, "perf_hooks.performance", "measure", clock). api_effect(typescript, "perf_hooks.performance", "measure", clock).
 api_effect(javascript, "setTimeout", "", sleep). api_effect(typescript, "setTimeout", "", sleep).
 api_effect(javascript, "setInterval", "", sleep). api_effect(typescript, "setInterval", "", sleep).
 -- setImmediate runs its callback after the I/O of this turn of the loop: a wait, as setTimeout's; its Immediate's ref/unref

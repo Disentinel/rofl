@@ -67,6 +67,9 @@ imp[walk](C, V) :- call[value](C), not settled[walk](C, _), may_be[flow](C, node
 takes[walk](C, V) :- weak_call[walk](C, D, "get"), weak_call[walk](S, D, "set"), arg_at[flow](S, 1, V), not other_key[walk](C).
 weak_call[walk](C, D, K) :- decl_value[flow](D, X), new_of[code](X, "WeakMap", _), sees_binder[code](R, D), member_call[flow](C, R, K).
 imp[walk](M, V) :- cjs_module_exports[code](M, File), cjs_exports[flow](File, V).
+-- `exports.f()` in the file that says `exports.f = ..` runs that f. Only the step is said: what it is handed is not walked
+-- (joi's compile.js calls itself so with whole schemas, and the walk over them does not end)
+enters[walk](C, F) :- free_global[code](E, "exports", File), member[value](N, E, K), callee[value](C, N), module_object[flow](P, File), member_value[flow](P, K, F), fn_node[code](F).
 -- `xs.reduce((a, b) => .., from)`: the call, and a, is `from` or what the function gave back the turn before
 folded[walk](C, F)  :- member_call[flow](C, _, G), folds(G), arg_at[flow](C, 0, A), node_of[flow](A, F), fn_value[flow](F), not settled[walk](C, _).
 fold_of[walk](C, A) :- folded[walk](C, _), arg_at[flow](C, 1, A).
@@ -140,7 +143,7 @@ loop_use[walk](R, X)  :- loop_decl[walk](D, X), declarator_id[code](D, R), pat_i
 loop_decl[walk](D, X) :- iterates[value](S, T, X), for_of[code](S), edge[tree](T, D), declarator_id[code](D, _).
 in_sight[walk](X)     :- elem[walk](X, _).
 in_sight[walk](X)     :- takes[walk](X, Y), in_sight[walk](Y).
-elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, P), not says_symbol[walk](P), not says_name[walk](P).
+elof[walk](N, O)     :- member_expr[value](N, O, _), computed_key[code](N, P), not says_symbol[walk](P), not says_name[walk](P), not turn_known[walk](N).
 says_name[walk](P)   :- computed_key[code](_, P), literal[value](P, K), string is type_of(K).
 says_symbol[walk](P) :- symbol_key[code](P, _).
 says_symbol[walk](P) :- symbol_ref[code](P, _).

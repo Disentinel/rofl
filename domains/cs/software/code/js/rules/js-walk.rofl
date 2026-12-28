@@ -55,7 +55,7 @@ whole[walk](X) :- literal_obj[walk](X).
 whole[walk](X) :- new_at[walk](X).
 
 -- THE ARGUMENT
-socket[walk](F, I, J) :- free_at[walk](E, F, I), does[walk](E, J), not guarded[walk](E).
+socket[walk](F, I, J) :- free_at[walk](E, F, I), does[walk](E, J), not guarded[walk](E), not turned_past[walk](E).
 free_at[walk](E, F, I)   :- param[walk](E, F, I), not keeper_fn[walk](F), not no_object[walk](E), not in_arm[walk](E).
 keeper_at[walk](E, F, I) :- param[walk](E, F, I), keeper_fn[walk](F), not no_object[walk](E), not in_arm[walk](E).
 branch_at[walk](E)       :- in_arm[walk](E), not no_object[walk](E).
@@ -72,7 +72,18 @@ no_call[walk](U) :- typeof_test[code](G, Name, File, "function", yes), holds_at[
 no_call[walk](U) :- typeof_test[code](G, Name, File, "function", no), holds_at[walk](N, G, truthy), still_named[walk](U, N, Name, File).
 no_call[walk](U) :- typeof_test[code](G, Name, File, "object", yes), holds_at[walk](N, G, truthy), still_named[walk](U, N, Name, File).
 no_call[walk](U) :- typeof_test[code](G, Name, File, "object", no), holds_at[walk](N, G, falsy), still_named[walk](U, N, Name, File).
-socket[walk](F, I, J) :- free_at[walk](E, F, I), past_guard[walk](E, J).
+socket[walk](F, I, J) :- free_at[walk](E, F, I), past_guard[walk](E, J), not turned_past[walk](E).
+-- `(next) => { if (typeof next === 'function') next = next(was); keep(next) }`: past that line a function handed as `next` is gone. The door stands
+-- before the argument alone, `turned_past(E)`, for what the function gave back may be a function too
+socket[walk](F, I, J) :- free_at[walk](E, F, I), turned_past[walk](E), past_guard[walk](turned_past(E), J).
+turned_past[walk](U)        :- param[walk](U, F, I), turned_over[walk](S, F, I), nth[tree](P, K, S), nth[tree](P, L, N), L > K, inside[tree](N, U).
+turned_over[walk](S, F, I) :- typeof_test[code](G, _, _, "function", yes), oxc_k[ast_oxc](S, if_statement), oxc_c[ast_oxc](S, test, 0, G), executes_if[value](B, G, truthy),
+                        made_over[walk](B, F, I).
+made_over[walk](B, F, I)  :- assign[value](A, L, _), plain_assign[flow](A), param[walk](L, F, I), right_in[walk](A, B).
+right_in[walk](A, B)      :- assign[value](A, _, _), edge[tree](B, A).
+right_in[walk](A, B)      :- assign[value](A, _, _), edge[tree](B, S), edge[tree](S, A).
+no_call[walk](turned_past(E))    :- turned_past[walk](E).
+does[walk](turned_past(E), J)    :- turned_past[walk](E), does[walk](E, J).
 socket[walk](F, I, what(A)) :- no_object[walk](E), param[walk](E, F, I), does[walk](E, what(A)), not keeper_fn[walk](F), not in_arm[walk](E).
 -- `if (typeof x === 'object') .. else use(x)`, `typeof x === 'string' ? use(x) : ..`: at such a read x is no object, whatever
 -- objects the callers hand; only which string or number it is is asked of them

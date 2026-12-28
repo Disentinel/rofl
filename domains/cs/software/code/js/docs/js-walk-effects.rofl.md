@@ -31,7 +31,7 @@ Reads:
 - from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
-- from js-walk-language: [kept](js-walk-language.rofl.md#kept)
+- from js-walk-language: [kept](js-walk-language.rofl.md#kept), [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [meets](js-walk-objects.rofl.md#meets), [member_or_fn](js-walk-objects.rofl.md#member_or_fn), [obj_new](js-walk-objects.rofl.md#obj_new), [own_mem](js-walk-objects.rofl.md#own_mem), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on)
 - from js-walk-questions: [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [plain_door](js-walk-questions.rofl.md#plain_door), [reader](js-walk-questions.rofl.md#reader)
@@ -130,12 +130,32 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
 
 > `d.dispose()`, d a parameter or a field of its own: WHICH d is not said here but by who hands it, so where the answers are
 > several the call is open. What each of them does is not what the function does (`open_call[effect]` names them).
+> (a class that says one name twice, a method and `this.flush = async () => {}` in it, is one answer: its objects choose among their own)
 
 `open_call`(C), in the walk if all of:
   - [`loaned_call`](#loaned_call)(C);
-  - N is the number of G such that ([`answer`](#answer)(C, G));
+  - N is the number of H such that ([`whose_answer`](#whose_answer)(C, H));
   - N > 1;
   - unless [`own_choice`](#own_choice)(C).
+
+<a id="whose_answer"></a>`whose_answer`(C, H) either:
+
+1. if all of:
+   - [`answer`](#answer)(C, G);
+   - [`on_a_member`](#on_a_member)(C);
+   - [`class_says`](#class_says)(H, G);
+2. if [`answer`](#answer)(C, H), unless [`class_says`](#class_says)(something, H);
+3. if [`answer`](#answer)(C, H), unless [`on_a_member`](#on_a_member)(C).
+
+<a id="on_a_member"></a>`on_a_member`(C) if all of:
+  - [`loaned_call`](#loaned_call)(C);
+  - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - [`a_mem`](js-walk-sources.rofl.md#a_mem)(N).
+
+<a id="class_says"></a>`class_says`(CD, G) either:
+
+1. if a class CD [holds for its objects](js-prototypes.rofl.md#field) some key and G, and G [is a function](js-text.rofl.md#is_fn);
+2. if a class CD [keeps](js-walk-language.rofl.md#kept) some key and G, and [`of_class`](#of_class)(CD, G).
 
 > `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
 
@@ -243,7 +263,34 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
    - [`of_field`](#of_field)(C, Q);
    - [`lent_under`](#lent_under)(Q).
 
-<a id="by_heir"></a>`by_heir`(F) either:
+> `items.map((x) => this.order(x))`, `new Promise((ok) => this.run(ok))`: the function written here and run here is the method's own body
+
+`as_heir`(F, D, E) if [`as_heir`](#as_heir)(G, D, E) and [`its_body`](#its_body)(F, G).
+
+<a id="by_heir"></a>`by_heir`(F) if [`by_heir`](#by_heir)(G) and [`its_body`](#its_body)(F, G).
+
+<a id="its_body"></a>`its_body`(F, G) if all of:
+  - [`hruns`](js-walk.rofl.md#hruns)(C, I, G);
+  - [`own_cb`](#own_cb)(C, I);
+  - [`does_it`](#does_it)(C, F);
+  - F [is nearest to](#nearest_v) a node G.
+
+> `new Env()`, whose class only says `init` and leaves the constructor above to call it: the class made is said right here
+
+<a id="on_class"></a>`on_class`(C, M, D) if all of:
+  - [`new_of`](js-callgraph.rofl.md#new_of)(C, D) in the flow;
+  - [`by_heir`](#by_heir)(M);
+  - [`enters`](js-named-calls.rofl.md#enters)(C, M).
+
+> `super()` runs the constructor above on an object of the class that calls it, or of an heir of that class
+
+`heir_says`(S, D, M) if all of:
+  - [`super_call`](js-walk-language.rofl.md#super_call)(S, M);
+  - [`x_fn`](js-text.rofl.md#x_fn)(S, F);
+  - a class CD [is built by](js-prototypes.rofl.md#ctor) F;
+  - a class D [stands on](js-walk-objects.rofl.md#above) CD.
+
+`by_heir`(F) either:
 
 1. if all of:
    - [`heir_says`](#heir_says)(C, something, something);
@@ -254,7 +301,7 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
    - [`heir_says`](#heir_says)(C, something, G);
    - [`does_it`](#does_it)(C, F).
 
-<a id="on_class"></a>`on_class`(C, M, D) either:
+`on_class`(C, M, D) either:
 
 1. if all of:
    - [`by_heir`](#by_heir)(M);
@@ -397,7 +444,18 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
    - N [reads the key](js-bundles.rofl.md#mem) of a node X some key;
    - [`is_param`](js-dataflow.rofl.md#is_param)(X, M, I) in the walk.
 
-<a id="param_given"></a>`param_given`(C, J, M, I) if an invocation C [gets](js-jsx.rofl.md#arg) at an index J a node X and [`is_param`](js-dataflow.rofl.md#is_param)(X, M, I) in the walk.
+> `const it = wrap(iteratee)`, wrap giving back what it was handed: to run `it`, or to hand it on, is to do so with the parameter
+
+<a id="back_param"></a>`back_param`(W, M, I) if [`gets_back`](#gets_back)(W, X) and [`is_param`](js-dataflow.rofl.md#is_param)(X, M, I) in the walk.
+
+`back_param`(N, M, I) if a node N [is the value of](js-bundles.rofl.md#takes) a node W and [`back_param`](#back_param)(W, M, I).
+
+`param_run`(C, M, I) if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and [`back_param`](#back_param)(N, M, I).
+
+<a id="param_given"></a>`param_given`(C, J, M, I) either:
+
+1. if an invocation C [gets](js-jsx.rofl.md#arg) at an index J a node X and [`back_param`](#back_param)(X, M, I);
+2. if an invocation C [gets](js-jsx.rofl.md#arg) at an index J a node X and [`is_param`](js-dataflow.rofl.md#is_param)(X, M, I) in the walk.
 
 <a id="run_arg"></a>`run_arg`(B, I) either:
 
@@ -503,8 +561,7 @@ A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) 
 1. if [`gives_out`](#gives_out)(M, K, G) and N is made(M, K);
 2. if all of:
    - [`at_once_in`](#at_once_in)(F, N);
-   - [`run_by`](#run_by)(N, M);
-   - N differs from M;
+   - [`run_by`](#run_by)(N, something);
    - [`x_fn`](js-text.rofl.md#x_fn)(X, F);
    - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(X, I, G) in the walk;
    - [`arg_runs`](#arg_runs)(X, I).
