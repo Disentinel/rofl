@@ -284,7 +284,7 @@ A node is the value of a node V if all of:
 > `exports.f()` in the file that says `exports.f = ..` runs that f. Only the step is said: what it is handed is not walked
 > (joi's compile.js calls itself so with whole schemas, and the walk over them does not end)
 
-`enters`(C, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
+`could_enter`(C, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
   - a node E [refers to the free](js-dataflow.rofl.md#free_global) "exports" in File;
   - [`member`](#member)(N, E, K);
   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;

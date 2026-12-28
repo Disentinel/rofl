@@ -99,7 +99,7 @@ laid_key[walk](K)          :- field[walk](_, K, S), laid_setter[walk](S).
 -- A GETTER LAID BY A DESCRIPTION, `Object.defineProperties(f, { client: { get() { .. } } })`, runs where the name is read
 got_asked[walk](G, rd(T, K)) :- by_description[walk](_, K, D), has[walk](D, "get", V), node_of[flow](V, G), does[walk](G, rd(T, K)).
 read_by[walk](R)           :- got_asked[walk](_, R).
-enters[walk](N, G)         :- got_asked[walk](G, R), reader[walk](R, N), not only_written[code](N).
+could_enter[walk](N, G)         :- got_asked[walk](G, R), reader[walk](R, N), not only_written[code](N).
 
 -- WHAT IS COMPOSED IS OF THE CALL THAT COMPOSED IT. `compose(...steps) { let go = this.go; for (const s of steps) go = s(go); const all = go;
 -- return new Proxy(this, { get: (t, k) => k === 'go' ? (x) => all(x) : t[k] }) }`: on `client.compose(a).go(x)`, `all` is what `a` gave back
@@ -135,7 +135,7 @@ does[walk](A, back(st(X, D))) :- step_run[walk](X, S, D, P), arg_at[flow](S, I, 
 does[walk](A, at(each, back(st(X, D)))) :- step_run[walk](X, S, D, P), arg_at[flow](S, P, A).
 by_closure[walk](X, D, G)  :- step_run[walk](X, S, D, _), folds_in[walk](_, _, _, G, D).
 of_step[walk](Z, D)        :- folds_in[walk](F, P, _, _, D), callee[walk](D, N), goes_back[walk](N, Z), callee[walk](Z, U), elof[walk](U, L), goes_back[walk](L, R), rest[walk](R, F, P).
-enters[walk](D, F)         :- step_run[walk](X, _, D, _), runs[walk](cl(X, D), F).
+could_enter[walk](D, F)         :- step_run[walk](X, _, D, _), runs[walk](cl(X, D), F).
 walked[code](D, F)         :- step_run[walk](X, _, D, _), runs[walk](cl(X, D), F), not dead_site[code](D).
 -- what the step gives back is what is asked of X, where G gives back what D does
 result[walk](cl(X, D), J)  :- step_run[walk](X, _, D, _), folds_out[walk](D), result[walk](X, J).

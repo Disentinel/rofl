@@ -50,7 +50,7 @@ Reads:
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [handed_out](js-surface.rofl.md#handed_out)
 - from js-text, in the main: [adds](js-text.rofl.md#adds)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [ret](js-text.rofl.md#ret), [supm](js-text.rofl.md#supm), [this_of](js-text.rofl.md#this_of), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_pdef](js-text.rofl.md#x_pdef)
-- from js-walk: [binds](js-walk.rofl.md#binds), [brings](js-walk.rofl.md#brings), [hruns](js-walk.rofl.md#hruns)
+- from js-walk: [binds](js-walk.rofl.md#binds), [brings](js-walk.rofl.md#brings), [hruns](js-walk.rofl.md#hruns), [no_object](js-walk.rofl.md#no_object)
 - from js-walk-closures: [captures](js-walk-closures.rofl.md#captures), [captures_this](js-walk-closures.rofl.md#captures_this)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
@@ -1954,11 +1954,12 @@ A node is the value of a node M if all of:
 <a id="plain_text"></a>`plain_text`(X) either:
 
 1. if [`literal`](#literal)(X, something);
-2. if [`template`](#template)(X);
-3. if [`bin_op`](js-dataflow.rofl.md#bin_op)(X, something, something, something);
-4. if [`un_op`](js-dataflow.rofl.md#un_op)(X, something, something);
-5. if [`fixed_read`](js-dataflow.rofl.md#fixed_read)(X, Y) and [`plain_text`](#plain_text)(Y);
-6. if X [reads the key](js-bundles.rofl.md#mem) of some node "length".
+2. if X [is no object](js-walk.rofl.md#no_object);
+3. if [`template`](#template)(X);
+4. if [`bin_op`](js-dataflow.rofl.md#bin_op)(X, something, something, something);
+5. if [`un_op`](js-dataflow.rofl.md#un_op)(X, something, something);
+6. if [`fixed_read`](js-dataflow.rofl.md#fixed_read)(X, Y) and [`plain_text`](#plain_text)(Y);
+7. if X [reads the key](js-bundles.rofl.md#mem) of some node "length".
 
 `has`(O, Q, V) either:
 

@@ -91,6 +91,12 @@ no_object[walk](U) :- typeof_test[code](G, Name, File, T, yes), not has_methods(
 no_object[walk](U) :- typeof_test[code](G, Name, File, "object", yes), holds_at[walk](N, G, falsy), named_within[walk](U, N, Name, File).
 no_object[walk](U) :- typeof_test[code](G, Name, File, T, no), not has_methods(T), holds_at[walk](N, G, falsy), named_within[walk](U, N, Name, File).
 no_object[walk](U) :- typeof_test[code](G, Name, File, "object", no), holds_at[walk](N, G, truthy), named_within[walk](U, N, Name, File).
+-- `typeof x === 'string' || typeof x === 'number' ? x.toString() : ..`
+no_object[walk](U) :- any_plain[walk](G, Name, File), executes_if[value](N, G, truthy), named_within[walk](U, N, Name, File).
+any_plain[walk](G, Name, File) :- logical[value](G, "||", X, Y), one_plain[walk](X, Name, File), one_plain[walk](Y, Name, File).
+one_plain[walk](G, Name, File) :- typeof_test[code](G, Name, File, T, yes), not has_methods(T).
+one_plain[walk](G, Name, File) :- any_plain[walk](G, Name, File).
+guards_name[walk](N, Name, File) :- any_plain[walk](G, Name, File), executes_if[value](N, G, truthy).
 named_within[walk](U, N, Name, File) :- guards_name[walk](N, Name, File), inside[tree](N, U), ident_in[code](U, Name, File).
 named_within[walk](N, N, Name, File) :- guards_name[walk](N, Name, File), ident_in[code](N, Name, File).
 -- (`else if (fn instanceof RegExp) { fn = (v) => ..; use(fn) }`: the name was given another thing there)
@@ -130,6 +136,8 @@ kind_test[walk](G, O, async_fn) :- tag_test[walk](G, O).
 says_async[walk](F) :- returns[flow](F, G), tag_test[walk](G, O), param[walk](O, F, 0).
 tag_test[walk](G, O) :- binary[value](G, "===", N, A), literal[value](A, "AsyncFunction"), selects_c[flow](N, symbol_to_string_tag), object_of[code](N, O).
 by_fn_kind[walk](U) :- guard[walk](U, _, async_fn).
+by_own_door[walk](U) :- by_fn_kind[walk](U).
+by_own_door[walk](U) :- else_itself[walk](U, _).
 -- what is tested, by how it is written: `x`, `x.k`, `this.k`
 kind_of[walk](O) :- kind_test[walk](_, O, _).
 test_ref[walk](O, Name, none, File) :- kind_of[walk](O), ident_in[code](O, Name, File).
@@ -164,8 +172,8 @@ guarded[walk](U)     :- guard[walk](U, _, _).
 of_a_kind[walk](U)   :- guard[walk](U, truthy, _).
 no_list[walk](U)     :- guard[walk](U, falsy, list).
 past_guard[walk](U, gd(U)) :- guarded[walk](U), busy[walk](U).
-past_guard[walk](U, run(C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_fn_kind[walk](U), not no_call[walk](U), does[walk](U, run(C)).
-past_guard[walk](U, run_on(O, C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_fn_kind[walk](U), not no_call[walk](U), does[walk](U, run_on(O, C)).
+past_guard[walk](U, run(C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_own_door[walk](U), not no_call[walk](U), does[walk](U, run(C)).
+past_guard[walk](U, run_on(O, C)) :- guarded[walk](U), not of_a_kind[walk](U), not by_own_door[walk](U), not no_call[walk](U), does[walk](U, run_on(O, C)).
 past_guard[walk](U, own(O, T)) :- guarded[walk](U), does[walk](U, own(O, T)).
 tok_b[walk](gd(U)) :- past_guard[walk](U, gd(U)).
 tok_b[walk](gu(U)) :- past_guard[walk](U, gd(U)).
@@ -238,17 +246,19 @@ runs_out[walk](E) :- is_host[walk](E, _).
 runs_out[walk](E) :- settler[walk](E, _, _).
 -- WHAT A PLACE RUNS, over the calls the walk found: `enters(X, F)`, X a call, a `new`, a read of a getter. A class stands
 -- for the first values of its fields, which every `new` of it or of a class below it works out.
-enters[walk](C, F) :- runs[walk](C, F).
-enters[walk](E, A) :- new[walk](E, CD), above[walk](CD, A), not class_by_call[walk](E).
-enters[walk](N, G) :- settled[walk](N, G), getter[walk](G).
+-- (save a function of one test at a call that is not on the way of that test, js-walk-tables.rofl)
+enters[walk](C, F) :- could_enter[walk](C, F), not off_its_test[walk](C, F).
+could_enter[walk](C, F) :- runs[walk](C, F).
+could_enter[walk](E, A) :- new[walk](E, CD), above[walk](CD, A), not class_by_call[walk](E).
+could_enter[walk](N, G) :- settled[walk](N, G), getter[walk](G).
 -- a getter found through the object: `rd(N)` asks only which one it is, nothing more is done with it
 getkey[walk](K) :- field[walk](_, K, G), getter[walk](G).
 getkey[walk](K) :- has[walk](_, K, G), getter[walk](G).
 sure[walk](N) :- settled[walk](N, _).
 busy[walk](N) :- mem[walk](N, _, K), getkey[walk](K), not sure[walk](N).
 -- (a method that gives back what the read came for, `readonly x = this.keep(new X())`, ran where the field was filled)
-enters[walk](N, G) :- gives[walk](_, G, to(N)), getter[walk](G), not only_written[code](N).
-enters[walk](N, G) :- met[walk](G, R), getter[walk](G), reader[walk](R, N), not only_written[code](N).
+could_enter[walk](N, G) :- gives[walk](_, G, to(N)), getter[walk](G), not only_written[code](N).
+could_enter[walk](N, G) :- met[walk](G, R), getter[walk](G), reader[walk](R, N), not only_written[code](N).
 -- `o.k = v` where k is a setter runs it, and v is its argument
 setkey[walk](K) :- field[walk](_, K, S), setter[walk](S).
 busy[walk](N) :- written[walk](N), mem[walk](N, _, K), setkey[walk](K).

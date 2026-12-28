@@ -21,15 +21,16 @@ Reads:
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result)
 - from js-libraries, in the walk: [x_cb](js-libraries.rofl.md#x_cb)
 - from js-modules: [require_site](js-modules.rofl.md#require_site)
-- from js-named-calls, in the walk: [enters](js-named-calls.rofl.md#enters), [getter](js-named-calls.rofl.md#getter), [told_at](js-named-calls.rofl.md#told_at)
+- from js-named-calls, in the walk: [could_enter](js-named-calls.rofl.md#could_enter), [getter](js-named-calls.rofl.md#getter), [told_at](js-named-calls.rofl.md#told_at)
 - from js-structure: [key_name](js-structure.rofl.md#key_name)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
-- from js-walk, in the walk: [hruns](js-walk.rofl.md#hruns)
+- from js-walk, in the walk: [enters](js-walk.rofl.md#enters), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [fe](js-walk-effects.rofl.md#fe), [heir_says](js-walk-effects.rofl.md#heir_says), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [pooled](js-walk-effects.rofl.md#pooled), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te), [waits_pool](js-walk-effects.rofl.md#waits_pool)
 - from js-walk-lists, in the walk: [host_list](js-walk-lists.rofl.md#host_list)
 - from js-walk-sources, in the walk: [a_mem](js-walk-sources.rofl.md#a_mem)
+- from js-walk-tables, in the walk: [off_its_test](js-walk-tables.rofl.md#off_its_test)
 - from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets), [starts](js-walk-throws.rofl.md#starts)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -52,7 +53,6 @@ What this file calls a node, and what each word stands for:
 Phrases this file defines in one step, each by the sentence it stands for:
 
 - <a id="may_run"></a>An invocation may run F if [`walked`](#walked)(it, F).
-- <a id="runs_here"></a>An invocation ends up running F if [`walked`](#walked)(it, F).
 
 <a id="walked"></a>`walked`(C, F) either:
 
@@ -90,7 +90,7 @@ In the walk:
 <a id="read_runs"></a>`read_runs`(N, G) either:
 
 1. if all of:
-   - [`enters`](js-named-calls.rofl.md#enters)(N, G);
+   - [`could_enter`](js-named-calls.rofl.md#could_enter)(N, G);
    - G [is a getter](js-named-calls.rofl.md#getter);
    - [`a_mem`](js-walk-sources.rofl.md#a_mem)(N);
    - unless a member N [is only written](js-controlflow.rofl.md#only_written);
@@ -169,6 +169,8 @@ In the code:
   - [`x_cb`](js-libraries.rofl.md#x_cb)(C, I, `at_once`);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
+<a id="runs_here"></a>An invocation ends up running F if [`walked`](#walked)(it, F), unless [`off_its_test`](js-walk-tables.rofl.md#off_its_test)(it, F).
+
 In the effect:
 
 <a id="direct_effect"></a>The direct effect of F is an effect E if [`de`](js-walk-effects.rofl.md#de)(F, E) and [`fn_or_file`](#fn_or_file)(F).
@@ -244,7 +246,7 @@ In the effect:
 
 <a id="by_class"></a>`by_class`(C, G, E) if all of:
   - [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, something, E);
-  - [`enters`](js-named-calls.rofl.md#enters)(C, G);
+  - [`enters`](js-walk.rofl.md#enters)(C, G);
   - unless [`open_call`](#open_call)(C) in the walk;
   - unless [`fe`](js-walk-effects.rofl.md#fe)(G, E).
 

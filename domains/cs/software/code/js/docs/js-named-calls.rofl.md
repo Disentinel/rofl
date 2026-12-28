@@ -1384,7 +1384,7 @@ A node B is asked a job N either:
 
 Bd(an invocation C, B) is asked of its result J if [`bound_call`](#bound_call)(C, B) and C [is asked of its result](js-jsx.rofl.md#result) J.
 
-<a id="enters"></a>`enters`(C, F) if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk.
+<a id="could_enter"></a>`could_enter`(C, F) if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk.
 
 > A FUNCTION WRAPPED IN ANOTHER: `const map = awaitify(plain, 3)`, where awaitify gives back `(...args) => f.apply(this, args)`. What
 > `map(xs, cb)` is handed, `plain` gets, of that call alone: `wr(C)`, whose arguments are those of C. (That the wrapper runs
@@ -2338,7 +2338,7 @@ Tl(C) hands on run(em(C)) if [`tells`](js-guards.rofl.md#tells)(C, something, so
 2. if [`tells`](js-guards.rofl.md#tells)(bd(C, B), something, something) in the walk and N is em(bd(C, B));
 3. if [`told_at`](#told_at)(X, C), [`bound_call`](#bound_call)(X, B), and N is bd(X, B).
 
-`enters`(C, F) if [`told_at`](#told_at)(X, C) and [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk.
+`could_enter`(C, F) if [`told_at`](#told_at)(X, C) and [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk.
 
 > a listener with its first arguments said, `s.on('drain', this.drained.bind(this, s))`
 
