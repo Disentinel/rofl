@@ -2554,6 +2554,12 @@ pub fn main(args: Vec<String>) {
         }
         left_alone(if ticks > 0 { "its ticks are not shared" } else { "the question walks all its rows" });
     }
+    if let Some((i, addresses)) = &node {
+        listen(*i, &addresses[*i], "its place in ROFL_STORE");
+        if *i == 0 {
+            listen(0, &next_port(&addresses[0]), AFTER);
+        }
+    }
     let workers = threads * node.as_ref().map_or(1, |n| n.1.len());
     let unknowns_given = facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
     // what is held back where a delta can not add it is given at once
@@ -2928,7 +2934,7 @@ pub fn main(args: Vec<String>) {
     });
     // the processes of a world wait for each other a bounded time: one that never came is said, not waited on
     if let Some((i, addresses)) = &node {
-        let (i, n, wait) = (*i, addresses.len(), node_wait());
+        let (i, addresses, n, wait) = (*i, addresses.clone(), addresses.len(), node_wait());
         // a process of the world that goes away mid-run breaks its connections, and the threads of this one panic
         // on them, then again in each other's cleanup, which aborts: said once, and the process leaves at once as a defect
         let told = std::sync::atomic::AtomicBool::new(false);
@@ -2952,17 +2958,20 @@ pub fn main(args: Vec<String>) {
                     eprintln!("process {i} of {n}: not connected to the others after {} s", t0.elapsed().as_secs());
                 }
             }
-            quit(3, format!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs()));
+            let lost: Vec<String> = addresses.iter().filter_map(|a| std::net::ToSocketAddrs::to_socket_addrs(a.as_str()).err().map(|e| format!("; {a} of ROFL_STORE is not found: {e}"))).collect();
+            quit(3, format!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT){}", wait.as_secs(), lost.concat()));
         });
     }
     let ckpt_end = ckpt.clone();
     let same_end = still_same.clone();
     eval::WHOLE.store(0, std::sync::atomic::Ordering::Relaxed);
     let left_off = LeftOff::default();
-    let told_by_exit = resident || node.is_some();
+    let shared = node.is_some();
+    let told_by_exit = resident || shared;
     let guards = timely::execute(config, move |w| {
         let _mine = LeftOff(Arc::clone(&left_off.0));
-        CONNECTED.store(true, std::sync::atomic::Ordering::Relaxed);
+        // (an evaluation inside this one has workers of its own, and reaches no one)
+        CONNECTED.fetch_or(shared, std::sync::atomic::Ordering::Relaxed);
         let me = w.index();
         let peers = w.peers();
         let prog = Arc::clone(&prog2);
@@ -3311,7 +3320,10 @@ pub fn main(args: Vec<String>) {
             w.step_or_park(Some(std::time::Duration::from_millis(50)));
         }
     })
-    .unwrap_or_else(|e| panic!("no thread for the workers: {e}"));
+    .unwrap_or_else(|e| match e.strip_prefix("failed to initialize networking: ").filter(|_| shared && !e.contains("temporarily unavailable")) {
+        Some(why) => quit(3, format!("refused: the processes of ROFL_STORE did not meet: {why}")),
+        None => panic!("no thread for the workers: {e}"),
+    });
     // a cell that reads itself in the data: the program's own refusal, and the cycle
     let ds_cycle = || {
         if let Some(c) = prog.ds_layers.lock().unwrap().values().filter_map(|l| (**l).as_ref().err()).min() {
@@ -4982,7 +4994,27 @@ fn node(threads: usize) -> Option<(usize, Vec<String>)> {
     if addresses.len() != k || i >= k {
         quit(2, format!("refused: ROFL_NODE={n} asks {k} processes, and ROFL_STORE={store} names {}: they meet at tcp://HOST:PORT,..., an address each, or by themselves with ROFL_STORE=lan", addresses.len()));
     }
+    for (j, a) in addresses.iter().enumerate() {
+        // (the first process listens at the port after its own too)
+        let most = if j == 0 { u16::MAX - 1 } else { u16::MAX };
+        if !a.rsplit_once(':').is_some_and(|(h, p)| !h.is_empty() && p.parse::<u16>().is_ok_and(|p| (1..=most).contains(&p))) {
+            quit(2, format!("refused: ROFL_STORE names {a}: an address is HOST:PORT, the port from 1 to {most}"));
+        }
+    }
     Some((i, addresses))
+}
+
+/// The address at which the first process, itself at `a`, takes what the others concluded.
+fn next_port(a: &str) -> String {
+    let (h, p) = a.rsplit_once(':').expect("an address `node` has read");
+    format!("{h}:{}", p.parse::<u16>().expect("a port `node` has read") + 1)
+}
+
+const AFTER: &str = "the port after its own, where it takes what the others concluded";
+
+/// Process `i` listens at `a`; where it cannot, the run is refused, saying `what` the address is.
+fn listen(i: usize, a: &str, what: &str) -> std::net::TcpListener {
+    std::net::TcpListener::bind(a).unwrap_or_else(|e| quit(3, format!("refused: process {i} cannot listen at {a}, {what}: {e}")))
 }
 
 /// Whether each row of `set` is a fact of its relation: none a change took out, none an answer open at a place (which a
@@ -5054,10 +5086,6 @@ fn lend_rows(prog: &plan::Program, sets: &mut [Vec<store::Set>], left: &[(usize,
 /// counts of the evaluation; whether any of them met an unknown. Every process but the first leaves once it gave them.
 fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, results: &Mutex<Vec<store::Gathered>>, stats: &Mutex<Vec<eval::Stats>>) -> bool {
     use std::io::{Read, Write};
-    let port = |a: &str| -> String {
-        let (h, p) = a.rsplit_once(':').expect("ROFL_STORE HOST:PORT");
-        format!("{h}:{}", p.parse::<u16>().expect("ROFL_STORE port") + 1)
-    };
     let unknown = prog.unk_rows.iter().any(|f| f.load(std::sync::atomic::Ordering::Relaxed)) as u64;
     if i > 0 {
         let mut out: Vec<u64> = vec![unknown, deal, 0];
@@ -5090,7 +5118,7 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
         let t0 = Instant::now();
         while t0.elapsed() < node_wait() {
             // (a port no one listens at yet may be the one this end is given: it is then connected to itself)
-            let to_first = std::net::TcpStream::connect(port(&addresses[0])).ok().filter(|c| c.local_addr().ok() != c.peer_addr().ok());
+            let to_first = std::net::TcpStream::connect(next_port(&addresses[0])).ok().filter(|c| c.local_addr().ok() != c.peer_addr().ok());
             if let Some(mut c) = to_first {
                 // the first process says it has read all before this one exits: an exit with the socket open may reset it (Windows)
                 let mut ack = [0u8];
@@ -5109,7 +5137,7 @@ fn gather(i: usize, addresses: &[String], deal: u64, prog: &plan::Program, resul
         }
         quit(3, "refused: the first process was not reached to give it what this one concluded".into());
     }
-    let l = std::net::TcpListener::bind(port(&addresses[0])).expect("the first process's port + 1");
+    let l = listen(0, &next_port(&addresses[0]), AFTER);
     l.set_nonblocking(true).expect("the first process's port + 1");
     let mut unknown = unknown;
     let deadline = Instant::now() + node_wait();

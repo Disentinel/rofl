@@ -207,9 +207,10 @@ impl Files {
     }
 }
 
-/// The texts cut into core and files. A clause spans lines while a string in it is open.
+/// The texts cut into core and files; a damaged text of columns leaves all in the core, to be refused by its
+/// line where it is read. A clause spans lines while a string in it is open.
 pub fn cut(texts: &[&str]) -> Cut {
-    cut_by(texts, false, None).unwrap_or_else(|_| unreachable!("a cut on the heap writes no file"))
+    cut_by(texts, false, None).unwrap_or_else(|_| Cut { core: texts.concat(), files: Vec::new(), over: Vec::new() })
 }
 
 fn cut_by(texts: &[&str], apart: bool, spill: Option<&std::path::Path>) -> std::io::Result<Cut> {
@@ -299,6 +300,12 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
         Ok(())
     };
     let term_text = column_term;
+    let is_term = |e: &&str| match e.split_at_checked(2) {
+        Some(("a " | "s ", _)) => true,
+        Some(("i ", v)) => v.parse::<i64>().is_ok(),
+        _ => false,
+    };
+    let damaged = || std::io::Error::from(std::io::ErrorKind::InvalidData);
     while let Some(l) = lines.next() {
         if l.trim_end() == crate::rofl_parse::COLUMNS { continue; }
         if l.is_empty() || l.starts_with("--") {
@@ -308,11 +315,11 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
         }
         if let Some(n) = l.strip_prefix("T ") {
             flush(&mut out, &table_text, files)?;
-            let n: usize = n.parse().unwrap_or(0);
+            let n: usize = n.parse().map_err(|_| damaged())?;
             table.clear();
             table_text = format!("{l}\n");
             for _ in 0..n {
-                let Some(e) = lines.next() else { break };
+                let e = lines.next().filter(is_term).ok_or_else(damaged)?;
                 table.push(e);
                 table_text.push_str(e);
                 table_text.push('\n');
@@ -324,9 +331,10 @@ fn cut_columns(text: &str, core: &mut String, files: &mut Files) -> std::io::Res
             core.push('\n');
             continue;
         };
-        let w: Vec<&str> = head.split(' ').collect();
-        let (rel, book, arity, rows) = (w[0], w[1], w[2].parse::<usize>().unwrap_or(0), w[3].parse::<usize>().unwrap_or(0));
-        let cols: Vec<Vec<usize>> = (0..arity).map(|_| crate::rofl_parse::base36(lines.next().unwrap_or(""), usize::MAX).unwrap_or_default()).collect();
+        let [rel, book, arity, rows, ..] = head.split(' ').collect::<Vec<_>>()[..] else { return Err(damaged()) };
+        let (arity, rows) = arity.parse::<usize>().ok().zip(rows.parse::<usize>().ok()).filter(|&(a, r)| crate::rofl_parse::cells(a, r, text.len()).is_some()).ok_or_else(damaged)?;
+        let column = |l: &str| crate::rofl_parse::base36(l, rows).filter(|c| c.len() == rows && c.iter().all(|&k| k < table.len()));
+        let cols: Vec<Vec<usize>> = (0..arity).map(|_| lines.next().and_then(column).ok_or_else(damaged)).collect::<Result<_, _>>()?;
         let file = |k: usize| table.get(k).and_then(|e| node_file(&e[2..]));
         let mut by: Vec<(Option<&str>, Vec<usize>)> = Vec::new();
         for r in 0..rows {
