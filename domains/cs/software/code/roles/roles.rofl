@@ -38,7 +38,6 @@ role(binds,     "N introduces Name; a function that is not an arrow also binds t
 role(key,       "Owner's key is the static Name").
 role(key_expr,  "Owner's key is computed by E").
 role(literal,   "N is a literal of Value").
-role(regex,     "R is the regular expression written Text, with the flags Flags as oxc names them (G | I | M)").
 role(template_part, "X is the I-th part of the template T: even parts text, odd parts expressions").
 
 -- ---- calls
@@ -160,7 +159,6 @@ roled[tree](N) :- key_expr[value](_, N).
 roled[tree](N) :- key_expr[type](_, N).
 roled[tree](N) :- literal[value](N, _).
 roled[tree](N) :- literal[type](N, _).
-roled[tree](N) :- regex[value](N, _, _).
 roled[tree](N) :- template_part[value](N, _, _).
 roled[tree](N) :- template_part[type](N, _, _).
 roled[tree](N) :- template_part[value](_, _, N).

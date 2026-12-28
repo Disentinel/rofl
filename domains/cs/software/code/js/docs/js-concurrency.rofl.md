@@ -1,6 +1,6 @@
 ---
 world: js-concurrency
-books: code, effect, error, flow, main, race, task, tree, value, walk
+books: code, effect, error, flow, main, race, task, tree, value
 default: task
 ---
 
@@ -24,10 +24,6 @@ default: task
 >                             on, or one that returns before the await, reads the binding: `<`, `>`, `<=`, `>=` ask a
 >                             value, `==`/`!=` too unless the other side is null or undefined, anything else asks done),
 >                             work (the awaited call's effect, a library call's own or the function's it resolves to)
->                             A callback run in a later turn is a wait too, A the call that hands it on
->   stale_use[task](R, T, C)  the test T finds a place there, C hands on a function, and R in it uses the place with no
->                             second look, though another function writes it (`if (this.ws) setTimeout(() => this.ws.send())`)
->   stale_path[task](W, A)    A asks the disk about a path, and W changes the file of that path in a later turn
 >   loop_wait[task](A, L)     the await A waits on every turn of the loop L, and no turn needs what the last gave:
 >                             the turns could run together
 >   serial[task](A, B)        the await B comes right after the await A and uses nothing A's step gave: the two
@@ -40,33 +36,27 @@ default: task
 > A value is shared when it lives outside the function that touches it (a module's `let`, a closure's): the
 > function's own bindings are new on every call. The order of a read, an await and a write is their lines, and a
 > write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: the
-> fields of `this` across an await (across a callback they are) and of other objects, a sync helper that touches shared
-> state for the task that calls it, the order in which events come (that `close` may come before `data` is taken in),
-> and what a package not in the scan keeps.
+> fields of `this` and of objects, callbacks of emitters (no row says when `on` calls back), a sync helper that
+> touches shared state for the task that calls it.
 
 Reads:
 
-- from js-answers, in the code: [external_call](js-answers.rofl.md#external_call), [may_run](js-answers.rofl.md#may_run)
+- from js-answers, in the code: [may_run](js-answers.rofl.md#may_run)
 - from js-answers, in the effect: [effect_of](js-answers.rofl.md#effect_of)
 - from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
 - from js-bundles, in the walk: [gives_name](js-bundles.rofl.md#gives_name)
-- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [resolves](js-callgraph.rofl.md#resolves)
+- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
-- from js-dataflow, in the code: [cw_binder](js-dataflow.rofl.md#cw_binder), [sees_binder](js-dataflow.rofl.md#sees_binder), [var_decl](js-dataflow.rofl.md#var_decl)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
+- from js-dataflow, in the code: [cw_binder](js-dataflow.rofl.md#cw_binder), [var_decl](js-dataflow.rofl.md#var_decl)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [bhome](js-dataflow.rofl.md#bhome), [home_of](js-dataflow.rofl.md#home_of), [node_of](js-dataflow.rofl.md#node_of), [read_of](js-dataflow.rofl.md#read_of), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
 - from js-errors, in the error: [io_promise](js-errors.rofl.md#io_promise), [promise_call](js-errors.rofl.md#promise_call)
-- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
-- from js-prototypes, in the walk: [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class)
-- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
-- from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
-  - <a id="parent"></a>`parent`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
@@ -74,17 +64,9 @@ Reads:
   - <a id="discards"></a>`discards`
   - <a id="executes_if"></a>`executes_if`
   - <a id="exits"></a>`exits`
-  - <a id="key"></a>`key`
   - <a id="literal"></a>`literal`
   - <a id="ref"></a>`ref`
   - <a id="repeats"></a>`repeats`
-  - <a id="unary"></a>`unary`
-
-## Words
-
-Phrases this file defines in one step, each by the sentence it stands for:
-
-- <a id="checked"></a>`checked`(W) if [`guards`](#guards)(W, something, something).
 
 `imports` lists:
 
@@ -187,7 +169,9 @@ Declared as facts:
   - LR < LA;
   - unless [`assign`](#assign)(something, R, something).
 
-<a id="may_race"></a>`may_race`(W, X) either:
+In the race:
+
+<a id="race_at"></a>`race_at`(W, X) either:
 
 1. if all of:
    - [`read_before`](#read_before)(D, F, X);
@@ -202,6 +186,8 @@ Declared as facts:
    - [`inside`](#inside)(W, X).
 
 > `x = x + await f()`: the left operand is read before the right one waits
+
+In the task:
 
 <a id="inline_wait"></a>`inline_wait`(D, L, X, W) either:
 
@@ -223,7 +209,9 @@ Declared as facts:
    - [`inside`](#inside)(Rt, X);
    - [`inside`](#inside)(W, N).
 
-`may_race`(W, X) either:
+In the race:
+
+`race_at`(W, X) either:
 
 1. if [`inline_wait`](#inline_wait)(D, L, X, W) and a node D [is read at](js-dataflow.rofl.md#read_of) a node L;
 2. if all of:
@@ -237,54 +225,12 @@ Declared as facts:
    - [`suspends`](js-controlflow.rofl.md#suspends)(X, F, `later`) in the value;
    - [`inside`](#inside)(W, X).
 
-> ...and not where nothing can be lost: W, the one write of the binding, puts the same constant whoever runs it and no
-> check decides it (`ready = true`), or the binding is made anew for each run of F (`(async () => { .. })()`)
-
-In the race:
-
-<a id="race_at"></a>`race_at`(W, X) if all of:
-  - [`may_race`](#may_race)(W, X);
-  - unless [`same_again`](#same_again)(W);
-  - unless [`own_run`](#own_run)(W).
+> WHAT A RACE COSTS: the roles of ../../concurrency/races.rofl
 
 In the task:
 
-<a id="same_again"></a>`same_again`(W) if all of:
-  - [`race_on`](#race_on)(W, D, something);
-  - [`assign`](#assign)(W, something, V);
-  - [`literal`](#literal)(V, something);
-  - unless [`written_else`](#written_else)(D, W);
-  - unless [`checked`](#checked)(W).
-
-<a id="written_else"></a>`written_else`(D, W) if all of:
-  - [`race_on`](#race_on)(W, D, something);
-  - a node D [is written at](js-dataflow.rofl.md#write_of) a node W2;
-  - W2 differs from W.
-
-<a id="own_run"></a>`own_run`(W) if all of:
-  - [`race_on`](#race_on)(W, D, F);
-  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
-  - [`bhome`](js-dataflow.rofl.md#bhome)(D, H);
-  - a node C [stands in the function](js-dataflow.rofl.md#home_of) H;
-  - unless [`turned`](#turned)(C);
-  - unless [`written_out`](#written_out)(D, F).
-
-<a id="turned"></a>`turned`(C) if all of:
-  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
-  - [`race_on`](#race_on)(something, something, F);
-  - [`repeats`](#repeats)(something, B);
-  - [`inside`](#inside)(B, C).
-
-<a id="written_out"></a>`written_out`(D, F) if all of:
-  - [`race_on`](#race_on)(something, D, F);
-  - a node D [is written at](js-dataflow.rofl.md#write_of) a node W2;
-  - W2 [stands in the function](js-dataflow.rofl.md#home_of) G;
-  - G differs from F.
-
-> WHAT A RACE COSTS: the roles of ../../concurrency/races.rofl
-
 <a id="race_on"></a>`race_on`(W, D, F) if all of:
-  - [`may_race`](#may_race)(W, something);
+  - [`race_at`](#race_at)(W, something);
   - a node D [is written at](js-dataflow.rofl.md#write_of) a node W;
   - W [stands in the function](js-dataflow.rofl.md#home_of) F;
   - [`outside`](#outside)(D, F).
@@ -300,10 +246,7 @@ In the race:
 
 <a id="feeds"></a>`feeds`(W) either:
 
-1. if all of:
-   - [`may_race`](#may_race)(W, X);
-   - [`assign`](#assign)(W, something, W);
-   - [`inside`](#inside)(W, X);
+1. if [`race_at`](#race_at)(W, X), [`assign`](#assign)(W, something, W), and [`inside`](#inside)(W, X);
 2. if [`self_read`](#self_read)(W).
 
 <a id="self_read"></a>`self_read`(W) if all of:
@@ -363,12 +306,12 @@ In the task:
 <a id="guards"></a>`guards`(W, X, G) either:
 
 1. if all of:
-   - [`may_race`](#may_race)(W, X);
+   - [`race_at`](#race_at)(W, X);
    - [`cond_reads`](#cond_reads)(G, W);
    - [`executes_if`](#executes_if)(N, G, something);
    - [`inside`](#inside)(N, W);
 2. if all of:
-   - [`may_race`](#may_race)(W, X);
+   - [`race_at`](#race_at)(W, X);
    - [`cond_reads`](#cond_reads)(G, W);
    - [`executes_if`](#executes_if)(N, G, something);
    - [`exits`](#exits)(J, `return`);
@@ -377,7 +320,7 @@ In the task:
    - [`at`](#at)(X, something, LA);
    - LG < LA;
 3. if all of:
-   - [`may_race`](#may_race)(W, X);
+   - [`race_at`](#race_at)(W, X);
    - [`cond_reads`](#cond_reads)(G, W);
    - [`executes_if`](#executes_if)(J, G, something);
    - [`exits`](#exits)(J, `return`);
@@ -408,16 +351,8 @@ In the race:
 
 <a id="guard"></a>`guard`(W, X, N) either:
 
-1. if all of:
-   - [`race_at`](#race_at)(W, X);
-   - [`guards`](#guards)(W, X, G);
-   - [`value_test`](#value_test)(G);
-   - N is `value`;
-2. if all of:
-   - [`race_at`](#race_at)(W, X);
-   - [`guards`](#guards)(W, X, G);
-   - N is `done`;
-   - unless [`value_test`](#value_test)(G).
+1. if [`guards`](#guards)(W, X, G), [`value_test`](#value_test)(G), and N is `value`;
+2. if [`guards`](#guards)(W, X, G) and N is `done`, unless [`value_test`](#value_test)(G).
 
 <a id="work"></a>`work`(Y, E) either:
 
@@ -436,241 +371,10 @@ Declared as facts:
 - <a id="value_cmp"></a>`value_cmp` — rows in this file
 - <a id="eq_cmp"></a>`eq_cmp` — rows in this file
 
-> A CALLBACK IS A WAIT TOO. The call C, in F, hands on a function that runs in another turn; `behind(C, H)`: H runs behind
-> C, it or a function written in it. Its code finds what other turns left: a place F asked before C (`if (!token)
-> request(o, () => { token = .. })`) is written behind C with no second look; or it is read behind C as a thing that is
-> there, and another function writes it (`if (this.ws) setTimeout(() => this.ws.send(m))`).
-> A place is a binding outside the function, or a field of the object a class makes, `f(CD, K)`.
-
-In the task:
-
-<a id="puts_off"></a>`puts_off`(C, G) if a call C [calls back](js-callgraph.rofl.md#calls_back) G `later` and [`inside`](#inside)(C, G).
-
-> (a package not in the scan may run it at once: whoever reads the answer is told `may`)
-
-`puts_off`(C, G) if all of:
-  - an invocation C [calls the library](js-answers.rofl.md#external_call) some module;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node G at some index;
-  - G [is a function value](js-surface.rofl.md#fn_value);
-  - unless C [calls back](js-callgraph.rofl.md#calls_back) G some when.
-
-<a id="puts_off_in"></a>`puts_off_in`(C, F) if [`puts_off`](#puts_off)(C, something) and a node C [stands in the function](js-dataflow.rofl.md#home_of) F.
-
-<a id="behind"></a>`behind`(C, G) if [`puts_off`](#puts_off)(C, G).
-
-`behind`(C, H) if all of:
-  - [`puts_off`](#puts_off)(C, G);
-  - [`inside`](#inside)(G, H);
-  - H [is a function value](js-surface.rofl.md#fn_value).
-
-<a id="self_name"></a>`self_name`(U, CD) either:
-
-1. if all of:
-   - a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD;
-   - D [takes its value from](js-dataflow.rofl.md#decl_value) T;
-   - a node U [sees](js-dataflow.rofl.md#sees_binder) D;
-   - unless [`reassigned`](js-dataflow.rofl.md#reassigned)(D);
-2. if a node U [is the this of the class](js-prototypes.rofl.md#in_class) CD.
-
-<a id="field_at"></a>`field_at`(N, f(CD, K)) if all of:
-  - a node N [reads a key of](js-structure.rofl.md#object_of) a node T;
-  - [`self_name`](#self_name)(T, CD);
-  - N [selects](js-dataflow.rofl.md#selects) K.
-
-<a id="put"></a>`put`(W, P, F) either:
-
-1. if all of:
-   - [`assign`](#assign)(W, L, something);
-   - [`field_at`](#field_at)(L, P);
-   - a node W [stands in the function](js-dataflow.rofl.md#home_of) F;
-2. if all of:
-   - [`unary`](#unary)(W, "delete", L);
-   - [`field_at`](#field_at)(L, P);
-   - a node W [stands in the function](js-dataflow.rofl.md#home_of) F;
-3. if P [is written at](js-dataflow.rofl.md#write_of) a node W and W [stands in the function](js-dataflow.rofl.md#home_of) F.
-
-<a id="only_put"></a>`only_put`(L) either:
-
-1. if [`assign`](#assign)(X, L, V), [`field_at`](#field_at)(L, something), and V differs from X;
-2. if [`unary`](#unary)(something, "delete", L) and [`field_at`](#field_at)(L, something).
-
-<a id="seen"></a>`seen`(N, P, F) either:
-
-1. if all of:
-   - [`field_at`](#field_at)(N, P);
-   - a node N [stands in the function](js-dataflow.rofl.md#home_of) F;
-   - unless [`only_put`](#only_put)(N);
-2. if all of:
-   - P [is read at](js-dataflow.rofl.md#read_of) a node N;
-   - N [stands in the function](js-dataflow.rofl.md#home_of) F;
-   - unless [`assign`](#assign)(something, N, something).
-
-<a id="asks_of"></a>`asks_of`(F, P, T, N) either:
-
-1. if all of:
-   - [`seen`](#seen)(R, P, F);
-   - [`executes_if`](#executes_if)(N, T, something);
-   - [`inside`](#inside)(T, R);
-2. if [`seen`](#seen)(T, P, F) and [`executes_if`](#executes_if)(N, T, something).
-
-<a id="quits"></a>`quits`(N) either:
-
-1. if [`exits`](#exits)(N, H) and [`quit_how`](#quit_how)(H);
-2. if all of:
-   - [`executes_if`](#executes_if)(N, something, something);
-   - [`parent`](#parent)(J, N);
-   - [`exits`](#exits)(J, H);
-   - [`quit_how`](#quit_how)(H).
-
-`quit_how` includes `return`, `throw`.
-
-<a id="asked"></a>`asked`(P, T, C) either:
-
-1. if all of:
-   - [`puts_off_in`](#puts_off_in)(C, F);
-   - [`asks_of`](#asks_of)(F, P, T, N);
-   - [`inside`](#inside)(N, C);
-2. if all of:
-   - [`puts_off_in`](#puts_off_in)(C, F);
-   - [`asks_of`](#asks_of)(F, P, T, N);
-   - [`quits`](#quits)(N);
-   - [`at`](#at)(T, something, LT);
-   - [`at`](#at)(C, something, LC);
-   - LT < LC.
-
-Declared as facts:
-
-- <a id="quit_how"></a>`quit_how` — rows in this file
-
-> F writes the place itself before it hands the function on: the next turn finds it taken
-
-<a id="taken"></a>`taken`(P, C) if all of:
-  - [`asked`](#asked)(P, T, C);
-  - a node C [stands in the function](js-dataflow.rofl.md#home_of) F;
-  - [`put`](#put)(W, P, F);
-  - [`at`](#at)(T, something, LT);
-  - [`at`](#at)(W, something, LW);
-  - [`at`](#at)(C, something, LC);
-  - LT <= LW;
-  - LW <= LC.
-
-<a id="asked_anew"></a>`asked_anew`(P, C) if all of:
-  - [`asked`](#asked)(P, something, C);
-  - [`behind`](#behind)(C, H);
-  - [`asks_of`](#asks_of)(H, P, something, something).
-
-<a id="callback_race"></a>`callback_race`(W, T, C) if all of:
-  - [`asked`](#asked)(P, T, C);
-  - [`behind`](#behind)(C, H);
-  - [`put`](#put)(W, P, H);
-  - unless [`taken`](#taken)(P, C);
-  - unless [`asked_anew`](#asked_anew)(P, C).
-
-In the race:
-
-`race_at`(W, C) if [`callback_race`](#callback_race)(W, something, C).
-
-In the task:
-
-`guards`(W, C, T) if [`callback_race`](#callback_race)(W, T, C).
-
-In the race:
-
-`work`(C, E) if [`callback_race`](#callback_race)(something, something, C) and an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E.
-
-In the task:
-
-<a id="stale_use"></a>`stale_use`(R, T, C) if all of:
-  - [`asked`](#asked)(P, T, C);
-  - [`behind`](#behind)(C, H);
-  - [`seen`](#seen)(R, P, H);
-  - some node [reads a key of](js-structure.rofl.md#object_of) a node R;
-  - [`put_apart`](#put_apart)(P, C);
-  - unless [`asked_anew`](#asked_anew)(P, C).
-
-<a id="put_apart"></a>`put_apart`(P, C) if all of:
-  - [`asked`](#asked)(P, something, C);
-  - [`put`](#put)(something, P, G);
-  - unless [`behind`](#behind)(C, G);
-  - unless a node C [stands in the function](js-dataflow.rofl.md#home_of) G;
-  - unless [`makes_it`](#makes_it)(G).
-
-<a id="makes_it"></a>`makes_it`(G) either:
-
-1. if [`key`](#key)(G, "constructor");
-2. if [`fn_class`](js-prototypes.rofl.md#fn_class)(G).
-
-> A FILE ASKED ABOUT IN ONE TURN AND CHANGED IN A LATER ONE, by the same path: `fs.stat(p, () => fs.mkdir(p))`, `await
-> fs.access(p); await fs.unlink(p)`. Any other task, or program, may come between. The path is one binding, handed on to a
-> function of the corpus or not
-
-`looks` includes `disk_meta`, `disk_read`.
-
-`changes` includes `disk_write`, `disk_delete`.
-
-<a id="looks_at"></a>`looks_at`(C, X) if all of:
-  - an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E;
-  - [`looks`](#looks)(E);
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
-  - unless [`changes_disk`](#changes_disk)(C).
-
-<a id="changes_disk"></a>`changes_disk`(C) if an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E and [`changes`](#changes)(E).
-
-<a id="named_by"></a>`named_by`(X, D) either:
-
-1. if [`looks_at`](#looks_at)(something, X) and a node X [sees](js-dataflow.rofl.md#sees_binder) D;
-2. if all of:
-   - [`looks_at`](#looks_at)(something, X);
-   - F [uses](js-dataflow.rofl.md#param_use) Name at a node X;
-   - [`param_node`](js-dataflow.rofl.md#param_node)(F, something, Name, D).
-
-<a id="acts_by"></a>`acts_by`(W, X, N) either:
-
-1. if all of:
-   - [`changes_disk`](#changes_disk)(W);
-   - an invocation W [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
-   - N is W;
-2. if all of:
-   - [`acts_by`](#acts_by)(something, Y, N);
-   - F [uses](js-dataflow.rofl.md#param_use) Name at a node Y;
-   - [`param_node`](js-dataflow.rofl.md#param_node)(F, I, Name, something);
-   - a call W [resolves to](js-callgraph.rofl.md#resolves) F;
-   - W [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
-
-<a id="acts_at"></a>`acts_at`(C, D, W) either:
-
-1. if [`acts_by`](#acts_by)(C, X, W) and a node X [sees](js-dataflow.rofl.md#sees_binder) D;
-2. if all of:
-   - [`acts_by`](#acts_by)(C, X, W);
-   - F [uses](js-dataflow.rofl.md#param_use) Name at a node X;
-   - [`param_node`](js-dataflow.rofl.md#param_node)(F, something, Name, D).
-
-<a id="stale_path"></a>`stale_path`(W, Z) either:
-
-1. if all of:
-   - [`looks_at`](#looks_at)(Z, X);
-   - [`named_by`](#named_by)(X, D);
-   - [`acts_at`](#acts_at)(C, D, W);
-   - [`behind`](#behind)(Z, H);
-   - a node C [stands in the function](js-dataflow.rofl.md#home_of) H;
-2. if all of:
-   - [`looks_at`](#looks_at)(Z, X);
-   - [`named_by`](#named_by)(X, D);
-   - [`acts_at`](#acts_at)(C, D, W);
-   - [`awaits`](#awaits)(Y, Z);
-   - a node Y [stands in the function](js-dataflow.rofl.md#home_of) F;
-   - a node C [stands in the function](js-dataflow.rofl.md#home_of) F;
-   - [`at`](#at)(Y, something, LY);
-   - [`at`](#at)(C, something, LC);
-   - LY < LC.
-
-Declared as facts:
-
-- <a id="looks"></a>`looks` — rows in this file
-- <a id="changes"></a>`changes` — rows in this file
-
 > A LOOP THAT WAITS: an await in the body of a loop of the same function, unless what it gives goes to a binding the
 > next turn reads (it is declared outside the loop)
+
+In the task:
 
 <a id="loop_wait"></a>`loop_wait`(X, L) if all of:
   - [`suspends`](js-controlflow.rofl.md#suspends)(X, F, `later`) in the value;

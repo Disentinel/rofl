@@ -26,14 +26,13 @@ default: error
 >   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
 >   throw_caught[error](Fn, S, T)  the `throw` at S, in the function named Fn, is caught by the try T: in its own
 >                                  body or in a function that calls it (an awaited async one too), at any depth
->                                  A throw outside any function has its file for Fn: `throw_caught[error]("src/a.js", S, T)`
 >   caught_by[error](Fn, S, H, Then)   the same, by the handler H (the `catch` clause, the `.catch(h)`), and what it does:
 >                                  `stops` the throw, or throws on, the `same` error or a new one (`wrapped`)
 >   would_catch[error](Fn, C, H, Then)  if Fn began to throw, by each call C of it: the handler it would come to, or the
 >                                  entry it `gets out` of; asked by a fact, `began_to_throw[error]("f").`
 >   throw_out[error](Fn, S, Out)   the `throw` at S gets out of Out with no try above it: Out is an entry, or a
 >                                  function nothing in the corpus calls (a handler, a callback run later), or a
->                                  promise dropped on the floor, or the file, for a throw outside any function
+>                                  promise dropped on the floor
 >                                  A `reject(e)` in the executor of `new Promise` is a throw here too: it travels
 >                                  through what returns the promise, `await`, `.then`, and is caught by a try around
 >                                  the `await`, `.catch(h)` or `.then(f, h)`
@@ -48,7 +47,7 @@ Reads:
 - from js-answers, in the walk: [ends](js-answers.rofl.md#ends)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [call_effect](js-api-effects.rofl.md#call_effect)
 - from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [runs](js-callgraph.rofl.md#runs)
-- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
+- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [entry_point](js-controlflow.rofl.md#entry_point), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
 - from js-controlflow, in the flow: [reject_call](js-controlflow.rofl.md#reject_call), [rejects_with](js-controlflow.rofl.md#rejects_with)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [tried](js-dataflow.rofl.md#tried)
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
@@ -58,17 +57,15 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
 - from js-text, in the walk: [x_fn](js-text.rofl.md#x_fn), [x_refuse](js-text.rofl.md#x_refuse), [x_try](js-text.rofl.md#x_try)
 - from js-types, in the typed: [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
-- from js-walk-throws, in the walk: [is_try](js-walk-throws.rofl.md#is_try), [k_catch](js-walk-throws.rofl.md#k_catch), [lands_at](js-walk-throws.rofl.md#lands_at), [rejects](js-walk-throws.rofl.md#rejects)
+- from js-walk-throws, in the walk: [comes](js-walk-throws.rofl.md#comes), [is_try](js-walk-throws.rofl.md#is_try), [k_catch](js-walk-throws.rofl.md#k_catch), [lands_at](js-walk-throws.rofl.md#lands_at), [rejects](js-walk-throws.rofl.md#rejects)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
   - <a id="effect"></a>`effect`
 - from outside these files, in the tree:
-  - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
@@ -380,25 +377,6 @@ Declared as facts:
    - [`thrower_name`](#thrower_name)(G, N);
    - V is S.
 
-> outside any function the file stands where the name would
-
-`throw_fn`(S, V, File) either:
-
-1. if all of:
-   - [`throws`](#throws)(S, V);
-   - [`at`](#at)(S, File, something);
-   - unless a node S [is inside a function](js-controlflow.rofl.md#in_fn);
-2. if all of:
-   - [`reject_call`](js-controlflow.rofl.md#reject_call)(C, S);
-   - [`rejects_with`](js-controlflow.rofl.md#rejects_with)(S, V);
-   - [`at`](#at)(C, File, something);
-   - unless a node C [is inside a function](js-controlflow.rofl.md#in_fn);
-3. if all of:
-   - [`x_refuse`](js-text.rofl.md#x_refuse)(S);
-   - [`at`](#at)(S, File, something);
-   - V is S;
-   - unless a node S [is inside a function](js-controlflow.rofl.md#in_fn).
-
 > the way of the throw is the walk's (`ends`, js-walk-throws.rofl): up the calls, and with a promise wherever it is kept or
 > handed, to the try around the `await`, to `.catch(h)` or `.then(f, h)`
 
@@ -418,15 +396,7 @@ Declared as facts:
 
 > ...and gets out of a promise nobody waits for: dropped, not awaited, returned, chained or kept
 
-`throw_out`(Fn, S, X) either:
-
-1. if [`throw_fn`](#throw_fn)(S, something, Fn) and [`ends`](js-answers.rofl.md#ends)(S, drop(X));
-2. if all of:
-   - [`throws`](#throws)(S, something);
-   - [`at`](#at)(S, Fn, something);
-   - X is Fn;
-   - unless S [is inside a function](js-controlflow.rofl.md#in_fn);
-   - unless [`tried`](js-dataflow.rofl.md#tried)(S) in the walk.
+`throw_out`(Fn, S, X) if [`throw_fn`](#throw_fn)(S, something, Fn) and [`ends`](js-answers.rofl.md#ends)(S, drop(X)).
 
 > ...with the place that takes it, the `catch` clause or the `.catch(h)`, and what the handler does then: `stops` there,
 > `same` or `wrapped` when it throws on
@@ -463,12 +433,12 @@ Declared as facts:
 1. if all of:
    - [`began_to_throw`](#began_to_throw)(Fn);
    - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
-   - [`comes`](js-taint.rofl.md#comes)(C, F) in the walk;
+   - [`comes`](js-walk-throws.rofl.md#comes)(C, F);
    - [`x_try`](js-text.rofl.md#x_try)(C, N);
 2. if all of:
    - [`began_to_throw`](#began_to_throw)(Fn);
    - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
-   - [`comes`](js-taint.rofl.md#comes)(C, F) in the walk;
+   - [`comes`](js-walk-throws.rofl.md#comes)(C, F);
    - [`x_fn`](js-text.rofl.md#x_fn)(C, N);
    - unless [`tried`](js-dataflow.rofl.md#tried)(C) in the walk;
 3. if all of:

@@ -19,7 +19,6 @@ Reads:
 
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [cast](js-callgraph.rofl.md#cast), [type_at](js-callgraph.rofl.md#type_at)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [obj_prop](js-dataflow.rofl.md#obj_prop), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [has_node](js-dataflow.rofl.md#has_node), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [node_of](js-dataflow.rofl.md#node_of)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
@@ -27,11 +26,11 @@ Reads:
 - from js-named-calls: [filled_here](js-named-calls.rofl.md#filled_here), [run_as](js-named-calls.rofl.md#run_as)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-taint-checks, in the taint: [put_later](js-taint-checks.rofl.md#put_later)
 - from js-text: [elof](js-text.rofl.md#elof), [written](js-text.rofl.md#written)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [from_table](js-walk-forms.rofl.md#from_table), [in_sight_table](js-walk-forms.rofl.md#in_sight_table), [key_goes_along](js-walk-forms.rofl.md#key_goes_along), [table_at](js-walk-forms.rofl.md#table_at), [table_fn](js-walk-forms.rofl.md#table_fn)
 - from js-walk-lists: [in_bag](js-walk-lists.rofl.md#in_bag)
+- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-tables: [poured](js-walk-tables.rofl.md#poured)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
@@ -62,9 +61,9 @@ Phrases this file defines in one step, each by the sentence it stands for:
   - a node X [reads a key of](js-structure.rofl.md#object_of) a node T;
   - T [holds the node](js-dataflow.rofl.md#node_of) O;
   - [`table_fn`](js-walk-forms.rofl.md#table_fn)(O, something);
-  - unless [`put_later`](js-taint-checks.rofl.md#put_later)(O) in the walk.
+  - unless [`put_later`](#put_later)(O).
 
-`put_later`(O), in the walk if all of:
+<a id="put_later"></a>`put_later`(O) if all of:
   - [`assign`](#assign)(something, L, something);
   - a node L [reads a key of](js-structure.rofl.md#object_of) a node T;
   - T [holds the node](js-dataflow.rofl.md#node_of) O;
@@ -141,7 +140,7 @@ A node S is asked a job N either:
 `puts`(X, `all_of`, Y) if [`in_bag`](js-walk-lists.rofl.md#in_bag)(X, something) and [`poured`](js-walk-tables.rofl.md#poured)(something, X, Y).
 
 A node is asked a job N if all of:
-  - [`asked`](js-concurrency.rofl.md#asked)(B, `each` or nth(something), J) in the walk;
+  - [`asked`](js-walk-literals.rofl.md#asked)(B, `each` or nth(something), J);
   - [`written`](js-text.rofl.md#written)(B, `all_of`, it);
   - N is at(`each`, J).
 

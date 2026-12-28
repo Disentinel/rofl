@@ -18,7 +18,6 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-jsx: [result](js-jsx.rofl.md#result)
@@ -29,7 +28,7 @@ Reads:
 - from js-walk-arms: [handed_by](js-walk-arms.rofl.md#handed_by)
 - from js-walk-closures: [hangs](js-walk-closures.rofl.md#hangs)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
-- from js-walk-literals: [ret_lit](js-walk-literals.rofl.md#ret_lit)
+- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [ret_lit](js-walk-literals.rofl.md#ret_lit)
 - from js-walk-objects: [goes_down](js-walk-objects.rofl.md#goes_down), [kept_fn](js-walk-objects.rofl.md#kept_fn)
 - from js-walk-questions: [leads](js-walk-questions.rofl.md#leads), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
@@ -402,7 +401,7 @@ In_p(K, a job T)
    - [`next_part`](#next_part)(P, S, K);
    - N is under(C, P).
 
-`lands`(V, J), in the walk if [`asked`](js-concurrency.rofl.md#asked)(B, S, J) in the walk and [`limb`](#limb)(B, S, V).
+`lands`(V, J), in the walk if [`asked`](js-walk-literals.rofl.md#asked)(B, S, J) and [`limb`](#limb)(B, S, V).
 
 `born`(B) if [`limb`](#limb)(B, something, something).
 

@@ -3,7 +3,6 @@ node[ast_oxc](nf03d0acadc5c4723_root, program, "roles/decorated.ts").
 line[ast_oxc](nf03d0acadc5c4723_root, 1).
 node[ast_oxc](nf03d0acadc5c4723_d5rqdr7gpevnb, class, "roles/decorated.ts").
 line[ast_oxc](nf03d0acadc5c4723_d5rqdr7gpevnb, 1).
-end[ast_oxc](nf03d0acadc5c4723_d5rqdr7gpevnb, 1).
 node[ast_oxc](nf03d0acadc5c4723_icsqn9p2038q6, binding_identifier, "roles/decorated.ts").
 line[ast_oxc](nf03d0acadc5c4723_icsqn9p2038q6, 1).
 attr[ast_oxc](nf03d0acadc5c4723_icsqn9p2038q6, name, "Q").
@@ -12,7 +11,6 @@ node[ast_oxc](nf03d0acadc5c4723_3eakhcnh6rej1, class_body, "roles/decorated.ts")
 line[ast_oxc](nf03d0acadc5c4723_3eakhcnh6rej1, 1).
 node[ast_oxc](nf03d0acadc5c4723_e37acfp6vq5df, method_definition, "roles/decorated.ts").
 line[ast_oxc](nf03d0acadc5c4723_e37acfp6vq5df, 1).
-end[ast_oxc](nf03d0acadc5c4723_e37acfp6vq5df, 1).
 attr[ast_oxc](nf03d0acadc5c4723_e37acfp6vq5df, type, "MethodDefinition").
 attr[ast_oxc](nf03d0acadc5c4723_e37acfp6vq5df, kind, "Constructor").
 attr[ast_oxc](nf03d0acadc5c4723_e37acfp6vq5df, computed, false).
@@ -23,7 +21,6 @@ attr[ast_oxc](nf03d0acadc5c4723_a2kvdq35o1dv3, name, "constructor").
 child[ast_oxc](nf03d0acadc5c4723_e37acfp6vq5df, key, 0, nf03d0acadc5c4723_a2kvdq35o1dv3).
 node[ast_oxc](nf03d0acadc5c4723_cvbqcs11ii5n3, function, "roles/decorated.ts").
 line[ast_oxc](nf03d0acadc5c4723_cvbqcs11ii5n3, 1).
-end[ast_oxc](nf03d0acadc5c4723_cvbqcs11ii5n3, 1).
 node[ast_oxc](nf03d0acadc5c4723_ncjco38qhc752, formal_parameters, "roles/decorated.ts").
 line[ast_oxc](nf03d0acadc5c4723_ncjco38qhc752, 1).
 attr[ast_oxc](nf03d0acadc5c4723_ncjco38qhc752, kind, "UniqueFormalParameters").
@@ -179,7 +176,6 @@ node[ast_oxc](nc920dfdea0b610c8_65nuidmkg3cs1, export_default_declaration, "role
 line[ast_oxc](nc920dfdea0b610c8_65nuidmkg3cs1, 5).
 node[ast_oxc](nc920dfdea0b610c8_s0c5l5vmro1ob, function, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_s0c5l5vmro1ob, 5).
-end[ast_oxc](nc920dfdea0b610c8_s0c5l5vmro1ob, 5).
 node[ast_oxc](nc920dfdea0b610c8_29c9hv5k60kv7, binding_identifier, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_29c9hv5k60kv7, 5).
 attr[ast_oxc](nc920dfdea0b610c8_29c9hv5k60kv7, name, "g").
@@ -304,7 +300,6 @@ child[ast_oxc](nc920dfdea0b610c8_i59n0d7qgjdra, declarations, 0, nc920dfdea0b610
 child[ast_oxc](nc920dfdea0b610c8_root, body, 6, nc920dfdea0b610c8_i59n0d7qgjdra).
 node[ast_oxc](nc920dfdea0b610c8_rv7j79hh09i89, class, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_rv7j79hh09i89, 8).
-end[ast_oxc](nc920dfdea0b610c8_rv7j79hh09i89, 8).
 node[ast_oxc](nc920dfdea0b610c8_np7b6r6defha8, binding_identifier, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_np7b6r6defha8, 8).
 attr[ast_oxc](nc920dfdea0b610c8_np7b6r6defha8, name, "C").
@@ -347,7 +342,6 @@ attr[ast_oxc](nc920dfdea0b610c8_jo73tc5u33ju9, readonly, false).
 child[ast_oxc](nc920dfdea0b610c8_rqhd5u2e5c7lf, body, 1, nc920dfdea0b610c8_jo73tc5u33ju9).
 node[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, method_definition, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, 8).
-end[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, 8).
 attr[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, type, "MethodDefinition").
 attr[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, kind, "Get").
 attr[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, computed, false).
@@ -358,7 +352,6 @@ attr[ast_oxc](nc920dfdea0b610c8_5mrev9qudq7n3, name, "v").
 child[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, key, 0, nc920dfdea0b610c8_5mrev9qudq7n3).
 node[ast_oxc](nc920dfdea0b610c8_0udsjlonppj69, function, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_0udsjlonppj69, 8).
-end[ast_oxc](nc920dfdea0b610c8_0udsjlonppj69, 8).
 node[ast_oxc](nc920dfdea0b610c8_6id02nm706i85, formal_parameters, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_6id02nm706i85, 8).
 attr[ast_oxc](nc920dfdea0b610c8_6id02nm706i85, kind, "UniqueFormalParameters").
@@ -389,7 +382,6 @@ attr[ast_oxc](nc920dfdea0b610c8_3h3f5q5dvrjv7, optional, false).
 child[ast_oxc](nc920dfdea0b610c8_rqhd5u2e5c7lf, body, 2, nc920dfdea0b610c8_3h3f5q5dvrjv7).
 node[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, method_definition, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, 8).
-end[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, 8).
 attr[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, type, "MethodDefinition").
 attr[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, kind, "Constructor").
 attr[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, computed, false).
@@ -400,7 +392,6 @@ attr[ast_oxc](nc920dfdea0b610c8_kqg2ed19fevc8, name, "constructor").
 child[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, key, 0, nc920dfdea0b610c8_kqg2ed19fevc8).
 node[ast_oxc](nc920dfdea0b610c8_44p838lr2d8l4, function, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_44p838lr2d8l4, 8).
-end[ast_oxc](nc920dfdea0b610c8_44p838lr2d8l4, 8).
 node[ast_oxc](nc920dfdea0b610c8_cf477rgt6q83, formal_parameters, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_cf477rgt6q83, 8).
 attr[ast_oxc](nc920dfdea0b610c8_cf477rgt6q83, kind, "UniqueFormalParameters").
@@ -427,7 +418,6 @@ attr[ast_oxc](nc920dfdea0b610c8_28co2p2m8qm88, optional, false).
 child[ast_oxc](nc920dfdea0b610c8_rqhd5u2e5c7lf, body, 3, nc920dfdea0b610c8_28co2p2m8qm88).
 node[ast_oxc](nc920dfdea0b610c8_hn7tohfq4d3g2, method_definition, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_hn7tohfq4d3g2, 8).
-end[ast_oxc](nc920dfdea0b610c8_hn7tohfq4d3g2, 8).
 attr[ast_oxc](nc920dfdea0b610c8_hn7tohfq4d3g2, type, "MethodDefinition").
 attr[ast_oxc](nc920dfdea0b610c8_hn7tohfq4d3g2, kind, "Method").
 attr[ast_oxc](nc920dfdea0b610c8_hn7tohfq4d3g2, computed, false).
@@ -438,7 +428,6 @@ attr[ast_oxc](nc920dfdea0b610c8_ftd6oem63qug8, name, "m").
 child[ast_oxc](nc920dfdea0b610c8_hn7tohfq4d3g2, key, 0, nc920dfdea0b610c8_ftd6oem63qug8).
 node[ast_oxc](nc920dfdea0b610c8_dc6ufn0t9hje9, function, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_dc6ufn0t9hje9, 8).
-end[ast_oxc](nc920dfdea0b610c8_dc6ufn0t9hje9, 8).
 node[ast_oxc](nc920dfdea0b610c8_hknlbnh71re08, formal_parameters, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_hknlbnh71re08, 8).
 attr[ast_oxc](nc920dfdea0b610c8_hknlbnh71re08, kind, "UniqueFormalParameters").
@@ -801,7 +790,6 @@ attr[ast_oxc](nc920dfdea0b610c8_9dubhpgav3rif, name, "m").
 child[ast_oxc](nc920dfdea0b610c8_ch1ckao95l7m1, key, 0, nc920dfdea0b610c8_9dubhpgav3rif).
 node[ast_oxc](nc920dfdea0b610c8_7hnat7fe1au89, function, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_7hnat7fe1au89, 15).
-end[ast_oxc](nc920dfdea0b610c8_7hnat7fe1au89, 15).
 node[ast_oxc](nc920dfdea0b610c8_rqoo7abq4e42f, formal_parameters, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_rqoo7abq4e42f, 15).
 attr[ast_oxc](nc920dfdea0b610c8_rqoo7abq4e42f, kind, "UniqueFormalParameters").
@@ -830,7 +818,6 @@ attr[ast_oxc](nc920dfdea0b610c8_tppog9jqc8ac1, name, "fn").
 child[ast_oxc](nc920dfdea0b610c8_l1jvg2k4rqt89, id, 0, nc920dfdea0b610c8_tppog9jqc8ac1).
 node[ast_oxc](nc920dfdea0b610c8_kcdv0utnfg6lc, arrow_function_expression, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_kcdv0utnfg6lc, 16).
-end[ast_oxc](nc920dfdea0b610c8_kcdv0utnfg6lc, 16).
 node[ast_oxc](nc920dfdea0b610c8_hrr5fja964deb, formal_parameters, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_hrr5fja964deb, 16).
 attr[ast_oxc](nc920dfdea0b610c8_hrr5fja964deb, kind, "ArrowFormalParameters").
@@ -1013,14 +1000,12 @@ child[ast_oxc](nc920dfdea0b610c8_jn5qpamc4i96e, declarations, 0, nc920dfdea0b610
 child[ast_oxc](nc920dfdea0b610c8_root, body, 21, nc920dfdea0b610c8_jn5qpamc4i96e).
 node[ast_oxc](nc920dfdea0b610c8_a8vm0ts5k45f9, tsinterface_declaration, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_a8vm0ts5k45f9, 22).
-end[ast_oxc](nc920dfdea0b610c8_a8vm0ts5k45f9, 22).
 node[ast_oxc](nc920dfdea0b610c8_2br5r98751reb, binding_identifier, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_2br5r98751reb, 22).
 attr[ast_oxc](nc920dfdea0b610c8_2br5r98751reb, name, "I").
 child[ast_oxc](nc920dfdea0b610c8_a8vm0ts5k45f9, id, 0, nc920dfdea0b610c8_2br5r98751reb).
 node[ast_oxc](nc920dfdea0b610c8_ciijtsv6f9jvb, tsinterface_body, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_ciijtsv6f9jvb, 22).
-end[ast_oxc](nc920dfdea0b610c8_ciijtsv6f9jvb, 22).
 node[ast_oxc](nc920dfdea0b610c8_388tdklgjp6ld, tsproperty_signature, "roles/statements.ts").
 line[ast_oxc](nc920dfdea0b610c8_388tdklgjp6ld, 22).
 attr[ast_oxc](nc920dfdea0b610c8_388tdklgjp6ld, computed, false).
@@ -1072,7 +1057,6 @@ child[ast_oxc](n86fba6a2590419a1_qg011u3oubd2f, declarations, 1, n86fba6a2590419
 child[ast_oxc](n86fba6a2590419a1_root, body, 0, n86fba6a2590419a1_qg011u3oubd2f).
 node[ast_oxc](n86fba6a2590419a1_8vo76aoj10pdb, tstype_alias_declaration, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_8vo76aoj10pdb, 2).
-end[ast_oxc](n86fba6a2590419a1_8vo76aoj10pdb, 2).
 node[ast_oxc](n86fba6a2590419a1_deb46pah4kjkf, binding_identifier, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_deb46pah4kjkf, 2).
 attr[ast_oxc](n86fba6a2590419a1_deb46pah4kjkf, name, "A").
@@ -1117,7 +1101,6 @@ attr[ast_oxc](n86fba6a2590419a1_8vo76aoj10pdb, declare, false).
 child[ast_oxc](n86fba6a2590419a1_root, body, 1, n86fba6a2590419a1_8vo76aoj10pdb).
 node[ast_oxc](n86fba6a2590419a1_fhabe4vhe9ov6, function, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_fhabe4vhe9ov6, 3).
-end[ast_oxc](n86fba6a2590419a1_fhabe4vhe9ov6, 3).
 node[ast_oxc](n86fba6a2590419a1_4jj64s5e7s693, binding_identifier, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_4jj64s5e7s693, 3).
 attr[ast_oxc](n86fba6a2590419a1_4jj64s5e7s693, name, "id").
@@ -1219,7 +1202,6 @@ attr[ast_oxc](n86fba6a2590419a1_fhabe4vhe9ov6, declare, false).
 child[ast_oxc](n86fba6a2590419a1_root, body, 2, n86fba6a2590419a1_fhabe4vhe9ov6).
 node[ast_oxc](n86fba6a2590419a1_1697uompctpo4, function, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_1697uompctpo4, 4).
-end[ast_oxc](n86fba6a2590419a1_1697uompctpo4, 4).
 node[ast_oxc](n86fba6a2590419a1_fbd8g7ah27fc1, binding_identifier, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_fbd8g7ah27fc1, 4).
 attr[ast_oxc](n86fba6a2590419a1_fbd8g7ah27fc1, name, "dd").
@@ -1256,7 +1238,6 @@ attr[ast_oxc](n86fba6a2590419a1_1697uompctpo4, declare, true).
 child[ast_oxc](n86fba6a2590419a1_root, body, 3, n86fba6a2590419a1_1697uompctpo4).
 node[ast_oxc](n86fba6a2590419a1_r5ll209j5j4fe, tsinterface_declaration, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_r5ll209j5j4fe, 5).
-end[ast_oxc](n86fba6a2590419a1_r5ll209j5j4fe, 5).
 node[ast_oxc](n86fba6a2590419a1_ge3jvcd0l0om2, binding_identifier, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_ge3jvcd0l0om2, 5).
 attr[ast_oxc](n86fba6a2590419a1_ge3jvcd0l0om2, name, "J").
@@ -1276,7 +1257,6 @@ child[ast_oxc](n86fba6a2590419a1_bgj1hp92ig2kc, type_arguments, 0, n86fba6a25904
 child[ast_oxc](n86fba6a2590419a1_r5ll209j5j4fe, extends, 0, n86fba6a2590419a1_bgj1hp92ig2kc).
 node[ast_oxc](n86fba6a2590419a1_c8qdkj00g2sv, tsinterface_body, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_c8qdkj00g2sv, 5).
-end[ast_oxc](n86fba6a2590419a1_c8qdkj00g2sv, 5).
 node[ast_oxc](n86fba6a2590419a1_9nrl5e2qicdh3, tsmethod_signature, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_9nrl5e2qicdh3, 5).
 node[ast_oxc](n86fba6a2590419a1_km4eqgfruqhf1, identifier_name, "roles/types.ts").
@@ -1338,7 +1318,6 @@ attr[ast_oxc](n86fba6a2590419a1_r5ll209j5j4fe, declare, false).
 child[ast_oxc](n86fba6a2590419a1_root, body, 4, n86fba6a2590419a1_r5ll209j5j4fe).
 node[ast_oxc](n86fba6a2590419a1_334j3riit6rj1, class, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_334j3riit6rj1, 6).
-end[ast_oxc](n86fba6a2590419a1_334j3riit6rj1, 6).
 node[ast_oxc](n86fba6a2590419a1_945o4a7qmhmqa, binding_identifier, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_945o4a7qmhmqa, 6).
 attr[ast_oxc](n86fba6a2590419a1_945o4a7qmhmqa, name, "D").
@@ -1361,7 +1340,6 @@ node[ast_oxc](n86fba6a2590419a1_fk05qf0nrmna5, class_body, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_fk05qf0nrmna5, 6).
 node[ast_oxc](n86fba6a2590419a1_450qr0lng0r4c, method_definition, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_450qr0lng0r4c, 6).
-end[ast_oxc](n86fba6a2590419a1_450qr0lng0r4c, 6).
 attr[ast_oxc](n86fba6a2590419a1_450qr0lng0r4c, type, "MethodDefinition").
 attr[ast_oxc](n86fba6a2590419a1_450qr0lng0r4c, kind, "Constructor").
 attr[ast_oxc](n86fba6a2590419a1_450qr0lng0r4c, computed, false).
@@ -1372,7 +1350,6 @@ attr[ast_oxc](n86fba6a2590419a1_mkakfcg2ilkb2, name, "constructor").
 child[ast_oxc](n86fba6a2590419a1_450qr0lng0r4c, key, 0, n86fba6a2590419a1_mkakfcg2ilkb2).
 node[ast_oxc](n86fba6a2590419a1_5i0lmghkpc41, function, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_5i0lmghkpc41, 6).
-end[ast_oxc](n86fba6a2590419a1_5i0lmghkpc41, 6).
 node[ast_oxc](n86fba6a2590419a1_c5rfbf774cgs9, formal_parameters, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_c5rfbf774cgs9, 6).
 attr[ast_oxc](n86fba6a2590419a1_c5rfbf774cgs9, kind, "UniqueFormalParameters").
@@ -1428,7 +1405,6 @@ attr[ast_oxc](n86fba6a2590419a1_334j3riit6rj1, declare, false).
 child[ast_oxc](n86fba6a2590419a1_root, body, 5, n86fba6a2590419a1_334j3riit6rj1).
 node[ast_oxc](n86fba6a2590419a1_cv47rpt496os, tsenum_declaration, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_cv47rpt496os, 7).
-end[ast_oxc](n86fba6a2590419a1_cv47rpt496os, 7).
 attr[ast_oxc](n86fba6a2590419a1_cv47rpt496os, declare, false).
 node[ast_oxc](n86fba6a2590419a1_cbjsibrtnojsb, binding_identifier, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_cbjsibrtnojsb, 7).
@@ -1682,8 +1658,6 @@ node[ast_oxc](n86fba6a2590419a1_9jlce5b447v99, expression_statement, "roles/type
 line[ast_oxc](n86fba6a2590419a1_9jlce5b447v99, 15).
 node[ast_oxc](n86fba6a2590419a1_m52tf04dcd7ba, reg_exp_literal, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_m52tf04dcd7ba, 15).
-attr[ast_oxc](n86fba6a2590419a1_m52tf04dcd7ba, regex_pattern_text, "re").
-attr[ast_oxc](n86fba6a2590419a1_m52tf04dcd7ba, regex_flags, "G").
 child[ast_oxc](n86fba6a2590419a1_9jlce5b447v99, expression, 0, n86fba6a2590419a1_m52tf04dcd7ba).
 child[ast_oxc](n86fba6a2590419a1_root, body, 19, n86fba6a2590419a1_9jlce5b447v99).
 node[ast_oxc](n86fba6a2590419a1_btjlciaobel29, expression_statement, "roles/types.ts").
@@ -1738,7 +1712,6 @@ child[ast_oxc](n86fba6a2590419a1_bknvqkflb3j25, body, 0, n86fba6a2590419a1_v1ee1
 child[ast_oxc](n86fba6a2590419a1_root, body, 23, n86fba6a2590419a1_bknvqkflb3j25).
 node[ast_oxc](n86fba6a2590419a1_ga3deqv63jp8d, function, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_ga3deqv63jp8d, 18).
-end[ast_oxc](n86fba6a2590419a1_ga3deqv63jp8d, 18).
 node[ast_oxc](n86fba6a2590419a1_ae2i01af8muj5, binding_identifier, "roles/types.ts").
 line[ast_oxc](n86fba6a2590419a1_ae2i01af8muj5, 18).
 attr[ast_oxc](n86fba6a2590419a1_ae2i01af8muj5, name, "nf").

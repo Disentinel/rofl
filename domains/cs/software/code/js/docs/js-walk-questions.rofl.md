@@ -23,8 +23,8 @@ Reads:
 - from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [class_k](js-named-calls.rofl.md#class_k), [full](js-named-calls.rofl.md#full), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [new_said](js-prototypes.rofl.md#new_said)
 - from js-taint, in the main: [puts_in](js-taint.rofl.md#puts_in)
-- from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
 - from js-text: [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [modm](js-text.rofl.md#modm), [written](js-text.rofl.md#written)
+- from js-types, in the typed: [place](js-types.rofl.md#place)
 - from js-walk: [by_fn_kind](js-walk.rofl.md#by_fn_kind), [door](js-walk.rofl.md#door), [host_class](js-walk.rofl.md#host_class), [host_door](js-walk.rofl.md#host_door), [kept_out](js-walk.rofl.md#kept_out), [let_in](js-walk.rofl.md#let_in), [no_list](js-walk.rofl.md#no_list), [of_a_kind](js-walk.rofl.md#of_a_kind), [past_guard](js-walk.rofl.md#past_guard)
 - from js-walk-arms: [by_call](js-walk-arms.rofl.md#by_call), [no_call](js-walk-arms.rofl.md#no_call), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
@@ -702,7 +702,7 @@ A node E is asked a job N either:
 `class_k`(CD, K) either:
 
 1. if a class CD [stands on](js-walk-objects.rofl.md#above) a class X, and X [holds for its objects](js-prototypes.rofl.md#field) K and some node;
-2. if a class CD [stands on](js-walk-objects.rofl.md#above) a class X and [`place`](js-taint-checks.rofl.md#place)(X, K) in the walk;
+2. if a class CD [stands on](js-walk-objects.rofl.md#above) a class X and [`place`](js-types.rofl.md#place)(X, K) in the walk;
 3. if [`put_on`](js-walk-objects.rofl.md#put_on)(O, K, something) and an object O [is made of](js-walk-objects.rofl.md#class_of) a class CD.
 
 <a id="below_k"></a>`below_k`(CD, K) if a class B [stands on](js-walk-objects.rofl.md#above) a class CD and [`class_k`](js-named-calls.rofl.md#class_k)(B, K).

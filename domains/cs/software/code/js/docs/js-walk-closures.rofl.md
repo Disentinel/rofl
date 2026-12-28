@@ -17,7 +17,6 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [export_member](js-callgraph.rofl.md#export_member), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [handed_in](js-callgraph.rofl.md#handed_in), [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call)
-- from js-concurrency, in the task: [turned](js-concurrency.rofl.md#turned)
 - from js-controlflow, in the code: [guarded](js-controlflow.rofl.md#guarded)
 - from js-dataflow, in the code: [given_out](js-dataflow.rofl.md#given_out), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use)
@@ -444,9 +443,9 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
   - [`goes_into`](#goes_into)(Y, Q);
   - [`runs_its`](#runs_its)(Q, L).
 
-<a id="hands_turned"></a>`hands_turned`(Y, L, C, G, X) if [`turned`](js-concurrency.rofl.md#turned)(Z, C, G, X) in the walk and an invocation Y [passes](js-dataflow.rofl.md#arg_at) a node Z at an index L.
+<a id="hands_turned"></a>`hands_turned`(Y, L, C, G, X) if [`turned`](#turned)(Z, C, G, X) and an invocation Y [passes](js-dataflow.rofl.md#arg_at) a node Z at an index L.
 
-`turned`(Y, C, G, X), in the walk if all of:
+<a id="turned"></a>`turned`(Y, C, G, X) if all of:
   - an invocation C [runs the parameter](#inner_call) of H at an index I;
   - [`gives_fn`](js-named-calls.rofl.md#gives_fn)(H, G);
   - [`inside`](#inside)(G, C);
@@ -501,7 +500,7 @@ A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does)
 `goes_beside`(X, C, I) if all of:
   - [`passed_by`](#passed_by)(Y, C, I, something, something, something, something);
   - an invocation Y [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-  - [`turned`](js-concurrency.rofl.md#turned)(X, C, something, something) in the walk.
+  - [`turned`](#turned)(X, C, something, something).
 
 > a value of M's own handed beside the function belongs to no call of M: there the argument stays with the function
 

@@ -18,7 +18,6 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
-- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-controlflow, in the code: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [dead_site](js-dataflow.rofl.md#dead_site), [destructures_at](js-dataflow.rofl.md#destructures_at), [name_scope](js-dataflow.rofl.md#name_scope), [own_symbol](js-dataflow.rofl.md#own_symbol), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
@@ -35,6 +34,7 @@ Reads:
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_list](js-walk-lists.rofl.md#a_list), [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use)
+- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-objects: [out](js-walk-objects.rofl.md#out), [put_over](js-walk-objects.rofl.md#put_over)
 - from js-walk-proxy: [lets_whole](js-walk-proxy.rofl.md#lets_whole), [named_true](js-walk-proxy.rofl.md#named_true), [proxied](js-walk-proxy.rofl.md#proxied), [ret_holds](js-walk-proxy.rofl.md#ret_holds), [trap_of](js-walk-proxy.rofl.md#trap_of)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader)
@@ -178,7 +178,7 @@ An invocation C gets at an index N a node O either:
 
 `lands`(V, rs(C)), in the walk if all of:
   - [`unsaid_row`](#unsaid_row)(something, K, C);
-  - [`asked`](js-concurrency.rofl.md#asked)(O, `each`, rs(C)) in the walk;
+  - [`asked`](js-walk-literals.rofl.md#asked)(O, `each`, rs(C));
   - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);
   - [`has`](js-jsx.rofl.md#has)(O, K, something);
   - [`has`](js-jsx.rofl.md#has)(O, something, V).
@@ -236,7 +236,7 @@ A node is asked at("get", tg(P)) if [`far_proxy`](#far_proxy)(P) and [`proxied`]
 `lands`(V, J), in the walk if all of:
   - [`far_trap`](#far_trap)(P, F);
   - [`given_for`](#given_for)(F, K, V);
-  - [`asked`](js-concurrency.rofl.md#asked)(P, K, J) in the walk.
+  - [`asked`](js-walk-literals.rofl.md#asked)(P, K, J).
 
 <a id="far_trap"></a>`far_trap`(P, F) if all of:
   - [`far_proxy`](#far_proxy)(P);

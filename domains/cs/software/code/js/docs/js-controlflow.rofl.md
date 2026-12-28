@@ -20,9 +20,8 @@ Reads:
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be)
 - from js-callgraph: [await_arg](js-callgraph.rofl.md#await_arg), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_node](js-callgraph.rofl.md#fn_node), [for_of_iterates](js-callgraph.rofl.md#for_of_iterates), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [field_init](js-callgraph.rofl.md#field_init)
-- from js-dataflow: [dead_arm](js-dataflow.rofl.md#dead_arm), [dead_in](js-dataflow.rofl.md#dead_in), [decided](js-dataflow.rofl.md#decided), [declarator_id](js-dataflow.rofl.md#declarator_id), [export_local](js-dataflow.rofl.md#export_local), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_rest](js-dataflow.rofl.md#obj_rest), [pat_in](js-dataflow.rofl.md#pat_in), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [private_binds](js-dataflow.rofl.md#private_binds), [spread_of](js-dataflow.rofl.md#spread_of)
+- from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [export_local](js-dataflow.rofl.md#export_local), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_rest](js-dataflow.rofl.md#obj_rest), [pat_in](js-dataflow.rofl.md#pat_in), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [private_binds](js-dataflow.rofl.md#private_binds), [spread_of](js-dataflow.rofl.md#spread_of)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
-- from js-dataflow, in the main: [settled_way](js-dataflow.rofl.md#settled_way)
 - from js-jsx, in the walk: [has](js-jsx.rofl.md#has)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
 - from js-modules: [export_default_site](js-modules.rofl.md#export_default_site)
@@ -48,7 +47,6 @@ Reads:
   - <a id="exits"></a>`exits`
   - <a id="finalizes"></a>`finalizes`
   - <a id="generator"></a>`generator`
-  - <a id="hoisted"></a>`hoisted`
   - <a id="iterates"></a>`iterates`
   - <a id="jumps_to"></a>`jumps_to`
   - <a id="labeled_as"></a>`labeled_as`
@@ -109,24 +107,13 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - [`parent`](#parent)(P, G);
    - [`parent`](#parent)(P, Y);
    - unless [`arm_first`](#arm_first)(P, Y, G);
-   - unless [`always_taken`](#always_taken)(P, G, How);
 2. if all of:
    - [`executes_if`](#executes_if)(X, G, How);
    - How differs from `unmatched`;
    - [`parent`](#parent)(P, G);
    - [`parent`](#parent)(P, Y);
    - [`inside`](#inside)(Y, X);
-   - unless [`arm_first`](#arm_first)(P, Y, G);
-   - unless [`always_taken`](#always_taken)(P, G, How).
-
-> a test the program's own text decides (js-dataflow.rofl) guards nothing on the side it always takes; a loop's body
-> may still be left before its update
-
-<a id="always_taken"></a>`always_taken`(P, G, How) if all of:
-  - [`decided`](js-dataflow.rofl.md#decided)(G, B);
-  - [`settled_way`](js-dataflow.rofl.md#settled_way)(B, How);
-  - [`parent`](#parent)(P, G);
-  - unless [`repeats`](#repeats)(P, something).
+   - unless [`arm_first`](#arm_first)(P, Y, G).
 
 > an arm that is a step of its owner before the guard (the body of a do-while) runs once before the guard completes
 
@@ -187,62 +174,13 @@ Declared as facts:
 - <a id="abrupt_kind"></a>`abrupt_kind` — rows in Words
 - <a id="stmt_seq_field"></a>A field F is a statement sequence field — rows in this file
 
-> AFTER A STEP THAT MAY LEAVE (`if (x) return;`, a `break` under a test, a `return` inside a loop) the rest of the list
-> may not run. An exit is carried up from where it stands to what takes it: the function for a return, the `try` with a
-> handler or the function for a throw, the loop or the switch for a break, the loop for a continue, the statement of
-> that name for a labelled one; every list on the way may be left there.
-
-<a id="exit_out"></a>`exit_out`(X, How, "") if all of:
-  - [`exits`](#exits)(X, How);
-  - unless [`jumps_to`](#jumps_to)(X, something);
-  - unless [`dead_arm`](js-dataflow.rofl.md#dead_arm)(X);
-  - unless [`dead_in`](js-dataflow.rofl.md#dead_in)(something, X).
-
-`exit_out`(X, `label`, N) if all of:
-  - [`jumps_to`](#jumps_to)(X, N);
-  - unless [`dead_arm`](js-dataflow.rofl.md#dead_arm)(X);
-  - unless [`dead_in`](js-dataflow.rofl.md#dead_in)(something, X).
-
-`exit_out`(P, How, L) if all of:
-  - [`exit_out`](#exit_out)(X, How, L);
-  - [`parent`](#parent)(P, X);
-  - unless P is a [function](js-callgraph.rofl.md#fn_node);
-  - unless [`exit_stops`](#exit_stops)(X, How);
-  - unless [`labeled_as`](#labeled_as)(P, L).
-
-> X stands where an exit How out of it is taken
-
-<a id="exit_stops"></a>`exit_stops`(B, N) either:
-
-1. if [`tries`](#tries)(something, B) and N is `throw`;
-2. if [`repeats`](#repeats)(something, B) and [`loop_takes`](#loop_takes)(N);
-3. if [`executes_if`](#executes_if)(B, something, How), [`case_how`](#case_how)(How), and N is `break`.
-
-`loop_takes` includes `break`, `continue`.
-
-`case_how` includes `matches`, `unmatched`.
-
-<a id="after_exit"></a>`after_exit`(S) if all of:
-  - [`exit_out`](#exit_out)(X, something, something);
-  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I a step X;
-  - B [runs in order](js-structure.rofl.md#seq_at) at an index J a step S;
-  - I < J;
-  - unless [`finalizes`](#finalizes)(S, something);
-  - unless [`hoisted`](#hoisted)(S, something).
-
-Declared as facts:
-
-- <a id="loop_takes"></a>`loop_takes` — rows in this file
-- <a id="case_how"></a>`case_how` — rows in this file
-
 > `abrupt_at` is a handful of rows and binds B: the second literal probes.
 
 <a id="after_abrupt"></a>A node follows an abrupt completion if all of:
   - a node B [is abrupt](#abrupt_at) from an index I;
   - B [runs in order](js-structure.rofl.md#seq_at) at an index J it;
   - I < J;
-  - unless [`finalizes`](#finalizes)(it, something);
-  - unless [`hoisted`](#hoisted)(it, something).
+  - unless [`finalizes`](#finalizes)(it, something).
 
 > A SUSPENSION (`await`, `yield`) is a point after which the rest may not run —
 > control comes back only if the promise settles — so it lands in `guarded` as
@@ -332,26 +270,13 @@ A node B completes abruptly either:
    - [`nth`](#nth)(B, something, S);
    - [`strict`](js-walk-language.rofl.md#strict)(B) in the tree;
    - unless S [is escaped](#label_escaped);
-   - unless [`repeats`](#repeats)(B, something).
-
-> ...or one, where the test is decided and always takes that arm
-
-A node S completes abruptly either:
-
-1. if all of:
-   - a node C [completes abruptly](#completes_abruptly);
-   - [`executes_if`](#executes_if)(C, G, How);
-   - [`decided`](js-dataflow.rofl.md#decided)(G, B);
-   - [`settled_way`](js-dataflow.rofl.md#settled_way)(B, How);
-   - [`parent`](#parent)(S, C);
-   - [`parent`](#parent)(S, G);
-   - unless [`repeats`](#repeats)(S, something);
-2. if all of:
+   - unless [`repeats`](#repeats)(B, something);
+3. if all of:
    - a node C [completes abruptly](#completes_abruptly);
    - [`executes_if`](#executes_if)(C, G, `truthy`);
-   - [`parent`](#parent)(S, C);
+   - [`parent`](#parent)(B, C);
    - [`executes_if`](#executes_if)(X, G, `falsy`);
-   - [`parent`](#parent)(S, X);
+   - [`parent`](#parent)(B, X);
    - a node X [completes abruptly](#completes_abruptly).
 
 > the consumer: it replaces the old four-kind arm rather than sitting beside
@@ -1001,8 +926,6 @@ A node
 
 - is guarded if it [follows an abrupt completion](#after_abrupt).
 - is guarded if a node S [follows an abrupt completion](#after_abrupt) and [`inside`](#inside)(S, it).
-- is guarded if [`after_exit`](#after_exit)(it).
-- is guarded if [`after_exit`](#after_exit)(S) and [`inside`](#inside)(S, it).
 - is guarded if it [follows a suspension](#after_suspend).
 - is guarded if a node S [follows a suspension](#after_suspend) and [`inside`](#inside)(S, it).
 

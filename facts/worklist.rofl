@@ -5896,10 +5896,10 @@ work(w_js_a_test_the_flow_decides_is_not_read_by_the_order,
 work_state(w_js_a_test_the_flow_decides_is_not_read_by_the_order, open).
 work(w_js_taint_sinks_that_run_text,
   "CODE THAT RUNS A TEXT OTHER THAN BY eval( AND Function( IS NO SINK (2026-12-27, SecBench.js): `vm.runInNewContext(code)` (safe-eval), `(0, eval)(text)` (value-censorship), exec handed on through a promise (local-devices, aaptjs, async-git). 15 of the 286 vulnerabilities with a line are lost because the line itself is no sink to the model; 7 more are a sink no way leads to.").
-work_state(w_js_taint_sinks_that_run_text, done).
-work_spawned(w_js_taint_sinks_that_run_text, f_a_check_is_read_by_what_it_lets_through).
+work_state(w_js_taint_sinks_that_run_text, open).
 work(w_js_taint_does_not_see_a_check,
   "A CHECK OR AN ESCAPE ON THE WAY OF AN INPUT CHANGES NOTHING IN tainted AND sinks_arg (2026-12-27). Of 50 packages of SecBench.js whose vulnerable line the model names and whose repaired version is on npm, 34 name as many ways in the repaired version: the repair tests the text or escapes it, and the way stays. Next: read the 34 and say which repairs are of one form (a test that throws, a list of allowed names, execFile instead of exec, path.normalize with startsWith); some repairs only change what a caller passes and no way will go.").
+work_state(w_js_taint_does_not_see_a_check, open).
 work(w_js_a_throw_at_the_top_of_a_file,
   "throw_caught SAYS NOTHING OF A throw WRITTEN OUTSIDE ANY FUNCTION (2026-12-28): `try { throw new Error('x') } catch (e) {}` at the top of a file. throw_fn (js-errors.rofl) names the function of the throw, and there is none. 161 of 175 throws of 200 programs without input are missed so, and no throw within a function. Next: the file takes the place of the function, as effect_when does by top_call; then `js:record` over the programs (measure.rofl, no_input).").
 work_state(w_js_a_throw_at_the_top_of_a_file, done).
@@ -5928,19 +5928,6 @@ work_state(w_js_a_flag_compared_is_no_condition, open).
 work(w_js_scan_stops_at_a_dead_link,
   "THE JS SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A LINK TO A FILE THAT IS NOT THERE (2026-12-28): `npm run scan -- DIR` over a DIR with a dangling symlink named x.js leaves no facts file. Next: name the link among the files refused and go on.").
 work_state(w_js_scan_stops_at_a_dead_link, open).
-work_state(w_js_taint_does_not_see_a_check, done).
-work_spawned(w_js_taint_does_not_see_a_check, f_a_check_is_read_by_what_it_lets_through).
-work(w_js_taint_a_check_in_the_caller,
-  "A CHECK THAT STANDS IN THE CALLER IS NOT PUT TO THE FUNCTION IT GUARDS (2026-12-28). sinks_arg says what a function does with whatever it is handed, and three repaired packages of SecBench.js (@vivaxy/here, hangersteak, node-srv) test the path where they call it: the inner function still takes anything, so the row stays, rightly for the function and wrongly for the package. Next: a second question over the entries of the package alone, a way from what the outside hands in (a parameter of an export, a request) to the sink with every check on it, and the judge to ask that one.").
-work_state(w_js_taint_a_check_in_the_caller, done).
-work_spawned(w_js_taint_a_check_in_the_caller, f_a_function_is_as_open_as_its_callers).
-work(w_js_taint_through_fields_of_an_instance,
-  "AN INPUT PUT IN A FIELD OF `this` BY ONE METHOD AND READ BY ANOTHER IS LOST (2026-12-28). wifiscanner, pdf-image, pdfinfojs and file-static-server of SecBench.js keep the name of the file or the interface in the instance, and the vulnerable line is a sink no way leads to. The settings already go by cfg_field; the same for arg(F, I) and src(S) was the dear part in Rust (arg labels riding the fields: 2.36 billion steps). Next: a summary of the class, which parameter of the constructor its field holds, asked only where the field is at a sink.").
-work_state(w_js_taint_through_fields_of_an_instance, done).
-work_spawned(w_js_taint_through_fields_of_an_instance, f_a_function_is_as_open_as_its_callers).
-work(w_js_taint_sinks_of_other_packages,
-  "A SINK INSIDE A PACKAGE THAT IS NOT IN THE CORPUS IS NOT SEEN (2026-12-28): async-execute, exec-limiter, platform-command start a process for async-git, gry and lycwed of SecBench.js, generate-function runs the text is-my-json-valid builds. A row each in js-effects.rofl would hold five packages; what is general is to scan the dependency beside the program. Two more are lost because the file has no extension (`#!/usr/bin/env node`: http-live-simulator, public) and the scanner takes no such file. Next: the scanner reads what package.json names under bin, whatever its name.").
-work_state(w_js_taint_sinks_of_other_packages, open).
 work(w_measure_what_nobody_measures,
   "MOST ANSWERS OF THE JS AND THE RUST MODEL CAN BE WRONG IN A WAY NOBODY MEASURES ON FOREIGN CODE (2026-12-27): `rofl ask 'next(L, Q, J, E)' models/process/analysis/measure.rofl` says which, and the cheapest judge of each; no_judge names those without one. First the ones whose judge was tried and works: the counts of V8 (always), the promises nobody waits for, the vulnerabilities.").
 work_state(w_measure_what_nobody_measures, open).
