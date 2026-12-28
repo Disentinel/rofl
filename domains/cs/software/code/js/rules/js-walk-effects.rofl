@@ -52,6 +52,74 @@ loaned_call[walk](C)  :- callee[walk](C, N), own_key[walk](_, N, _), enters[walk
 loaned_call[walk](C)  :- cb_loaned[walk](C, _).
 -- `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
 loaned_call[walk](C)  :- callee[walk](C, N), mem[walk](N, T, _), this_of[walk](T, _).
+-- WHAT IT DOES WHERE NOBODY SAYS OTHERWISE: `this.lookup = opts.lookup ?? this.#ask`, `load(url, { agent = shared() })`, then
+-- `agent.send(url)`. Which one a caller brings is open, and the one written as the default is the code's own choice: a call of nothing said
+-- runs it. The default D is asked apart, by `dc(C, D)`, the call C where D is what there is; where D may be several, what every one of them does
+-- (what a test puts there, `setShared(new Mock())`, is no choice of the code)
+by_default[walk](F, D, E)  :- default_does[walk](C, D, E), does_it[walk](C, F).
+default_does[walk](C, D, E) :- one_does[walk](C, D, _, E), of_default[walk](C, D, N), at_least(N, G : one_does[walk](C, D, G, E)).
+by_default[walk](F, D, E)  :- by_default[walk](G, D, E), enters[walk](C, G), not handed_run[walk](C, G), not open_call[walk](C), does_it[walk](C, F),
+                              not brings_own[walk](F, D).
+by_default[walk](F, D, E)  :- by_default[walk](G, D, E), does_too[walk](_, F, G), not brings_own[walk](F, D).
+does_out[walk](F, E)       :- fe[walk](F, E).
+does_out[walk](F, E)       :- by_default[walk](F, _, E).
+-- `load(url, { agent: new Mock() })`: he who brings his own does not do what the default does
+brings_own[walk](F, D)     :- default_slot[walk](D, M, I, ""), could_enter[walk](X, M), arg[walk](X, I, V), own_thing[walk](V), does_it[walk](X, F).
+brings_own[walk](F, D)     :- default_slot[walk](D, M, I, K), could_enter[walk](X, M), handed_at[walk](X, I, O), has[walk](O, K, V), own_thing[walk](V), does_it[walk](X, F).
+default_slot[walk](D, M, I, "") :- x_pdef[walk](M, I, D), default_val[walk](D).
+default_slot[walk](D, M, I, K)  :- default_at[walk](D), logical[value](_, _, L, D), brought_as[walk](L, M, I, K).
+default_slot[walk](D, M, I, K)  :- default_at[walk](D), pat_in[code](_, _, T), assign[value](_, T, D), brought_as[walk](T, M, I, K).
+-- `brought_as(L, M, I, K)`: L is what M was handed as I, or what stands in that under K
+brought_as[walk](L, M, I, "")   :- is_param[walk](L, M, I).
+brought_as[walk](L, M, I, K)    :- mem[walk](L, X, K), is_param[walk](X, M, I).
+own_thing[walk](V)         :- new[walk](V, _).
+own_thing[walk](V)         :- is_fn[walk](V).
+own_thing[walk](V)         :- has[walk](V, _, _).
+own_thing[walk](V)         :- takes[walk](V, Y), own_thing[walk](Y).
+one_does[walk](C, D, G, E) :- default_way[walk](C, D, G), does_out[walk](G, E).
+one_does[walk](C, D, on(G, CD), E) :- default_class[walk](C, D, G, CD), does_out[walk](G, E).
+one_does[walk](C, D, on(G, CD), E) :- default_class[walk](C, D, G, CD), as_heir[walk](G, CD, E).
+-- (a method its heirs finish is one way for each class of object it may be run on there)
+default_way[walk](C, D, on(G, CD)) :- default_class[walk](C, D, G, CD).
+default_way[walk](C, D, G) :- default_run[walk](C, D, G), not default_classed[walk](C, D, G).
+default_classed[walk](C, D, G)   :- default_class[walk](C, D, G, _).
+default_class[walk](C, D, G, CD) :- default_run[walk](C, D, G), by_heir[walk](G), meets[walk](O, G, dq(C, D)), class_of[walk](O, CD), O != any(CD).
+default_class[walk](C, D, G, CD) :- default_run[walk](C, D, G), by_heir[walk](G), meets[walk](O, G, T), jobs_in[walk](T, run(dc(C, D))), class_of[walk](O, CD), O != any(CD).
+of_default[walk](C, D, N)  :- default_way[walk](C, D, _), N is count(G : default_way[walk](C, D, G)).
+many_ways[walk](C)         :- open_call[walk](C).
+many_ways[walk](C)         :- open_class[walk](C).
+default_run[walk](C, D, G) :- many_ways[walk](C), runs[walk](dc(C, D), G), enters[walk](C, G), at[tree](C, File, _), at[tree](D, File, _), not in_tests[walk](G).
+-- (`this.lookup = opts.lookup ?? this.#ask`, a method of its own)
+default_run[walk](C, D, G) :- many_ways[walk](C), callee[walk](C, N), own_mem[walk](CD, N, K), kept[walk](CD, K, L), logical[value](L, _, _, D), default_at[walk](D),
+                              node_of[flow](D, G), answer[walk](C, G).
+does[walk](D, run(dc(C, D)))  :- default_val[walk](D), does[walk](D, run(C)), callee[walk](C, _).
+does[walk](D, run(dc(C, D)))  :- default_tok[walk](D, T), jobs[walk](T, run(C)), callee[walk](C, _).
+does[walk](D, run(dc(C, D)))  :- default_tok[walk](D, R), rd_in[walk](R, run(C)), callee[walk](C, _).
+does[walk](D, run(dc(C, D)))  :- default_tok[walk](D, R), rd_in[walk](R, to(N)), callee[walk](C, N).
+does[walk](D, at(K, dq(C, D))) :- default_val[walk](D), does[walk](D, at(K, to(N))), callee[walk](C, N).
+does[walk](D, at(K, dq(C, D))) :- default_tok[walk](D, T), jobs[walk](T, at(K, to(N))), callee[walk](C, N).
+does[walk](D, at(K, dq(C, D))) :- default_tok[walk](D, R), rd_in[walk](R, at(K, to(N))), callee[walk](C, N).
+jobs[walk](dq(C, D), run(dc(C, D))) :- does[walk](D, at(_, dq(C, D))).
+plain_t[walk](dq(C, D))    :- jobs[walk](dq(C, D), _).
+-- (the tokens D is asked by, and those they go on to)
+default_tok[walk](D, T)    :- default_val[walk](D), does[walk](D, T), tok[walk](T).
+default_tok[walk](D, U)    :- default_tok[walk](D, T), jobs[walk](T, U), tok[walk](U).
+default_tok[walk](D, U)    :- default_tok[walk](D, R), rd_in[walk](R, U), tok[walk](U).
+default_tok[walk](D, U)    :- default_tok[walk](D, R), goes_to_rd[walk](R, U).
+-- (`rows[i] ||= make()` keeps what it made: nobody is asked there whether he has one of his own)
+-- (`this._request ?? this.response`, `this._request ?? this`: what is read off an object is what it holds by then, no choice of the code)
+-- (and `null`, `''`, `[]`, `{}` do nothing, and `ast || source`, a parameter, was handed in as well; of `a ? b : c` neither is the one)
+default_val[walk](D)       :- default_at[walk](D), not selects[flow](D, _), not mark[value](D, this), not default_idle[walk](D).
+default_idle[walk](D)      :- default_at[walk](D), literal[value](D, _).
+default_idle[walk](D)      :- default_at[walk](D), array[value](D).
+default_idle[walk](D)      :- default_at[walk](D), param_use[flow](_, _, D).
+default_idle[walk](D)      :- default_at[walk](D), obj_lit[code](D), not literal_part[flow](D, _).
+default_idle[walk](D)      :- default_at[walk](D), assign[value](D, _, _).
+default_idle[walk](D)      :- default_at[walk](D), gives[value](D, _).
+default_at[walk](D)        :- logical[value](E, "??", L, D), not assign[value](E, _, _), brought_as[walk](L, _, _, _).
+default_at[walk](D)        :- logical[value](E, "||", L, D), not assign[value](E, _, _), brought_as[walk](L, _, _, _).
+default_at[walk](D)        :- x_pdef[walk](_, _, D).
+default_at[walk](D)        :- pat_in[code](_, _, T), assign[value](_, T, D).
 -- `client.link = v2 ? connectV2() : connectV1()`, `client.link.write()`: nobody handed these in, whoever filled the field chose
 -- among its own, so all of them are what the call does. One loaned thing put under the name anywhere, and it is open again
 own_choice[walk](C)   :- of_field[walk](C, Q), put_under[walk](Q, _), not lent_under[walk](Q).
@@ -63,7 +131,7 @@ lent_under[walk](Q)   :- put_under[walk](Q, V), loaned[walk](V, _).
 -- WHAT A METHOD DOES FOR ITS HEIR: `dispatch() { this.send() }`, `send` said by each heir. `as_heir(M, D, E)`: run on an object of
 -- the class D the method M does E. The method is said to do it, as one of its heirs does; who runs it on an object
 -- of a class he knows gets what that class does, and no other caller gets anything of it
-as_heir[walk](F, D, E) :- fe[walk](G, E), heir_says[walk](C, D, G), does_it[walk](C, F).
+as_heir[walk](F, D, E) :- does_out[walk](G, E), heir_says[walk](C, D, G), does_it[walk](C, F).
 as_heir[walk](F, D, E) :- as_heir[walk](G, D, E), heir_says[walk](C, D, G), does_it[walk](C, F).
 heir_says[walk](C, D, G) :- callee[walk](C, N), mem[walk](N, T, K), in_class[walk](T, CD), above[walk](D, CD), look[walk](D, K, G), enters[walk](C, G).
 te[walk](F, E) :- as_heir[walk](M, D, E), on_class[walk](C, M, D), not open_call[walk](C), not open_class[walk](C), does_it[walk](C, F).

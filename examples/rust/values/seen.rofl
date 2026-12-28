@@ -30,11 +30,22 @@ seen("ask_utf8", "bytes").
 seen("built_indent", "  ").
 seen("built_next", "same").
 seen("built_wide", false).
+seen("cell_field", 7).
 seen("counted", 0).
 seen("counted", 1).
 seen("counted_word", "first").
 seen("counted_word", "second").
 seen("cut", "padded").
+seen("each_name", "high").
+seen("each_name", "low").
+seen("each_rank", 1).
+seen("each_rank", 2).
+seen("each_word", "one").
+seen("each_word", "two").
+seen("elem_before", false).
+seen("elem_field", true).
+seen("elem_lent", true).
+seen("elem_swapped", true).
 seen("escaped", "tab\there A").
 seen("gate_fancy", "fancy").
 seen("gate_length", "longer").
@@ -62,11 +73,15 @@ seen("into_first", "  ").
 seen("into_rest", "same").
 seen("left", "text").
 seen("lent_day", 31).
+seen("lent_on", "ink").
 seen("lent_year", 2001).
 seen("looked", "again").
 seen("looked", "made").
+seen("mapped", "low").
 seen("own_first", "to first").
 seen("own_second", "to second").
+seen("part_field", "marked").
+seen("pushed_field", "wax").
 seen("rest_else", "a fancy one").
 seen("rest_else", "a long one").
 seen("rest_if", "a short one").
@@ -81,6 +96,7 @@ seen("scan_fed", "(fed)").
 seen("scan_group", "(in)").
 seen("scan_plain", "f(x)").
 seen("scan_plain", "out").
+seen("sifted", "high").
 seen("struct_times", 9).
 seen("struct_who", "ann").
 seen("sum", 9).

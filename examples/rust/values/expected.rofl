@@ -46,3 +46,6 @@ val_known(doubt("ask_guard", "a")). val_known(doubt("ask_piece", "a")). val_know
 val_known(doubt("ask_part", "ca,cb")). val_known(unsure("ask_part", "ca")). val_known(unsure("ask_part", "cb")).
 val_known(doubt("rest_plain", "a fancy one")). val_known(doubt("rest_else", "a plain one")).
 val_known(doubt("scan_plain", "(in)")). val_known(extra("scan_group", "f(x)")). val_known(extra("scan_fed", "raw")).
+-- which way `filter` sends a thing is the closure's to say; the order of writes onto a field or an element is not read, nor which element
+val_known(doubt("sifted", "low")). val_known(extra("mapped", "high")). val_known(extra("cell_field", 0)). val_known(extra("elem_field", false)).
+val_known(extra("part_field", "new")). val_known(extra("elem_lent", false)). val_known(extra("elem_swapped", false)). val_known(unsure("elem_before", false)).

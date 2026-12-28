@@ -45,11 +45,24 @@ starts_unknown[rust](N, unread) :- ref[value](N, _), not fed[rust](N), not said[
 names_fn_at[rust](N) :- names_fn[rust](N, _).
 self_said[rust](N) :- ref[value](N, "self").
 starts_unknown[rust](P, written) :- std_call[rust](_, R, Name), rs_writes(Name), not std_method(Name, _), place_of[rust](R, P).
+starts_unknown[rust](P, written) :- std_call[rust](_, R, Name), rs_remakes(Name), place_of[rust](R, P).
+starts_unknown[rust](P, written) :- std_call[rust](_, R, "push"), str_like[rust](R), place_of[rust](R, P).
+starts_unknown[rust](P, written) :- macro_word[rust](W, M), rs_writes_in(M), nth[tree](W, 0, R), place_of[rust](R, P).
+edb(rs_remakes).     -- the method leaves its receiver another value than it is given; types.rofl has the rest (`rs_writes`)
+edb(rs_writes_in).
+rs_remakes("push_str"). rs_remakes("insert_str"). rs_remakes("write_str"). rs_remakes("write_char"). rs_remakes("make_ascii_lowercase"). rs_remakes("make_ascii_uppercase").
+rs_remakes("copy_from_slice"). rs_remakes("copy_within"). rs_remakes("swap"). rs_remakes("fetch_add"). rs_remakes("fetch_sub"). rs_remakes("fetch_or"). rs_remakes("fetch_and").
+rs_remakes("fetch_max"). rs_remakes("fetch_min"). rs_remakes("get_or_insert_with"). rs_remakes("get_or_init").
+rs_writes_in("write!"). rs_writes_in("writeln!").
 
+-- a field that takes a part of what a call gives
+starts_unknown[rust](fld(S, Key), computed) :- spreads[rust](L, V), not rs_k[ast_rs](V, tuple_expression), nth[tree](L, _, T), field_at[rust](T, S, Key).
 -- a parser is handed the input, or what the parsers before it left of that
 starts_unknown[rust](P, computed) :- parses[rust](_, G), param[value](G, 0, P).
 -- what a call writes on a place it is lent
-more[rust](Pl) :- more[rust](V), writes_lent[rust](_, V, A), place_of[rust](A, Pl).
+more[rust](Pl) :- lent_more[rust](P), copy_arg[rust](_, A, P), place_of[rust](A, Pl).
+lent_more[rust](P) :- more[rust](V), writes_param[rust](P, V).
+lent_more[rust](P) :- lent_more[rust](P2), copy_arg[rust](_, A, P2), lent_param[rust](A, P).
 
 -- the number `enumerate` gives
 starts_unknown[rust](X, computed) :- tplace[rust](X, P, 0), val[rust](P, obj(C)), std_call[rust](C, _, "enumerate").
@@ -60,6 +73,9 @@ behind[rust](X) :- behind[rust](Y), wrap[rust](X, Y).
 starts_unknown[rust](X, written) :- behind[rust](X).
 -- something comes to E, and the model names none of it
 unknown_from[rust](E, unread) :- fed[rust](E), at[tree](E, _, _), not named_some[rust](E), not named_ctor[rust](E).
+-- a field of a holder not wholly known, which some object of its type fills with what is not named here
+unknown_from[rust](N, unread) :- fread[rust](N, O, K), field_at[rust](N, S, K), more[rust](O), fld_lit[rust](S, K, L), not may_be_lit[flow](N, L).
+fld_lit[rust](S, K, L) :- copy[rust](X, fld(S, K)), val[rust](X, lit(L)).
 named_some[rust](E) :- may_be_lit[flow](E, _).
 named_some[rust](E) :- may_be_node[flow](E, _).
 named_ctor[rust](E) :- const[rust](E, _).

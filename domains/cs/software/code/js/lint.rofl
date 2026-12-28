@@ -24,6 +24,10 @@ lint_inside(T, "via/2.1", X) :- cs_part(T), T = via(X, _).
 lint_inside(T, "via/2.2", X) :- cs_part(T), T = via(_, X).
 lint_inside(T, "made/2.1", X) :- cs_part(T), T = made(X, _).
 lint_inside(T, "made/2.2", X) :- cs_part(T), T = made(_, X).
+lint_inside(T, "dc/2.1", X) :- cs_part(T), T = dc(X, _).
+lint_inside(T, "dc/2.2", X) :- cs_part(T), T = dc(_, X).
+lint_inside(T, "dq/2.1", X) :- cs_part(T), T = dq(X, _).
+lint_inside(T, "dq/2.2", X) :- cs_part(T), T = dq(_, X).
 lint_inside(T, "what/1.1", X) :- cs_part(T), T = what(X).
 lint_inside(T, "kw/1.1", X) :- cs_part(T), T = kw(X).
 lint_inside(T, "k/2.1", X) :- cs_part(T), T = k(X, _).
@@ -251,9 +255,7 @@ shape_owed(r8247e674, instances_meet, w_lint_both_sides_of_one_instance).  -- do
 shape_owed(rb401d38f, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, gu(U)) :- at_obj[walk](E, T), new[walk](E, CD), doors_in
 shape_owed(re9e2ac44, instances_meet, w_lint_both_sides_of_one_instance).  -- open[walk](E, U) :- open[walk](E, T), j_full[walk](T, U), not is_fn[wa
 shape_owed(raf7d7148, instances_meet, w_js_every_caller_hands_one_set).  -- lands[walk](V, J) :- does[walk](O, made(K, V)), this_asks[walk](O, K, 
-shape_owed(r7e85395b, instances_meet, w_js_every_caller_hands_one_set).  -- does[walk](A, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), not k
 shape_owed(rf7b71bfd, instances_meet, w_js_every_caller_hands_one_set).  -- does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn
-shape_owed(rf8328c53, instances_meet, w_js_every_caller_hands_one_set).  -- does[walk](A, run(C)) :- socket[walk](F, I, run(C)), not kept_fn[walk]
 shape_owed(r075c48e5, instances_meet, w_js_rules_that_read_much_for_little).  -- runs_in[walk](T, J) :- wants_run[walk](T), j_tok[walk](T, U), not shut
 shape_owed(r2db4588e, instances_meet, w_js_rules_that_read_much_for_little).  -- runs_in[walk](R, J) :- wants_run[walk](R), rd_un[walk](R, U), runs_in[
 shape_owed(r7970d729, instances_meet, w_js_rules_that_read_much_for_little).  -- reads_in[walk](T, N) :- opened[walk](T), j_tok[walk](T, U), reads_in[w

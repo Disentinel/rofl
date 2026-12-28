@@ -1402,6 +1402,7 @@ Where the model stops is said too: `effect_open[effect](F)` holds when F, or
 a function it reaches by a proof, makes a call the model neither places nor
 finds in a table (a library API no row says, a call of a value, a name several
 symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
+In Rust `effect_alloc[effect](F, E)` holds when F asks for memory and the crate's own `#[global_allocator]` does E.
 In Rust `effect_handed[effect](F)` holds when F runs what it was handed (`f()` of
 a parameter): the effects are said of who hands it, and F is not `effect_free`.
 `effect_free[effect](F)` is a function with no effect and none open: every
@@ -1419,7 +1420,7 @@ of values (the module a value came out of, a name an import takes from it, a run
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
 (a function of the program it runs has What), `"one of several does"` (the call runs what the function was handed or keeps,
-`d.dispose()`, and one of the functions it may be has What), `"one of its heirs does"` (the call runs a method that has What
+`d.dispose()`, and one of the functions it may be has What), `"does unless handed another"` (what is written there as the default has What: `load(url, agent = shared())`), `"one of its heirs does"` (the call runs a method that has What
 on objects of some class, and which object it is the call does not say), `"what it was handed does"` (the call runs a function its
 caller, or the maker of its object, gave), `"later does"` (`p.then(g)`, g has What), `"a listener does"` (the object it is
 called on holds a listener that has What), `"nothing outside"` (What the API or the function of the program, which
@@ -1435,7 +1436,9 @@ another function lent (`getLogger()?.info()`, `this.withProvider(uri)`), of an e
 of a method heirs say each in its own way (`this.save()`). Who knows which it is hears it: `store.close()`, where close calls
 `this.save()`, does for a caller who has a `FileStore` what a `FileStore` does; `flush(store)` is told of by the one who hands the
 store on; the method `close` itself is said to do what any of its heirs does; and where the class filled a field with things
-of its own (`this.link = v2 ? new A() : new B()`), a call of the field does what either does. The rest is
+of its own (`this.link = v2 ? new A() : new B()`), a call of the field does what either does. Where the caller may bring his own and need
+not (`load(url, agent = shared())`, `opts.fetch ?? fetch`, `this.lookup = opts.lookup ?? this.#ask`), the call does what the default written
+in that file does, every one of them where it may be several, and a caller who hands a thing of his own is not told of it. The rest is
 `by_other[effect](F, Call, E)` (`heard[effect](Call, Listener, E)`, `open_call[effect](Call, G)`), and
 `unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it; who hands over a function whose effects are not
 known is told so, and who was handed it is not blamed for it at every caller. A method of the language on a value known to be of it
@@ -1874,7 +1877,7 @@ handed, none of the arms above, what the text itself answers: `contains`, `==`, 
 `domains/cs/software/code/rust/texts.rofl`) a branch has the inputs of the calls that open it and no other. An E that is not open is a claim, these are all of them:
 `rofl ask 'value_open[flow](E)' @rust code.rofl`, `rofl why 'value_open[flow]("NODE")' @rust code.rofl` for the way it came. Measured
 beside what 51 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
-(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 104, 9, 0, 10 of 113).
+(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 119, 10, 0, 16 of 129).
 **What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
 leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
 starts with From that itself runs a G of a file whose path starts with To

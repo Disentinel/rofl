@@ -24,3 +24,9 @@ expect("oracle::sys::sleep_a_bit", sleep).
 expect("oracle::sys::append_log", disk_write).
 expect("oracle::sys::touch", disk_write).
 expect("oracle::sys::readable", disk_read).
+-- what a buffer stands over is written by the buffer; a scope starts threads; the count of cores is read from the cgroup's files
+expect("oracle::sys::is_there", disk_meta).
+expect("oracle::sys::ask_local", net_connect).  expect("oracle::sys::ask_local", net_request).
+expect("oracle::sys::save_lines", disk_write).
+expect("oracle::sys::in_scope", thread_start).
+expect("oracle::sys::cores", os_info).  expect("oracle::sys::cores", disk_read).  expect("oracle::sys::cores", disk_meta).

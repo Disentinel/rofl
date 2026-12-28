@@ -1,5 +1,6 @@
 -- std-effects.rofl — WHAT A RUST FUNCTION DOES OUTSIDE ITS PROGRAM THROUGH THE STANDARD LIBRARY, in the words every
--- model of effects writes ([effect]: call_effect, effect_of, effect_open, effect_handed, effect_free, effect_named, api_unknown), read
+-- model of effects writes ([effect]: call_effect, effect_of, effect_open, effect_handed, effect_free, effect_named, api_unknown) and one of its own,
+-- effect_alloc[effect](F, E): F asks for memory, and the crate's own `#[global_allocator]` may do E then. Read
 -- from @rust's roles and from std's own surface (facts/std-surface.rofl, what std.rofl read from rust-src).
 --
 -- THE ABSTRACTION. core and alloc cannot reach the operating system (they build without it), so every function, method
@@ -70,8 +71,23 @@ api_effect(rust, "std::thread", "sleep", sleep).    api_effect(rust, "std::threa
 api_effect(rust, "Builder", "spawn", thread_start). api_effect(rust, "Builder", "spawn_scoped", thread_start).
 api_effect(rust, "Scope", "spawn", thread_start).
 api_effect(rust, "Instant", "now", clock).          api_effect(rust, "Instant", "elapsed", clock).
+api_effect(rust, "Receiver", "recv_timeout", clock).
 api_effect(rust, "SystemTime", "now", clock).       api_effect(rust, "SystemTime", "elapsed", clock).
 api_effect(rust, "Stdin", "read_line", stdin).      api_effect(rust, "Stdin", "lines", stdin).
+-- how many threads may run is asked of the kernel, and on Linux read from the files of the process's cgroup
+api_effect(rust, "std::thread", "available_parallelism", disk_read). api_effect(rust, "std::thread", "available_parallelism", disk_meta).
+api_effect(rust, "File", "sync_all", disk_write). api_effect(rust, "File", "sync_data", disk_write).
+api_effect(rust, "UnixStream", "connect", net_connect). api_effect(rust, "UnixListener", "bind", net_listen).
+api_effect(rust, "UnixListener", "accept", net_listen). api_effect(rust, "UnixListener", "incoming", net_listen).
+api_effect(rust, "UnixDatagram", "bind", net_listen). api_effect(rust, "UnixDatagram", "send_to", net_request).
+api_effect(rust, "UnixDatagram", "recv_from", net_request).
+-- the C library, by the path of the crate libc
+api_effect(rust, "libc", "kill", proc_signal). api_effect(rust, "libc", "fork", proc_spawn).
+api_effect(rust, "libc", "sysconf", os_info). api_effect(rust, "libc", "getrusage", os_info). api_effect(rust, "libc", "getrlimit", os_info).
+api_effect(rust, "libc", "sysctlbyname", os_info). api_effect(rust, "libc", "proc_pid_rusage", os_info).
+api_effect(rust, "libc", "statfs", disk_meta). api_effect(rust, "libc", "statvfs", disk_meta). api_effect(rust, "libc", "fstatvfs", disk_meta).
+api_effect(rust, "libc", "unlink", disk_delete). api_effect(rust, "libc", "ftruncate", disk_write).
+api_effect(rust, "libc", "posix_fallocate", disk_write). api_effect(rust, "libc", "pwrite", disk_write).
 api_effect(rust, "", "println!", stdout). api_effect(rust, "", "print!", stdout).
 api_effect(rust, "", "eprintln!", stderr). api_effect(rust, "", "eprint!", stderr). api_effect(rust, "", "dbg!", stderr).
 -- said to do nothing outside: a handle taken, a builder filled, a thread waited for
@@ -93,6 +109,15 @@ api_none(rust, "ExitStatus", "code"). api_none(rust, "TcpStream", "peer_addr"). 
 api_none(rust, "TcpStream", "set_nodelay"). api_none(rust, "TcpStream", "set_read_timeout").
 api_none(rust, "TcpStream", "set_write_timeout"). api_none(rust, "TcpListener", "local_addr").
 api_none(rust, "DirEntry", "path"). api_none(rust, "DirEntry", "file_name").
+api_none(rust, "UnixStream", "peer_addr"). api_none(rust, "UnixStream", "local_addr"). api_none(rust, "UnixStream", "set_read_timeout").
+api_none(rust, "UnixStream", "set_write_timeout"). api_none(rust, "UnixStream", "set_nonblocking"). api_none(rust, "UnixStream", "try_clone").
+api_none(rust, "UnixListener", "set_nonblocking"). api_none(rust, "UnixListener", "local_addr"). api_none(rust, "UnixListener", "try_clone").
+api_none(rust, "TcpListener", "set_nonblocking"). api_none(rust, "TcpStream", "set_nonblocking"). api_none(rust, "TcpStream", "try_clone").
+api_none(rust, "Stdio", "null"). api_none(rust, "Stdio", "piped"). api_none(rust, "Stdio", "inherit").
+api_none(rust, "std::thread", "park"). api_none(rust, "std::thread", "park_timeout"). api_none(rust, "std::mem", "transmute").
+api_none(rust, "CommandExt", "arg0"). api_none(rust, "Command", "arg0"). api_none(rust, "std::os::unix::process::CommandExt", "arg0").
+api_none(rust, "libc", "munmap"). api_none(rust, "libc", "mprotect"). api_none(rust, "libc", "madvise"). api_none(rust, "libc", "mremap").
+api_none(rust, "libc", "close"). api_none(rust, "libc", "dup2").
 -- types of those modules whose methods work on what was already read: the call that made the value did the reading
 edb(rs_quiet_type).
 rs_quiet_type("Args"). rs_quiet_type("ArgsOs"). rs_quiet_type("Vars"). rs_quiet_type("VarsOs").
@@ -135,6 +160,13 @@ loud_type(T) :- std_type(M, T), not quiet_mod(M), not rs_quiet_type(T).
 -- (a quiet type's method written in a loud module is a platform's extension, `OsStrExt::as_bytes`: still quiet)
 quiet_owner(T) :- std_method(M, T, _), quiet_mod(M), not loud_type(T).
 quiet_owner(Tr) :- std_trait_fn(M, Tr, _), quiet_mod(M), not loud_type(Tr).
+-- the numbers and the atomics: core writes their methods by macros, and the surface has none of them under the type
+quiet_owner(T) :- rs_plain(T).
+edb(rs_plain).
+rs_plain("i8"). rs_plain("i16"). rs_plain("i32"). rs_plain("i64"). rs_plain("i128"). rs_plain("isize"). rs_plain("u8"). rs_plain("u16").
+rs_plain("u32"). rs_plain("u64"). rs_plain("u128"). rs_plain("usize"). rs_plain("f32"). rs_plain("f64"). rs_plain("bool"). rs_plain("char").
+rs_plain("AtomicI8"). rs_plain("AtomicI16"). rs_plain("AtomicI32"). rs_plain("AtomicI64"). rs_plain("AtomicIsize"). rs_plain("AtomicU8").
+rs_plain("AtomicU16"). rs_plain("AtomicU32"). rs_plain("AtomicU64"). rs_plain("AtomicUsize"). rs_plain("AtomicBool"). rs_plain("AtomicPtr").
 -- a method that answers a trait std declares where it is quiet (AsFd's as_fd, Display's fmt) is quiet in every impl
 loud_method(T, N) :- std_method(M, T, N), not quiet_mod(M), not rs_quiet_type(T), not quiet_owner(T), not quiet_answer(T, N).
 quiet_answer(T, N) :- std_impl(_, T, Tr), std_trait_fn(M, Tr, N), quiet_mod(M).
@@ -182,6 +214,7 @@ any_path(N, T) :- path_step[rust](P, N), any_path(P, PT), member[value](N, P, Na
 last_seg(Q, T) :- path_call(_, Q, _), N is str_segs(Q, "::"), I is N - 1, T is str_seg(Q, "::", I).
 std_owner(T) :- std_type(_, T).
 std_owner(T) :- std_method(_, T, _).
+std_owner(T) :- rs_plain(T).
 -- the root a call is read under: the type, else the module
 call_at(C, T, K) :- path_call(C, Q, K), last_seg(Q, T), std_owner(T), not foreign_call(C).
 call_at(C, Q, K) :- path_call(C, Q, K), pub_fn(Q, K, _).
@@ -197,12 +230,28 @@ mcall(C, Recv, N) :- callee[value](C, M), member[value](M, Recv, N), not path_te
 rt(C, T) :- call_at(C, O, K), ret_m(O, K, T).
 rt(C, T) :- call_at(C, Q, K), ret_fn(Q, K, T).
 rt(C, T) :- mcall(C, R, N), rt(R, O), ret_m(O, N, T).
+rt(C, "UnixStream") :- call_at(C, "UnixStream", "connect").
+rt(C, T) :- mcall(C, R, "try_clone"), rt(R, T).
 -- a method the type does not have is its holder's, and keeps the type (`File::open(p).unwrap()`)
 rt(C, T) :- mcall(C, R, N), rt(R, T), not rs_has(T, N).
+-- a method of what the type stands for: `line.lines()` of a String is of str, `dir.is_file()` of a PathBuf of Path
+rt(R, T2) :- mcall(_, R, N), rt(R, T), rs_stands_for(T, T2), rs_has(T2, N).
+edb(rs_stands_for).
+rs_stands_for("String", "str"). rs_stands_for("Vec", "[]"). rs_stands_for("PathBuf", "Path"). rs_stands_for("OsString", "OsStr").
+rs_stands_for("CString", "CStr").
+-- and of what a holder holds: `CACHE.lock()` of a LazyLock<Mutex<..>> is of the Mutex
+rt(R, T2) :- mcall(_, R, N), ty[rust](R, Ty), word_of[rust](Ty, W), rs_opens(W), not rs_has(W, N), targ[rust](Ty, 0, X), word_of[rust](X, T2), std_owner(T2).
+edb(rs_opens).
+rs_opens("LazyLock"). rs_opens("LazyCell"). rs_opens("MutexGuard"). rs_opens("RwLockReadGuard"). rs_opens("RwLockWriteGuard"). rs_opens("Ref").
+rs_opens("RefMut"). rs_opens("BufWriter"). rs_opens("BufReader"). rs_opens("ManuallyDrop").
+-- `std::thread::scope(|s| s.spawn(..))`: s is the Scope
+rt(N, "Scope") :- call_at(C, "std::thread", "scope"), nth[tree](C, 0, Cl), param[value](Cl, 0, P), denotes[rust](N, P), ref[value](N, _).
 -- through `?`, `&`, `*`, a local, a parameter or a field of declared type
 rt(N, T) :- passes[value](N, X), rt(X, T).
 rt(N, T) :- unary[value](N, _, X), rt(X, T).
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), rt(V, T).
+-- `let Ok(mut c) = UnixStream::connect(at) else ..`
+rt(N, T) :- ref[value](N, _), denotes[rust](N, B), ctor_part[rust](P, _, B), assign[value](_, P, V), rt(V, T).
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), declared[value](B, Ty), ty_name(Ty, T).
 rt(N, T) :- field_at[rust](N, D, Key), field_type[rust](D, Key, Ty), ty_name(Ty, T).
 -- and the type types.rofl finds: of a field of a field, of what a function of the crate gives, of a closure's parameter
@@ -218,8 +267,16 @@ ty_name(Ty, T) :- callee[type](Ty, H), type_word[rust](H, W), holder(W), nth[tre
 call_effect[effect](C, E) :- call_at(C, R, K), api_effect(rust, R, K, E).
 call_effect[effect](C, E) :- mcall(C, Recv, N), rt(Recv, T), api_effect(rust, T, N, E).
 call_effect[effect](C, E) :- mcall(C, Recv, N), rt(Recv, T), rs_io(T, Tr, E), std_trait_fn(_, Tr, N).
+-- through a buffer it is done to what the buffer stands over
+call_effect[effect](C, E) :- mcall(C, Recv, N), buffered(Recv, T), rs_io(T, Tr, E), std_trait_fn(_, Tr, N).
+buffered(R, T) :- acted_on(R), ty[rust](R, Ty), word_of[rust](Ty, W), rs_buffer(W), targ[rust](Ty, 0, X), word_of[rust](X, T).
+buffered(C, T) :- call_at(C, W, "new"), rs_buffer(W), nth[tree](C, 0, X), rt(X, T).
+buffered(N, T) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), buffered(V, T).
+edb(rs_buffer).
+rs_buffer("BufWriter"). rs_buffer("BufReader"). rs_buffer("LineWriter").
 -- `write!(w, ..)` writes to w: a File, a stream, a socket
 call_effect[effect](C, E) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W), rt(W, T), rs_io(T, "Write", E).
+call_effect[effect](C, E) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W), buffered(W, T), rs_io(T, "Write", E).
 writes_macro("write!"). writes_macro("writeln!").
 edb(writes_macro).
 -- `open` on an OpenOptions does what that one object was told to open for: along the chain that made it, or by a
@@ -244,8 +301,11 @@ said(C) :- call_at(C, Q, K), quiet_fn(Q, K), not api_effect(rust, Q, K, _).
 said(C) :- call_at(C, "", N), quiet_macro(N), not writes_macro(N).
 said(C) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W), rt(W, T), not rs_io(T, "Write", _).
 said(C) :- callee[value](C, F), ref[value](F, N), prelude_ctor(N).
+said(C) :- callee[value](C, F), ref[value](F, "drop"), not own_call(C).      -- the `drop` of the thing itself is drops[rust]
 -- `Poll::Ready(x)`, `Ordering::Less`: a variant or a tuple struct of std's (a capital where a function has none) is made
 said(C) :- path_call(C, Q, K), last_seg(Q, T), std_owner(T), H is str_sub(K, 0, 1), H != "_", not api_lower(H).
+-- `std::cmp::Reverse(x)`: the same, by its module
+said(C) :- std_path(C), path_call(C, _, K), H is str_sub(K, 0, 1), H != "_", not api_lower(H).
 said(C) :- mcall(C, Recv, N), rt(Recv, T), api_none(rust, T, N).
 said(C) :- mcall(C, Recv, N), rt(Recv, T), rs_has(T, N), not loud_method(T, N), not api_effect(rust, T, N, _), not io_said(T, N).
 io_said(T, N) :- rs_io(T, Tr, _), std_trait_fn(_, Tr, N).
@@ -257,6 +317,14 @@ named_loud(N) :- api_effect(rust, _, N, _).
 named(N) :- rs_has(_, N).
 named(N) :- std_macro_fn(M, N), quiet_mod(M).
 said(C) :- mcall(C, Recv, N), not typed_has(C), named(N), not named_loud(N), not foreign(Recv).
+-- a method of a number, whoever made the number; and `is_null` of a pointer, a type no surface row names
+said(C) :- mcall(C, Recv, _), rt(Recv, T), rs_plain(T).
+said(C) :- mcall(C, _, "is_null").
+-- what the name alone says: every type of std with a method of the name does the same by it (`p.canonicalize()`)
+call_effect[effect](C, E) :- mcall(C, Recv, N), one_way(N, E), not typed(Recv), not foreign(Recv).
+typed(R) :- rt(R, _).
+one_way(N, E) :- api_effect(rust, T, N, E), rs_has(T, N), not other_way(N, E).
+other_way(N, E) :- api_effect(rust, _, N, E), rs_has(T, N), not api_effect(rust, T, N, E).
 -- A VALUE A LIBRARY OUTSIDE STD MADE: by a call of a path outside std, or a method of such a value, or of a type
 -- declared that neither std nor the crate has
 std_seg("std"). std_seg("core"). std_seg("alloc").
@@ -293,7 +361,29 @@ effect_handed[effect](F) :- runs_its(F, _).
 runs_its(F, I) :- callee[value](C, X), its_param(F, I, X), mark[value](C, call).
 runs_its(F, I) :- call_arg[rust](_, G, J, X), runs_its(G, J), its_param(F, I, X).
 its_param(F, I, X) :- ref[value](X, _), denotes[rust](X, P), param[value](F, I, P), fn_item[rust](F).
-effect_free[effect](F) :- fn_item[rust](F), not has_effect(F), not effect_open[effect](F), not effect_handed[effect](F).
+its_param(F, I, X) :- path_call(X, "std::panic", "AssertUnwindSafe"), nth[tree](X, 0, Y), its_param(F, I, Y).
+runs_its(F, I) :- call_at(C, "std::panic", "catch_unwind"), nth[tree](C, 0, X), its_param(F, I, X).
+-- THE PROGRAM'S OWN ALLOCATOR (`#[global_allocator]`): what it does outside, any function that allocates may do
+effect_alloc[effect](F, E) :- allocates(F), alloc_does(E).
+by_alloc(F) :- effect_alloc[effect](F, _).
+alloc_does(E) :- rs_text[ast_rs](_, "global_allocator"), trait_word[rust](I, "GlobalAlloc"), has[value](I, G), effect_of[effect](G, E).
+allocates(F) :- alloc_does(_), alloc_call(C), fn_around[rust](F, C).
+allocates(F) :- runs[rust](C, G), allocates(G), fn_around[rust](F, C).
+alloc_call(C) :- mcall(C, _, N), grows(N).
+alloc_call(C) :- mcall(C, _, N), std_ret(_, _, N, T), rs_on_heap(T).
+alloc_call(C) :- path_call(C, _, N), std_ret(_, _, N, T), rs_on_heap(T), N != "new".
+alloc_call(C) :- call_at(C, T, "new"), rs_boxes(T).
+alloc_call(C) :- foreign(C).
+alloc_call(C) :- call_at(C, "", N), rs_alloc_macro(N).
+grows("push"). grows("push_str"). grows("insert"). grows("extend"). grows("extend_from_slice"). grows("reserve"). grows("resize"). grows("append").
+grows("collect"). grows("clone"). grows("push_back"). grows("push_front"). grows("or_insert_with"). grows("or_default"). grows("or_insert").
+grows("resize_with"). grows("reserve_exact"). grows("write_str").
+edb(grows).
+edb(rs_on_heap). edb(rs_boxes). edb(rs_alloc_macro).
+rs_on_heap("Vec"). rs_on_heap("String"). rs_on_heap("PathBuf"). rs_on_heap("OsString"). rs_on_heap("Box"). rs_on_heap("CString").
+rs_boxes("Box"). rs_boxes("Rc"). rs_boxes("Arc").
+rs_alloc_macro("vec!"). rs_alloc_macro("format!").
+effect_free[effect](F) :- fn_item[rust](F), not has_effect(F), not effect_open[effect](F), not effect_handed[effect](F), not by_alloc(F).
 effect_named[effect](Q, E) :- effect_of[effect](F, E), fn_q[rust](F, Q).
 -- the open calls by the name they are called by, for the next row to cover
 open_key(C, R, K) :- open_site(C), call_at(C, R, K).
