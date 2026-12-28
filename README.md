@@ -81,7 +81,7 @@ any `.rofl.md` as a notebook. The npm package `rofl` is someone else's; this one
   corpus larger than memory, several machines on one world.
 - [docs/language.md](docs/language.md): the grammar, the kernel's vocabulary and its own programs.
 - [docs/README.md](docs/README.md): the design decisions, by what they bind.
-- [docs/releases/2.1.md](docs/releases/2.1.md): what the current version changed; [docs/releases/](docs/releases/) the ones before.
+- [docs/releases/2.2.md](docs/releases/2.2.md): what the current version changed; [docs/releases/](docs/releases/) the ones before.
 
 ## Status
 
