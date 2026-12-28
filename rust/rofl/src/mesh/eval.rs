@@ -5353,7 +5353,7 @@ impl Worker {
     /// every worker is told the cell, to derive it again from what is left.
     fn cells_gone(&mut self, s: u32) {
         let prog = Arc::clone(&self.prog);
-        let mut cells: crate::mesh::HashSet<(usize, Vec<Val>)> = Default::default();
+        let mut cells: crate::mesh::HashMap<(usize, Vec<Val>), usize> = Default::default();
         for &(r, i) in &self.cx.over_rows {
             let r = r as usize;
             let (Some(_), Some(k)) = (&prog.rels[r].lat, prog.rels[r].own) else { continue };
@@ -5362,25 +5362,18 @@ impl Worker {
             }
             let row = self.cx.sets[r].row(i as usize);
             if !self.cx.held.contains(&fid(r, row)) {
-                cells.insert((r, row[..k].to_vec()));
+                cells.insert((r, row[..k].to_vec()), i as usize);
             }
         }
         if cells.is_empty() {
             return;
         }
         // (only the cells that go: a cell whose rows that may go are all held keeps the value it holds)
-        let sets = &self.cx.sets;
-        let more: Vec<(u32, u32)> = self
-            .cx
-            .over_rows
-            .iter()
-            .filter(|&&(r, i)| prog.rels[r as usize].stratum == s && prog.rels[r as usize].own.is_some_and(|k| prog.rels[r as usize].lat.is_some() && cells.contains(&(r as usize, sets[r as usize].row(i as usize)[..k].to_vec()))))
-            .flat_map(|&(r, i)| sets[r as usize].key_rows(i as usize).into_iter().map(move |j| (r, j as u32)))
-            .collect();
+        let more: Vec<(u32, u32)> = cells.iter().flat_map(|(c, &i)| self.cx.sets[c.0].key_rows(i).into_iter().map(|j| (c.0 as u32, j as u32))).collect();
         self.cx.over_rows.extend(more);
         self.cx.over_rows.sort_unstable();
         self.cx.over_rows.dedup();
-        for (rel, key) in cells {
+        for (rel, key) in cells.into_keys() {
             for o in (0..self.cx.peers).filter(|&o| o != self.cx.me) {
                 self.cx.out_hop[o].push(RSD | rel as u64);
                 self.cx.out_hop[o].extend_from_slice(&key);
