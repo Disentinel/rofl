@@ -6,7 +6,7 @@
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
 | [js-answers](js-answers.rofl.md) | 106 | 52 | 8 | 43 | 1 | 205 | 25 | 1 | 6 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 226 | 68 | 4 | 56 | 2 | 361 | 29 | 3 | 20 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 249 | 71 | 4 | 57 | 2 | 377 | 31 | 5 | 20 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 628 | 215 | 104 | 100 | 31 | 964 | 97 | 9 | 60 | 0 |
@@ -22,7 +22,7 @@
 | [js-es-effects](js-es-effects.rofl.md) | 186 | 38 | 3 | 25 | 0 | 94 | 17 | 5 | 18 | 0 |
 | [js-fields](js-fields.rofl.md) | 52 | 22 | 1 | 18 | 0 | 93 | 10 | 1 | 5 | 0 |
 | [js-globals](js-globals.rofl.md) | 31 | 18 | 16 | 0 | 0 | 34 | 0 | 1 | 5 | 0 |
-| [js-guards](js-guards.rofl.md) | 83 | 39 | 0 | 36 | 0 | 159 | 13 | 2 | 9 | 0 |
+| [js-guards](js-guards.rofl.md) | 234 | 99 | 0 | 90 | 1 | 487 | 43 | 3 | 14 | 0 |
 | [js-host](js-host.rofl.md) | 77 | 59 | 45 | 13 | 3 | 107 | 9 | 1 | 18 | 0 |
 | [js-jsx](js-jsx.rofl.md) | 67 | 36 | 8 | 24 | 1 | 67 | 4 | 1 | 6 | 0 |
 | [js-libraries](js-libraries.rofl.md) | 149 | 31 | 3 | 20 | 0 | 72 | 9 | 8 | 1 | 0 |
@@ -34,7 +34,8 @@
 | [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 98 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
-| [js-taint](js-taint.rofl.md) | 150 | 40 | 0 | 27 | 1 | 218 | 15 | 7 | 9 | 0 |
+| [js-taint-checks](js-taint-checks.rofl.md) | 417 | 125 | 1 | 95 | 0 | 524 | 42 | 17 | 20 | 0 |
+| [js-taint](js-taint.rofl.md) | 305 | 84 | 0 | 66 | 2 | 490 | 39 | 8 | 13 | 0 |
 | [js-text](js-text.rofl.md) | 277 | 122 | 15 | 100 | 2 | 416 | 40 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
@@ -66,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 239 | 87 | 15 | 70 | 0 | 475 | 50 | 0 | 17 | 0 |
 
-2955 heads without a phrase across these files.
+3106 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2147,62 +2148,98 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `effect_of` in the effect and in the flow
 - `uses` in the code and in the audit
 - `lost_at` in the walk and in the audit
+- `asked` in the task and in the gate
+- `asks_of` in the task and in the gate
+- `default_of` in the walk and in the gate
 - `key_at` in the flow and in the walk
 - `lands` in the flow and in the walk
 - `asks_at` in the gate and in the walk
+- `hands_on` in the gate and in the walk
 - `member_at` in the flow and in the walk
+- `tells` in the gate and in the walk
 - `new_fn` in the flow and in the walk
+- `stands_for` in the gate and in the walk
 - `one_of` in the effect and in the walk
 - `made_of` in the flow and in the walk
 - `does` in the walk and in the search
+- `checked` in the task and in the taint
+- `switched` in the gate and in the taint
+- `put_at` in the walk and in the taint
 - `whole` in the fixpointplan and in the taint
+- `handed_run` in the effect and in the taint
+- `field_put` in the gate and in the taint
+- `input_of` in the flow and in the taint
+- `own_call` in the walk and in the taint
+- `given_out` in the code and in the taint
+- `written` in the gate and in the walk
 - `elem_at` in the flow and in the walk
 - `site` in the code and in the walk
 - `field_site` in the field and in the walk
+- `place` in the taint and in the typed
 - `part_at` in the walk and in the typed
 - `written_in` in the error and in the typed
 - `unknown_call` in the code and in the typed
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
+- `if_test` in the taint and in the walk
+- `fallen_into` in the gate and in the walk
+- `stands` in the taint and in the walk
 - `handed_in` in the flow and in the walk
 - `lets_out` in the error and in the walk
 - `turned` in the task and in the walk
-- `given_out` in the code and in the walk
 - `runs` in the code and in the walk
 - `open_call` in the effect and in the walk
+- `put_back` in the taint and in the walk
+- `promised` in the effect and in the walk
+- `brought_in` in the taint and in the walk
+- `hands_key` in the main and in the walk
 - `given_run` in the code and in the walk
+- `gives_handed` in the taint and in the walk
 - `handed_fn` in the flow and in the walk
-- `handed_run` in the effect and in the walk
 - `heard` in the effect and in the walk
 - `piece` in the flow and in the walk
 - `shape` in the code and in the walk
+- `unsaid` in the gate and in the walk
+- `direct` in the gate and in the walk
 - `own_name` in the code and in the walk
+- `either` in the main and in the walk
 - `unsure` in the code and in the walk
+- `leads_on` in the gate and in the walk
+- `compares` in the gate and in the main
 - `type_word` in the code and in the main
 - `is_param` in the flow and in the walk
 - `pat_default` in the code and in the walk
+- `defaulted` in the gate and in the walk
 - `handed_out` in the flow and in the walk
 - `own_key` in the flow and in the walk
-- `place` in the typed and in the walk
 - `open_key` in the flow and in the walk
-- `asked` in the task and in the walk
+- `comes_to` in the gate and in the walk
 - `guard` in the race and in the walk
+- `plain` in the gate and in the walk
 - `own_param` in the typed and in the walk
 - `own_run` in the task and in the walk
 - `made_cls` in the typed and in the walk
 - `carries` in the taint and in the walk
+- `own_this` in the taint and in the walk
 - `given` in the typed and in the walk
 - `by_class` in the effect and in the walk
+- `put_later` in the taint and in the walk
 - `own_read` in the flow and in the walk
+- `settled_in` in the taint and in the walk
 - `acts` in the flow and in the walk
 - `behind` in the task and in the walk
 - `puts_in` in the main and in the walk
+- `comes_in` in the gate and in the walk
+- `shut` in the gate and in the walk
 - `passes` in the field and in the walk
 - `own_new` in the effect and in the walk
 - `names_type` in the flow and in the walk
 - `rest_at` in the code and in the walk
 - `tried` in the flow and in the walk
+- `comes` in the taint and in the walk
 - `up` in the typed and in the walk
+- `settles` in the taint and in the walk
+- `says` in the taint and in the walk
 - `returns` in the flow and in the walk
 - `assigned` in the code and in the walk
 - `guarded` in the code and in the walk

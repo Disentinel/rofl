@@ -339,7 +339,7 @@ impl Sources {
             }
         }
         let (own, word) = self.said(p, name);
-        let of = if own && p > 0 && self.macros.contains_key(&(p, word.to_string())) { p } else { *self.links.get(&(p, name.to_string()))? };
+        let of = if own && p > 0 && self.macros.contains_key(&(p, word.to_string())) { p } else { *self.links.get(&(p, name.to_string())).or_else(|| self.links.get(&(0, name.to_string())))? };
         let all = self.macros.get(&(of, word.to_string()))?;
         all.iter().find(|m| !m.gated).or(all.first())
     }
@@ -379,6 +379,11 @@ impl Sources {
             } else {
                 None
             };
+            // `bitflags::bitflags!` in the body of a macro is a path of the crate that calls it
+            if of.is_none() && p > 0 && name.contains("::") {
+                todo.push((0, name));
+                continue;
+            }
             let Some(of) = of.filter(|of| p > 0 || *of > 0) else { continue };
             if of != p {
                 self.links.insert((p, name), of);
@@ -1206,6 +1211,8 @@ fn scan() {
             far::Row::Hands(o, n, i, j, what) => ("far_hands", vec![q(&o), q(&n), i.to_string(), j.to_string(), q(&what)]),
             far::Row::Trait(o) => ("far_trait", vec![q(&o)]),
             far::Row::Alias(o, j) => ("far_alias", vec![q(&o), j.to_string()]),
+            far::Row::Part(o, n, part, what) => ("far_part", vec![q(&o), q(&n), q(&part), q(&what)]),
+            far::Row::HandsPart(o, n, i, j, part) => ("far_hands_part", vec![q(&o), q(&n), i.to_string(), j.to_string(), q(&part)]),
         };
         if columns {
             crates.fact(rel, &args.iter().map(|a| &**a).collect::<Vec<_>>());

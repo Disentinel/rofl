@@ -5520,8 +5520,11 @@ work_state(w_rust_types_through_serde, done).
 work_closed_by(w_rust_types_through_serde, "domains/cs/software/code/rust/serde.rofl").
 work_closed_by(w_rust_types_through_serde, "examples/rust/runs/src/read_in.rs").
 work(w_rust_what_a_package_writes,
-  "WHAT A MACRO OR A GENERIC METHOD OF ANOTHER PACKAGE WRITES IS NOT READ (2026-12-27): 14 of the 114 misses. `bitflags!` of ron's tests (7) writes the methods that run, `radium::if_atomic!` of bitvec (2) the impl for AtomicU8, `prop_filter(move |m| m.len() >= n)` of im (4) takes the value of a strategy of proptest, `write_bit` of bitvec's pointer (1) goes through the crate wyz. far.rs reads signatures of a package, not its macro_rules nor its associated types. Next: expand a macro_rules of a package where the crate calls it, as expand.rs does with the crate's own.").
-work_state(w_rust_what_a_package_writes, open).
+  "WHAT A MACRO OR A GENERIC METHOD OF ANOTHER PACKAGE WRITES IS NOT READ (2026-12-27): 14 of the 114 misses. `bitflags!` of ron's tests (7) writes the methods that run, `radium::if_atomic!` of bitvec (2) the impl for AtomicU8, `prop_filter(move |m| m.len() >= n)` of im (4) takes the value of a strategy of proptest, `write_bit` of bitvec's pointer (1) goes through the crate wyz. far.rs reads signatures of a package, not its macro_rules nor its associated types. Next: expand a macro_rules of a package where the crate calls it, as expand.rs does with the crate's own. CLOSED 2026-12-28 (f_rust_half_the_misses_of_a_package_were_the_judge_s): all 14. The macros were expanded already; eight of the nine rows of `bitflags!` and `if_atomic!` were the judge taking one type for another of its name.").
+work_state(w_rust_what_a_package_writes, done).
+work_closed_by(w_rust_what_a_package_writes, "domains/cs/software/code/rust/scanner/rs_tree/src/far.rs").
+work_closed_by(w_rust_what_a_package_writes, "domains/cs/software/code/rust/record/seen.ts").
+work_closed_by(w_rust_what_a_package_writes, "examples/rust/runs/src/by_package.rs").
 work(w_rust_record_a_line_of_the_compiler,
   "SOME CALLS ARE RECORDED ON A LINE THAT DOES NOT CALL (2026-12-27): 10 of the 114 misses are of rs:record, not of the model. bigdecimal 9: a call of a macro laid on `self` and on `type Output = BigDecimal;` (impl_ops_mul.rs:46 and 60), a test named by `paste!` said to call another test (multiplication.tests.rs:516). bitvec 1: slice/tests.rs:257. The debug information gives them the line of another expansion. Next: in record/seen.ts drop a pair whose caller's line has no call in the text and whose callee the same function calls on another line.").
 work_state(w_rust_record_a_line_of_the_compiler, open).
@@ -5926,9 +5929,23 @@ work(w_js_a_test_the_flow_decides_is_not_read_by_the_order,
 work_state(w_js_a_test_the_flow_decides_is_not_read_by_the_order, open).
 work(w_js_taint_sinks_that_run_text,
   "CODE THAT RUNS A TEXT OTHER THAN BY eval( AND Function( IS NO SINK (2026-12-27, SecBench.js): `vm.runInNewContext(code)` (safe-eval), `(0, eval)(text)` (value-censorship), exec handed on through a promise (local-devices, aaptjs, async-git). 15 of the 286 vulnerabilities with a line are lost because the line itself is no sink to the model; 7 more are a sink no way leads to.").
-work_state(w_js_taint_sinks_that_run_text, open).
+work_state(w_js_taint_sinks_that_run_text, done).
+work_spawned(w_js_taint_sinks_that_run_text, f_a_check_is_read_by_what_it_lets_through).
 work(w_js_taint_does_not_see_a_check,
   "A CHECK OR AN ESCAPE ON THE WAY OF AN INPUT CHANGES NOTHING IN tainted AND sinks_arg (2026-12-27). Of 50 packages of SecBench.js whose vulnerable line the model names and whose repaired version is on npm, 34 name as many ways in the repaired version: the repair tests the text or escapes it, and the way stays. Next: read the 34 and say which repairs are of one form (a test that throws, a list of allowed names, execFile instead of exec, path.normalize with startsWith); some repairs only change what a caller passes and no way will go.").
+work_state(w_js_taint_does_not_see_a_check, done).
+work_spawned(w_js_taint_does_not_see_a_check, f_a_check_is_read_by_what_it_lets_through).
+work(w_js_taint_a_check_in_the_caller,
+  "A CHECK THAT STANDS IN THE CALLER IS NOT PUT TO THE FUNCTION IT GUARDS (2026-12-28). sinks_arg says what a function does with whatever it is handed, and three repaired packages of SecBench.js (@vivaxy/here, hangersteak, node-srv) test the path where they call it: the inner function still takes anything, so the row stays, rightly for the function and wrongly for the package. Next: a second question over the entries of the package alone, a way from what the outside hands in (a parameter of an export, a request) to the sink with every check on it, and the judge to ask that one.").
+work_state(w_js_taint_a_check_in_the_caller, done).
+work_spawned(w_js_taint_a_check_in_the_caller, f_a_function_is_as_open_as_its_callers).
+work(w_js_taint_through_fields_of_an_instance,
+  "AN INPUT PUT IN A FIELD OF `this` BY ONE METHOD AND READ BY ANOTHER IS LOST (2026-12-28). wifiscanner, pdf-image, pdfinfojs and file-static-server of SecBench.js keep the name of the file or the interface in the instance, and the vulnerable line is a sink no way leads to. The settings already go by cfg_field; the same for arg(F, I) and src(S) was the dear part in Rust (arg labels riding the fields: 2.36 billion steps). Next: a summary of the class, which parameter of the constructor its field holds, asked only where the field is at a sink.").
+work_state(w_js_taint_through_fields_of_an_instance, done).
+work_spawned(w_js_taint_through_fields_of_an_instance, f_a_function_is_as_open_as_its_callers).
+work(w_js_taint_sinks_of_other_packages,
+  "A SINK INSIDE A PACKAGE THAT IS NOT IN THE CORPUS IS NOT SEEN (2026-12-28): async-execute, exec-limiter, platform-command start a process for async-git, gry and lycwed of SecBench.js, generate-function runs the text is-my-json-valid builds. A row each in js-effects.rofl would hold five packages; what is general is to scan the dependency beside the program. Two more are lost because the file has no extension (`#!/usr/bin/env node`: http-live-simulator, public) and the scanner takes no such file. Next: the scanner reads what package.json names under bin, whatever its name.").
+work_state(w_js_taint_sinks_of_other_packages, open).
 work_state(w_js_taint_does_not_see_a_check, open).
 work(w_js_a_throw_at_the_top_of_a_file,
   "throw_caught SAYS NOTHING OF A throw WRITTEN OUTSIDE ANY FUNCTION (2026-12-28): `try { throw new Error('x') } catch (e) {}` at the top of a file. throw_fn (js-errors.rofl) names the function of the throw, and there is none. 161 of 175 throws of 200 programs without input are missed so, and no throw within a function. Next: the file takes the place of the function, as effect_when does by top_call; then `js:record` over the programs (measure.rofl, no_input).").
@@ -5954,7 +5971,9 @@ work(w_js_a_global_no_table_knows_is_undefined,
 work_state(w_js_a_global_no_table_knows_is_undefined, open).
 work(w_js_a_flag_compared_is_no_condition,
   "AN EFFECT UNDER `if (mode === 'w')` OR A switch ON A FLAG IS SAID TO COME ALWAYS (2026-12-28): effect_off names 275 of 626 calls whose literal argument shuts the effect off, and is never wrong. js-guards.rofl says it reads no comparison. Next: a test against a literal is a condition as `truthy` is, with the literal; the programs are in js-measure/flags of the project files.").
-work_state(w_js_a_flag_compared_is_no_condition, open).
+work_state(w_js_a_flag_compared_is_no_condition, done).
+work_closed_by(w_js_a_flag_compared_is_no_condition, "domains/cs/software/code/js/rules/js-guards.rofl").
+work_closed_by(w_js_a_flag_compared_is_no_condition, "examples/checks/guards/src/app.js").
 work(w_js_scan_stops_at_a_dead_link,
   "THE JS SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A LINK TO A FILE THAT IS NOT THERE (2026-12-28): `npm run scan -- DIR` over a DIR with a dangling symlink named x.js leaves no facts file. Next: name the link among the files refused and go on.").
 work_state(w_js_scan_stops_at_a_dead_link, open).
@@ -6007,7 +6026,7 @@ work(w_rust_values_are_mostly_not_named,
 work_state(w_rust_values_are_mostly_not_named, done).
 work_closed_by(w_rust_values_are_mostly_not_named, "domains/cs/software/code/rust/unknown.rofl").
 work(w_rust_a_literal_stands_where_its_type_cannot,
-  "THE MODEL NAMES A TEXT WHERE ANOTHER TEXT OF THE SAME KIND STANDS (2026-12-28). A literal of another type than the place, and a piece of a text named as the text, are refused now (kind_at, slice_piece, letter_of of domains/cs/software/code/rust/values.rofl): 2967 of 85 968 literals named are of a wrong type, where 12 187 of 69 609 were. What is left is mostly one thing: a function many tests call names the input of every one of them at each of its lines, those too that only an input of one shape reaches (chrono's parse and scan, fancy-regex's Parser: 42 889 of the 59 346 literals no run showed). Next: a value under a test of itself (`match`, `starts_with`) keeps only those that pass it.").
+  "THE MODEL NAMES A TEXT WHERE ANOTHER TEXT OF THE SAME KIND STANDS (2026-12-28). A literal of another type than the place, and a piece of a text named as the text, are refused now (kind_at, slice_piece, letter_of of domains/cs/software/code/rust/values.rofl): 2967 of 85 968 literals named are of a wrong type, where 12 187 of 69 609 were. A read of a local has only what the writes before it left (order.rofl): of the texts a full run shows to be false 26 718 became 12 128. Left, by that judge: 6183 in chrono and 2967 in fancy-regex, where a branch only an input of one shape reaches (`Item::Fixed(RFC2822) =>`, `return Err(unknown_flag(self.re, ..))`) is given every input of its function; 1971 in winnow, whose `parse_next(&mut self, i) { self(i) }` hands every function run through it the texts of all the others. Next: that last one, an argument kept with the function it was handed beside").
 work_state(w_rust_a_literal_stands_where_its_type_cannot, open).
 work(w_rust_scanner_loses_an_escape_by_its_number,
   "THE SCANNER READS `\\u{29B6}` AS THE TEXT u{29B6} AND `\\x41` AS x41 (2026-12-28): cooked (domains/cs/software/code/rust/scanner/rs_tree/src/main.rs) knows the escapes of one letter only, so a character written by its number is a text that is nowhere in the program. quick-xml's table of entities and gimli's of letters are all so.").
