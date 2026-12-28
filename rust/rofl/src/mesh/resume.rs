@@ -56,7 +56,7 @@ pub struct State {
 }
 
 /// What a world holds unknown, kept beside the facts given under names no relation has: each relation's rows with `?` before
-/// its name, and the rules that met a fault, which a change runs again.
+/// its name, the rules that met a fault, which a change runs again, and the lattice cells held unknown, which it derives again.
 pub fn unknown_facts(prog: &Program, unk: &[(usize, Vec<u64>)]) -> Facts {
     use std::sync::atomic::Ordering::Relaxed;
     let last = *prog.said_anew.lock().unwrap();
@@ -65,6 +65,13 @@ pub fn unknown_facts(prog: &Program, unk: &[(usize, Vec<u64>)]) -> Facts {
     if !faulted.is_empty() {
         out.push((FAULTED.into(), 1, faulted));
     }
+    let hold = prog.hold.lock().unwrap();
+    let mut held: std::collections::BTreeMap<usize, Vec<&Vec<u64>>> = Default::default();
+    if hold.at > 0 { hold.back.iter().for_each(|(r, k)| held.entry(*r).or_default().push(k)) } else { prog.held_holes.iter().for_each(|(r, k)| held.entry(*r).or_default().push(k)) }
+    out.extend(held.into_iter().map(|(r, mut keys)| {
+        keys.sort_unstable();
+        (format!("{CELLS}{}", prog.rels[r].name), prog.rels[r].arity - 1, keys.into_iter().flatten().copied().collect())
+    }));
     if super::delta::holds_deep(prog) {
         out.push((UNSAID.into(), 1, Vec::new()));
     }
@@ -72,6 +79,7 @@ pub fn unknown_facts(prog: &Program, unk: &[(usize, Vec<u64>)]) -> Facts {
 }
 const FAULTED: &str = "?$faulted";
 const UNSAID: &str = "?$unsaid";
+const CELLS: &str = "?$cells ";
 
 impl State {
     /// The unknowns kept among the facts given, taken from them: why a change can not say them again, where it can not.
@@ -82,13 +90,21 @@ impl State {
         for (name, a, rows) in unknown {
             let deep = name == UNSAID || prog.rel_ix.get(&(name[1..].to_string(), a)).is_some_and(|&r| prog.deep[r]);
             if deep {
-                return Err(super::eval::DEEP.into());
+                return Err(super::delta::why_deep(prog).into());
             }
             if name == FAULTED {
                 let texts: std::collections::HashSet<String> = rows.iter().filter_map(|v| d.text(*v)).collect();
                 for (_, at) in prog.rules.iter().zip(&prog.faulted_at).filter(|(r, _)| texts.contains(&instance(prog, r))) {
                     at.store(1, std::sync::atomic::Ordering::Relaxed);
                 }
+                continue;
+            }
+            if let Some(r) = name.strip_prefix(CELLS) {
+                let Some(&rel) = prog.rel_ix.get(&(r.to_string(), a + 1)).filter(|&&r| a > 0 && !prog.deep[r]) else { return Err(super::delta::why_deep(prog).into()) };
+                let back = rows.chunks(a).map(|k| (rel, k.to_vec()));
+                let mut hold = prog.hold.lock().unwrap();
+                let back = hold.back.iter().cloned().chain(back).collect();
+                *hold = std::sync::Arc::new(super::plan::Hold { at: 1, back, ..Default::default() });
                 continue;
             }
             super::label::read_back(&rows);
@@ -266,7 +282,7 @@ pub fn rows_in_place(prog: &Program, img: &super::image::Image) -> Result<(Vec<S
         let rows = c.take(len)?;
         let rel = |n: &str| prog.rel_ix.get(&(n.to_string(), a)).copied();
         if n == UNSAID {
-            return Err(super::eval::DEEP.into());
+            return Err(super::delta::why_deep(prog).into());
         } else if let Some(u) = n.strip_prefix('?') {
             unknown.extend(rel(u).map(|r| (r, c.0[rows].to_vec())));
         } else if let Some(r) = rel(&n) {
