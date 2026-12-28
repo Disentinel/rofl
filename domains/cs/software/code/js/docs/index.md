@@ -13,7 +13,7 @@
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 1 | 52 | 2 | 316 | 24 | 7 | 10 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 316 | 147 | 3 | 131 | 2 | 629 | 56 | 2 | 22 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 276 | 103 | 69 | 22 | 11 | 339 | 31 | 5 | 30 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1375 | 533 | 153 | 353 | 45 | 2434 | 225 | 18 | 73 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1436 | 560 | 153 | 379 | 45 | 2553 | 239 | 18 | 73 | 0 |
 | [js-declared-host](js-declared-host.rofl.md) | 8 | 6 | 1 | 5 | 0 | 19 | 2 | 0 | 1 | 0 |
 | [js-effects](js-effects.rofl.md) | 243 | 137 | 112 | 20 | 6 | 346 | 26 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 261 | 98 | 15 | 79 | 0 | 490 | 51 | 4 | 18 | 0 |
 
-3200 heads without a phrase across these files.
+3226 heads without a phrase across these files.
 
 ## Proposed renames
 

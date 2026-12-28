@@ -1567,6 +1567,12 @@ elsewhere `clearTimeout(t)` alone); `port_let_go[task](R, C)`: R uses a port beh
 `reads_unfilled[task](R, W)`: R reads at the end of one stream what W puts there from another the first feeds. Not
 followed: which of several objects of one pool a turn holds, and events of the program around (`w_js_races_by_the_order_of_events`).
 
+**Code that never runs**: `rofl ask 'dead_site[code](C)' @js code.rofl`, every call in an arm no run enters or after a step that
+always leaves; `guarded[code](C)` one that may not run when its function runs, and neither of the two one that runs each
+time. A test is decided (`decided[code](T, B)`, js-dataflow.rofl) only by what is written in sight: a literal, a name written once, a
+comparison of them, a place of an object or a list (`{ on: false }.on`, `[1, 0][1]`, `xs.length`) that nobody writes, renames or hands on,
+what a function called where it is written returns. A parameter, a field of an instance and a name written again decide nothing.
+
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
 `always`, or only when a value is `truthy` or `falsy`, or How is `is(V)` or `isnt(V)`, a literal it is compared with (`===`, `!==`, a `switch` case): F's parameter Who (Key `""`) or its option field Key
@@ -1929,7 +1935,8 @@ Give several crates as several files. A crate that is mostly impls over generic 
 (f_rust_model_at_two_thousand_files). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody`, only `tests`, or `another_build` (off under `#[cfg]` in the default one);
 a `pub` function another crate calls is said as well. A function turned into an address (`told as *const ()`) is run by whoever turns it, and what a `#[used]` static holds by the loader.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
-not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
+not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by
+(its kind read from what the function, the closure or the async block around gives, where the source is not known),
 `swallowed[error](N, How)` where an error is dropped and `lost_outside[error](N)` where it was one from outside,
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). Whose panic
@@ -1937,7 +1944,7 @@ it is says `panics_by[error](F, Who)`, `panic_from[error](N, Who)`: `author` wro
 `operation` of the kind has (an index, a division, a method that says it panics). An operation the text proves safe is not named;
 `ruled_out[error](N, Why)` lists it: `array`, `guard`, `whole`, `nonzero`, `set` (`std/panics.rofl`; `examples/rust/panics` runs its look-alikes). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 704, 0, 71).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 770, 0, 87).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,
