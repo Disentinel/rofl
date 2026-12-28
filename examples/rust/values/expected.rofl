@@ -1,0 +1,27 @@
+-- expected.rofl — WHAT @rust SAYS A PLACE MAY HOLD (values.rofl), AND WHERE IT SAYS IT DOES NOT KNOW ALL (unknown.rofl), AGAINST
+-- WHAT THE PLACE HELD WHEN THE PROGRAM RAN: seen(Tag, V) of seen.rofl, printed by `at(Tag, x)` of src/main.rs.
+--   val_missed(Tag, V)   seen, not named, and the model does not say it may be more: the model is wrong there
+--   val_unsure(Tag, V)   seen, not named, and said: value_open[flow]
+--   val_extra(Tag, V)    named and not seen
+--   val_score(H, U, M, E, N)   of the N seen, H named, U left open, M missed; E named and not seen
+imports(main, rust). imports(main, flow). imports(main, value). imports(main, tree).
+crate_name("main.rs", "values").
+val_at(Tag, X) :- callee[value](C, F), ref[value](F, "at"), nth[tree](C, 0, T), literal[value](T, Tag), string is type_of(Tag), nth[tree](C, 1, X).
+val_named(Tag, V) :- val_at(Tag, X), may_be_lit[flow](X, V).
+val_open(Tag) :- val_at(Tag, X), value_open[flow](X).
+val_hit(Tag, V) :- seen(Tag, V), val_named(Tag, V).
+val_unsure(Tag, V) :- seen(Tag, V), not val_named(Tag, V), val_open(Tag).
+val_missed(Tag, V) :- seen(Tag, V), not val_named(Tag, V), not val_open(Tag).
+val_extra(Tag, V) :- val_named(Tag, V), not seen(Tag, V).
+val_score(H, U, M, E, N) :- H is count(T, V : val_hit(T, V)), U is count(T2, V2 : val_unsure(T2, V2)), M is count(T3, V3 : val_missed(T3, V3)),
+                            E is count(T4, V4 : val_extra(T4, V4)), N is count(T5, V5 : seen(T5, V5)).
+alarm(val_missed).
+-- what is known to be left open or named too much, row by row: one more is an alarm, and so is one that is mended
+val_off(unsure(T, V)) :- val_unsure(T, V).
+val_off(extra(T, V)) :- val_extra(T, V).
+val_new(W) :- val_off(W), not val_known(W).
+val_mended(W) :- val_known(W), not val_off(W).
+alarm(val_new). alarm(val_mended).
+-- computed: the text cut, the sum, the count, the year after `+= 1`; the name of a Bad is one of every input `check` is given
+val_known(unsure("counted", 0)). val_known(unsure("counted", 1)). val_known(unsure("cut", "padded")). val_known(unsure("lent_year", 2001)).
+val_known(unsure("sum", 9)). val_known(extra("cut", " padded ")). val_known(extra("lent_year", 2000)). val_known(extra("told", "good")).
