@@ -267,7 +267,7 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
                 }
                 Of::Unknown | Of::Asks if s % 2 == 0 => head += "sealed(provenance).\n",
                 Of::Hole => head += if s % 2 == 0 { "sealed(provenance).\nlattice best(A, min C).\n" } else { "lattice best(A, min C).\n" },
-                Of::Cells => head = CELLS.into(),
+                Of::Cells => head = cells(s),
                 Of::Plain | Of::Unknown | Of::Asks => {}
             }
             let write = |f: &str, t: String| std::fs::write(w.dir.join(f), t).unwrap();
@@ -389,7 +389,7 @@ impl Drop for Serve {
     }
 }
 
-const SERVED: [&str; 19] = ["g", "p0", "p1", "p2", "p3", "p4", "p5", "q1", "q3", "fn", "best", "open", "e", "c0", "c1", "c2", "c3", "c4", "c5"];
+const SERVED: [&str; 24] = ["t", "low", "far", "a7", "a9", "g", "p0", "p1", "p2", "p3", "p4", "p5", "q1", "q3", "fn", "best", "open", "e", "c0", "c1", "c2", "c3", "c4", "c5"];
 
 /// Rules that read as facts the cells of the aggregates beside them: a group asked for by what stands before it, found or
 /// empty, one there is always one of, one its members make, one two cells share, one after another, a quorum, a lattice.
@@ -398,8 +398,16 @@ a0(X, N) :- n(X), N is count(Y : e(X, Y)).\na1(N) :- N is count(X : n(X)).\na2(X
 a3(X, R) :- w(X, C), R is rank(C, D : w(_, D)).\na4(X) :- n(X), at_least(2, Y : e(X, Y)).\n\
 a5(X, N) :- n(X), e(X, Y), N is sum(W ; Y : w(Y, W)), N > 1.\n\
 a6(X, N, M) :- n(X), N is count(Y : e(X, Y)), N > 0, M is count(Z : e(Z, X)).\n\
+t(X, Y) :- e(X, Y).\nt(X, Z) :- t(X, Y), e(Y, Z).\nt(X, X) :- a4(X).\na7(X, N) :- n(X), N is count(Y : t(X, Y)).\n\
+a8(X) :- n(X), at_least(3, Y : t(X, Y)).\na9(X, M) :- M is max(W : t(X, Y), w(Y, W)).\nup(X) :- a7(X, N), N > 1, t(X, X).\nb0(N) :- N is count(X : up(X)).\n\
+lattice far(A, max C).\nfar(A, C) :- t(A, B), w(B, C).\nfar(A, C) :- low(A, C), up(A).\n\
 c0(C, v(V, H)) :- agg_cell[$kernel](C, V, H).\nc1(C, v(R, N)) :- agg_sealed[$kernel](C, R, N).\nc2(C, v(K, L, H)) :- agg_member[$kernel](C, K, L, H).\n\
 c3(C, v(K, P)) :- agg_member_prem[$kernel](C, K, P).\nc4(F, v(N, H, R)) :- lattice_member[$kernel](F, N, H, R).\nc5(F, v(N, P)) :- lattice_member_prem[$kernel](F, N, P).\n";
+
+/// The rules that read cells; in every other world none folds a group its cells share, which takes no change by delta.
+fn cells(seed: u64) -> String {
+    CELLS.lines().filter(|l| seed % 2 == 1 || !l.starts_with("a3(")).map(|l| format!("{l}\n")).collect()
+}
 
 /// A WORLD SERVED AND EDITED ANSWERS AS ONE SERVED ANEW: facts and rules come and go at random, and after each edit every
 /// relation, a few proofs and refusals and what the watcher was told are set beside a world given the same statements.
@@ -415,7 +423,7 @@ fn served(of: Of, seed: u64, worlds: u64) {
             Of::Lattice => "edb(e).\nedb(n).\nedb(w).\nlattice best(A, min C).\n",
             Of::Sealed => "edb(e).\nedb(n).\nedb(w).\nsealed(provenance).\n",
             Of::Tree => "edb(e).\nedb(n).\nedb(w).\nedb(par).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\n",
-            Of::Cells => CELLS,
+            Of::Cells => &cells(s),
             Of::Plain | Of::Unknown | Of::Hole | Of::Asks => "edb(e).\nedb(n).\nedb(w).\n",
         };
         let text = |facts: &std::collections::BTreeSet<String>, rules: &std::collections::BTreeSet<String>| head.to_string() + &rules.iter().chain(facts).cloned().collect::<Vec<_>>().join("\n") + "\n";
@@ -506,6 +514,21 @@ fn served(of: Of, seed: u64, worlds: u64) {
 #[test]
 fn served_worlds_of_plain_rules() {
     served(Of::Plain, 7000, 20);
+}
+
+/// A cell whose best value goes takes the next one, though that one was held before and still stands.
+#[test]
+fn a_lattice_cell_falls_back_to_a_value_it_held() {
+    let rules = "edb(e).\nedb(n).\nlow(A, C) :- w(A, C).\nt(X, Y) :- e(X, Y).\nt(X, Z) :- t(X, Y), e(Y, Z).\na7(X, N) :- n(X), N is count(Y : t(X, Y)).\n\
+a9(X, M) :- M is max(W : t(X, Y), w(Y, W)).\nup(X) :- a7(X, N), N > 1, t(X, X).\nlattice far(A, max C).\nfar(A, C) :- t(A, B), w(B, C).\nfar(A, C) :- low(A, C), up(A).\n\
+e(a, f).\ne(b, d).\ne(e, a).\ne(f, e).\nw(a, 1).\nw(d, 5).\n";
+    let mut serve = Serve::new();
+    let id = serve.world(&format!("{rules}e(f, b).\n")).unwrap();
+    for r in [json!({ "op": "edit", "session": id, "out": [], "rofl": "n(a)." }), json!({ "op": "edit", "session": id, "out": ["e(f, b)"], "rofl": "" })] {
+        assert_eq!(serve.ask(r)["ok"], json!(true));
+    }
+    let anew = serve.world(&format!("{rules}n(a).\n")).unwrap();
+    assert_eq!(serve.rows(id, "far"), serve.rows(anew, "far"));
 }
 
 #[test]

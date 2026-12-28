@@ -275,11 +275,19 @@ fn sure(ask: impl Fn() -> *mut u8) -> *mut u8 {
     refused(ask)
 }
 
+extern "C" {
+    /// This thread's heap (v3, include/mimalloc.h), which its Rust bindings do not name.
+    fn mi_theap_get_default() -> *mut std::ffi::c_void;
+}
+
 #[cold]
 #[inline(never)]
 fn refused(ask: impl Fn() -> *mut u8) -> *mut u8 {
     crate::hold_freed(false);
-    let p = ask();
+    // (a thread the allocator had no room to begin for has no heap of its own, and asked again the allocator falls)
+    // SAFETY: the allocator's own call, of this thread
+    let begun = !unsafe { mi_theap_get_default() }.is_null();
+    let p = if begun { ask() } else { std::ptr::null_mut() };
     if p.is_null() && !rofl::arena::may_be_refused() { crate::memory::end_refused(); }
     p
 }

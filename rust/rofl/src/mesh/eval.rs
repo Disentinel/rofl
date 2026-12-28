@@ -2629,7 +2629,10 @@ impl Cx {
         for (rel, i) in now {
             let (rel, i) = (rel as usize, i as usize);
             let row = if self.sets[rel].w == 0 { Vec::new() } else { self.sets[rel].row(i).to_vec() };
-            if self.held.contains(&fid(rel, &row)) {
+            // (a value beaten before stands, but its cell goes with the one that beat it: it comes again with the cell)
+            let set = &self.sets[rel];
+            let cell_goes = || set.better(i).is_some_and(|j| !self.held.contains(&fid(rel, set.row(j))) && self.reseed.contains(&(rel, row[..prog.rels[rel].own.unwrap_or(0)].to_vec())));
+            if self.held.contains(&fid(rel, &row)) && !cell_goes() {
                 continue;
             }
             self.sets[rel].kill(i);
