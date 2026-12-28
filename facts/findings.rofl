@@ -18487,6 +18487,12 @@ finding(f_js_an_answer_lost_beside_one_found_is_silent, lesson).
 recorded(f_js_an_answer_lost_beside_one_found_is_silent, "2026-12-28").
 finding_note(f_js_an_answer_lost_beside_one_found_is_silent, "A LOST ANSWER IS SILENT WHERE ANOTHER ONE IS FOUND. `if (x) f = () => 'g'; return f()` answered with what the argument gives, so nothing was empty and nothing was said to be unknown; 35 records of calls and the whole of src/vs saw nothing wrong, and a program of ten lines written for another rule did. Where a rule goes past a name to what the caller hands, ask what else is written to that name in the function itself.").
 addressed_by(f_js_an_answer_lost_beside_one_found_is_silent, "examples/checks/v8/src/put-for-a-parameter.js").
+finding(f_a_served_world_was_held_twice, defect).
+recorded(f_a_served_world_was_held_twice, "2026-12-28").
+finding_note(f_a_served_world_was_held_twice, "A SERVED WORLD WAS HELD TWICE, AND WHAT IT FREED WAS NEVER GIVEN BACK. An FKTS node of 100 000 facts held 813 MB on 2.x where 1.8.1 held 664, and a rule added cost it 1.2 s where 0.35-0.6. The session wrote its facts as texts and mesh read them into a second session; now a world with no name is evaluated from the session itself, and a rule edit takes the facts told, not a fork, a reading and a comparing of all of them. And the allocator was told to hold what is freed for ever (purge_delay -1): in mimalloc v3 a page freed under that is never noted for giving back, so mi_collect(true) returned nothing at all. The delay is an hour now, and serve collects after a whole evaluation and once no request comes for a second. Release, 4 cores: the engine at rest 354 -> 187 MB, the node 666 MB against 664; a rule added at 100 000 rows 237 ms against 603, taken out 153 against 134, on again 195 against 98 (rule_edit still makes the program anew). A gate of the peak alone would not have seen the second half: measure what is held at rest.").
+addressed_by(f_a_served_world_was_held_twice, "rust/rofl/src/bin/rofl/serve.rs").
+addressed_by(f_a_served_world_was_held_twice, "rust/rofl/src/mesh/warm.rs").
+addressed_by(f_a_served_world_was_held_twice, "rust/rofl/tests/serve_limit.rs").
 
 finding(f_rust_half_the_misses_of_a_package_were_the_judge_s, measure).
 recorded(f_rust_half_the_misses_of_a_package_were_the_judge_s, "2026-12-28").

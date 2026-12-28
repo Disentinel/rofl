@@ -282,6 +282,7 @@ check[checks]("rust/rofl/tests/mesh_spill.rs", "heights_and_proofs_that_rules_re
 check[checks]("rust/rofl/tests/mesh_spill.rs", "an_edit_lets_go_of_the_indexes_no_layer_reads_any_more", test).
 check[checks]("rust/rofl/tests/mesh_witnesses.rs", "derivations_kept_only_for_a_reader", test).
 check[checks]("rust/rofl/tests/named.rs", "a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change", test).
+check[checks]("rust/rofl/tests/named.rs", "a_fork_named_of_a_world_not_named_is_kept_and_taken_on", test).
 check[checks]("rust/rofl/tests/nesting.rs", "an_endless_nesting_is_stopped_by_name", test).
 check[checks]("rust/rofl/tests/nesting.rs", "a_nesting_that_ends_is_whole", test).
 check[checks]("rust/rofl/tests/nesting.rs", "a_term_deeper_than_a_stack_is_printed_at_every_door", test).
@@ -351,6 +352,7 @@ check[checks]("rust/rofl/tests/scan.rs", "a_request_no_scanner_answers_is_a_fact
 check[checks]("rust/rofl/tests/scan.rs", "a_scanners_rules_are_loaded_like_its_facts", test).
 check[checks]("rust/rofl/tests/scan.rs", "a_scan_that_names_what_it_read_is_kept_until_that_changes", test).
 check[checks]("rust/rofl/tests/serve_limit.rs", "a_runaway_stops_at_the_callers_clock_and_says_so", test).
+check[checks]("rust/rofl/tests/serve_limit.rs", "what_a_served_world_freed_is_given_back", test).
 check[checks]("rust/rofl/tests/served.rs", "a_world_another_process_serves_answers_its_wants", test).
 check[checks]("rust/rofl/tests/served.rs", "a_served_world_that_cannot_start_fails_its_wants", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "the_rule_that_spends_most_is_named_where_written_with_its_rewrite", test).
