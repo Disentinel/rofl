@@ -17,12 +17,15 @@ Reads:
 - from js-answers, in the effect: [by_class](js-answers.rofl.md#by_class)
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [fn_node](js-callgraph.rofl.md#fn_node), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs)
+- from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [private_member](js-dataflow.rofl.md#private_member), [private_method](js-dataflow.rofl.md#private_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of), [super_read](js-dataflow.rofl.md#super_read)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [decl_value](js-dataflow.rofl.md#decl_value), [field_of](js-dataflow.rofl.md#field_of), [is_param](js-dataflow.rofl.md#is_param), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of), [super_read](js-dataflow.rofl.md#super_read)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain), [settled](js-jsx.rofl.md#settled), [spread](js-jsx.rofl.md#spread)
-- from js-named-calls: [born](js-named-calls.rofl.md#born), [bound](js-named-calls.rofl.md#bound), [class_else](js-named-calls.rofl.md#class_else), [fed](js-named-calls.rofl.md#fed), [free](js-named-calls.rofl.md#free), [getter](js-named-calls.rofl.md#getter), [inst](js-named-calls.rofl.md#inst), [jobs](js-named-calls.rofl.md#jobs), [kept_in](js-named-calls.rofl.md#kept_in), [need](js-named-calls.rofl.md#need), [new_seen](js-named-calls.rofl.md#new_seen), [param](js-named-calls.rofl.md#param), [part_read](js-named-calls.rofl.md#part_read), [th](js-named-calls.rofl.md#th), [value_end](js-named-calls.rofl.md#value_end)
+- from js-named-calls: [born](js-named-calls.rofl.md#born), [bound](js-named-calls.rofl.md#bound), [class_else](js-named-calls.rofl.md#class_else), [fed](js-named-calls.rofl.md#fed), [free](js-named-calls.rofl.md#free), [getter](js-named-calls.rofl.md#getter), [inst](js-named-calls.rofl.md#inst), [jobs](js-named-calls.rofl.md#jobs), [kept_in](js-named-calls.rofl.md#kept_in), [need](js-named-calls.rofl.md#need), [new_seen](js-named-calls.rofl.md#new_seen), [param](js-named-calls.rofl.md#param), [part_read](js-named-calls.rofl.md#part_read), [put_on_self](js-named-calls.rofl.md#put_on_self), [th](js-named-calls.rofl.md#th), [value_end](js-named-calls.rofl.md#value_end)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn), [stands_on](js-prototypes.rofl.md#stands_on)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
+- from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint, in the taint: [carries](js-taint.rofl.md#carries)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [hands](js-text.rofl.md#hands), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [x_pdef](js-text.rofl.md#x_pdef)
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
@@ -34,9 +37,10 @@ Reads:
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives), [of_class](js-walk-effects.rofl.md#of_class)
 - from js-walk-language: [direct](js-walk-language.rofl.md#direct), [framed](js-walk-language.rofl.md#framed), [kept](js-walk-language.rofl.md#kept), [of](js-walk-language.rofl.md#of), [returns_own](js-walk-language.rofl.md#returns_own), [src](js-walk-language.rofl.md#src), [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-lists: [el_mem](js-walk-lists.rofl.md#el_mem), [from_else](js-walk-lists.rofl.md#from_else), [from_keeper](js-walk-lists.rofl.md#from_keeper)
-- from js-walk-literals: [asked](js-walk-literals.rofl.md#asked), [builds](js-walk-literals.rofl.md#builds)
+- from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
 - from js-walk-made: [look_below](js-walk-made.rofl.md#look_below)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-rows: [lent_well](js-walk-rows.rofl.md#lent_well)
 - from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [by_param](js-walk-sources.rofl.md#by_param), [from_call](js-walk-sources.rofl.md#from_call), [from_field](js-walk-sources.rofl.md#from_field), [from_new](js-walk-sources.rofl.md#from_new), [from_param](js-walk-sources.rofl.md#from_param), [from_run](js-walk-sources.rofl.md#from_run), [hands_inside](js-walk-sources.rofl.md#hands_inside), [inner](js-walk-sources.rofl.md#inner), [new_back](js-walk-sources.rofl.md#new_back), [of_own](js-walk-sources.rofl.md#of_own), [own_thru](js-walk-sources.rofl.md#own_thru), [own_via](js-walk-sources.rofl.md#own_via), [reads](js-walk-sources.rofl.md#reads), [text_param](js-walk-sources.rofl.md#text_param), [thru](js-walk-sources.rofl.md#thru)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what), [lit_tok](js-walk-values.rofl.md#lit_tok)
 - from outside these files, in the flow:
@@ -47,6 +51,7 @@ Reads:
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="body"></a>`body`
+  - <a id="call"></a>`call`
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
 
@@ -89,7 +94,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
    - N [is the value of](js-bundles.rofl.md#takes) a node X;
    - [`own_key`](js-dataflow.rofl.md#own_key)(CD, X, something) in the walk.
 
-`own_run`(F, C) if [`own_run_in`](#own_run_in)(F, C, something).
+`own_run`(F, C), in the walk if [`own_run_in`](#own_run_in)(F, C, something).
 
 <a id="own_run_in"></a>`own_run_in`(F, C, CD) if all of:
   - [`kept_in`](js-named-calls.rofl.md#kept_in)(X, F);
@@ -283,14 +288,14 @@ A node is asked a job J if F [is asked of its argument](js-walk-arms.rofl.md#soc
 `lands`(X, T), in the walk either:
 
 1. if all of:
-   - [`asked`](js-walk-literals.rofl.md#asked)(U, `each`, T);
+   - [`asked`](js-concurrency.rofl.md#asked)(U, `each`, T) in the walk;
    - [`rest`](js-text.rofl.md#rest)(U, F, P);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
    - I >= P;
    - unless [`list_in_arm`](js-walk-arms.rofl.md#list_in_arm)(U);
 2. if all of:
-   - [`asked`](js-walk-literals.rofl.md#asked)(U, nth(K), T);
+   - [`asked`](js-concurrency.rofl.md#asked)(U, nth(K), T) in the walk;
    - [`rest`](js-text.rofl.md#rest)(U, F, P);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
    - an index I is P + K;
@@ -374,8 +379,56 @@ A node T is the this of the class CD either:
 2. if [`el_mem`](js-walk-lists.rofl.md#el_mem)(N, T, K) and a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD.
 
 > what a body does with `this` is done to any object of the class
+> (`onError(h) { this.h = h; return this }`: what is asked of the result of `app.onError(h)` is asked of app, `back_to`, and of no other object)
 
-Any(a class CD) asks of the object J if a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD and T [is asked](js-bundles.rofl.md#does) J.
+An object N asks of the object J either:
+
+1. if all of:
+   - a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD;
+   - T [is asked](js-bundles.rofl.md#does) J;
+   - N is any(CD);
+   - unless [`back_self`](#back_self)(T, J);
+2. if all of:
+   - a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD;
+   - [`back_self`](#back_self)(T, rt(F));
+   - T [is asked](js-bundles.rofl.md#does) rt(F);
+   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
+   - N is any(CD);
+   - J is rt(F);
+   - unless [`on_member`](#on_member)(C).
+
+<a id="back_self"></a>`back_self`(T, rt(F)) if [`self_given`](#self_given)(F, T).
+
+<a id="self_given"></a>`self_given`(F, T) either:
+
+1. if F [returns to its call](js-surface.rofl.md#call_returns) T and [`own_this`](#own_this)(F, T);
+2. if all of:
+   - F [returns to its call](js-surface.rofl.md#call_returns) E;
+   - [`passes`](js-fields.rofl.md#passes)(E, T) in the value;
+   - [`own_this`](#own_this)(F, T).
+
+> the `this` of F is the object F is a member of: a method, `this.on = () => this` of the constructor, a field `on = () => this`
+
+<a id="own_this"></a>`own_this`(F, T) either:
+
+1. if a node T [is the this of](js-text.rofl.md#this_of) F;
+2. if [`put_on_self`](js-named-calls.rofl.md#put_on_self)(F, M) and a node T [is the this of](js-text.rofl.md#this_of) M;
+3. if all of:
+   - [`field_arrow`](#field_arrow)(CD, F);
+   - [`tcls`](js-text.rofl.md#tcls)(T, CD);
+   - [`inside`](#inside)(F, T).
+
+<a id="field_arrow"></a>`field_arrow`(CD, F) if a class CD [has the field](js-dataflow.rofl.md#field_of) some key at some node holding a node F and F [is a function value](js-surface.rofl.md#fn_value).
+
+`gives_self`(F) if all of:
+  - ret(F) [is filled from](js-walk-language.rofl.md#src) a node T;
+  - [`field_arrow`](#field_arrow)(CD, F);
+  - [`tcls`](js-text.rofl.md#tcls)(T, CD).
+
+<a id="on_member"></a>`on_member`(C) if all of:
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+  - a node N [reads a key of](js-structure.rofl.md#object_of) some node;
+  - [`call`](#call)(C).
 
 `need`(E, K, X) either:
 
@@ -743,7 +796,10 @@ An invocation is asked of its result J if key(A, K) [comes from the call](js-wal
 
 <a id="put_on"></a>`put_on`(O, K, V) if an object O [asks of the object](js-named-calls.rofl.md#inst) put(K, V).
 
-`lands`(V, T), in the walk if [`need`](js-named-calls.rofl.md#need)(O, K, T) and [`put_on`](#put_on)(O, K, V).
+`lands`(V, T), in the walk if all of:
+  - [`need`](js-named-calls.rofl.md#need)(O, K, T);
+  - [`put_on`](#put_on)(O, K, V);
+  - unless [`lent_well`](js-walk-rows.rofl.md#lent_well)(V).
 
 <a id="need_any"></a>`need_any`(CD, K, T) if [`need`](js-named-calls.rofl.md#need)(any(CD), K, T).
 

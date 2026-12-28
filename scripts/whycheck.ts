@@ -33,7 +33,8 @@
 // THE WORLDS ARE ONE QUEUE over ROFL_JOBS processes (default: the cores, at
 // most 8), each with its own rofl serve, the dearest first; one not answered
 // in WORLD_LIMIT_S is a red of its own and the run goes on. `--shard I/N`
-// asks the I-th of N parts.
+// asks the I-th of N parts. A world refused for the memory of the machine is
+// asked once more, alone.
 //
 // WHAT STILL DIFFERS IS OWED BY NAME: `whycheck_owes(World, Count, Why)` in
 // facts/checks.rofl. A world with more differences than written is red, and
@@ -729,6 +730,10 @@ const worker = (): Promise<void> => new Promise((done) => {
   });
 });
 await Promise.all(Array.from({ length: jobs }, worker));
+// a world refused for the memory of the machine was refused for what ran beside it: it is asked again with nothing beside it
+const crowded = [...reps].filter(([, r]) => r.bad.some((b) => b.includes('the memory of this machine'))).map(([name]) => name);
+for (const name of crowded) { reps.delete(name); queue.push({ name }); }
+if (crowded.length) await worker();
 
 // what is owed: the number of differences a world has is held to the number written for it, a world that has none left is taken out
 const owes = whycheckOwes();
@@ -749,6 +754,7 @@ const walled = got.flatMap((r) => r.walled).sort();
 for (const b of bad) console.log(`FAIL ${b}`);
 console.log(`\n${n} questions over ${asked.length} worlds, each to rofl serve and rofl load, ${bad.length} red against src/api.ts (Rust-only worlds: against each other)`
   + `, ${((Date.now() - t0) / 1000).toFixed(1)} s over ${jobs} processes`
+  + (crowded.length ? `\nasked again alone, refused at first for the memory of the machine: ${crowded.join(' ')}` : '')
   + `\nthe slowest: ${[...took].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([w, s]) => `${w} ${s.toFixed(0)} s`).join(', ')}`
   + `\nowed, each with why in facts/checks.rofl whycheck_owes: ${owed.length} worlds, ${owed.reduce((s, w) => s + owes.get(w)!.count, 0)} answers`
   + `\nasked of rofl load alone (a world below, or explain requests): ${loadOnly.length}`

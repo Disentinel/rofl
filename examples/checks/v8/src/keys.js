@@ -89,3 +89,13 @@ class Query {
   whereBasic() { hit('whereBasic'); }
 }
 const q = new Query(); q.join(); q.run();
+
+// a method laid on an object is met before the method its class has under that name
+class Field {
+  references(v) { hit('own references'); return back().onto(this).references(v); }
+}
+function back() {
+  let it = { references(v) { hit('laid references'); use('to', v); return it; }, onto(b) { Object.assign(b, it); it = b; return b; } };
+  return it;
+}
+new Field().references('users');

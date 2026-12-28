@@ -1532,6 +1532,10 @@ and no memory over `@js` without it (webpack/lib, 450 files: 0 races, 10 loops E
 2 serial pairs, 10 floating promises, 6 shared bindings). Checked by `npm test` as `js_concurrency` over
 `examples/checks/concurrency/src`: each case owes what its name says, and ESLint's `require-atomic-updates` and
 `no-await-in-loop` agree line by line.
+A callback run in a later turn is a wait too: `race[task](W, C)` with C the call that hands it on,
+`stale_use[task](Use, Test, C)` a place asked before the turn and used after it while another function writes it, and
+`stale_path[task](W, A)` a file asked about at A and changed at W in a later turn, by the same path. The order in which
+events come is not modelled (`w_js_races_by_the_order_of_events`).
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
@@ -1813,6 +1817,15 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
+**Which values come to a Rust expression, and where the model does not know all of them**: `may_be_lit[flow](E, V)` and
+`may_be_node[flow](E, O)` of `@rust` (`domains/cs/software/code/rust/values.rofl`) name the literals written in the crate and the
+objects made there (a struct, a variant, a tuple) that may come to E; `value_open[flow](E)`
+(`domains/cs/software/code/rust/unknown.rofl`) says there may be more, and `unknown_from[rust](E, Why)` is a place where that
+starts: `call` (what it runs is not known), `computed`, `input` (nothing in the crate fills the parameter), `unread`,
+`written`. An E that is not open is a claim, these are all of them:
+`rofl ask 'value_open[flow](E)' @rust code.rofl`, `rofl why 'value_open[flow]("NODE")' @rust code.rofl` for the way it came. Measured
+beside what 28 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
+(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 25, 6, 0, 3 of 31).
 **What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
 leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
 starts with From that itself runs a G of a file whose path starts with To
@@ -1896,10 +1909,17 @@ iterator's closures, a field of its type), by `+`, a macro (`format!`, an inline
 effect (`Command::new(x)`, `.arg(x)`, `.trim()`), into the value it is called on where that value keeps it (a type std
 makes `Extend`, a method answering its own type: `c.arg(x)`), and across a call of the crate by what its function says
 of its parameters (its result, a sink, a field). A number carries nothing: a method every return of which std's surface
-types a number or a bool (`s.len()`), a comparison, `parse::<u32>()`, a local declared a number. Ask `rofl ask
+types a number or a bool (`s.len()`), a comparison, `parse::<u32>()`, a local declared a number.
+**A check stops the danger it speaks of, and no other** (`taint-checks.rofl`): a path climbs (`..`), is absolute, or is
+a link in a listed folder; a command is another program, a flag, a text a shell reads. `cut[taint](X, Danger)` is where
+one ends: `contains("..")` left by a `return`, `components()` that are all `Normal`, `canonicalize` with `starts_with`,
+`file_name()`, a set of allowed characters or words, a `--` before the argument, `is_symlink` skipped, and the same in a
+function of the crate that answers yes, `Ok` or `Some` only then. The text of an error carries nothing. The calls of
+tokio, async_std, smol and fs_err that repeat std's, `OpenOptions`, `symlink`, the second path of a copy, and the
+requests of reqwest, ureq and curl are sinks too (`taint-sinks.rofl`). Ask `rofl ask
 'tainted[taint](S, Src, K)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_taint` (`examples/rust/taint`:
-the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 20, 0,
-0 of 20, no path from 10 clean cases).
+the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 40, 0,
+0 of 40, no path from 28 clean cases).
 
 **Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.
@@ -2542,7 +2562,7 @@ Every known defect of the models by its class, one repair for a class and the wa
 ### The JS model against V8: `npm run js:v8`
 
 What the language itself does, by small programs. A program says `use('tag', x)` where a value is read and `hit('tag')`
-where a function runs; each `.js` or `.ts` file of the directory is run in V8, and what it showed is set beside what @js names there:
+where a function runs (`test('name', f)` is there too, and runs f); each `.js` or `.ts` file of the directory is run in V8, and what it showed is set beside what @js names there:
 
 ```
 npm run js:v8                   # examples/checks/v8/src, the programs of the world js_v8

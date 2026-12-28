@@ -42,6 +42,8 @@ path_text[rust](N, T)    :- ref[value](N, _), member[value](_, N, _), name_found
 same_import[rust](N, B) :- in_import[rust](U, N), in_import[rust](U, B).
 -- `use std::fs::{self, File}` binds fs to the list's own path
 path_text[rust](B, T)    :- import_leaf[rust](B), passes[value](B, P), path_text[rust](P, T).
+-- `use tokio::process::Command as AsyncCommand`: the name after `as` is the path before it
+path_text[rust](B, T)    :- import_leaf[rust](B), in_import[rust](_, X), assign[value](X, B, P), path_text[rust](P, T).
 path_text[rust](N, T)    :- path_step[rust](P, N), path_text[rust](P, PT), member[value](N, P, Name), string is type_of(Name),
                             T is concat(PT, concat("::", Name)).
 

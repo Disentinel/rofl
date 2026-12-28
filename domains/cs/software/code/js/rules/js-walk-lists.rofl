@@ -253,10 +253,19 @@ far_el[walk](U, X)      :- loop_decl[walk](D, X), destructures_at[code](D, L, 1,
 does[walk](X, at(each, J)) :- asked[walk](B, each, J), spread_elems[value](B, _, X).
 does[walk](X, at(each, J)) :- asked[walk](B, nth(_), J), spread_elems[value](B, _, X).
 asker[walk](U)          :- far_el[walk](U, _).
-does[walk](X, at(each, to(U))) :- far_el[walk](U, X), not by_word[walk](U), busy[walk](U), used_here[walk](U).
+does[walk](X, at(each, to(U))) :- far_el[walk](U, X), not by_word[walk](U), not takes_last[walk](U, _), busy[walk](U), used_here[walk](U).
 -- (an element is asked for where it is used as an object: `x.hit()`, `x()`, `return x`. Where it is only handed on, `use(x)`,
 -- it is most often a string, an id, and asking every list of ids for objects made six times the links between searches:
 -- vscode, 2405 files, for 85 calls of 30 575; what `use` does to it there stays unknown)
+-- `function (...args) { const done = args.pop(); .. }`: done is what each call of it handed last, and not any thing it handed
+takes_last[walk](U, F)     :- pops_rest[walk](U, F), not popped_twice[walk](F).
+lands[walk](A, to(U))      :- takes_last[walk](U, F), busy[walk](U), used_here[walk](U), runs[walk](C, F), hands_last[walk](C, A).
+lands[walk](A, to(U))      :- takes_last[walk](U, F), busy[walk](U), used_here[walk](U), runs[walk](C, F), not says_last[walk](C), rest[walk](_, F, P), arg[walk](C, I, A), I >= P.
+hands_last[walk](C, A)     :- last_arg[flow](C, A), not strewn_last[walk](C).
+hands_last[walk](C, A)     :- after_list[walk](C, A).
+strewn_last[walk](C)       :- invokes[walk](C, _, "apply").
+strewn_last[walk](C)       :- last_arg[flow](C, A), spread_args[value](C, _, A).
+says_last[walk](C)         :- hands_last[walk](C, _).
 used_here[walk](U) :- mem[walk](_, U, _).
 used_here[walk](U) :- callee[walk](_, U).
 used_here[walk](U) :- elof[walk](_, U).
@@ -270,7 +279,6 @@ a_text[walk](U)         :- param[value](F, I, P), names_lib[flow](P, string), pa
 a_text[walk](U)         :- fixed_read[code](U, C), a_piece[walk](C).
 a_piece[walk](C)        :- member_call[flow](C, X, W), a_text[walk](X), lib_instance_returns("String", W, "String").
 -- `const done = args.pop(); done(v)`: used by its name
-used_here[walk](U) :- takes[walk](N, U), used_here[walk](N), far_el[walk](U, X), given_list[walk](X).
 -- what a call was handed is few: `const done = args.pop(); after(p, done)` is asked as a parameter is, where the text says
 -- whom it is handed to. Through a function that is itself handed in (`fn(args, done)`) the calls of all its makers would meet
 used_here[walk](U) :- far_el[walk](U, X), given_list[walk](X), named_taker[walk](U).
