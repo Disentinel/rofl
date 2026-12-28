@@ -678,7 +678,11 @@ pub struct Cx {
     /// The rows a derivation of which this change found gone: at its end each keeps only its derivations that stand.
     touched: Vec<(u32, u32)>,
     pub gone_rows: Vec<(u32, u32)>,
+    /// Holes are said as their readers' layer begins (`settle_wd`).
+    settling: bool,
     pub negseed: bool,
+    /// The rules a value not known come under a negation runs whole, as its layer begins and once what goes is gone.
+    neg_whole: std::collections::BTreeSet<usize>,
     /// The lattice cells held unknown, and those of them this change came to hold.
     pub holed: crate::mesh::HashSet<(usize, Vec<Val>)>,
     pub hold_come: Vec<(usize, Vec<Val>)>,
@@ -2212,8 +2216,10 @@ impl Cx {
             holed: prog.held_holes.clone(),
             hold_come: Vec::new(),
             gone_rows: Vec::new(),
+            settling: false,
             reseed: Default::default(),
             negseed: false,
+            neg_whole: Default::default(),
             stands_on: 0,
             hunt: None,
             hunted: false,
@@ -2510,6 +2516,38 @@ impl Cx {
         !self.holed.is_empty() && prog.rels[rel].lat.is_some() && prog.rels[rel].own.is_some_and(|k| k < row.len() && (self.holed.contains(&(rel, row[..k].to_vec())) || self.holed.contains(&(rel, Vec::new()))))
     }
 
+    /// Past the layer of `hole` every hole of the change is said: those said before it and not again go.
+    fn holes_gone(&mut self, prog: &Program, s: u32, t: u64) {
+        let Some(h) = prog.hole.filter(|&h| prog.rels[h].stratum < s) else { return };
+        let gone: Vec<usize> = prog.stale_holes.lock().unwrap().iter().filter_map(|row| self.sets[h].find(row)).collect();
+        for i in gone {
+            let row = [self.sets[h].row(i)[0], self.sets[h].row(i)[1]];
+            prog.stale_holes.lock().unwrap().remove(&row);
+            self.kill_hole(prog, h, i, next_round(t));
+            if brk!("hole_gone_unread" => false; true) {
+                self.mark(fid(h, &row), false);
+                self.gone_rows.push((h as u32, i as u32));
+            }
+        }
+    }
+
+    /// Row `i` of `hole` is held no more, nor in any store, from round `r`.
+    fn kill_hole(&mut self, prog: &Program, h: usize, i: usize, r: u64) {
+        let row = self.sets[h].row(i).to_vec();
+        self.sets[h].kill(i);
+        for &st in &prog.rels[h].stores {
+            let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
+            self.take_out(st, owner_key(prog, st, &srow, self.peers), &srow, r);
+        }
+    }
+
+    /// `row` goes from store `st`, held by worker `o`, in round `r`.
+    fn take_out(&mut self, st: usize, o: usize, row: &[Val], r: u64) {
+        let buf = if o == self.me { self.inserts.entry(r).or_default() } else { &mut self.out_round[o] };
+        buf.push(KIL | st as u64);
+        buf.extend_from_slice(row);
+    }
+
     /// The cells of layer `s` this change came to hold go, with every value they held.
     fn hold_cells(&mut self, prog: &Program, s: u32) {
         for (rel, key) in self.hold_come.clone().into_iter().filter(|c| prog.rels[c.0].stratum == s && brk!("held_cell_keeps_its_value" => false; true)) {
@@ -2631,7 +2669,10 @@ impl Cx {
 
     /// A fact this worker owns: held already, or new for the next round.
     pub fn derive(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64], unknown: bool) {
-        if phase(cur) < ADD {
+        // (a hole given goes in the layers below, as any fact does)
+        if prog.hole == Some(rel) && epoch_of(cur) > 0 && (phase(cur) >= ADD || rule_layer(cur) >= prog.rels[rel].stratum.max(1) as u64) {
+            prog.stale_holes.lock().unwrap().remove(row);
+        } else if phase(cur) < ADD {
             return self.derive_gone(prog, rel, row, cur, wit);
         }
         if walled() {
@@ -3051,8 +3092,15 @@ impl Cx {
             if let Some((rel, key)) = cell_of(prog, at) {
                 prog.cells_said.lock().unwrap().insert((rel, key, why == "agg_type_error"));
             }
-            if epoch_of(cur) > 0 {
+            if epoch_of(cur) > 0 && !self.settling {
                 again_or_not(prog, None, cur);
+            }
+            if rule_layer(cur) > prog.rels[h].stratum as u64 && prog.rels[h].negs.iter().chain(prog.rels[h].deltas.iter().filter(|_| !self.settling)).any(|&p| prog.rules[prog.plans[p].rule].stratum as u64 == rule_layer(cur)) {
+                prog.deep_met.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            // (what fires as the change takes facts out is the world before it)
+            if epoch_of(cur) > 0 && phase(cur) < ADD && !self.settling {
+                return;
             }
             let why = val::dict().atom(why);
             if tick() > 0 {
@@ -4435,6 +4483,28 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
 
 /// What a change leaves unknown of `rel` (or a hole it says) where the next change could not say it again: the world is
 /// evaluated anew.
+/// Plan `p` run from every row this worker holds of what it starts from, as the change leaves it or (`before`) found it.
+fn run_whole(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, slots: &mut [u64], t: u64, before: bool) {
+    let plan = &prog.plans[p];
+    let Some((rel, src)) = &plan.src else {
+        if cx.me == 0 {
+            exec(prog, arrs, cx, p, 0, slots, t);
+        }
+        return;
+    };
+    let to = if before { cx.epoch_n[*rel] } else { cx.sets[*rel].n };
+    let gone: Vec<usize> = cx.gone_rows.iter().filter(|g| before && g.0 as usize == *rel).map(|g| g.1 as usize).collect();
+    let mut row = Vec::new();
+    for i in (0..to).filter(|&i| !cx.sets[*rel].superseded(i)).collect::<Vec<_>>().into_iter().chain(gone) {
+        row.clear();
+        row.extend_from_slice(at_row(&cx.sets[*rel], i));
+        if bind(src, &row, slots) {
+            cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, *rel as u32);
+            exec(prog, arrs, cx, p, 0, slots, t);
+        }
+    }
+}
+
 #[cold]
 fn again_or_not(prog: &Program, rel: Option<usize>, cur: u64) {
     if rel.is_some_and(|r| prog.deep.get(r) == Some(&true)) || prog.deep_met.load(std::sync::atomic::Ordering::Relaxed) || !says_unknown(cur) {
@@ -4949,11 +5019,6 @@ impl Worker {
         self.cx.pending_wd.clear();
         self.cx.left_out.clear();
         let r = next_round(e << 56);
-        let kill = |cx: &mut Cx, st: usize, o: usize, row: &[Val]| {
-            let buf = if o == cx.me { cx.inserts.entry(r).or_default() } else { &mut cx.out_round[o] };
-            buf.push(KIL | st as u64);
-            buf.extend_from_slice(row);
-        };
         for rel in 0..prog.rels.len() {
             self.cx.uold[rel] = Set::new(prog.rels[rel].arity);
             if self.cx.usets[rel].n == 0 {
@@ -4963,21 +5028,22 @@ impl Worker {
             let st = ustore(&prog, rel);
             let o = owner_key(&prog, st, &[], self.cx.peers);
             for i in 0..was.n {
-                kill(&mut self.cx, st, o, at_row(&was, i));
+                self.cx.take_out(st, o, at_row(&was, i), r);
             }
             self.cx.uold[rel] = was;
         }
         let Some(h) = prog.hole else { return };
+        // (where rules read holes, one said again is no news to them: those that are not go once all are said)
+        let read = crate::mesh::delta::reads(&prog, "hole[$kernel]");
         for i in 0..self.cx.sets[h].n {
             let row = [self.cx.sets[h].row(i)[0], self.cx.sets[h].row(i)[1]];
             if self.cx.sets[h].dead(i) || prog.holes_given.contains(&row) {
                 continue;
             }
-            self.cx.sets[h].kill(i);
-            for &st in &prog.rels[h].stores {
-                let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| row[c]).collect();
-                let o = owner_key(&prog, st, &srow, self.cx.peers);
-                kill(&mut self.cx, st, o, &srow);
+            if read {
+                prog.stale_holes.lock().unwrap().insert(row);
+            } else {
+                self.cx.kill_hole(&prog, h, i, r);
             }
         }
     }
@@ -4993,22 +5059,37 @@ impl Worker {
         let prog = Arc::clone(&self.prog);
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
+        let mut whole = if come { Default::default() } else { std::mem::take(&mut self.cx.neg_whole) };
         for (r, rel) in prog.rels.iter().enumerate().filter(|(_, x)| x.stratum < s) {
             let plans: Vec<usize> = rel.negs.iter().copied().filter(|&p| prog.rules[prog.plans[p].rule].stratum == s).collect();
-            let (now, was) = (&self.cx.usets[r], &self.cx.uold[r]);
-            let (of, not) = if come { (now, was) } else { (was, now) };
-            if plans.is_empty() || of.n == 0 {
+            if plans.is_empty() || !prog.unk_rows[r].load(std::sync::atomic::Ordering::Relaxed) {
                 continue;
             }
+            // (a value not known that the rest of the rule reads stands for any it may meet there: every worker runs the rule whole)
+            let wild = |p: usize, row: &[Val]| {
+                let plan = &prog.plans[p];
+                plan.src.as_ref().unwrap().1.iter().zip(row).any(|(m, &v)| (v == any() || crate::mesh::label::holds(v)) && !matches!(m, M::Bind(x) if alone(&prog.rules[plan.rule], *x))) && brk!("negated_unknown_by_key" => false; true)
+            };
+            let st = ustore(&prog, r);
+            let us = &sh[owner_key(&prog, st, &[], self.cx.peers).min(sh.len() - 1)][st];
+            let rows = |v: Ver| {
+                let mut out: crate::mesh::HashSet<Vec<Val>> = Default::default();
+                us.look(0, &[], v, epoch_of(t) << 56, |row| {
+                    out.insert(row.to_vec());
+                });
+                out
+            };
+            let (now, was) = (rows(Ver::All), rows(Ver::Before));
+            for row in if come { now.difference(&was) } else { was.difference(&now) } {
+                whole.extend(plans.iter().filter(|&&p| wild(p, row)).map(|&p| prog.plans[p].rule));
+            }
+            let (now, was) = (&self.cx.usets[r], &self.cx.uold[r]);
+            let (of, not) = if come { (now, was) } else { (was, now) };
             let rows: Vec<Vec<Val>> = (0..of.n).map(|i| at_row(of, i)).filter(|x| !not.contains(x)).map(<[Val]>::to_vec).collect();
             for row in rows {
-                for &p in &plans {
+                for &p in plans.iter().filter(|&&p| !wild(p, &row)) {
                     let plan = &prog.plans[p];
                     let (_, src) = plan.src.as_ref().unwrap();
-                    // (a value not known that the rest of the rule reads stands for any it may meet there)
-                    if src.iter().zip(&row).any(|(m, &v)| (v == any() || crate::mesh::label::holds(v)) && !matches!(m, M::Bind(x) if alone(&prog.rules[plan.rule], *x))) {
-                        crate::mesh::declined("a negation reads a value not known");
-                    }
                     if src.iter().zip(&row).all(|(m, v)| matches_known(m, *v, &mut slots)) {
                         self.cx.negseed = true;
                         self.cx.prem[plan.src_at] = Prem::None;
@@ -5017,6 +5098,14 @@ impl Worker {
                     }
                 }
             }
+        }
+        for &p in prog.naive[s as usize].iter().filter(|&&p| whole.contains(&prog.plans[p].rule)) {
+            self.cx.negseed = come;
+            run_whole(&prog, &sh, &mut self.cx, p, &mut slots, t, come);
+            self.cx.negseed = false;
+        }
+        if come {
+            self.cx.neg_whole = whole;
         }
     }
 
@@ -5077,24 +5166,8 @@ impl Worker {
                     continue;
                 }
                 self.cx.said_whole.insert(plan.rule);
-                let Some((rel, src)) = &plan.src else {
-                    if self.cx.me == 0 {
-                        exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                    }
-                    continue;
-                };
-                let mut row = Vec::new();
-                for i in 0..self.cx.sets[*rel].n {
-                    if self.cx.sets[*rel].superseded(i) {
-                        continue;
-                    }
-                    row.clear();
-                    row.extend_from_slice(at_row(&self.cx.sets[*rel], i));
-                    if bind(src, &row, &mut slots) {
-                        self.cx.prem[plan.src_at] = Prem::Row(row.as_ptr(), u32::MAX, *rel as u32);
-                        exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
-                    }
-                }
+                run_whole(&prog, &sh, &mut self.cx, p, &mut slots, t, false);
+                let Some((rel, _)) = &plan.src else { continue };
                 for i in (0..self.cx.usets[*rel].n).filter(|_| prog.rels[*rel].stratum < s) {
                     let row = at_row(&self.cx.usets[*rel], i).to_vec();
                     start_unknown(&prog, &sh, &mut self.cx, p, &row, &mut slots, t);
@@ -5148,6 +5221,11 @@ impl Worker {
             let mut news = Vec::new();
             match phase(t) {
                 OVER => {
+                    self.cx.holes_gone(&prog, s, t);
+                    // (what a rule left out below is read by this layer as the hole it is)
+                    if prog.hole.is_some_and(|h| prog.rels[h].stratum <= s && crate::mesh::delta::reads(&prog, "hole[$kernel]")) {
+                        self.settle_wd(Some(s as u64), t);
+                    }
                     self.cx.hold_cells(&prog, s);
                     self.unknown_negs(s, t, true);
                     // the groups of this layer's aggregates whose members came or went: told to the worker that folds them
@@ -5853,9 +5931,11 @@ impl Worker {
             prog.cells_said.lock().unwrap().extend(left.iter().filter_map(|x| cell_of(&prog, x.0)).map(|(r, k)| (r, k, false)));
             return left;
         }
+        self.cx.settling = true;
         for (a, _, _) in left {
             self.cx.hole_fact(&prog, a, "support_withdrawn", t);
         }
+        self.cx.settling = false;
         Vec::new()
     }
 
@@ -6304,9 +6384,12 @@ impl Worker {
             read_all!(self.shards, g_h, sh_h);
             if let Some(&st) = prog.hole.and_then(|h| prog.rels[h].stores.first()) {
                 let c0 = prog.stores[st].perm.iter().position(|&c| c == 0).unwrap_or(0);
+                let unsaid = prog.stale_holes.lock().unwrap();
                 for sh in &sh_h {
                     sh[st].look(0, &[], Ver::All, 0, |r| {
-                        named.insert(r[c0]);
+                        if !unsaid.contains(&[r[c0], r[1 - c0]]) {
+                            named.insert(r[c0]);
+                        }
                     });
                 }
             }
@@ -6973,3 +7056,4 @@ pub fn prems(wt: &[u64]) -> Vec<u64> {
     }
     out
 }
+
