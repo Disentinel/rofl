@@ -1,0 +1,11 @@
+-- domains/cs/software/code/js/order/met.rofl — WHAT EACH RULE THE LINT NAMES COST WHERE IT WAS MEASURED. Written by `npm run lint:met -- js_order --write`:
+-- shape_met(Rule, N, M, S): at one key N asks by M rows, and S of 10 000 steps past 50 for each new fact, the most over the worlds measured; 0 by 0: it never ran there.
+shape_met(r0d445f73, 1, 36, 0).  -- member_field_runs[flow](CD, Key, J, G) :- member_field_sure[flow](CD, Key, J), keyed_ctor[code](CD, Body), member_ctor_before[code](Body, J, Q), may_r
+shape_met(r3b1e0c0c, 0, 0, 0).  -- keyed_drops_in[code](F, H) :- keyed_to_hub[code](F), keyed_hub_drops[code](H).
+shape_met(r4ba689d7, 465, 2, 0).  -- keyed_vdrop_at[code](V, C, Q, D) :- keyed_vbetween[code](V, C, P, Q), keyed_vdrop_cand[code](D, P), not keyed_vdiffers[code](D, P).
+shape_met(r62a960e0, 0, 0, 0).  -- keyed_taken_out[code](V, C, R) :- keyed_out[code](V, C, P, R, K, _), keyed_same_name[code](P, R), keyed_same_name[code](P, C), not keyed_noisy[code](C
+shape_met(r7c364739, 13, 2, 0).  -- keyed_dsure_at[code](G, H, D, K) :- keyed_body_stmt[code](G, K, Q), keyed_one_target[code](Q, G2), keyed_dsure[code](G2, H, D).
+shape_met(r897d1c3a, 0, 0, 0).  -- keyed_runs_m[code](F, M) :- keyed_to_hub[code](F), keyed_from_hub[code](M).
+shape_met(rb2a44087, 105, 2, 0).  -- keyed_dropper[code](F, H) :- keyed_hop_fn[code](_, H), keyed_drop[code](D, H), nearest_v[flow](F, D).
+shape_met(rc13fdcd1, 1, 2, 0).  -- keyed_sure_at[code](G, H, P, K) :- keyed_body_stmt[code](G, K, Q), keyed_one_target[code](Q, G2), keyed_sure[code](G2, H, P).
+shape_met(rf86c1dc8, 1, 13, 0).  -- keyed_private_reached[audit](N, G) :- keyed_private_name[code](G, CB, Name), member_expr[value](N, _, Lit), literal[value](Lit, Name), string is type_

@@ -833,6 +833,7 @@ check[checks]("facts/goldens.rofl", "lib_html", world).
 check[checks]("facts/goldens.rofl", "lint_java", world).
 check[checks]("facts/goldens.rofl", "lint_js", world).
 check[checks]("facts/goldens.rofl", "lint_js_checks", world).
+check[checks]("facts/goldens.rofl", "lint_js_order", world).
 check[checks]("facts/goldens.rofl", "lint_kotlin", world).
 check[checks]("facts/goldens.rofl", "lint_php", world).
 check[checks]("facts/goldens.rofl", "lint_python", world).
@@ -1352,6 +1353,7 @@ check[checks]("facts/goldens.rofl", "js_heldout_fixes", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "js_libraries", world).
 check[checks]("facts/goldens.rofl", "js_objects", world).
+check[checks]("facts/goldens.rofl", "js_order", world).
 check[checks]("facts/goldens.rofl", "js_own_jsx", world).
 check[checks]("facts/goldens.rofl", "js_record", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).

@@ -143,7 +143,7 @@ function tagHostFold(): string {
  *  loads part of the model hears from whynot which file it left out (w_whynot_tells_absent_from_unloaded). */
 function modelUnits(): string {
   const out = new Set<string>();
-  for (const f of MODEL_FILES.filter((x) => x !== 'boot.rofl' && x !== 'domains/cs/software/code/js/facts/model-units.rofl')) {
+  for (const f of [...MODEL_FILES, 'domains/cs/software/code/js/order/js-order.rofl'].filter((x) => x !== 'boot.rofl' && x !== 'domains/cs/software/code/js/facts/model-units.rofl')) {
     for (const c of parseProgram(read(f))) if (c.head.temporal !== 'next') out.add(`unit_concludes(${JSON.stringify(f)}, ${c.head.rel}).`);
   }
   return [...out].join('\n');
@@ -182,7 +182,7 @@ const BLOCKS: Block[] = [
   { file: 'docs/language.md', name: 'deviations', source: 'facts/deviations.rofl', render: deviations },
   { file: 'CLAUDE.md', name: 'commands', source: 'package.json + facts/commands.rofl', render: commands },
   { file: 'CLAUDE.md', name: 'knobs', source: 'facts/commands.rofl, inventory in docs/knobs.md', render: knobs },
-  { file: 'domains/cs/software/code/js/facts/model-units.rofl', name: 'units', source: 'MODEL_FILES of notebook/front.ts', render: modelUnits, comment: '-- ' },
+  { file: 'domains/cs/software/code/js/facts/model-units.rofl', name: 'units', source: 'MODEL_FILES of notebook/front.ts and the library @js_order', render: modelUnits, comment: '-- ' },
   { file: 'domains/cs/hci/visual/SKILL.md', name: 'visual', source: 'domains/cs/hci/visual/*, notebook/draw.ts and examples/', render: visualReference },
   { file: 'examples/checks/agg-tag-demo-host.rofl', name: 'host_fold', source: 'agg-tag-demo-plain.rofl folded by src/semiring.ts', render: tagHostFold, comment: '-- ' },
 ];
