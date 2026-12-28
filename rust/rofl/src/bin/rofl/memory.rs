@@ -21,12 +21,37 @@ static REFUSED: AtomicBool = AtomicBool::new(false);
 
 std::thread_local! { static WATCHER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
-/// The system refused this thread a block: the watcher ends the process in its words. Returns, to the abort of the
-/// allocation, only where there is no watcher, it was the watcher that was refused, or it could not speak in ten seconds.
+/// The system refused this thread a block: the watcher ends the process in its words. Where there is no watcher, it was
+/// the watcher that was refused, or it could not speak in ten seconds, this thread ends it in fewer (`end_bare`).
 pub fn end_refused() {
-    if !WATCHED.load(Relaxed) || WATCHER.with(|w| w.get()) { return }
-    REFUSED.store(true, Relaxed);
-    std::thread::sleep(std::time::Duration::from_secs(10));
+    if WATCHED.load(Relaxed) && !WATCHER.with(|w| w.get()) {
+        REFUSED.store(true, Relaxed);
+        std::thread::sleep(std::time::Duration::from_secs(10));
+    }
+    #[cfg(unix)]
+    end_bare();
+}
+
+/// The process ended as by `end`, in words that take no block to say.
+#[cfg(unix)]
+fn end_bare() -> ! {
+    // SAFETY: bytes that live as long as the program, to the process's own two outputs
+    let say = |to: libc::c_int, words: &str| _ = unsafe { libc::write(to, words.as_ptr().cast(), words.len()) };
+    let under = [(limit(libc::RLIMIT_AS), " under ulimit -v"), (limit(libc::RLIMIT_DATA), " under ulimit -d")];
+    say(2, "the system refused the process a block of memory");
+    under.iter().filter(|u| u.0.is_some()).for_each(|u| say(2, u.1));
+    say(2, ": the process ends here\n");
+    let answered = crate::load::ANSWERED.load(Relaxed);
+    match ANSWERS.get().copied().flatten().filter(|_| answered == 0) {
+        Some(true) => say(1, "{\"ok\":true,\"partial\":true,\"rows\":[],\"vars\":[]}\n"),
+        Some(false) => {
+            say(1, crate::load::PARTIAL_HEAD);
+            say(1, "\n(empty)\n[partial: the memory ran out before the world could stop; no answer]\n");
+        }
+        None => {}
+    }
+    // SAFETY: ends the process; nothing of it is read again
+    unsafe { libc::_exit(if answered == 1 { 0 } else { crate::load::PARTIAL }) }
 }
 
 /// What `watch` was told of the answers.
