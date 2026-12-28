@@ -133,7 +133,9 @@ fn main() {
         promised::asked_of_a_string());
     all!(own_code::by_the_last_holder(), own_code::by_one_who_only_looks(), own_code::a_default_let_go(), own_code::shared_and_let_go(),
         own_code::written_over(), own_code::a_part_made_in_vain(), own_code::an_error_by_its_name(),
-        own_code::rows_of_no_width(), own_code::each_widened(), own_code::taken_one_by_one(), own_code::what_went_well(), own_code::both_parts(), own_code::never_by_nought(), own_code::told_aloud());
+        own_code::rows_of_no_width(), own_code::each_widened(), own_code::taken_one_by_one(), own_code::what_went_well(), own_code::both_parts(), own_code::never_by_nought(), own_code::told_aloud(),
+        own_code::no_word_in_it(), own_code::none_of_a_closure(), own_code::words_among(),
+        own_code::not_all_are_words(), own_code::an_error_kept_in_a_block());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

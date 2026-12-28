@@ -1,6 +1,7 @@
 //! WHAT THE CODE OF THE ENGINE ITSELF WAS THE FIRST TO ASK: a value taken back from those who share it, what goes when it
 //! is written over, and an error made by a function handed by its name.
 use crate::rec::on;
+use std::future::Future;
 use std::sync::{Arc, Weak};
 
 #[derive(Default)]
@@ -190,4 +191,48 @@ pub fn never_by_nought() -> usize {
 pub fn told_aloud() -> i64 {
     let _on = on("told_aloud");
     refused().unwrap_or_else(|_| panic!("no door")).wide
+}
+/// Nothing says what `downcast_ref` found, and the function gives an Option: `?` sends on a None.
+fn word_in(b: &dyn std::any::Any) -> Option<usize> {
+    let _on = on("word_in");
+    let s = b.downcast_ref::<String>()?;
+    Some(s.len())
+}
+pub fn no_word_in_it() -> Option<usize> {
+    let _on = on("no_word_in_it");
+    word_in(&7u8)
+}
+/// The same in a closure, which says its kind by what it ends with.
+pub fn none_of_a_closure() -> Option<usize> {
+    let _on = on("none_of_a_closure");
+    let look = |b: &dyn std::any::Any| {
+        let s = b.downcast_ref::<String>()?;
+        Some(s.len())
+    };
+    look(&7u8)
+}
+/// The method it is given to says it, or the type its last call is asked for.
+pub fn words_among() -> usize {
+    let _on = on("words_among");
+    let all: Vec<Box<dyn std::any::Any>> = vec![Box::new(7u8), Box::new(String::from("ab"))];
+    all.iter().filter_map(|b| b.downcast_ref::<String>()?.chars().next()).count()
+}
+pub fn not_all_are_words() -> Option<usize> {
+    let _on = on("not_all_are_words");
+    let all: Vec<Box<dyn std::any::Any>> = vec![Box::new(7u8)];
+    let sizes = |of: Option<&Vec<Box<dyn std::any::Any>>>| of?.iter().map(|b| b.downcast_ref::<String>().map(|s| s.len())).collect::<Option<Vec<usize>>>();
+    sizes(Some(&all)).map(|s| s.len())
+}
+/// A `?` of an async block leaves the block, and the function gives what it likes.
+pub fn an_error_kept_in_a_block() -> usize {
+    let _on = on("an_error_kept_in_a_block");
+    let later = async {
+        let d = refused()?;
+        Ok::<i64, String>(d.wide)
+    };
+    let mut later = std::pin::pin!(later);
+    match later.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
+        std::task::Poll::Ready(Err(e)) => e.len(),
+        _ => 0,
+    }
 }

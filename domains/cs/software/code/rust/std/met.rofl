@@ -8,6 +8,7 @@ shape_met(r1b642397, 70, 1, 1).  -- at_least[error](N, B, K) :- under[error](N, 
 shape_met(r2a86bdf2, 22, 1, 0).  -- tc_or_in[rust](S, C) :- tc_arg_call[rust](C, _), inside[tree](S, C), rs_block[code](B), nth[tree](B, _, S).
 shape_met(r30f762d2, 0, 0, 0).  -- part_step[rust](A, X) :- unary[value](A, "&", X).
 shape_met(r32a45e27, 0, 0, 0).  -- tc_alt[rust](P, P) :- tc_subject[rust](_, P, _), not binary[value](P, "|", _, _).
+shape_met(r3343da4d, 0, 0, 0).  -- is_ran[error](C) :- ran[rust](C, _).
 shape_met(r3519e308, 0, 0, 0).  -- own_call(C) :- runs[rust](C, _).
 shape_met(r35f5c9e1, 36, 3, 0).  -- handed_fn[error](G, P, Cl) :- handed_fn[error](G0, P0, Cl), copy[rust](P0, A), arg[rust](C, J, A), ran[rust](C, G), rs_fparam[rust](G, J, P).
 shape_met(r3b2d5335, 0, 0, 0).  -- rs_typed_ret[rust](T, N) :- std_ret(_, T, N, Ty), not holder(Ty).
@@ -28,10 +29,12 @@ shape_met(r5ef34591, 1, 1, 0).  -- rs_in[rust](F, F) :- binds[value](F, "self"),
 shape_met(r630a6e9f, 10, 25, 0).  -- bad_may[error](X, K) :- bad_at[error](X, of(P)), handed_fn[error](_, P, F), bad_at[error](res(F), K), bad_word_of(K).
 shape_met(r67d2e764, 1, 1, 0).  -- rs_first_param[rust](G, G) :- binds[value](G, "self"), fn_item[rust](G).
 shape_met(r67fcc7ef, 0, 0, 0).  -- rs_typed_text[rust](T, N) :- std_ret(_, T, N, Ty), not holder(Ty), not rs_taint_num(Ty).
+shape_met(r6b2ecb8b, 1, 1, 0).  -- early[error](N, K) :- is_try[error](N), passes[value](N, E), bad_may[error](E, K), not of_no_kind[error](E, K).
 shape_met(r769a796e, 1, 1, 0).  -- tc_says[rust](P, X, matches, D) :- tc_subject[rust](_, P, T), pattern_elem[value](P, 0, A), pattern_elem[value](P, 1, N), ref[value](N, "None"), patte
 shape_met(r7aef5ed7, 7, 70, 0).  -- rs_carries[rust](Y, src(S), D) :- rs_carries[rust](X, src(S), D), rs_onward[rust](X, Y, D).
 shape_met(r8125afc1, 0, 0, 0).  -- made_now[rust](X) :- rs_k[ast_rs](X, try_expression).
 shape_met(r8524065d, 80, 1, 10).  -- len_of[error](E, B) :- ref[value](E, _), denotes[rust](E, L), steady[error](L), assign[value](_, L, V), len_call[error](V, B).
+shape_met(r858e828d, 1, 1, 0).  -- may_leave[error](N) :- is_try[error](N), passes[value](N, E), bad_may[error](E, K), not of_no_kind[error](E, K).
 shape_met(r865a4f42, 0, 0, 0).  -- may_fail_ty[error](p(P)) :- has_ty[rust](p(P)).
 shape_met(r88383d21, 0, 0, 0).  -- var_ty[rust](p(P)) :- has_ty[rust](p(P)).
 shape_met(r8919a380, 13, 1, 1).  -- tc_asked[rust](S, P, D) :- tc_if[rust](S, T), executes_if[value](A, T, _), tc_settles[rust](A, P, D).
@@ -54,6 +57,7 @@ shape_met(rb9537d33, 9, 1, 9).  -- under_len[error](N, I, B, 1) :- around[error]
 shape_met(rba542f24, 1, 1, 0).  -- tc_says[rust](C, X, truthy, D) :- mcall(C, W, "all"), tc_part_walk[rust](W, I), nth[tree](C, 0, A), member[value](A, _, N), tc_tame_char(N), tc_parts_
 shape_met(rc05074b9, 0, 0, 0).  -- tc_set_from[rust](S, V) :- unary[value](S, "&", V).
 shape_met(rc0e8a555, 0, 0, 0).  -- is_try[error](N) :- rs_k[ast_rs](N, try_expression).
+shape_met(rc1aacb44, 35, 1, 0).  -- ends_in[error](F, E) :- ends_in[error](F, B), rs_k[ast_rs](B, S), shows_its_end(S), copy[rust](E, B).
 shape_met(rd2269091, 0, 0, 0).  -- tc_whole[rust](X, Y) :- unary[value](X, "&", Y).
 shape_met(rd6ee8bcb, 2, 13, 1).  -- bad_at[error](C, K) :- ran[rust](C, G), bad_at[error](res(G), of(P)), hands_at[error](C, P, F), bad_at[error](res(F), K), not typed_good[error](C).
 shape_met(rd71f0c97, 0, 0, 0).  -- tc_says[rust](C, X, truthy, D) :- tc_asks_each[rust](C, "all", I, F), tc_tells[rust](F, _, truthy, H), tc_parts_of[rust](I, X, K), tc_lifts(K, H, D).

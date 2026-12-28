@@ -6027,8 +6027,12 @@ work(w_facts_given_of_a_view_are_lost,
 work_state(w_facts_given_of_a_view_are_lost, done).
 work_closed_by(w_facts_given_of_a_view_are_lost, "examples/checks/view-facts.rofl").
 work(w_rust_the_kind_of_an_error_through_a_chain,
-  "THE MODEL DOES NOT SAY WHAT A `?` SENDS ON AFTER A CALL THAT TURNS ONE KIND INTO THE OTHER (2026-12-28, rustc's type at 5317 of them). 904 are said to be `none` where the compiler has a Result, 42 to be `err` where `.ok()` made an Option of it. Next: the 904 by the last call before the `?` (ok_or, ok_or_else, map_err, a function of another crate), the largest first.").
-work_state(w_rust_the_kind_of_an_error_through_a_chain, open).
+  "THE MODEL DOES NOT SAY WHAT A `?` SENDS ON AFTER A CALL THAT TURNS ONE KIND INTO THE OTHER (2026-12-28, rustc's type at 5317 of them). 904 are said to be `none` where the compiler has a Result, 42 to be `err` where `.ok()` made an Option of it. Next: the 904 by the last call before the `?` (ok_or, ok_or_else, map_err, a function of another crate), the largest first. CLOSED 2026-12-28: on the engine 2497 of 2497, on 53 foreign crates 7120 right, none wrong, 42 said not to be known (f_rust_a_question_mark_sends_what_its_function_gives); those are w_rust_a_name_a_macro_brings_into_a_module.").
+work_state(w_rust_the_kind_of_an_error_through_a_chain, done).
+work_closed_by(w_rust_the_kind_of_an_error_through_a_chain, "domains/cs/software/code/rust/std/errors.rofl").
+work(w_rust_a_name_a_macro_brings_into_a_module,
+  "A NAME AN ATTRIBUTE MACRO BRINGS INTO A MODULE IS NOT FOUND (2026-12-28). rhai writes `#[export_module] mod time_functions { .. RhaiResultOf<Instant> .. }` with no `use super::*`, which the macro adds; the model reads the alias of the crate as a type of another, and does not know the kind of the failure at 31 `?` of 1 crate, nor what the calls on such types run. Ten more stand in the grammar pest writes for pest_meta, one in a closure of gimli that calls a closure (src/write/cfi.rs:783). Next: a name no scope of a module has, found one module up, where the module stands under an attribute no std knows; count the calls it gives rhai as well.").
+work_state(w_rust_a_name_a_macro_brings_into_a_module, open).
 work(w_rust_a_foreign_macro_by_its_path_is_silent,
   "A MACRO OF ANOTHER CRATE CALLED BY ITS PATH IS NOT SAID TO BE UNKNOWN (2026-12-28, strace over 17 crates). `insta::assert_snapshot!(..)` reads and writes files, and effect_of names nothing and says nothing of not knowing: about 54 of the 68 effects missed in silence, all in walkdir. The others: `RwLock::default()` calling a foreign Default 9, std::path::absolute 2, available_parallelism 1, lseek through ffi 1, `unwrap_or_else(env::temp_dir)` 1.").
 work_state(w_rust_a_foreign_macro_by_its_path_is_silent, open).

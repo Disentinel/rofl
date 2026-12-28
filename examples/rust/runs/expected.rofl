@@ -315,13 +315,18 @@ saw_fine("shared_and_let_go").
 saw_fine("written_over").
 saw_fine("a_part_made_in_vain").
 saw_gave("an_error_by_its_name", err).
-saw_panic("rows_of_no_width", "own_code.rs", 130).
+saw_panic("rows_of_no_width", "own_code.rs", 131).
 saw_fine("each_widened").
 saw_fine("taken_one_by_one").
 saw_fine("what_went_well").
 saw_fine("both_parts").
 saw_fine("never_by_nought").
-saw_panic("told_aloud", "own_code.rs", 192).
+saw_panic("told_aloud", "own_code.rs", 193).
+saw_gave("no_word_in_it", none).
+saw_gave("none_of_a_closure", none).
+saw_fine("words_among").
+saw_gave("not_all_are_words", none).
+saw_fine("an_error_kept_in_a_block").
 saw_call("&G::count", "&G::count").
 saw_call("&G::count", "Graph::count").
 saw_call("&G::nodes", "Web::nodes").
@@ -625,6 +630,7 @@ saw_call("an_element_only_read", "Dial::write").
 saw_call("an_entry_by_the_name_of_the_trait", "Entries::serialize_key").
 saw_call("an_entry_by_the_name_of_the_trait", "Entries::serialize_value").
 saw_call("an_error_by_its_name", "no_number").
+saw_call("an_error_kept_in_a_block", "refused").
 saw_call("an_error_of_the_library", "Broken::from").
 saw_call("an_error_of_the_library", "Sink::flush").
 saw_call("an_error_of_the_library", "Sink::write").
@@ -866,6 +872,7 @@ saw_call("named_inside_a_macro", "active").
 saw_call("nearer", "Dock::place").
 saw_call("nearer", "Mile::say").
 saw_call("nights", "Word::deserialize_any").
+saw_call("no_word_in_it", "word_in").
 saw_call("nodes_of", "&G::nodes").
 saw_call("not_seen_from_here", "Text::text").
 saw_call("nothing_there", "first_of").

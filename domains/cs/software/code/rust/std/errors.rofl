@@ -9,7 +9,8 @@
 --   bad_may[error](X, K)            the expression or place X may be the failure K: err, none, any (a crate not read), outside
 --                                   (an err that a file, a process, the network or the environment gave, turned or not)
 --   bad_at[error](X, K)             the same, where K is also of(P): what the function's own parameter P gives when it is run
---   early[error](N, K)              the `?` at N may leave its function with K
+--   early[error](N, K)              the `?` at N may leave its function with K: by where the failure comes from, or by what
+--                                   the function, the closure or the async block around it gives (one kind of `?` is all it may hold)
 --   early_open[error](N)            a `?` no failure is known to reach: the model does not say where one would come from
 --   raises[error](F, K)             calling F may give K back
 --   swallowed[error](N, How)        an `err` is dropped at N: `ok` (`.ok()`), default (`unwrap_or`), ignored (`let _ = `)
@@ -146,9 +147,46 @@ rs_one_of("next"). rs_one_of("last"). rs_one_of("find"). rs_one_of("nth").
 -- `?`: the failure leaves the function, or the closure, around it
 leaves[error](N, K) :- is_try[error](N), passes[value](N, E), bad_at[error](E, K), not of_no_kind[error](E, K).
 early[error](N, K) :- is_try[error](N), passes[value](N, E), bad_may[error](E, K), not of_no_kind[error](E, K).
+early[error](N, K) :- sends_kind[error](N, K).
 early_open[error](N) :- is_try[error](N), not may_leave[error](N).
-may_leave[error](N) :- early[error](N, _).
-bad_at[error](res(F), K) :- leaves[error](N, K), in_body[rust](F, N).
+may_leave[error](N) :- is_try[error](N), passes[value](N, E), bad_may[error](E, K), not of_no_kind[error](E, K).
+-- a `?` sends on a None in what gives an Option and an Err in what gives a Result, wherever the failure began; it is
+-- sent on from here unless a function of this crate gives it, whose own failures are read above
+leaves[error](N, K) :- sends_kind[error](N, K), passes[value](N, E), not is_ran[error](E).
+is_ran[error](C) :- ran[rust](C, _).
+asks_later[error](B) :- rs_k[ast_rs](B, async_block).
+asks_later[error](B) :- rs_k[ast_rs](B, try_block).
+nearest in_later[error](B, N) of parent[tree](B, N) where asks_later[error](B).
+in_later_here[error](B, N) :- is_try[error](N), in_later[error](B, N), in_body[rust](F, N), in_body[rust](F, B).
+of_later[error](N) :- in_later_here[error](_, N).
+try_in[error](B, N) :- in_later_here[error](B, N).
+try_in[error](F, N) :- is_try[error](N), in_body[rust](F, N), not of_later[error](N).
+sends_kind[error](N, K) :- try_in[error](F, N), gives_kind[error](F, K), not two_kinds[error](F).
+two_kinds[error](F) :- gives_kind[error](F, err), gives_kind[error](F, none).
+gives_kind[error](F, K) :- try_in[error](F, _), declared[value](F, T), written[rust](T, Ty), holds_kind[error](Ty, K).
+gives_kind[error](F, K) :- try_in[error](F, _), not declared[value](F, _), ends_in[error](F, E), ty[rust](E, Ty), holds_kind[error](Ty, K).
+gives_kind[error](F, K) :- try_in[error](F, _), not declared[value](F, _), ends_in[error](F, E), makes_kind[error](E, K).
+gives_kind[error](F, K) :- try_in[error](F, N), not declared[value](F, _), passes[value](N, E), ty[rust](E, Ty), holds_kind[error](Ty, K).
+gives_kind[error](F, K) :- try_in[error](F, _), nth[tree](C, _, F), std_call[rust](C, R, Name), closure_kind(Name, K).
+holds_kind[error](T, K) :- std_kind[rust](T, S), bad_kind(S, K).
+holds_kind[error](T, K) :- word_of[rust](T, W), bad_word(W, K).
+holds_kind[error](T, err) :- word_of[rust](T, W), rs_parser_gives(W, _).
+makes_kind[error](E, K) :- callee[value](E, F), std_ctor[rust](F, W), ctor_kind(W, K).
+makes_kind[error](E, none) :- std_ctor[rust](E, "None").
+gives_kind[error](F, K) :- try_in[error](F, _), not declared[value](F, _), ends_in[error](F, E), made_as[rust](E, Ty), holds_kind[error](Ty, K).
+edb(ctor_kind).
+ctor_kind("Some", none). ctor_kind("Ok", err). ctor_kind("Err", err).
+edb(closure_kind).
+closure_kind("filter_map", none). closure_kind("find_map", none). closure_kind("map_while", none). closure_kind("from_fn", none).
+-- what a frame gives back as the text writes it: the end of its block, of each arm, of what it returns
+ends_in[error](F, E) :- try_in[error](F, _), copy[rust](E, res(F)).
+ends_in[error](F, E) :- ends_in[error](F, B), rs_k[ast_rs](B, S), shows_its_end(S), copy[rust](E, B).
+edb(shows_its_end).
+shows_its_end(block). shows_its_end(if_expression). shows_its_end(match_expression). shows_its_end(unsafe_block). shows_its_end(match_arm). shows_its_end(else_clause).
+bad_at[error](res(F), K) :- leaves[error](N, K), in_body[rust](F, N), not of_later[error](N).
+-- the failure of an async block is of what it is awaited or handed as, and not of the function it is written in
+bad_at[error](B, K) :- leaves[error](N, K), in_later_here[error](B, N).
+bad_at[error](C, K) :- asks_later[error](B), bad_at[error](B, K), nth[tree](C, 0, B), call_at(C, "Box", "pin").
 raises[error](F, K) :- fn_item[rust](F), bad_may[error](res(F), K).
 unhandled[error](F, main) :- main_fn[code](F), raises[error](F, err).
 
