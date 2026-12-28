@@ -86,3 +86,28 @@ pub fn touch(path: &Path) -> bool {
 pub fn readable(path: &Path) -> bool {
     fs::File::options().read(true).write(false).open(path).is_ok()
 }
+
+pub fn is_there(path: &PathBuf) -> bool {
+    path.is_file()
+}
+
+pub fn ask_local(at: &Path) -> io::Result<()> {
+    let mut c = std::os::unix::net::UnixStream::connect(at)?;
+    c.write_all(b"down")
+}
+
+pub fn save_lines(path: &Path, lines: &[&str]) -> io::Result<()> {
+    let mut w = io::BufWriter::new(fs::File::create(path)?);
+    for l in lines {
+        writeln!(w, "{l}")?;
+    }
+    Ok(())
+}
+
+pub fn in_scope(xs: &[u64]) -> u64 {
+    thread::scope(|s| s.spawn(|| xs.iter().sum()).join().unwrap())
+}
+
+pub fn cores() -> usize {
+    thread::available_parallelism().map_or(1, |n| n.get())
+}

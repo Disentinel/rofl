@@ -43,6 +43,9 @@ copy[rust](V, P) :- assign[value](_, P, V), local[rust](P).
 copy[rust](V, B) :- assign[value](_, T, V), ref[value](T, _), denotes[rust](T, B), local[rust](B).
 -- fields: of a struct by the type its holder holds, of a variant by the constructor written
 copy[rust](V, fld(S, Key)) :- assign[value](_, T, V), field_at[rust](T, S, Key).
+-- `(p.budget, p.wall) = (n, "steps")`: each part into its own field
+copy[rust](X, fld(S, Key)) :- part_put[rust](T, X), field_at[rust](T, S, Key).
+part_put[rust](T, X) :- spreads[rust](L, V), rs_k[ast_rs](V, tuple_expression), nth[tree](L, I, T), nth[tree](V, I, X).
 copy[rust](fld(S, Key), N) :- field_at[rust](N, S, Key).
 copy[rust](V, fld(S, Key)) :- makes_of[rust](O, S), has[value](O, M), key[value](M, Key), value[value](M, V).
 copy[rust](A, fld(V, I))   :- callee[value](C, F), denotes[rust](F, V), has_field[rust](V, I), nth[tree](C, I, A).
@@ -63,6 +66,8 @@ copy[rust](R, P) :- by_wish[rust](_, G, R), param[value](G, 0, P).
 -- a call writes there is its own (values.rofl, `lent_gets`), so this is no copy
 writes_lent[rust](C, V, A)  :- writes_param[rust](P, V), copy_arg[rust](C, A, P).
 writes_param[rust](P, V) :- assign[value](_, T, V), unary[value](T, "*", X), ref[value](X, _), denotes[rust](X, P), param_pat[rust](P).
+writes_param[rust](P, V) :- put_in[rust](X, V), ref[value](X, _), denotes[rust](X, P), param_pat[rust](P), by_mut[rust](P).
+lent_param[rust](A, P) :- copy_arg[rust](_, A, _), ref[value](A, _), denotes[rust](A, P), param_pat[rust](P), by_mut[rust](P).
 copy_arg[rust](C, A, P) :- ran[rust](C, G), nth[tree](C, I, A), param[value](G, I, P), not by_path_self[rust](C, G).
 copy_arg[rust](C, A, P) :- by_path_self[rust](C, G), nth[tree](C, I, A), I > 0, J is I - 1, param[value](G, J, P).
 -- results
@@ -130,7 +135,16 @@ place_of[rust](R, fld(S, Key)) :- field_at[rust](R, S, Key).
 place_of[rust](R, Pl) :- unary[value](R, Op, X), rs_through_op(Op), place_of[rust](X, Pl).
 wrap[rust](R, C)  :- std_call[rust](C, R, Name), std_method(Name, out).
 wrap[rust](R, C)  :- std_call[rust](C, R, Name), rs_as_another(Name).
-wrap[rust](A, Pl) :- std_call[rust](C, R, Name), std_method(Name, in), nth[tree](C, _, A), place_of[rust](R, Pl).
+wrap[rust](X, Pl) :- put_in[rust](R, X), place_of[rust](R, Pl).
+-- put_in(R, X): X comes to be inside what is written R: `r.push(x)`, `r[i] = x`, `r.set(x)`, `mem::replace(&mut r[i], x)`
+put_in[rust](R, X) :- std_call[rust](C, R, Name), std_method(Name, in), nth[tree](C, _, X).
+put_in[rust](R, X) :- std_call[rust](C, R, Name), rs_puts(Name, I), nth[tree](C, I, X).
+put_in[rust](R, X) :- mem_puts[rust](R, X).
+put_in[rust](R, V) :- assign[value](_, T, V), member_expr[value](T, R, _).
+put_in[rust](R, V) :- put_in[rust](E, V), member_expr[value](E, R, _).
+mem_puts[rust](R, X) :- callee[value](C, F), member[value](F, P, "replace"), path_end[rust](P, "mem"), nth[tree](C, 0, A), unary[value](A, "&", R), nth[tree](C, 1, X).
+edb(rs_puts).        -- rs_puts(Name, I): the method puts its I-th argument inside its receiver; its name alone does not say the library's
+rs_puts("set", 0). rs_puts("store", 0). rs_puts("fill", 0). rs_puts("resize", 1).
 wrap[rust](R, P)  :- std_call[rust](C, R, Name), rs_hands_each(Name), nth[tree](C, _, Cl), param[value](Cl, _, P).
 rs_hands_each(Name) :- std_method(Name, each).
 rs_hands_each("map_err").
@@ -156,7 +170,6 @@ wrap[rust](X, A)  :- mark[value](A, array), nth[tree](A, _, X).
 wrap[rust](X, A)  :- macro_word[rust](A, "vec!"), nth[tree](A, _, X), not vec_count[rust](A, X).
 wrap[rust](O, N)  :- member_expr[value](N, O, _).
 wrap[rust](O, N)  :- member[value](N, O, Key), int is type_of(Key).
-wrap[rust](V, Pl) :- assign[value](_, T, V), member_expr[value](T, O, _), place_of[rust](O, Pl).
 -- a pattern takes the value whole, and its parts take theirs from it
 copy[rust](V, P) :- assign[value](_, P, V), not local[rust](P), not ref[value](P, _), not member[value](P, _, _).
 wrap[rust](V, P) :- iterates[value](_, P, V).

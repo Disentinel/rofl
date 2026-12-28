@@ -449,6 +449,70 @@ fn branches() {
     second.run("to second");
 }
 
+// a list read by a closure, an element written in place, a part of a tuple written into its field
+const WORDS: [&str; 2] = ["one", "two"];
+const RANKS: &[(&str, u32)] = &[("low", 1), ("high", 2)];
+
+struct Book {
+    marks: Vec<bool>,
+    seals: Vec<Seal>,
+    left: std::cell::Cell<u32>,
+    state: &'static str,
+    pages: u32,
+}
+
+struct Seal {
+    kind: &'static str,
+}
+
+impl Book {
+    fn mark(&mut self, i: usize) {
+        self.marks[i] = true;
+        self.left.set(7);
+        self.seals.push(Seal { kind: "wax" });
+        (self.pages, self.state) = (3, "marked");
+    }
+}
+
+fn stamp(out: &mut Vec<Seal>) {
+    out.push(Seal { kind: "ink" });
+}
+
+fn stamp_by(out: &mut Vec<Seal>) {
+    stamp(out);
+}
+
+fn tick(seen: &mut [bool]) {
+    seen[0] = true;
+}
+
+fn elements() {
+    WORDS.iter().for_each(|w| at("each_word", w));
+    RANKS.iter().for_each(|(name, _)| at("each_name", name));
+    RANKS.iter().for_each(|r| at("each_rank", r.1));
+    at("mapped", RANKS.iter().map(|(name, _)| *name).next().unwrap());
+    RANKS.iter().filter(|(_, n)| *n > 1).for_each(|(name, _)| at("sifted", name));
+    let mut book = Book { marks: vec![false; 2], seals: vec![], left: std::cell::Cell::new(0), state: "new", pages: 0 };
+    book.mark(1);
+    at("elem_field", book.marks[1]);
+    at("cell_field", book.left.get());
+    at("part_field", book.state);
+    book.seals.iter().for_each(|s| at("pushed_field", s.kind));
+    let mut seals = Vec::new();
+    stamp_by(&mut seals);
+    seals.sort_by(|a, b| a.kind.cmp(b.kind));
+    seals.retain(|s| {
+        at("lent_on", s.kind);
+        true
+    });
+    let mut seen = [false; 2];
+    tick(&mut seen);
+    at("elem_lent", seen[0]);
+    let mut once = [false; 2];
+    at("elem_before", std::mem::replace(&mut once[1], true));
+    at("elem_swapped", once[1]);
+}
+
 fn main() {
     for n in 0..3 {
         show(&lex(n));
@@ -467,5 +531,6 @@ fn main() {
     in_turn("whole", false);
     branches();
     conditions();
+    elements();
     at("escaped", "tab\there \u{41}");
 }

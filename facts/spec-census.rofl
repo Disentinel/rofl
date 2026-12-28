@@ -1435,6 +1435,7 @@ check[checks]("facts/goldens.rofl", "retract_last", world).
 check[checks]("facts/goldens.rofl", "retract_last_read", world).
 check[checks]("facts/goldens.rofl", "roles_oxc", world).
 check[checks]("facts/goldens.rofl", "ruby_oracle", world).
+check[checks]("facts/goldens.rofl", "rust_alloc", world).
 check[checks]("facts/goldens.rofl", "rust_named", world).
 check[checks]("facts/goldens.rofl", "rust_oracle", world).
 check[checks]("facts/goldens.rofl", "rust_package", world).

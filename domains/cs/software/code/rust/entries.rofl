@@ -266,8 +266,19 @@ sure_in[rust](F, I, L) :- given_so[rust](C, F, I2, L), handed_by[rust](C, F, I, 
 field_goes[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), not hangs[rust](C), not by_text[rust](C).
 field_hangs[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), hangs[rust](C), not field_goes[rust](F, I, F2, I2, K).
 field_hangs[rust](F, I, F2, I2, K) :- ran[rust](C, F), argval[rust](C, I, inf(F2, I2, K)), by_text[rust](C), not field_goes[rust](F, I, F2, I2, K).
-sure_at[rust](E, L) :- val[rust](E, lit(L)).
-sure_at[rust](E, L) :- val[rust](E, in(F, I)), sure_in[rust](F, I, L), not hangs[rust](E), not kept_off[rust](E, I, L), not text_hangs[rust](E, F, I, whole, L), not split_text[rust](E, F, I, L).
-sure_at[rust](E, L) :- val[rust](E, inf(F, I, K)), in_field[rust](F, I, K, L), not hangs[rust](E), not text_hangs[rust](E, F, I, K, L).
+sure_at[rust](E, L) :- val[rust](E, lit(L)), not culled[rust](E).
+-- what passed `filter` or `find`: whether it is one of those let through is the closure's to say
+culled[rust](C) :- std_call[rust](C, _, Name), rs_culls(Name).
+culled[rust](Y) :- culled[rust](X), v_edge[rust](X, Y).
+culled[rust](C) :- gives_on[rust](C, R, _), culled[rust](R).
+culled[rust](C) :- culled[rust](E), copy[rust](E, res(G)), ran[rust](C, G).
+culled[rust](E) :- culled_in[rust](Cl, J), of_part[rust](Cl, J, E).
+of_part[rust](Cl, J, E) :- val[rust](E, in(Cl, J)), at[tree](E, _, _).
+of_part[rust](Cl, J, E) :- val[rust](E, inf(Cl, J, _)), at[tree](E, _, _).
+culled_in[rust](Cl, J) :- each_part[rust](Cl, J, R), culled[rust](R).
+edb(rs_culls).
+rs_culls("filter"). rs_culls("find"). rs_culls("filter_map"). rs_culls("take_while"). rs_culls("skip_while"). rs_culls("map_while"). rs_culls("find_map").
+sure_at[rust](E, L) :- val[rust](E, in(F, I)), not culled[rust](E), sure_in[rust](F, I, L), not hangs[rust](E), not kept_off[rust](E, I, L), not text_hangs[rust](E, F, I, whole, L), not split_text[rust](E, F, I, L).
+sure_at[rust](E, L) :- val[rust](E, inf(F, I, K)), not culled[rust](E), in_field[rust](F, I, K, L), not hangs[rust](E), not text_hangs[rust](E, F, I, K, L).
 sure_at[rust](B, L) :- held_later[rust](B, V), sure_at[rust](V, L).
 value_unsure[flow](E, L) :- may_be_lit[flow](E, L), not sure_at[rust](E, L).

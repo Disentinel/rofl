@@ -3,17 +3,21 @@ lint_instance(ran, 1, 2).        -- a call and the function it runs
 lint_instance(obj_type, 1, 2).   -- an object and its type
 lint_instance(runs, 1, 2).
 -- said of the function whichever call showed it (lint/shapes.rofl, lint_of_code)
-lint_of_code(want_run, rust). lint_of_code(comes, rust). lint_of_code(fits, rust).
+lint_of_code(want_run, rust). lint_of_code(comes, rust). lint_of_code(fits, rust). lint_of_code(sd_arg, rust). lint_of_code(sd_far, rust).
 lint_in(runs, rust).             -- a host and what it runs is `runs` too (domains/cs/net)
 lint_instance(by_path_self, 1, 2).
 lint_instance(tcall, 1, 2).
 lint_instance(implicit, 1, 2).
-lint_instance(sd_own, 1, 2).     -- a call of a method of serde and what it runs
+lint_instance(sd_own, 1, 2). lint_instance(sd_path, 1, 2). lint_instance(sd_format, 1, 2).   -- a call of a method of serde and what it runs
+lint_instance(box_goes, 1, 2).   -- a call and the function a boxed closure or object goes to
 lint_plant(F, A) :- runs[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- by_path_self[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- ran[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- tcall[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- sd_own[rust](C, F, _, _, _, _, _), nth[tree](C, _, A).
+lint_plant(F, A) :- sd_path[rust](C, F, _), nth[tree](C, _, A).
+lint_plant(F, A) :- sd_format[rust](C, F, _), nth[tree](C, _, A).
+lint_plant(F, A) :- box_goes[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- implicit[rust](C, F, _), nth[tree](C, _, A).
 lint_plant(S, V) :- obj_type[rust](Ob, S), fv[rust](Ob, _, V).
 
@@ -103,7 +107,9 @@ shape_owed(r1705e2e9, instances_meet, w_lint_both_sides_of_one_instance).  -- rs
 shape_owed(r426dccf8, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, fld(S, Key)) :- rs_reach[rust](F, In, X), rs_edg
 shape_owed(r7a071729, instances_meet, w_lint_both_sides_of_one_instance).  -- ty[rust](B, T) :- made_open[rust](B, W), named_by[rust](B, A), handed_
 shape_owed(rb94baefa, instances_meet, w_lint_both_sides_of_one_instance).  -- rs_reach[rust](F, In, Y) :- rs_reach[rust](F, In, X), rs_edge[rust](X,
-shape_owed(r44a90a93, run_untold, w_models_rules_that_read_much_for_little).  -- comes[rust](G, p(P), F, X) :- box_goes[rust](C, G), box_holds[rust](G, P), callee[value](C, M), member[value](M, R, _), ty[rust](R, X), sort_ty[rust](X, _), fn_around[rust](F, C).
-shape_owed(r0148c534, run_untold, w_models_rules_that_read_much_for_little).  -- sd_arg[rust](F, "Deserialize", "deserialize", 0, X) :- sd_path[rust](C, F, _), nth[tree](C, 0, A), ty[rust](A, X).
-shape_owed(r417aabe8, run_untold, w_models_rules_that_read_much_for_little).  -- sd_far[rust](F, T, "Serialize", "serialize") :- sd_format[rust](C, F, write), nth[tree](C, _, A), ty[rust](A, T).
+shape_owed(r41f25bf4, instances_meet, w_lint_both_sides_of_one_instance).  -- val[rust](Y, V) :- val[rust](X, V), v_edge[rust](X, Y), not sorted[rus
+shape_owed(r6ce405d7, instances_meet, w_lint_both_sides_of_one_instance).  -- val[rust](Y, V) :- val[rust](X, V), v_edge[rust](X, Y), sorted[rust](Y
+shape_owed(ra1fb9a2a, instances_meet, w_lint_both_sides_of_one_instance).  -- val[rust](C, V) :- ran[rust](C, G), argval[rust](C, self, Ob), is_obj[
+shape_owed(r4e08d890, instances_meet, w_lint_both_sides_of_one_instance).  -- field_sub[rust](C, inf(G, I, K), V) :- ran[rust](C, G), hands[rust](G,
+shape_owed(rf728109b, instances_meet, w_lint_both_sides_of_one_instance).  -- in_obj[rust](F, I, Ob) :- entered_from[rust](F, I, F2, I2), in_obj[rus
 shape_owed(r36fa3d09, run_untold, w_models_rules_that_read_much_for_little).  -- ty[rust](Q, X) :- called_cl[rust](C, Cl), param[value](Cl, J, Q), nth[tree](C, J, A), untold[rust](Q), ty[rust](A, X).

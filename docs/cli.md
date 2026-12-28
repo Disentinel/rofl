@@ -1395,6 +1395,7 @@ Where the model stops is said too: `effect_open[effect](F)` holds when F, or
 a function it reaches by a proof, makes a call the model neither places nor
 finds in a table (a library API no row says, a call of a value, a name several
 symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
+In Rust `effect_alloc[effect](F, E)` holds when F asks for memory and the crate's own `#[global_allocator]` does E.
 In Rust `effect_handed[effect](F)` holds when F runs what it was handed (`f()` of
 a parameter): the effects are said of who hands it, and F is not `effect_free`.
 `effect_free[effect](F)` is a function with no effect and none open: every
@@ -1869,7 +1870,7 @@ handed, none of the arms above, what the text itself answers: `contains`, `==`, 
 `domains/cs/software/code/rust/texts.rofl`) a branch has the inputs of the calls that open it and no other. An E that is not open is a claim, these are all of them:
 `rofl ask 'value_open[flow](E)' @rust code.rofl`, `rofl why 'value_open[flow]("NODE")' @rust code.rofl` for the way it came. Measured
 beside what 51 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
-(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 104, 9, 0, 10 of 113).
+(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 119, 10, 0, 16 of 129).
 **What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
 leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
 starts with From that itself runs a G of a file whose path starts with To

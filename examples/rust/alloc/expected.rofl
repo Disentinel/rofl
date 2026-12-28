@@ -1,0 +1,10 @@
+-- expected.rofl — an allocator of the crate's own does something outside whenever memory is asked for: takes_memory(Fn) are the
+-- functions of src/ that ask for it, clean(Fn) one that does not (std/std-effects.rofl, effect_alloc).
+crate_name("lib.rs", "alloc_demo").
+edb(takes_memory). edb(clean).
+takes_memory("alloc_demo::boxed"). takes_memory("alloc_demo::listed"). takes_memory("alloc_demo::said").
+clean("alloc_demo::added").
+alloc_missed(Fn) :- takes_memory(Fn), not alloc_writes(Fn).
+alloc_writes(Fn) :- effect_alloc[effect](F, disk_write), fn_q[rust](F, Fn).
+alloc_extra(Fn) :- clean(Fn), fn_q[rust](F, Fn), not effect_free[effect](F).
+alarm(alloc_missed). alarm(alloc_extra).

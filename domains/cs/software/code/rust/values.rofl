@@ -153,15 +153,20 @@ fv[rust](obj(O), K, V) :- based[rust](O, Ob), fv[rust](Ob, K, V), not named_in[r
 fv[rust](obj(O), K, inf(F, J, K)) :- base_of[rust](O, X), val[rust](X, in(F, J)), makes_of[rust](O, S), has_field[rust](S, K),
                                      not named_in[rust](O, K).
 fwrite[rust](O, K, X)  :- assign[value](_, T, X), fread[rust](T, O, K).
-fv[rust](Ob, K, V)     :- fwrite[rust](O, K, X), val[rust](O, Ob), is_obj[rust](Ob), val[rust](X, V).
+fwrite[rust](O, K, X)  :- part_put[rust](T, X), fread[rust](T, O, K).
+fwrite[rust](O, K, X)  :- put_in[rust](T, X), fread[rust](T, O, K).
+fput[rust](O, K, V)    :- fwrite[rust](O, K, X), val[rust](X, V).
+fv[rust](Ob, K, V)     :- fput[rust](O, K, V), val[rust](O, Ob), is_obj[rust](Ob).
 -- a write onto a field of what the function was handed lands, at each call, on the objects the argument may be
-wput[rust](F, I, K, W) :- fwrite[rust](O, K, X), val[rust](O, in(F, I)), val[rust](X, W).
+wput[rust](F, I, K, W) :- fput[rust](O, K, W), val[rust](O, in(F, I)).
 fv[rust](Ob, K, W) :- ran[rust](C, F), wput[rust](F, I, K, W), concrete[rust](W), argval[rust](C, I, Ob), is_obj[rust](Ob).
 fv[rust](Ob, K, V) :- ran[rust](C, F), wput[rust](F, I, K, in(F, J)), argval[rust](C, I, Ob), is_obj[rust](Ob),
                       argval[rust](C, J, V).
 -- what a call writes on the place A it is lent: a local, a field of an object, a field of what the caller was handed
 lent_gets[rust](A, W) :- writes_lent[rust](_, V, A), val[rust](V, W), concrete[rust](W).
 lent_gets[rust](A, W) :- writes_lent[rust](C, V, A), val[rust](V, in(G, J)), ran[rust](C, G), argval[rust](C, J, W).
+-- a function that hands on what it was lent: `emit(b, out)`, `out` a parameter
+lent_gets[rust](A, W) :- lent_gets[rust](A2, W), lent_param[rust](A2, P), copy_arg[rust](_, A, P).
 val[rust](B, W)     :- lent_gets[rust](A, W), place_of[rust](A, B), at[tree](B, _, _).
 lent_field[rust](A, O, K) :- unary[value](A, "&", N), fread[rust](N, O, K).
 fv[rust](Ob, K, W)  :- lent_gets[rust](A, W), lent_field[rust](A, O, K), val[rust](O, Ob), is_obj[rust](Ob).
@@ -335,6 +340,25 @@ hands_to[rust](R, F) :- hands_by[rust](C, _, F), callee[value](C, M), member[val
 hands_by[rust](C, Name, F) :- callee[value](C, M), member[value](M, _, Name), rs_hands_each(Name), nth[tree](C, _, A), names_fn[rust](A, F),
                               not ran[rust](C, _).
 val[rust](C, W) :- hands_by[rust](C, Name, F), std_method(Name, from), rv[rust](F, W), concrete[rust](W).
+-- a closure given to one of the library that calls it on what the receiver holds: `KINDS.iter().map(|k| ..)`, and what `map` gives
+each_on[rust](C, R, Cl) :- std_call[rust](C, R, Name), std_method(Name, each), not text_bytes[rust](R), nth[tree](C, _, Cl), body[value](Cl, _).
+each_part[rust](Cl, 0, R) :- each_on[rust](_, R, Cl).
+each_part[rust](Cl, J, R) :- std_call[rust](C, R, Name), rs_asks_each(Name, J), not text_bytes[rust](R), nth[tree](C, _, Cl), body[value](Cl, _).
+comes_apart[rust](Cl, J, V) :- each_part[rust](Cl, J, R), param[value](Cl, J, _), val[rust](R, V).
+edb(rs_asks_each).   -- rs_asks_each(Name, J): the J-th parameter of the closure given is one of what the receiver holds
+rs_asks_each("retain", 0). rs_asks_each("take_while", 0). rs_asks_each("skip_while", 0). rs_asks_each("map_while", 0). rs_asks_each("inspect", 0).
+rs_asks_each("find_map", 0). rs_asks_each("rposition", 0). rs_asks_each("partition", 0). rs_asks_each("is_none_or", 0). rs_asks_each("fold", 1).
+rs_asks_each("sort_by_key", 0). rs_asks_each("sort_unstable_by_key", 0). rs_asks_each("max_by_key", 0). rs_asks_each("min_by_key", 0).
+rs_asks_each(Name, 0) :- rs_asks_two(Name).
+rs_asks_each(Name, 1) :- rs_asks_two(Name).
+edb(rs_asks_two).
+rs_asks_two("sort_by"). rs_asks_two("sort_unstable_by"). rs_asks_two("max_by"). rs_asks_two("min_by"). rs_asks_two("dedup_by"). rs_asks_two("reduce").
+gives_from[rust](C, Cl) :- std_call[rust](C, _, Name), std_method(Name, from), nth[tree](C, _, Cl), body[value](Cl, _).
+val[rust](C, W) :- gives_from[rust](C, Cl), rv[rust](Cl, W), concrete[rust](W).
+val[rust](C, in(F, J)) :- gives_from[rust](C, Cl), rv[rust](Cl, in(F, J)), F != Cl.
+val[rust](C, V) :- gives_on[rust](C, R, Cl), rv[rust](Cl, in(Cl, 0)), val[rust](R, V).
+val[rust](C, V) :- gives_on[rust](C, R, Cl), rv[rust](Cl, inf(Cl, 0, K)), val[rust](R, Ob), is_obj[rust](Ob), fv[rust](Ob, K, V).
+gives_on[rust](C, R, Cl) :- gives_from[rust](C, Cl), each_on[rust](C, R, Cl).
 -- the inputs and the fields of inputs that are handed on
 entered_from[rust](F, I, F2, I2)     :- entered_apart[rust](F, I, F2, I2).
 entered_from[rust](F, I, F2, I2)     :- handed_by[rust](_, F, I, F2, I2).
