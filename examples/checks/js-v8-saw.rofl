@@ -170,6 +170,12 @@ ran[v8]("makers.js", "keptCb").
 ran[v8]("makers.js", "oneF").
 ran[v8]("makers.js", "overCb").
 ran[v8]("makers.js", "twoF").
+ran[v8]("one-test-each.js", "kept").
+ran[v8]("one-test-each.js", "left").
+ran[v8]("one-test-each.js", "one-after").
+ran[v8]("one-test-each.js", "row").
+ran[v8]("one-test-each.js", "shelf").
+ran[v8]("one-test-each.js", "two-after").
 ran[v8]("origins.js", "dpAdd").
 ran[v8]("origins.js", "dpGet").
 ran[v8]("origins.js", "dpHandler").
@@ -941,6 +947,8 @@ saw[v8]("objects.js", "superInLiteral", "up!").
 saw[v8]("objects.js", "toPrimitive", "prim").
 saw[v8]("objects.js", "underProto", "under").
 saw[v8]("objects.js", "valueOf", "ts").
+saw[v8]("one-test-each.js", "one", fn).
+saw[v8]("one-test-each.js", "two", fn).
 saw[v8]("origins.js", "dpAdd", "h").
 saw[v8]("origins.js", "dpGet", "g").
 saw[v8]("origins.js", "fnCall", "r").

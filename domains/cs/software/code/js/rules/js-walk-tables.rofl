@@ -109,6 +109,40 @@ of_tests[walk](O)          :- ident_in[code](O, Name, _), test_word(Name).
 of_tests[walk](O)          :- member[value](O, P, _), of_tests[walk](P).
 edb(test_word). test_word("it"). test_word("test"). test_word("describe"). test_word("suite"). test_word("bench").
 
+-- WHAT ONE TEST MAKES IS NOT MET BY ANOTHER. `test('a', () => boot({ after() {} }))`, `test('b', () => boot().use((s) => s.after(f)))`: the library is
+-- one text, so the walk hands the server of one test to the plug-in of the other; the run never does. A function written in a test is run by a
+-- call written in a test only where the test is the same. (A test that writes to a name around it, `handler = () => ..`, `routes.push(..)`,
+-- `console.log = ..`, or hands a thing to a function that does, `keep(f)`, may leave it to the next one, and is not held to this.)
+--   test_body[walk](G)   the function G is the body of one test      held_by_test[walk](N, G)  the call or the function N is written in it
+--   spills[walk](G)      G leaves something to the next one       kept_to[walk](F, G)  the function F, written in G, stays there
+--   run_there[walk](C, F)  C may run F, which stays in its test
+test_body[walk](G)         :- of_one_test[walk](N), callee[value](C, N), arg_at[flow](C, _, G), fn_value[flow](G), not resolves[code](C, _).
+of_one_test[walk](N)       :- ident_in[code](N, Name, _), one_test(Name), not param[walk](N, _, _).
+of_one_test[walk](N)       :- member[value](N, O, _), of_one_test[walk](O).
+of_one_test[walk](T)       :- callee[value](T, N), member[value](N, O, "each"), of_one_test[walk](O).
+edb(one_test). one_test("it"). one_test("test"). one_test("specify").
+held_by_test[walk](C, G)    :- test_body[walk](G), inside[tree](G, C), call[value](C).
+held_by_test[walk](F, G)    :- test_body[walk](G), inside[tree](G, F), fn_value[flow](F).
+in_a_test[walk](C)         :- held_by_test[walk](C, _).
+spills[walk](G)            :- writes_at[walk](L), written_name[walk](L, X), test_body[walk](G), inside[tree](G, X), not of_the_test[walk](X, G).
+spills[walk](G)            :- held_by_test[walk](C, G), resolves[code](C, H), keeps_it[walk](H, I), arg_at[flow](C, I, _).
+keeps_it[walk](H, I)       :- sets_down[walk](L, V), param[walk](V, H, I), written_name[walk](L, X), sees_binder[code](X, D), binder_at_top[code](D).
+sets_down[walk](L, V)           :- assign[value](A, L, V), plain_assign[flow](A).
+sets_down[walk](X, V)           :- put_in[walk](X, V).
+of_the_test[walk](X, G)    :- writes_at[walk](L), written_name[walk](L, X), sees_binder[code](X, D), test_body[walk](G), inside[tree](G, D).
+of_the_test[walk](X, G)    :- writes_at[walk](L), written_name[walk](L, X), param[walk](X, F, _), held_by_test[walk](F, G).
+writes_at[walk](L)         :- sets_down[walk](L, _), test_body[walk](G), inside[tree](G, L).
+writes_at[walk](L)         :- sets_down[walk](L, _), run_by_test[walk](H), inside[tree](H, L).
+run_by_test[walk](H)       :- in_a_test[walk](C), resolves[code](C, H).
+written_name[walk](L, L)   :- writes_at[walk](L), ident_in[code](L, _, _).
+written_name[walk](L, X)   :- written_part[walk](L, X), ident_in[code](X, _, _).
+written_part[walk](L, O)   :- writes_at[walk](L), object_of[code](L, O).
+written_part[walk](L, O)   :- written_part[walk](L, P), object_of[code](P, O).
+kept_to[walk](F, G)        :- held_by_test[walk](F, G), fn_value[flow](F), not spills[walk](G).
+stays_in[walk](F)          :- kept_to[walk](F, _).
+run_there[walk](C, F)      :- stays_in[walk](F), does[walk](F, run(C)), not in_a_test[walk](C).
+run_there[walk](C, F)      :- kept_to[walk](F, G), does[walk](F, run(C)), held_by_test[walk](C, G).
+
 -- A LIST POURED INTO ANOTHER: `all.push(...more)`, `Array.prototype.push.apply(all, more)`, and into the arguments of a call, `seq(...fs.reverse())`.
 -- What lies in it at a place not known is one thing of it, `among(more)` (of a call, only where the text shows it run a function that
 -- gathers its arguments again: `fn(...args)` of any fn at all made the walk of vue endless; and not of a part of a list, whose things are not told
