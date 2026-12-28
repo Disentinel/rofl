@@ -6,7 +6,7 @@
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
 | [js-answers](js-answers.rofl.md) | 106 | 52 | 8 | 43 | 1 | 205 | 25 | 1 | 6 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 226 | 68 | 4 | 56 | 2 | 361 | 29 | 3 | 20 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 249 | 71 | 4 | 57 | 2 | 377 | 31 | 5 | 20 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 629 | 216 | 104 | 101 | 31 | 965 | 97 | 9 | 60 | 0 |
@@ -34,7 +34,8 @@
 | [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 98 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 139 | 6 | 1 | 6 | 0 |
-| [js-taint](js-taint.rofl.md) | 150 | 40 | 0 | 27 | 1 | 218 | 15 | 7 | 9 | 0 |
+| [js-taint-checks](js-taint-checks.rofl.md) | 409 | 119 | 1 | 89 | 0 | 495 | 40 | 17 | 20 | 0 |
+| [js-taint](js-taint.rofl.md) | 216 | 50 | 0 | 33 | 1 | 285 | 16 | 8 | 10 | 0 |
 | [js-text](js-text.rofl.md) | 277 | 122 | 15 | 100 | 2 | 416 | 40 | 2 | 25 | 0 |
 | [js-types](js-types.rofl.md) | 166 | 77 | 5 | 71 | 5 | 406 | 33 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
@@ -64,7 +65,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 230 | 86 | 15 | 69 | 0 | 460 | 49 | 0 | 17 | 0 |
 
-2649 heads without a phrase across these files.
+2734 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2152,19 +2153,25 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `one_of` in the effect and in the walk
 - `made_of` in the flow and in the walk
 - `does` in the walk and in the search
+- `tells` in the walk and in the taint
+- `put_at` in the walk and in the taint
 - `whole` in the fixpointplan and in the taint
 - `elem_at` in the flow and in the walk
 - `site` in the code and in the walk
 - `field_site` in the field and in the walk
+- `place` in the taint and in the typed
 - `part_at` in the walk and in the typed
 - `written_in` in the error and in the typed
 - `unknown_call` in the code and in the typed
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
+- `if_test` in the taint and in the walk
 - `handed_in` in the flow and in the walk
 - `lets_out` in the error and in the walk
 - `runs` in the code and in the walk
 - `open_call` in the effect and in the walk
+- `put_back` in the taint and in the walk
+- `promised` in the effect and in the walk
 - `given_run` in the code and in the walk
 - `handed_fn` in the flow and in the walk
 - `handed_run` in the effect and in the walk
@@ -2178,19 +2185,23 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `pat_default` in the code and in the walk
 - `handed_out` in the flow and in the walk
 - `own_key` in the flow and in the walk
-- `place` in the typed and in the walk
 - `open_key` in the flow and in the walk
 - `own_param` in the typed and in the walk
 - `made_cls` in the typed and in the walk
 - `carries` in the taint and in the walk
 - `given` in the typed and in the walk
+- `put_later` in the taint and in the walk
 - `own_read` in the flow and in the walk
+- `settled_in` in the taint and in the walk
 - `acts` in the flow and in the walk
 - `puts_in` in the main and in the walk
 - `passes` in the field and in the walk
 - `rest_at` in the code and in the walk
 - `tried` in the flow and in the walk
+- `comes` in the taint and in the walk
 - `up` in the typed and in the walk
+- `settles` in the taint and in the walk
+- `says` in the taint and in the walk
 - `returns` in the flow and in the walk
 - `guard` in the race and in the walk
 - `assigned` in the code and in the walk

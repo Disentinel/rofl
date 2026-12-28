@@ -23,8 +23,9 @@ Reads:
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn), [stands_on](js-prototypes.rofl.md#stands_on)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-taint, in the taint: [carries](js-taint.rofl.md#carries)
+- from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [hands](js-text.rofl.md#hands), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of)
-- from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
+- from js-types, in the typed: [given](js-types.rofl.md#given)
 - from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [jobs_to](js-walk.rofl.md#jobs_to), [lands_key](js-walk.rofl.md#lands_key), [prim_field](js-walk.rofl.md#prim_field), [prim_place](js-walk.rofl.md#prim_place)
 - from js-walk-arms: [enter](js-walk-arms.rofl.md#enter), [into](js-walk-arms.rofl.md#into), [list_in_arm](js-walk-arms.rofl.md#list_in_arm), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-closures: [beside](js-walk-closures.rofl.md#beside), [far_arg](js-walk-closures.rofl.md#far_arg), [framed_arg](js-walk-closures.rofl.md#framed_arg), [loose](js-walk-closures.rofl.md#loose), [plain_t](js-walk-closures.rofl.md#plain_t)
@@ -542,7 +543,7 @@ An object
 - is asked of the object key(Y, K) and J if all of:
   - [`need`](js-named-calls.rofl.md#need)(it, K, J);
   - [`may_hold`](#may_hold)(it, Y);
-  - [`place`](js-types.rofl.md#place)(Y, K) in the walk;
+  - [`place`](js-taint-checks.rofl.md#place)(Y, K) in the walk;
   - unless [`prim_place`](js-walk.rofl.md#prim_place)(key(Y, K)).
 - is asked of the object key(Y, K) and what(X) if [`prim_need`](#prim_need)(it, Y, K, J) and [`asks_what`](js-walk-values.rofl.md#asks_what)(J, X).
 
@@ -551,7 +552,7 @@ An object
   - [`may_hold`](#may_hold)(O, X);
   - [`prim_field`](js-walk.rofl.md#prim_field)(X, K);
   - [`need`](js-named-calls.rofl.md#need)(O, K, J);
-  - [`place`](js-types.rofl.md#place)(X, K) in the walk.
+  - [`place`](js-taint-checks.rofl.md#place)(X, K) in the walk.
 
 <a id="prim_key"></a>`prim_key`(K) if [`prim_field`](js-walk.rofl.md#prim_field)(something, K).
 

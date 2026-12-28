@@ -22,6 +22,7 @@ Reads:
 - from js-jsx: [has](js-jsx.rofl.md#has)
 - from js-named-calls: [copies](js-named-calls.rofl.md#copies), [put_in](js-named-calls.rofl.md#put_in)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
+- from js-taint-checks, in the taint: [put_back](js-taint-checks.rofl.md#put_back)
 - from js-text: [elof](js-text.rofl.md#elof), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-lists: [bag](js-walk-lists.rofl.md#bag), [in_bag](js-walk-lists.rofl.md#in_bag)
@@ -136,7 +137,7 @@ Reads:
   - [`pure_copy`](#pure_copy)(F);
   - unless [`laid_back`](#laid_back)(C).
 
-<a id="laid_back"></a>`laid_back`(C) if [`put_back`](#put_back)(C, something).
+<a id="laid_back"></a>`laid_back`(C) if [`put_back`](js-taint-checks.rofl.md#put_back)(C, something) in the walk.
 
 `born`(C) if [`copy_call`](#copy_call)(C, something).
 
@@ -161,7 +162,7 @@ Reads:
    - [`put_in`](js-named-calls.rofl.md#put_in)(X, V);
    - unless [`renamed`](#renamed)(X, V).
 
-<a id="put_back"></a>`put_back`(C, X) if [`copied_again`](#copied_again)(C, X, something, something).
+`put_back`(C, X), in the walk if [`copied_again`](#copied_again)(C, X, something, something).
 
 <a id="empty_object"></a>`empty_object`(C) if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Object" at "create".
 

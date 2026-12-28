@@ -462,6 +462,7 @@ ox_elems_len(P, I) :- ox_rest_pat(P), not oxc_a[ast_oxc](P, elements_len, _), I 
 mark[value](O, object) :- oxc_k[ast_oxc](O, object_expression).
 mark[value](A, array)  :- oxc_k[ast_oxc](A, array_expression).
 mark[value](R, regexp) :- oxc_k[ast_oxc](R, reg_exp_literal).
+regex[value](R, V, F) :- oxc_k[ast_oxc](R, reg_exp_literal), oxc_a[ast_oxc](R, regex_pattern_text, V), oxc_a[ast_oxc](R, regex_flags, F).
 mark[value](C, class)  :- oxc_k[ast_oxc](C, class).
 has[value](O, M) :- oxc_k[ast_oxc](O, object_expression), oxc_c[ast_oxc](O, properties, _, M), not oxc_k[ast_oxc](M, spread_element).
 has[value](C, M) :- oxc_k[ast_oxc](C, class), oxc_c[ast_oxc](C, body, 0, B), oxc_c[ast_oxc](B, body, _, M),

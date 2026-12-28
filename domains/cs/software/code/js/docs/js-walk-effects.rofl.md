@@ -13,7 +13,7 @@ Reads:
 
 - from js-answers, in the code: [given_run](js-answers.rofl.md#given_run)
 - from js-answers, in the effect: [handed_run](js-answers.rofl.md#handed_run), [open_call](js-answers.rofl.md#open_call)
-- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect), [promised](js-api-effects.rofl.md#promised)
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be)
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
@@ -87,9 +87,9 @@ A key K is asked for either:
 
 > `promisify(read)` is read
 
-A node is asked a job J if [`promised`](#promised)(P, it) and a node P [is asked](js-bundles.rofl.md#does) J.
+A node is asked a job J if [`promised`](js-api-effects.rofl.md#promised)(P, it) in the walk and a node P [is asked](js-bundles.rofl.md#does) J.
 
-<a id="promised"></a>`promised`(P, X) if all of:
+`promised`(P, X), in the walk if all of:
   - an invocation P [calls what is at](js-jsx.rofl.md#callee) a node N;
   - [`e_root`](js-text.rofl.md#e_root)(N, "util.promisify");
   - P [gets](js-jsx.rofl.md#arg) at 0 a node X.

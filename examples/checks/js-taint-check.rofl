@@ -1,6 +1,7 @@
 -- js-taint-check.rofl — an outside input that reaches a sink (world js_taint), over examples/checks/taint/src: each
--- function of app.js is a case, `tainted_*` owes a path from the input it reads to a sink and `clean_*` owes none.
+-- function of app.js and checks.js is a case, `tainted_*` owes a path from the input it reads to a sink and `clean_*` owes none.
 case_fn(F, Name) :- fn_name[code](F, Name), at[tree](F, "src/app.js", _).
+case_fn(F, Name) :- fn_name[code](F, Name), at[tree](F, "src/checks.js", _).
 case_of(Src, Name) :- tainted[taint](_, Src, _), inside[tree](F, Src), case_fn(F, Name).
 owes_taint(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "tainted".
 owes_clean(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "clean".
