@@ -3429,6 +3429,9 @@ pub fn main(args: Vec<String>) {
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
     let fired = sum(|s| s.firings) as i64;
+    // (a round tells what the one before it fired: what the last ones did is told here)
+    crate::engine::STEPS_DONE.fetch_add(fired - sum(|s| s.said) as i64, std::sync::atomic::Ordering::Relaxed);
+    crate::engine::READS_DONE.fetch_add(sum(|s| s.reads) as i64 - sum(|s| s.read_said) as i64, std::sync::atomic::Ordering::Relaxed);
     series::done(workers, stats.iter().map(|s| s.rounds).max().unwrap_or(0), sum(|s| s.firings), sum(|s| s.derived));
     if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",

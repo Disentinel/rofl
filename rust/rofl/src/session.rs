@@ -480,10 +480,15 @@ impl Session {
                 asked |= *rel == self.eval.v.asks || (*rel == self.eval.v.explain_request && self.eval.cone.is_some());
             }
         }
-        let ids = self.eval.store.arrivals.take().unwrap_or_default();
+        let mut ids = self.eval.store.arrivals.take().unwrap_or_default();
+        self.eval.store.arrivals = Some(Vec::new());
+        let mut done = crate::program::Admitted::default();
         for &id in &ids {
             self.eval.store.journal.put(id);
+            let rel = self.eval.store.rec(id).rel;
+            crate::program::note_given(&mut self.eval, rel, &[id], None, &mut done);
         }
+        ids.extend(self.eval.store.arrivals.take().unwrap_or_default());
         (n, asked, ids)
     }
 

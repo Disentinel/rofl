@@ -103,5 +103,22 @@ fn a_fork_named_of_a_world_not_named_is_kept_and_taken_on() {
     assert_eq!(by, "delta", "taken on from what the fork kept");
     assert_eq!(s.rows(id, "q(X)"), [r#"["a"]"#, r#"["b"]"#]);
     drop(s);
+
+    // told the same again in another process, it is raised from its rows, and says what it cost as it was evaluated
+    let again = |s: &mut Serve| {
+        let base = s.ask(json!({ "op": "fresh" }))["session"].as_u64().unwrap();
+        s.ask(json!({ "op": "load", "session": base, "rofl": WORLD }));
+        let id = s.ask(json!({ "op": "fork", "session": base, "name": "f" }))["session"].as_u64().unwrap();
+        s.ask(json!({ "op": "load", "session": id, "rofl": "p(c)." }));
+        let e = s.ask(json!({ "op": "evaluate", "session": id }));
+        // (opened for a question its rows do not answer, it is kept again)
+        s.ask(json!({ "op": "whynot", "session": id, "query": "q(d)" }));
+        (e["by"].as_str().unwrap().to_string(), e["steps"].as_i64().unwrap())
+    };
+    let (first, steps) = again(&mut Serve::new(&cache));
+    assert!(first != "kept" && steps > 0, "{first}, {steps} steps");
+    for _ in 0..3 {
+        assert_eq!(again(&mut Serve::new(&cache)), ("kept".to_string(), steps));
+    }
     let _ = std::fs::remove_dir_all(&cache);
 }

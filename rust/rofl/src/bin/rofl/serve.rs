@@ -188,15 +188,32 @@ fn rows_beside(p: &std::path::Path) -> String {
 /// is told by its files. The facts taken out are named by key; the rules taken out, by id.
 #[derive(Clone, Default)]
 struct Texts {
+    /// the sum of what was told while the world had no name, whose texts nobody reads again
+    before: Option<String>,
     texts: Vec<String>,
     out: BTreeSet<String>,
     rules_out: BTreeSet<String>,
 }
 
 impl Texts {
+    /// What the world was given, summed: a world kept with the same sum is the one these texts evaluate to.
+    fn sum(&self) -> String {
+        let all: Vec<&str> = self.before.iter().chain(&self.texts).map(String::as_str).chain(["\0out"]).chain(self.out.iter().map(String::as_str))
+            .chain(["\0rules out"]).chain(self.rules_out.iter().map(String::as_str)).collect();
+        rofl::store::fnv64(&all.join("\0"))
+    }
+
+    /// The texts let go, their sum kept.
+    fn summed(&mut self) {
+        *self = Texts { before: Some(self.sum()), ..Texts::default() };
+    }
+
     /// The texts written as files in `dir`, a rule taken out left out of its text; None where one is not found
-    /// alone on a line of a text.
+    /// alone on a line of a text, or some were let go.
     fn write(&self, front: &mut Session, dir: &std::path::Path) -> Option<Vec<String>> {
+        if self.before.is_some() {
+            return None;
+        }
         let mut found = BTreeSet::new();
         let mut files = Vec::new();
         for (i, t) in self.texts.iter().enumerate() {
@@ -256,7 +273,7 @@ struct World {
     front: Session,
     /// the front was told all it holds: not so of a world opened from a seed, an image or a volume, or past a tick
     from_start: bool,
-    /// what a world kept by name was given, as texts: what it was kept from is told by them
+    /// what it was given, as texts where it is kept by name; none where the front was not told all it holds
     texts: Option<Texts>,
     /// the world mesh evaluated: every fact and derivation, as the question verbs read them
     seen: Option<Session>,
@@ -305,7 +322,7 @@ impl World {
     /// A world of a front told all it holds, kept under `name` where it has one.
     fn told_all(front: Session, name: Option<String>) -> World {
         let mut w = World::of(front, true);
-        (w.texts, w.name) = (name.is_some().then(Texts::default), name);
+        (w.texts, w.name) = (Some(Texts::default()), name);
         w
     }
 
@@ -330,6 +347,7 @@ impl World {
             }
         }
         t.texts.push(text.to_string());
+        self.unread();
     }
 
     /// How many of its wants are in flight.
@@ -361,6 +379,7 @@ impl World {
         if let Some(t) = self.texts.as_mut() {
             t.out.extend(ids.iter().map(|f| s.eval.store.key(&s.eval.h, *f)));
         }
+        self.unread();
         Ok(())
     }
 
@@ -375,6 +394,7 @@ impl World {
         if let Some(t) = self.texts.as_mut() {
             t.rules_out.extend(ids.iter().map(|id| s.eval.h.name(*id).to_string()));
         }
+        self.unread();
         Ok(())
     }
 
@@ -443,7 +463,8 @@ impl World {
     /// `evaluated`, taken on from the world kept before where `on`.
     fn evaluated_from(&mut self, on: bool) -> Result<(), String> {
         if self.seen.is_none() {
-            self.raised = None;
+            // (a world raised as it was kept, opened now for a question its rows do not answer, cost what it cost then)
+            let cost = self.raised.take().filter(|(sum, _)| Some(sum) == self.sum().as_ref()).map(|_| self.last["steps"].clone());
             let t = std::time::Instant::now();
             let s0 = rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed);
             let named = self.named();
@@ -518,7 +539,7 @@ impl World {
             self.moved = self.held.as_ref().filter(|h| h.moves().is_some()).map(|_| self.version + 1);
             let space = self.front.eval.space;
             self.last = json!({
-                "partial": s.eval.store.partial_eval, "staged": false, "steps": rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed) - s0, "peakRows": s.eval.store.fact_count(),
+                "partial": s.eval.store.partial_eval, "staged": false, "steps": cost.unwrap_or_else(|| json!(rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed) - s0)), "peakRows": s.eval.store.fact_count(),
                 "space": (space != i64::MAX).then_some(space), "flying": 0, "again": [], "hot": [],
                 "ms": t.elapsed().as_millis() as u64, "by": if self.whole.is_none() { "delta" } else { "whole" },
                 "kept": named.filter(|p| p.exists()).map(|p| p.to_string_lossy().into_owned()),
@@ -568,12 +589,16 @@ impl World {
         self.raised.as_ref().map(|(_, img)| img)
     }
 
-    /// What the world was given, summed: a world kept with the same sum is the one these texts evaluate to.
+    /// `Texts::sum`; none of a world not told all it holds.
     fn sum(&self) -> Option<String> {
-        let t = self.texts.as_ref()?;
-        let all: Vec<&str> = t.texts.iter().map(String::as_str).chain(["\0out"]).chain(t.out.iter().map(String::as_str))
-            .chain(["\0rules out"]).chain(t.rules_out.iter().map(String::as_str)).collect();
-        Some(rofl::store::fnv64(&all.join("\0")))
+        self.texts.as_ref().map(Texts::sum)
+    }
+
+    /// The texts of a world with no name let go: it is evaluated from its session.
+    fn unread(&mut self) {
+        if let Some(t) = self.texts.as_mut().filter(|_| self.name.is_none()) {
+            t.summed();
+        }
     }
 
     /// Where the world of the name it is kept under lies, its walls beside the name; none for a world not named or
@@ -605,7 +630,7 @@ impl World {
         let dir = rofl::tmp::at(&format!("serve-{}", NEXT_DIR.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         // (a world held is taken on by the session itself: what it holds is not read again from its texts)
         let on_held = extra.iter().any(|a| a == rofl::mesh::ON_HELD);
-        let files = match self.texts.as_ref().filter(|_| !on_held) {
+        let files = match self.texts.as_ref().filter(|_| !on_held && self.name.is_some()) {
             Some(t) => std::fs::create_dir_all(&dir).ok().and_then(|_| t.write(&mut self.front, &dir)).map(|f| (f, t.out.clone())),
             None => None,
         };
@@ -981,7 +1006,8 @@ impl Server {
                 let lent = w.held.as_ref().filter(|h| h.warm() && w.name.is_none() && w.seen.is_some()).map(Arc::downgrade).unwrap_or_default();
                 let mut w = World::of(f, from_start);
                 w.name = Self::name_of(r)?;
-                w.texts = texts.filter(|_| w.name.is_some());
+                w.texts = texts;
+                w.unread();
                 rofl::mesh::warm::note(&mut w.front.eval, w.name.is_none() && lent.strong_count() > 0);
                 w.lent = lent;
                 let id = self.keep(w);
@@ -1728,6 +1754,7 @@ pub fn main(files: Vec<String>) {
             std::process::exit(crate::load::FILE_REFUSED);
         }
         let mut w = World::told_all(s, None);
+        w.given(&text);
         if let Err(e) = w.settle() {
             eprintln!("{e}");
             std::process::exit(crate::load::WORLD_REFUSED);
