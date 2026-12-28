@@ -57,6 +57,8 @@ lib_spec[effect](S, R) :- external_module[code](S), node_with_promises(S, R).
 edb(node_with_promises).
 node_with_promises("mz/child_process", "child_process"). node_with_promises("mz/fs", "fs"). node_with_promises("child-process-promise", "child_process").
 node_with_promises("promisify-child-process", "child_process"). node_with_promises("child-process-es6-promise", "child_process").
+api_root[effect](E, Key, "") :- pat_local[code](D, Local, T, File), pattern_prop[value](P, Key, T), may_be[flow](P, global, Name),
+                               global_object(Name), api_table_root(Key), not package_only(Key), binder_read[code](D, Local, File, E).
 -- a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
 api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).

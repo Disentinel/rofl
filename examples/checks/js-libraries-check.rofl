@@ -2,6 +2,7 @@
 -- examples/checks/libraries/src: the word after `_` in a function's name is the effect it must have, `none` none at all,
 -- `caught` a throw of its own that a try catches.
 lb_word("net", net_request). lb_word("stdout", stdout). lb_word("msg", msg_send).
+lb_word("conn", net_connect). lb_word("dial", net_request). lb_word("dial", net_connect). lb_word("clock", clock). lb_word("sleep", sleep).
 lb_owes(F, E) :- fn_name[code](F, N), 2 is str_segs(N, "_"), W is str_seg(N, "_", 1), lb_word(W, E).
 lb_bare(F)    :- fn_name[code](F, N), 2 is str_segs(N, "_"), W is str_seg(N, "_", 1), W = "none".
 -- all three must be empty

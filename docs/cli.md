@@ -2549,6 +2549,10 @@ not recorded handed in (a test, a package that ran a test's callback) or at a me
 (`console.log = ..`). One road that breaks off, or that meets the object or class the function belongs to, and the call is
 the model's miss: the row is a lower bound. Each of its pairs is `call_outside` in `pairs.txt`.
 
+`effect_lent` counts the missed effects that are no hole: the model names every call on a way that ran, and says the effect of
+the one who handed over the function that does it, and of the function in question that it does another's work or runs what
+is not known. The row of effects counts them as missed all the same.
+
 Name the code that calls the library, its tests or examples, in `--src` too: the library alone hides what goes wrong
 between two programs (yargs 99 % alone, 16 % together, before an import of the built folder was read as its source).
 

@@ -72,6 +72,14 @@ could[seen](F, E)         :- call_effect[effect](C, E), is_effect[seen](E), near
 could[seen](F, E)         :- could[seen](G, E), run[ran](C, G, _), nearest_v[flow](F, C).
 could[seen](F, E)         :- could[seen](G, E), by_itself[ran](F, G, _).
 shown[seen](effect_by_a_call, F, E) :- shown[seen](effect_missed, F, E), could[seen](F, E).
+-- ...and those of which the model names every call on a way that ran: the last of them runs what it was handed, so the
+-- effect is said of the one who handed it (js-walk-effects.rofl), and of F that it does another's work or runs what is not
+-- known. Not a hole: two ways to put the same work.
+step[seen](F, G)          :- run[ran](C, G, _), runs_now[code](C, G), nearest_v[flow](F, C).
+leads[seen](F, E)         :- call_effect[effect](C, E), is_effect[seen](E), nearest_v[flow](F, C).
+leads[seen](F, E)         :- leads[seen](G, E), step[seen](F, G).
+shown[seen](effect_lent, F, E) :- leads[seen](F, E), shown[seen](effect_by_other, F, E).
+shown[seen](effect_lent, F, E) :- leads[seen](F, E), shown[seen](effect_open, F, E).
 
 -- WHY A CALL WAS MISSED, by its form and by the form of the function it ran
 shown[seen](missed_site, C, C) :- shown[seen](call_missed, C, _).
