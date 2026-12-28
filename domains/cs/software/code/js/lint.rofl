@@ -310,7 +310,6 @@ shape_owed(r094fefc8, twin_bodies, w_lint_one_body_under_two_names).  -- from_va
 shape_owed(r47573669, twin_bodies, w_lint_one_body_under_two_names).  -- takes[walk](U, S) :- assign_param[flow](A, F), assigned[code](A, _, N,
 shape_owed(rb902a01b, twin_bodies, w_lint_one_body_under_two_names).  -- takes[walk](E, S) :- assign_binder[code](A, D), assigned[code](A, _, N
 shape_owed(rca86da38, twin_bodies, w_lint_one_body_under_two_names).  -- from_value[flow](E, Src) :- assign_binder[code](A, D), assigned[code](
-shape_owed(r9daf7ae1, word_first, w_lint_both_sides_of_one_instance).  -- on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, 
 shape_owed(r4d3684ef, word_first, w_js_rules_that_read_much_for_little).  -- does[walk](A, run_on(O, C)) :- socket[walk](F, I, run(C)), own_run_in[
 shape_owed(ra262ea31, word_first, w_js_rules_that_read_much_for_little).  -- lands[walk](A, J) :- fed[walk](m(E, _), M, I, J), runs[walk](E, M), ar
 shape_owed(r02cdb679, instances_meet, w_js_rules_that_read_much_for_little).  -- asks_what[walk](R, A) :- wants_what[walk](R), rd_un[walk](R, U), lit_t
