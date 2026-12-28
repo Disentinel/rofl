@@ -49,6 +49,7 @@ Reads:
 - from js-walk-literals: [has_ctor](js-walk-literals.rofl.md#has_ctor)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-promises: [put_now](js-walk-promises.rofl.md#put_now)
+- from js-walk-rows: [turn_known](js-walk-rows.rofl.md#turn_known)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -70,6 +71,7 @@ Reads:
   - <a id="iterates"></a>`iterates`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
+  - <a id="member"></a>`member`
   - <a id="member_expr"></a>`member_expr`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="spread_elems"></a>`spread_elems`
@@ -279,6 +281,16 @@ A node is the value of a node V if all of:
 
 `imp`(M, V) if a node M [is module exports in](js-dataflow.rofl.md#cjs_module_exports) File and File [exports by commonjs](js-dataflow.rofl.md#cjs_exports) a node V.
 
+> `exports.f()` in the file that says `exports.f = ..` runs that f. Only the step is said: what it is handed is not walked
+> (joi's compile.js calls itself so with whole schemas, and the walk over them does not end)
+
+`enters`(C, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
+  - a node E [refers to the free](js-dataflow.rofl.md#free_global) "exports" in File;
+  - [`member`](#member)(N, E, K);
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+  - a node P [is the module object of](js-dataflow.rofl.md#module_object) File;
+  - [the member](js-dataflow.rofl.md#member_value) K of P holds F.
+
 > `xs.reduce((a, b) => .., from)`: the call, and a, is `from` or what the function gave back the turn before
 
 <a id="folded"></a>`folded`(C, F) if all of:
@@ -482,7 +494,8 @@ A node is an element of a node O if all of:
   - [`member_expr`](#member_expr)(it, O, something);
   - it [has the computed key](js-dataflow.rofl.md#computed_key) P;
   - unless [`says_symbol`](#says_symbol)(P);
-  - unless [`says_name`](#says_name)(P).
+  - unless [`says_name`](#says_name)(P);
+  - unless [`turn_known`](js-walk-rows.rofl.md#turn_known)(it).
 
 <a id="says_name"></a>`says_name`(P) if all of:
   - some node [has the computed key](js-dataflow.rofl.md#computed_key) P;

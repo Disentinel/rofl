@@ -336,7 +336,7 @@ impl Store {
 
     /// The store a volume holds, its columns mapped.
     pub fn read_volume(r: &mut VolR) -> Result<Store, String> {
-        let mut s = Store::new();
+        let mut s = Store { concluded: true, ..Store::new() };
         let [unordered, tick, dirty, partial, version, wits_live, n_live] = [(); 7].map(|_| r.u64());
         (s.unordered, s.tick, s.dirty, s.partial_eval, s.version) = (unordered? == 1, tick? as u32, dirty? == 1, partial? == 1, version?);
         (s.wits_live, s.n_live) = (wits_live? as usize, n_live? as usize);

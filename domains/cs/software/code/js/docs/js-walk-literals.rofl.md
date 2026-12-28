@@ -36,7 +36,7 @@ Reads:
 - from js-walk-questions: [doors_in](js-walk-questions.rofl.md#doors_in), [fn_came](js-walk-questions.rofl.md#fn_came), [j_at](js-walk-questions.rofl.md#j_at), [j_lit](js-walk-questions.rofl.md#j_lit), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-rows: [lent_well](js-walk-rows.rofl.md#lent_well)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
-- from js-walk-tables: [by_list_n](js-walk-tables.rofl.md#by_list_n), [run_there](js-walk-tables.rofl.md#run_there), [stays_in](js-walk-tables.rofl.md#stays_in)
+- from js-walk-tables: [by_list_n](js-walk-tables.rofl.md#by_list_n), [in_off](js-walk-tables.rofl.md#in_off), [run_there](js-walk-tables.rofl.md#run_there), [stays_in](js-walk-tables.rofl.md#stays_in)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
@@ -331,6 +331,7 @@ A node is asked at(a key K, a job J) if all of:
   - F [is a function](js-text.rofl.md#is_fn);
   - unless [`laid_under`](#laid_under)(C, F);
   - unless [`stays_in`](js-walk-tables.rofl.md#stays_in)(F);
+  - unless [`in_off`](js-walk-tables.rofl.md#in_off)(F);
   - unless F [is a getter](js-named-calls.rofl.md#getter);
   - unless [`by_length`](#by_length)(C);
   - unless [`by_list_n`](js-walk-tables.rofl.md#by_list_n)(C).
@@ -353,6 +354,7 @@ A node is asked at(a key K, a job J) if all of:
    - [`takes_n`](#takes_n)(F, N);
    - [`fits`](#fits)(C, N);
    - unless [`stays_in`](js-walk-tables.rofl.md#stays_in)(F);
+   - unless [`in_off`](js-walk-tables.rofl.md#in_off)(F);
    - unless F [is a getter](js-named-calls.rofl.md#getter);
 2. if all of:
    - [`run_there`](js-walk-tables.rofl.md#run_there)(C, F);

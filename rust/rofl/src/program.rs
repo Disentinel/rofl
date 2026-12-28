@@ -716,7 +716,7 @@ fn admit_clause(e: &mut Eval, c: &Clause, who: Option<&str>) {
 /// What a load has written once and need not write again for each of its facts: the relations a sealed body
 /// withholds (read again after a `sealed` fact), the books registered, the relations given as `edb`.
 #[derive(Default)]
-struct Admitted {
+pub(crate) struct Admitted {
     sealed: Option<Vec<Sym>>,
     persps: crate::store::FxSet<Sym>,
     edb: crate::store::FxSet<Sym>,
@@ -807,6 +807,11 @@ fn admit_facts(e: &mut Eval, rel: Sym, ids: &[FactId], who: Option<&str>, done: 
     for &id in ids {
         e.store.journal.loaded(id, author);
     }
+    note_given(e, rel, ids, who, done);
+}
+
+/// What the kernel says of facts given: their relation is, and, noted to be written when it is read, who gave them.
+pub(crate) fn note_given(e: &mut Eval, rel: Sym, ids: &[FactId], who: Option<&str>, done: &mut Admitted) {
     if !e.v.is_reserved(rel) && done.edb.insert(rel) {
         let (edb, main) = (e.v.edb, e.v.main);
         e.store.add(&e.h, edb, main, &[Term::atom(rel)], F_BASE);

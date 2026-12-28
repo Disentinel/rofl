@@ -1839,10 +1839,13 @@ objects made there (a struct, a variant, a tuple) that may come to E, a read of 
 (`domains/cs/software/code/rust/order.rofl`); `value_open[flow](E)`
 (`domains/cs/software/code/rust/unknown.rofl`) says there may be more, and `unknown_from[rust](E, Why)` is a place where that
 starts: `call` (what it runs is not known), `computed`, `input` (nothing in the crate fills the parameter), `unread`,
-`written`. An E that is not open is a claim, these are all of them:
+`written`. A text the model names at E, and whose way there passes a condition it does not read, is `value_unsure[flow](E, V)`: "do not
+know" (`domains/cs/software/code/rust/entries.rofl`). Where it reads the condition (a variant, a text or a flag the function was
+handed, none of the arms above, what the text itself answers: `contains`, `==`, `starts_with`, `is_empty`, `len`, a letter of it,
+`domains/cs/software/code/rust/texts.rofl`) a branch has the inputs of the calls that open it and no other. An E that is not open is a claim, these are all of them:
 `rofl ask 'value_open[flow](E)' @rust code.rofl`, `rofl why 'value_open[flow]("NODE")' @rust code.rofl` for the way it came. Measured
-beside what 28 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
-(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 41, 7, 0, 7 of 48).
+beside what 51 foreign crates held when their tests ran: models/process/analysis/measure.rofl. Checked by `npm test` as `rust_values`
+(`examples/rust/values`, `seen.rofl` printed by `cargo run`; `val_score(Named, Open, Missed, Extra, N)`, 104, 9, 0, 10 of 113).
 **What a change of a Rust function may touch, any number of calls deep**: `needed_by[rust](Name, F)` is every function that
 leads to Name, `needs[rust](Name, G)` every one it leads to, and `crosses[rust](From, To, F, G)` every F of a file whose path
 starts with From that itself runs a G of a file whose path starts with To
@@ -1913,9 +1916,12 @@ a `pub` function another crate calls is said as well. A function turned into an 
 not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
 `swallowed[error](N, How)` where an error is dropped and `lost_outside[error](N)` where it was one from outside,
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
-`panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
+`panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). Whose panic
+it is says `panics_by[error](F, Who)`, `panic_from[error](N, Who)`: `author` wrote it (`assert!`, `panic!`, an unwrap), or it is one any
+`operation` of the kind has (an index, a division, a method that says it panics). An operation the text proves safe is not named;
+`ruled_out[error](N, Why)` lists it: `array`, `guard`, `whole`, `nonzero`, `set` (`std/panics.rofl`; `examples/rust/panics` runs its look-alikes). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 517, 1, 50).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 704, 0, 71).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,
@@ -2552,6 +2558,10 @@ not recorded handed in (a test, a package that ran a test's callback) or at a me
 (`console.log = ..`). One road that breaks off, or that meets the object or class the function belongs to, and the call is
 the model's miss: the row is a lower bound. Each of its pairs is `call_outside` in `pairs.txt`.
 
+Beside the row of effects stands `effect_elsewhere`, neither found nor missed: the function runs what somebody handed it, and
+the model says the effect of the one who handed it over, by name. Of the missed, `effect_unsure` counts those where the model names every
+call on the way and nobody has the effect by it: it says "one of several" there, and that is still a miss.
+
 Name the code that calls the library, its tests or examples, in `--src` too: the library alone hides what goes wrong
 between two programs (yargs 99 % alone, 16 % together, before an import of the built folder was read as its source).
 
@@ -3041,15 +3051,15 @@ a `watch` is told. Measured with scripts/serve_edit.ts, one fact in or out of a 
 
 | | 10 000 facts | 200 000 facts | before, 200 000 |
 |---|---|---|---|
-| a fact in | 1.7 ms | 5 ms | 5900 ms |
-| a fact out | 2 ms | 11 ms | 6300 ms |
-| the first `ask`, `why`, `whynot` after it | 0.3, 0.2, 0.9 ms | 0.4, 0.3, 15 ms | 3, 15, 20 ms |
-| a rule in, a rule out | 34, 30 ms | 266, 90 ms | 6400, 7300 ms |
+| a fact in | 0.9 ms | 2 ms | 5900 ms |
+| a fact out | 1.3 ms | 5 ms | 6300 ms |
+| the first `ask`, `why`, `whynot` after it | 0.1, 0.1, 0.6 ms | 0.2, 0.2, 11 ms | 3, 15, 20 ms |
+| a rule in, a rule out | 29, 23 ms | 102, 45 ms | 6400, 7300 ms |
 
 The arrangements the changes are found by are made at the first edit and again every 250; a rule in or out makes the
-program anew and evaluates what it reaches, and a watch is told what that moved. It costs some 28 ms whatever the world
-holds (the kernel judges the program) and about 0.3-0.5 ms more for each 1 000 facts: 30 ms at 1 000 watched rows, 82 at
-100 000. The first one after the world is evaluated costs more, for it makes the arrangements. A `fork` takes a copy of the
+program anew and evaluates what it reaches, and a watch is told what that moved. It costs some 20 ms whatever the world
+holds (the kernel judges the program) and about 0.1-0.4 ms more for each 1 000 facts, the most where the new rule reads
+them all. The first one after the world is evaluated costs more, for it makes the arrangements. A `fork` takes a copy of the
 world held at its first change. What is still taken on whole or from a kept state, the reason in `full` where it
 is evaluated whole: a world that is named (its file is written at each `evaluate`), says `sealed(provenance)`, holds an
 unknown, was cut by a wall, has ticks, scans of the outside or a negation in a cycle; a change of more facts than the
@@ -3057,6 +3067,11 @@ world holds, or of a relation the kernel reads (`sealed`, `authority`, `asks`); 
 read the cells of its aggregates. `rows` of a relation that holds some,
 `fact`, `cell`, `holding` and `excise` still fill the session with the whole world at the first call after an edit: ask
 by `ask`.
+
+**What a served world holds in memory.** A world not named is held once, by the workers' sets and the session its facts
+were told to; its texts are kept only for a world with a `name`, whose file on disk is told by them. What an evaluation
+freed goes back to the system after it, and what requests freed once none comes for a second: 100 000 facts and the
+rules of an FKTS node rest at 190 MB, of 280 at the peak (rust/rofl/tests/serve_limit.rs).
 
 **A file edited, as one text for another.** `{"op":"edit","session":S,"was":OLD,"rofl":NEW}` swaps the facts of the
 text `OLD` (a file as it was) for those of `NEW` by delta: what `OLD` gives and `NEW` does not goes in one pass, then

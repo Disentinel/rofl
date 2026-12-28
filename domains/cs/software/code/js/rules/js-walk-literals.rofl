@@ -79,11 +79,11 @@ kind_at(not_back, as). kind_at(not_back, fd). kind_at(not_back, cp).
 not_back[walk](J) :- tok[walk](J), Kind is functor_of(J), kind_at(not_back, Kind).
 does[walk](O, at(K, J)) :- in_place[walk](O, T), per_call[walk](O, K), j_at[walk](T, K, J).
 
-runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not laid_under[walk](C, F), not stays_in[walk](F), not getter[walk](F), not by_length[walk](C), not by_list_n[walk](C).
+runs_plain[walk](C, F) :- does[walk](F, run(C)), is_fn[walk](F), not laid_under[walk](C, F), not stays_in[walk](F), not in_off[walk](F), not getter[walk](F), not by_length[walk](C), not by_list_n[walk](C).
 -- (a function of a test that keeps to itself: not at a call of another test, js-walk-tables.rofl)
 runs_plain[walk](C, F) :- run_there[walk](C, F), not getter[walk](F), not by_length[walk](C), not by_list_n[walk](C).
 -- `if (f.length === 2) f(err, done); else f(err, self, done)`: at each call only a function of so many parameters
-runs_plain[walk](C, F) :- does[walk](F, run(C)), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not stays_in[walk](F), not getter[walk](F).
+runs_plain[walk](C, F) :- does[walk](F, run(C)), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not stays_in[walk](F), not in_off[walk](F), not getter[walk](F).
 runs_plain[walk](C, F) :- run_there[walk](C, F), by_length[walk](C), takes_n[walk](F, N), fits[walk](C, N), not getter[walk](F).
 -- ...and what is handed on there, `else timeoutCall.call(this, f, cb)`, is only such a function too: a door of its own, as by the kind of one
 called_or_handed[walk](C, U) :- callee[value](C, U).

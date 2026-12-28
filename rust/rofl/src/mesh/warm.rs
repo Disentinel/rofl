@@ -7,7 +7,8 @@ use super::held::Held;
 use super::live::Change;
 use super::plan::{Program, B};
 use super::pump::{Pump, Went};
-use super::resume::{self, Facts};
+use super::resume;
+pub use super::resume::Facts;
 use super::store::{Set, Shard};
 use super::{delta, val, world, LeftOff};
 use std::sync::atomic::Ordering::Relaxed;
@@ -25,23 +26,85 @@ pub struct Left {
     pub kept: resume::Kept,
     pub kinds: Vec<String>,
     pub aged: bool,
-    /// The relations whose facts the change it did not take moves; none told where any may have moved.
-    pub moved: Option<std::collections::HashSet<(String, usize)>>,
+    /// The facts gone and come by the change it did not take; none told where any may have moved.
+    pub moved: Option<[Facts; 2]>,
+    /// The relations, by name, the session holds facts of that the world does not.
+    pub outside: std::collections::BTreeSet<String>,
 }
 
 impl Left {
-    /// The facts of the relation `rel` as the world was given them, where the change moved none of them.
-    pub(super) fn stands(&self, rel: &(String, usize)) -> Option<&Vec<u64>> {
-        if super::shapes(&rel.0) || self.moved.as_ref()?.contains(rel) {
-            return None;
-        }
-        self.kept.base.iter().find(|f| f.0 == rel.0 && f.1 == rel.1).map(|f| &f.2)
+    /// The facts of the relations the change tells whole, as it leaves them: what a session holds of another is read
+    /// off it. None told where any may have moved.
+    pub(super) fn tells(&self) -> Facts {
+        let Some(moved) = &self.moved else { return Vec::new() };
+        let given = |n: &str, a: usize| self.kept.base.iter().any(|f| f.0 == n && f.1 == a);
+        let part: std::collections::HashSet<&str> = self.kept.base.iter().chain(moved.iter().flatten()).filter(|f| told(moved, &f.0, f.1).is_none() || !given(&f.0, f.1)).map(|f| f.0.as_str()).collect();
+        self.kept.base.iter().filter(|f| !part.contains(f.0.as_str()) && !self.outside.contains(val::book_of(&f.0).0)).filter_map(|(n, a, rows)| {
+            let [gone, come] = told(moved, n, *a)?;
+            Some((n.clone(), *a, but(rows, *a, gone, come)))
+        }).collect()
     }
 
     /// Whether the world was told who gave its facts.
     pub(super) fn asserted(&self) -> bool {
         self.kept.base.iter().any(|f| f.0 == ASSERTED)
     }
+}
+
+/// The rows of the relation `n` that `moved` took out and brought; None where it is not a change's to tell.
+fn told<'a>(moved: &'a [Facts; 2], n: &str, a: usize) -> Option<[&'a [u64]; 2]> {
+    (a > 0 && !super::shapes(n)).then(|| [0, 1].map(|k| moved[k].iter().find(|f| f.0 == n && f.1 == a).map_or(&[][..], |f| &f.2)))
+}
+
+/// `rows` in order, without `gone` and with `come`.
+fn but(rows: &[u64], a: usize, gone: &[u64], come: &[u64]) -> Vec<u64> {
+    let ordered = |rows: &[u64]| -> Option<Vec<u64>> {
+        let mut rs: Vec<&[u64]> = rows.chunks(a).collect();
+        (!rs.is_sorted()).then(|| {
+            rs.sort_unstable();
+            rs.concat()
+        })
+    };
+    let (rows, gone, come) = (ordered(rows).map_or(rows.into(), std::borrow::Cow::from), ordered(gone).unwrap_or(gone.to_vec()), ordered(come).unwrap_or(come.to_vec()));
+    let at = |rows: &[u64], row: &[u64]| {
+        let (mut lo, mut hi) = (0, rows.len() / a);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if rows[mid * a..(mid + 1) * a] < *row { lo = mid + 1 } else { hi = mid }
+        }
+        lo * a
+    };
+    let mut out = Vec::with_capacity(rows.len() + come.len());
+    let mut from = 0;
+    // (the few rows moved are found among the many, and what is between them copied as it lies)
+    let (mut g, mut c) = (gone.chunks(a).peekable(), come.chunks(a).peekable());
+    while let Some(row) = g.peek().into_iter().chain(c.peek()).min().copied() {
+        let i = from + at(&rows[from..], row);
+        out.extend_from_slice(&rows[from..i]);
+        let held = rows.get(i..i + a) == Some(row);
+        from = i + if held { a } else { 0 };
+        let out_of = g.next_if_eq(&row).is_some();
+        if c.next_if_eq(&row).is_some() || held && !out_of {
+            out.extend_from_slice(row);
+        }
+    }
+    out.extend_from_slice(&rows[from..]);
+    out
+}
+
+/// The facts come and gone between `base`, what a world was given, and `now`, as `super::diff` finds them: those
+/// `moved` tells are not looked for.
+pub(super) fn between(moved: Option<&[Facts; 2]>, base: &Facts, now: &Facts) -> (Facts, Facts) {
+    let Some(moved) = moved else { return super::diff(base, now) };
+    let words = |fs: &Facts, n: &str, a: usize| fs.iter().filter(|f| f.0 == n && f.1 == a).map(|f| f.2.len()).sum::<usize>();
+    let tells = |(n, a, rows): &&(String, usize, Vec<u64>)| told(moved, n, *a).is_some_and(|[gone, come]| !rows.is_empty() && words(now, n, *a) + gone.len() == words(base, n, *a) + come.len());
+    let known: std::collections::HashSet<(&str, usize)> = base.iter().filter(tells).map(|f| (f.0.as_str(), f.1)).collect();
+    let is = |f: &&(String, usize, Vec<u64>)| known.contains(&(f.0.as_str(), f.1));
+    let rest = |fs: &Facts| fs.iter().filter(|f| !is(f)).cloned().collect::<Facts>();
+    let (mut come, mut went) = super::diff(&rest(base), &rest(now));
+    went.extend(moved[0].iter().filter(is).cloned());
+    come.extend(moved[1].iter().filter(is).cloned());
+    (come, went)
 }
 
 pub struct Warm {
@@ -68,8 +131,8 @@ pub(super) type Rounds = std::collections::HashMap<String, u32>;
 
 /// Why a world did not take a change.
 pub enum Not {
-    /// It stands as it was: the change, which moves these relations, is no delta of it.
-    Taken(std::collections::HashSet<(String, usize)>),
+    /// It stands as it was: the change, these facts gone and come, is no delta of it.
+    Taken([Facts; 2]),
     /// The change was under way: the world is neither.
     Whole(String),
 }
@@ -120,10 +183,6 @@ pub fn noted(e: &mut crate::engine::Eval, who: bool) -> Option<[Facts; 2]> {
     Some(by.map(|m| m.into_iter().map(|((n, a), rows)| (n, a, rows)).collect()))
 }
 
-pub fn relations([gone, come]: [&Facts; 2]) -> std::collections::HashSet<(String, usize)> {
-    gone.iter().chain(come).map(|f| (f.0.clone(), f.1)).collect()
-}
-
 fn mentions(x: u64, v: u64) -> bool {
     x == v || matches!(val::dict().get(x), Some(val::Entry::Func(_, args)) if args.iter().any(|&a| mentions(a, v)))
 }
@@ -171,21 +230,21 @@ impl Held {
         // (what its cells are under other rules an evaluation whole says)
         let w = self.warm.take().filter(|w| w.cells.is_none())?;
         let sets = std::mem::take(&mut *self.sets.lock().unwrap());
-        Some(self.leaves(sets, since(w.base, w.since), w.held))
+        Some(self.leaves(sets, since(w.base, w.since), w.held, w.outside))
     }
 
     /// `left`, of a copy: for a fork of the session, the world held as it was.
     pub fn lent(&self) -> Option<Left> {
         let w = self.warm.as_ref().filter(|w| w.cells.is_none())?;
         let sets = self.sets.lock().unwrap().clone();
-        Some(self.leaves(sets, since(w.base.clone(), w.since.clone()), w.held.clone()))
+        Some(self.leaves(sets, since(w.base.clone(), w.since.clone()), w.held.clone(), w.outside.clone()))
     }
 
-    fn leaves(&self, sets: Vec<Vec<Set>>, base: Facts, held: Vec<resume::Held>) -> Left {
+    fn leaves(&self, sets: Vec<Vec<Set>>, base: Facts, held: Vec<resume::Held>, outside: std::collections::BTreeSet<String>) -> Left {
         let prog = &self.prog;
         let forms = sets.iter().flatten().map(|s| &s.forms).fold(&prog.forms, |a, b| if b.len() > a.len() { b } else { a }).clone();
         let kept = resume::Kept { rels: prog.rels.iter().map(|r| (r.name.clone(), r.arity)).collect(), rules: prog.rules.iter().map(|r| resume::instance(prog, r)).collect(), forms, base, sets, held };
-        Left { kept, kinds: prog.rels.iter().map(|r| resume::kind(prog, r)).collect(), aged: self.aged, moved: None }
+        Left { kept, kinds: prog.rels.iter().map(|r| resume::kind(prog, r)).collect(), aged: self.aged, moved: None, outside }
     }
 
     /// The world with `gone` out of the facts it was given and `come` among them.
@@ -195,7 +254,7 @@ impl Held {
             if eval::trace() {
                 eprintln!("a change not taken: {why}");
             }
-            Not::Taken(relations([&gone, &come]))
+            Not::Taken([gone.clone(), come.clone()])
         })?;
         self.warm.as_mut().expect("a warm world").outside.extend(outside);
         if rels.is_empty() {
@@ -258,7 +317,7 @@ impl Held {
 
     /// Whether the session holds facts of a relation `rel` the world was not evaluated with.
     pub fn outside(&self, rel: &str) -> bool {
-        self.warm.as_ref().is_some_and(|w| w.outside.contains(rel))
+        self.warm.as_ref().is_some_and(|w| w.outside.contains(rel)) || rel == "asserted_by" && !self.told_who()
     }
 
     /// Whether the world was told who gave its facts.
@@ -339,7 +398,7 @@ impl Held {
             Some(s) => s,
             None => {
                 w.base = since(std::mem::take(&mut w.base), std::mem::take(&mut w.since));
-                let Some(prog) = Arc::get_mut(&mut self.prog) else { return Err(Not::Taken(relations([gone, come]))) };
+                let Some(prog) = Arc::get_mut(&mut self.prog) else { return Err(Not::Taken([gone.clone(), come.clone()])) };
                 prog.taken_back();
                 let shards = eval::shards(prog, workers);
                 eval::rebuild(prog, &sets, &shards, time(strata, 0, 0), &[]);

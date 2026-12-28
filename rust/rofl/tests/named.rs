@@ -83,3 +83,42 @@ fn a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change() {
     assert_eq!(s.rows(id, "q(X)"), [r#"["a"]"#, r#"["b"]"#, r#"["d"]"#]);
     let _ = std::fs::remove_dir_all(&cache);
 }
+
+#[test]
+fn a_fork_named_of_a_world_not_named_is_kept_and_taken_on() {
+    let cache = std::env::temp_dir().join(format!("rofl-named-fork-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&cache);
+    let mut s = Serve::new(&cache);
+    let base = s.ask(json!({ "op": "fresh" }))["session"].as_u64().unwrap();
+    s.ask(json!({ "op": "load", "session": base, "rofl": WORLD }));
+    s.ask(json!({ "op": "evaluate", "session": base }));
+    let id = s.ask(json!({ "op": "fork", "session": base, "name": "w" }))["session"].as_u64().unwrap();
+    s.ask(json!({ "op": "assert", "session": id, "rofl": "p(c)." }));
+    assert_eq!(s.rows(id, "q(X)"), [r#"["a"]"#, r#"["b"]"#, r#"["c"]"#]);
+    assert_eq!(s.rows(base, "q(X)"), [r#"["a"]"#, r#"["b"]"#]);
+    drop(s);
+
+    let mut s = Serve::new(&cache);
+    let (id, by) = s.world(WORLD);
+    assert_eq!(by, "delta", "taken on from what the fork kept");
+    assert_eq!(s.rows(id, "q(X)"), [r#"["a"]"#, r#"["b"]"#]);
+    drop(s);
+
+    // told the same again in another process, it is raised from its rows, and says what it cost as it was evaluated
+    let again = |s: &mut Serve| {
+        let base = s.ask(json!({ "op": "fresh" }))["session"].as_u64().unwrap();
+        s.ask(json!({ "op": "load", "session": base, "rofl": WORLD }));
+        let id = s.ask(json!({ "op": "fork", "session": base, "name": "f" }))["session"].as_u64().unwrap();
+        s.ask(json!({ "op": "load", "session": id, "rofl": "p(c)." }));
+        let e = s.ask(json!({ "op": "evaluate", "session": id }));
+        // (opened for a question its rows do not answer, it is kept again)
+        s.ask(json!({ "op": "whynot", "session": id, "query": "q(d)" }));
+        (e["by"].as_str().unwrap().to_string(), e["steps"].as_i64().unwrap())
+    };
+    let (first, steps) = again(&mut Serve::new(&cache));
+    assert!(first != "kept" && steps > 0, "{first}, {steps} steps");
+    for _ in 0..3 {
+        assert_eq!(again(&mut Serve::new(&cache)), ("kept".to_string(), steps));
+    }
+    let _ = std::fs::remove_dir_all(&cache);
+}

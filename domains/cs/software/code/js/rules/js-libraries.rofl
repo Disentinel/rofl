@@ -43,6 +43,12 @@ lib_same("react", "useMemo"). lib_same("react-dom", "flushSync"). lib_same("mobx
 lib_same("p-retry", ""). lib_same("async-retry", "").
 lib_runs_key("@tanstack/react-query", "useQuery", "queryFn"). lib_runs_key("@tanstack/react-query", "useInfiniteQuery", "queryFn").
 lib_runs_key("@tanstack/react-query", "useSuspenseQuery", "queryFn").
+-- host_runs_key(R, M, K): node's M of the module R runs the function under the key K of its options: how a request is given its
+-- socket, and how a name is looked up (`lookup` given to http itself is not named: where the socket is made by a function it is
+-- net that runs it, and of 27 names over the records 25 were at the wrong call)
+host_runs_key("http", M, "createConnection") :- http_asks(M). host_runs_key("https", M, "createConnection") :- http_asks(M).
+host_runs_key("net", "connect", "lookup"). host_runs_key("net", "createConnection", "lookup"). host_runs_key("tls", "connect", "lookup").
+edb(http_asks). http_asks("request"). http_asks("get").
 lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutate").
 lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutateAsync").
 -- lib_lays(P, F): the call puts what its other arguments hold on the first, and gives the first back
@@ -76,6 +82,12 @@ typed_same[walk](C, X) :- member_call[flow](C, X, K), K = "withTypes".
 same[walk](C, A) :- lib_site[walk](C, P, F), lib_gives(P, F, I), arg[walk](C, I, A).
 x_cb[walk](C, I, W) :- lib_site[walk](C, P, F), lib_runs(P, F, I, W).
 x_cb[walk](C, opt(K), at_once_caught) :- opt_run[walk](C, K, _).
+-- a function the host is handed under a key of its options, which stand first or after a url, a port or a path
+x_cb[walk](C, opt(K), at_once) :- host_opt[walk](C, K, _).
+known[walk](K) :- host_runs_key(_, _, K).
+jobs[walk](J, J) :- host_opt[walk](C, K, _), J = hrun(C, opt(K)).
+host_opt[walk](C, K, O) :- api_at[effect](C, R, M), host_runs_key(R, M, K), arg[walk](C, _, O).
+does[walk](O, at(K, hrun(C, opt(K)))) :- host_opt[walk](C, K, O).
 opt_run[walk](C, K, V) :- lib_site[walk](C, P, F), lib_runs_key(P, F, K), arg[walk](C, 0, O), has[walk](O, K, V).
 does[walk](V, hrun(C, opt(K))) :- opt_run[walk](C, K, V).
 -- `const { mutate } = useMutation({ mutationFn })`: what is done with the member is done with the function

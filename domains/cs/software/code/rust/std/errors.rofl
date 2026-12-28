@@ -17,6 +17,9 @@
 --   unhandled[error](F, main)       `main` may give an error back: the program ends with it
 --   panic_at[error](N, How)         the program may panic at N: macro (`panic!`, `assert!`), unwrap, outside (an
 --                                   unwrap of a failure from outside the program), index, divide, library (a method that says it panics: `copy_from_slice`, `borrow_mut`)
+--                                   an index, a division or a call the text itself proves safe is left out: ruled_out[error](N, Why)
+--   panic_from[error](N, Who)       whose it is: `author` wrote it (macro, unwrap, outside), or any `operation` of its kind has it
+--                                   (index, divide, library); panics_by[error](F, Who) of a function. All three in panics.rofl
 --   unwrap_open[error](N)           an unwrap no failure is known to reach: what it is called on, the model does not say
 --   panics[error](F, How)           running F may panic, in F or in what it calls; a `catch_unwind` around the call ends it
 --
@@ -162,9 +165,9 @@ panic_at[error](C, unwrap) :- unwraps[error](C, R), bad_may[error](R, _).
 panic_at[error](C, outside) :- unwraps[error](C, R), bad_may[error](R, outside).
 unwrap_fails[error](C) :- panic_at[error](C, unwrap).
 unwrap_open[error](C) :- unwraps[error](C, _), not unwrap_fails[error](C).
-panic_at[error](N, index) :- member_expr[value](N, X, _), not own_index[error](X).
+panic_at[error](N, index) :- member_expr[value](N, X, _), not own_index[error](X), not cannot_panic[error](N).
 own_index[error](X) :- ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, "Index", _).
-panic_at[error](N, divide) :- binary[value](N, Op, _, R), rs_divides(Op), not literal[value](R, _), not of_float[error](N).
+panic_at[error](N, divide) :- binary[value](N, Op, _, R), rs_divides(Op), not literal[value](R, _), not of_float[error](N), not cannot_panic[error](N).
 edb(rs_divides).
 rs_divides("/"). rs_divides("%").
 of_float[error](N) :- binary[value](N, _, L, _), ty[rust](L, T), word_of[rust](T, W), rs_float(W).
@@ -175,7 +178,8 @@ edb(rs_panics).
 rs_panics(seq, "remove"). rs_panics(seq, "swap_remove"). rs_panics(seq, "split_at"). rs_panics(seq, "split_off"). rs_panics(seq, "drain").
 rs_panics(seq, "insert"). rs_panics(seq, "copy_from_slice"). rs_panics(seq, "clone_from_slice"). rs_panics(seq, "chunks"). rs_panics(seq, "windows").
 rs_panics(seq, "swap"). rs_panics(cell, "borrow"). rs_panics(cell, "borrow_mut"). rs_panics(seq, "chunks_exact").
-panic_at[error](C, library) :- std_call[rust](C, R, Name), rs_panics(K, Name), ty[rust](R, T), std_kind[rust](T, K).
+panic_at[error](C, library) :- std_call[rust](C, R, Name), rs_panics(K, Name), ty[rust](R, T), std_kind[rust](T, K), not cannot_panic[error](C).
+cannot_panic[error](N) :- ruled_out[error](N, _).
 
 panics[error](F, How) :- panic_at[error](N, How), fn_around[rust](F, N), not caught[error](N).
 panics[error](F, How) :- panics[error](G, How), runs[rust](C, G), fn_around[rust](F, C), not caught[error](C).

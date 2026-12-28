@@ -115,3 +115,33 @@ need[walk](U, K, T)          :- need[walk](O, K, T), copy_holds[walk](O, K, V), 
 copy_holds[walk](O, K, V)    :- lent_well[walk](V), put_on[walk](O, K, V).
 copy_holds[walk](O, K, V)    :- lent_well[walk](V), laid_o[walk](O, K, V).
 lent_by[walk](U, V)          :- lender[walk](M, V), runs[walk](C, M), not calls_own[walk](C, _, M), called[walk](U, C).
+
+-- A PLACE TAKEN IN TURN IS OF THIS CALL. `const useCallback = (f, deps) => { const i = node.n++; if (changed(kept[i]?.[1], deps)) kept[i] = [f, deps]; else f = kept[i][0];
+-- return f }`: the counter starts again only where the same calls come in the same order (a hook at each render), so what lies at `kept[i]` was put
+-- there by this very call, and not by whoever else puts into the list. Who reads the list another way still meets all of it.
+--   turn_no[walk](D, F)      D is the number F took, `const i = o.n++`       turn_at[walk](S, L, D)   S is the place D of the list L, `kept[i]`
+--   turn_is[walk](U, L, D)   U is what lies there, also by a name            turn_val[walk](L, D, N, V)  V is put there at N
+turn_no[walk](D, F)          :- decl[value](D, const), decl_value[flow](D, E), unary[value](E, "++", X), gives[value](E, X), turn_count[walk](X), nearest_v[flow](F, E).
+turn_count[walk](X)          :- unary[value](_, "++", X), object_of[code](X, _).
+turn_count[walk](X)          :- unary[value](_, "++", X), passes[value](X, Y), object_of[code](Y, _).
+turn_at[walk](S, L, D)       :- turn_by[walk](S, D), object_of[code](S, O), turn_list[walk](O, L).
+turn_by[walk](S, D)          :- turn_no[walk](D, _), sees_binder[code](P, D), computed_key[code](S, P).
+turn_list[walk](O, at(B))    :- turn_by[walk](S, _), object_of[code](S, O), sees_binder[code](O, B), decl[value](B, const).
+turn_list[walk](O, at(B, K)) :- turn_by[walk](S, _), object_of[code](S, O), selects[flow](O, K), object_of[code](O, X), sees_binder[code](X, B), decl[value](B, const).
+turn_put[walk](L, D, W)      :- turn_at[walk](S, L, D), assign[value](_, S, W).
+turn_is[walk](S, L, D)       :- turn_at[walk](S, L, D).
+turn_is[walk](A, L, D)       :- turn_at[walk](S, L, D), assign[value](A, S, _).
+turn_is[walk](E, L, D)       :- turn_is[walk](X, L, D), passes[value](E, X).
+turn_is[walk](U, L, D)       :- turn_is[walk](E, L, D), decl_value[flow](B, E), decl[value](B, const), sees_binder[code](U, B).
+turn_part[walk](X, L, D, N)  :- turn_is[walk](U, L, D), object_of[code](X, U), selects[flow](X, N), int is type_of(N), not turn_odd[walk](L, D).
+turn_odd[walk](L, D)         :- turn_put[walk](L, D, W), not array[value](W).
+turn_odd[walk](L, D)         :- turn_put[walk](L, D, W), spread_elems[value](W, _, _).
+turn_val[walk](L, D, N, V)   :- turn_put[walk](L, D, W), array_elem[flow](W, N, V).
+turn_val[walk](L, D, N, V)   :- turn_part[walk](X, L, D, N), assign[value](_, X, V).
+turn_known[walk](X)          :- turn_part[walk](X, L, D, N), turn_val[walk](L, D, N, _), not set_whole[walk](X), not turn_later[walk](L, D, N).
+set_whole[walk](X)           :- assign[value](A, X, _), plain_assign[flow](A), turn_part[walk](X, _, _, _).
+turn_known[walk](S)          :- turn_at[walk](S, L, D), turn_put[walk](L, D, _).
+takes[walk](X, V)            :- turn_part[walk](X, L, D, N), turn_val[walk](L, D, N, V), not turn_later[walk](L, D, N).
+-- (`(next) => { kept[i][0] = next }`: put there by whoever calls that function, later)
+turn_later[walk](L, D, N)    :- turn_part[walk](X, L, D, N), assign[value](_, X, _), turn_no[walk](D, F), nearest_v[flow](G, X), F != G.
+takes[walk](S, W)            :- turn_at[walk](S, L, D), turn_put[walk](L, D, W).

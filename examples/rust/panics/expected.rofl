@@ -1,0 +1,18 @@
+-- expected.rofl — WHERE @rust_std SAYS A PROGRAM MAY PANIC (std/errors.rofl, panics.rofl) AGAINST A PROGRAM RUN INTO EVERY PANIC IT HAS:
+-- src/main.rs holds in `never` what its own text proves cannot panic, in `may` its look-alikes; seen_panic(Line) of seen.rofl.
+--   panic_unnamed_missed(L)  it panicked at L and the model does not say it may
+--   panic_wrong(L)           the model says that a place of `never` may panic
+--   panic_unshown(L)         named in `may`, and no run came to it
+--   panics_score(S, A, N)    S lines panicked; A of them named; N places of `never` the model rules out
+imports(main, error). imports(main, rust). imports(main, value). imports(main, tree). imports(main, code).
+pn_in(M, N)  :- node[ast_rs](Md, mod_item, _), child[ast_rs](Md, name, 0, I), attr[ast_rs](I, text, M), inside[tree](Md, N), panic_at[error](N, _).
+pn_line(L)   :- panic_at[error](N, _), line[ast_rs](N, L).
+panic_unnamed_missed(L) :- seen_panic(L), not pn_line(L).
+panic_wrong(L)   :- pn_in("never", N), panic_at[error](N, index), line[ast_rs](N, L).
+panic_wrong(L)   :- pn_in("never", N), panic_at[error](N, divide), line[ast_rs](N, L).
+panic_wrong(L)   :- pn_in("never", N), panic_at[error](N, library), line[ast_rs](N, L).
+panic_unshown(L) :- pn_in("may", N), line[ast_rs](N, L), not seen_panic(L).
+alarm(panic_unnamed_missed). alarm(panic_wrong).
+pn_named(L) :- seen_panic(L), pn_line(L).
+pn_out(N)   :- ruled_out[error](N, _).
+panics_score(S, A, N) :- S is count(L : seen_panic(L)), A is count(L2 : pn_named(L2)), N is count(X : pn_out(X)).
