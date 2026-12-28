@@ -612,6 +612,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     loop {
         let mut s1 = crate::session::Session::fresh(i64::MAX);
         s1.eval.asked_views = ASKED.lock().unwrap().clone();
+        s1.eval.facts_apart = by.keys().map(|(n, _)| val::book_of(n)).map(|(r, b)| (s1.eval.h.intern(r), s1.eval.h.intern(b))).collect();
         match s1.load_each(&refs.iter().map(|x| x.1).collect::<Vec<_>>(), None) {
             Ok(all) => {
                 s = s1;

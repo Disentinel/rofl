@@ -4,18 +4,24 @@
 // with the premise. A negated read unfolds only where the view is one rule of one positive premise. Where it cannot
 // unfold the view is rows, and `reasons` says why.
 
-import { type Term, type Lit, type BodyElem, type Clause, type Subst, mkv, unify, resolve, elemVars, varsOf, annotateAggs, litsOf } from './unify.ts';
+import { type Term, type Lit, type BodyElem, type Clause, type Subst, mka, mkv, unify, resolve, elemVars, varsOf, annotateAggs, litsOf } from './unify.ts';
 import { type DRule } from './reflect.ts';
 
 const cmpJs = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export interface Unfolded { rules: DRule[]; changed: Set<string>; reasons: string[]; views: Map<string, Clause[]> }
 
-export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: string) => boolean, wellFounded: boolean, walked: Set<string>, asked: Set<string>): Unfolded {
+export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: string) => boolean, wellFounded: boolean, walked: Set<string>, asked: Set<string>, given: (rel: string) => string[]): Unfolded {
   const out: Unfolded = { rules, changed: new Set(), reasons: [], views: new Map() };
   if (decl.size === 0) return out;
   const views = new Map<string, DRule[]>();
   for (const r of rules) if (decl.has(r.clause.head.rel)) { const e = views.get(r.clause.head.rel); if (e) e.push(r); else views.set(r.clause.head.rel, [r]); }
+  const meets = (a: Term, b: Term): boolean => unify(a, b, new Map()) !== null;
+  // whether a read is of a view's rows: in a book one of its rules concludes, not of the facts of its name in another
+  const reads = (rel: string, book: Term): boolean => (views.get(rel) ?? []).some((d) => meets(book, d.clause.head.persp));
+  // facts given among the rows the rules conclude: in a book one of them concludes, or beside it where a rule reads both
+  const factsJoin = (rel: string): boolean => given(rel).map(mka).some((b) =>
+    reads(rel, b) || rules.some((r) => r.clause.body.flatMap(litsOf).some((l) => l.rel === rel && meets(l.persp, b) && reads(rel, l.persp))));
   for (const rel of [...decl].sort(cmpJs)) {
     const rs = views.get(rel);
     const why = rs === undefined ? 'it has no rule'
@@ -23,6 +29,7 @@ export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: str
       : wellFounded ? 'the world is well-founded'
       : rs.some((r) => r.clause.head.temporal !== 'now') ? 'a rule of it stages'
       : rs.some((r) => r.clause.body.some((b) => b.t === 'agg')) ? 'a rule of it aggregates'
+      : factsJoin(rel) ? 'facts are given of it'
       : null;
     if (why !== null) { out.reasons.push(`${rel}: ${why}`); views.delete(rel); }
   }
@@ -55,13 +62,13 @@ export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: str
   for (const rel of views.keys()) if (!asked.has(rel)) out.views.set(rel, []);
   for (const r of rules) {
     const into = views.has(r.clause.head.rel) && !asked.has(r.clause.head.rel) ? null : out.rules;
-    if (!r.clause.body.some((b) => (b.t === 'pos' || b.t === 'neg') && views.has(b.lit.rel))) { if (into) into.push(r); else out.views.get(r.clause.head.rel)!.push(r.clause); continue; }
+    if (!r.clause.body.some((b) => (b.t === 'pos' || b.t === 'neg') && reads(b.lit.rel, b.lit.persp))) { if (into) into.push(r); else out.views.get(r.clause.head.rel)!.push(r.clause); continue; }
     const done: Clause[] = [];
     const work: Clause[] = [r.clause];
     let n = 0;   // numbered for this rule alone, as the Rust engine does: a proof names them, and must name them alike whatever was loaded before
     while (work.length > 0) {
       const c = work.pop()!;
-      const i = c.body.findIndex((b) => (b.t === 'pos' || b.t === 'neg') && views.has(b.lit.rel));
+      const i = c.body.findIndex((b) => (b.t === 'pos' || b.t === 'neg') && reads(b.lit.rel, b.lit.persp));
       if (i < 0) { done.push(c); continue; }
       const p = c.body[i] as { t: 'pos' | 'neg'; lit: Lit };
       for (const d0 of [...views.get(p.lit.rel)!].reverse()) {
