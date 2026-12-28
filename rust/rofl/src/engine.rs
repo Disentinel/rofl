@@ -5079,6 +5079,20 @@ pub fn eval_str_op(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> StrOp {
         *fail = STR_TYPE;
         return StrOp::Refused;
     }
+    if name == "functor_of" {
+        let v = walk(h, args[0], s);
+        return match v.kind() {
+            TermK::Var(_) => {
+                *fail = ARITH_UNBOUND;
+                StrOp::Refused
+            }
+            TermK::Func(i) => {
+                let of = h.name(h.fname(i)).to_string();
+                StrOp::Value(h.atom(&of))
+            }
+            _ => StrOp::Value(h.string("")),
+        };
+    }
     if name == "type_of" {
         let name = match walk(h, args[0], s).kind() {
             TermK::Str(_) => "string",

@@ -2125,8 +2125,11 @@ impl Program {
         }
         let mut asks = Vec::new();
         for r in &self.rules {
-            for a in r.body.iter().filter_map(|b| matches!(b, B::Pos(a) | B::Neg(a) if a.rel == hr).then_some(b)) {
-                let (B::Pos(a) | B::Neg(a)) = a else { continue };
+            for b in &r.body {
+                let (B::Pos(a) | B::Neg(a)) = b else { continue };
+                if a.rel != hr {
+                    continue;
+                }
                 for &(rid, head, left, fault) in &late {
                     if match &a.args[1] { T::Const(w) => if *w == withdrawn { left } else { fault }, _ => true } {
                         asks.push((r.head.rel, head, r.rid, rid, a.args.clone(), 1 + left as u32));

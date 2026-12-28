@@ -1,6 +1,6 @@
 ---
 world: js-walk-paths
-books: code, flow, tree, value, walk
+books: code, flow, main, tree, value, walk
 default: walk
 ---
 
@@ -31,7 +31,7 @@ Reads:
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [ret_lit](js-walk-literals.rofl.md#ret_lit)
 - from js-walk-objects: [goes_down](js-walk-objects.rofl.md#goes_down), [kept_fn](js-walk-objects.rofl.md#kept_fn)
-- from js-walk-questions: [leads](js-walk-questions.rofl.md#leads), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [leads](js-walk-questions.rofl.md#leads), [not_at](js-walk-questions.rofl.md#not_at), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -293,17 +293,19 @@ A job N hands on a job E either:
 
 Of_p(K) is a door if [`asked_at`](#asked_at)(something, K, something).
 
-<a id="base_t"></a>`base_t`(of_p(K)) if of_p(K) [is a door](js-walk-lists.rofl.md#tok_b).
+`kind_at` lists:
 
-`list_deep`(of_p(K)) if of_p(K) [is a door](js-walk-lists.rofl.md#tok_b).
-
-<a id="not_at"></a>`not_at`(of_p(K)) if some job [hands on](js-named-calls.rofl.md#jobs) of_p(K).
-
-`base_t`(by_p(K, P)) if by_p(K, P) [is a door](js-walk-lists.rofl.md#tok_b).
-
-`list_deep`(by_p(K, P)) if by_p(K, P) [is a door](js-walk-lists.rofl.md#tok_b).
-
-`not_at`(by_p(K, P)) if some job [hands on](js-named-calls.rofl.md#jobs) by_p(K, P).
+| arg 1 | arg 2 |
+|---|---|
+| `base_t` | `of_p` |
+| `base_t` | `by_p` |
+| `base_t` | `in_p` |
+| `list_deep` | `of_p` |
+| `list_deep` | `by_p` |
+| `list_deep` | `in_p` |
+| `not_at` | `of_p` |
+| `not_at` | `by_p` |
+| `not_at` | `in_p` |
 
 > what stands above K is asked for the next part of it, and what stands below it what the value of K is asked under that part
 
@@ -349,13 +351,7 @@ A node is asked in_p(K, as(F, J)) if all of:
 A job N is a door either:
 
 1. if some node [is asked](js-bundles.rofl.md#does) in_p(K, T) and N is in_p(K, T);
-2. if [`not_at`](#not_at)(in_p(K, T)) and N is in_p(K, T).
-
-`base_t`(in_p(K, T)) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
-
-`list_deep`(in_p(K, T)) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
-
-`not_at`(in_p(K, T)) if some job [hands on](js-named-calls.rofl.md#jobs) in_p(K, T).
+2. if [`not_at`](js-walk-questions.rofl.md#not_at)(in_p(K, T)) and N is in_p(K, T).
 
 <a id="on_way"></a>`on_way`(T, K) if in_p(K, T) [is a door](js-walk-lists.rofl.md#tok_b).
 
@@ -364,7 +360,7 @@ In_p(K, a job T)
 - hands on a job X if all of:
   - [`on_way`](#on_way)(T, K);
   - T [hands on](js-named-calls.rofl.md#jobs) X;
-  - [`not_at`](#not_at)(X);
+  - [`not_at`](js-walk-questions.rofl.md#not_at)(X);
   - unless [`path_job`](#path_job)(X);
   - unless [`way_job`](#way_job)(X);
   - unless [`way_step`](#way_step)(X).

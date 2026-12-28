@@ -105,10 +105,8 @@ row_place[walk](el(K), el(el(K))) :- rows_kept[walk](_, K).
 -- one list deep: a question of the elements is asked of no list within a list, whose nesting has no end
 takes_el[walk](J)       :- list_deep[walk](J), j_at[walk](J, each, _).
 takes_el[walk](J)       :- list_deep[walk](J), j_tok[walk](J, U), takes_el[walk](U).
-list_deep[walk](as(F, I)) :- tok_b[walk](as(F, I)).
-list_deep[walk](rt(F))  :- tok_b[walk](rt(F)).
-list_deep[walk](fd(P))  :- tok_b[walk](fd(P)).
-list_deep[walk](lo(F))  :- tok_b[walk](lo(F)).
+kind_at(list_deep, as). kind_at(list_deep, rt). kind_at(list_deep, fd). kind_at(list_deep, lo).
+list_deep[walk](J) :- tok_b[walk](J), Kind is functor_of(J), kind_at(list_deep, Kind).
 ea_of[walk](J)          :- need[walk](_, _, ea(J)).
 ea_of[walk](J)          :- of[walk](_, _, ea(J)).
 ea_of[walk](J)          :- does[walk](_, ea(J)).
@@ -302,13 +300,9 @@ runs_plain[walk](each(C), G) :- mapped[walk](C, _, G).
 arg[walk](each(C), 0, el(C)) :- mapped[walk](C, _, _).
 el_does[walk](C, T)     :- does[walk](el(C), T).
 does[walk](X, at(each, T)) :- el_does[walk](C, T), mapped[walk](C, X, _).
-jobs[walk](run(C), run(C)) :- el_does[walk](_, run(C)).
-jobs[walk](run_on(O, C), run_on(O, C)) :- el_does[walk](_, run_on(O, C)).
-jobs[walk](own(O, T), own(O, T)) :- el_does[walk](_, own(O, T)).
-jobs[walk](hrun(M, I), hrun(M, I)) :- el_does[walk](_, hrun(M, I)).
-jobs[walk](at(K, T), at(K, T)) :- el_does[walk](_, at(K, T)).
-jobs[walk](put(K, V), put(K, V)) :- el_does[walk](_, put(K, V)).
-jobs[walk](back(T), back(T)) :- el_does[walk](_, back(T)).
+kind_at(el_does, run). kind_at(el_does, run_on). kind_at(el_does, own). kind_at(el_does, hrun). kind_at(el_does, at).
+kind_at(el_does, put). kind_at(el_does, back).
+jobs[walk](J, J) :- el_does[walk](_, J), Kind is functor_of(J), kind_at(el_does, Kind).
 jobs[walk](gd(bk(C, How)), gd(bk(C, How))) :- el_does[walk](_, gd(bk(C, How))).
 lands[walk](each(C), T)  :- mapped[walk](C, _, _), does[walk](C, at(each, T)).
 lands[walk](each(C), T)  :- mapped[walk](C, _, _), does[walk](C, at(nth(_), T)).

@@ -433,6 +433,7 @@ pub const STR_ARITY: &[(&str, usize)] = &[
     ("hash", 2),
     ("concat", 2),
     ("type_of", 1),
+    ("functor_of", 1),
 ];
 
 impl Vocab {

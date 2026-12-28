@@ -2013,12 +2013,9 @@ wk[flow](G, S, KV, node, X)  :- wk_put[flow](G, S, KV, V), own_node[flow](V, X).
 wk[flow](G, S, KV, lit, X)   :- wk_put[flow](G, S, KV, V), may_be[flow](V, lit, X).
 -- the value written, an input of another function: a parameter, a `this`, a field, a hop; or what an input holds at
 -- a key, but not an input read at this key, whose literal reads it already stands for
-wk[flow](G, S, KV, input, param(F, I)) :- wk_put[flow](G, S, KV, V),
-                                   may_be[flow](V, input, param(F, I)), not input_of[flow](param(F, I), G).
-wk[flow](G, S, KV, input, this(M)) :- wk_put[flow](G, S, KV, V),
-                                   may_be[flow](V, input, this(M)), not input_of[flow](this(M), G).
-wk[flow](G, S, KV, input, field(M, K)) :- wk_put[flow](G, S, KV, V),
-                                   may_be[flow](V, input, field(M, K)), not input_of[flow](field(M, K), G).
+kind_at(wk, param). kind_at(wk, this). kind_at(wk, field).
+wk[flow](G, S, KV, input, J) :- wk_put[flow](G, S, KV, V),
+                                   may_be[flow](V, input, J), not input_of[flow](J, G), Kind is functor_of(J), kind_at(wk, Kind).
 wk[flow](G, S, KV, input, pfield(Src, K)) :- wk_put[flow](G, S, KV, V),
                                    may_be[flow](V, input, pfield(Src, K)), not kread_src[flow](Src, KV).
 kread_src[flow](Src, KV) :- pf_keyed[flow](pfield(Src, KV)).
@@ -2067,9 +2064,8 @@ lset_at[flow](C3, I, C2, O, Key) :- lset_in[flow](C2, O, Key, F, I), applies[flo
 -- What a callee writes that its inputs do not decide (a node or a literal of its own) is not copied into the caller:
 -- the caller's summary says which function's own writes land on which of its inputs (`wruns`; where a
 -- call on the input decides the method, the key in `on_in` and the class in `cls_runs`), and an instance reads them where they were written.
-wconst[flow](G, S) :- wsum[flow](G, S, _, node, _).
-wconst[flow](G, S) :- wsum[flow](G, S, _, inst, _).
-wconst[flow](G, S) :- wsum[flow](G, S, _, lit, _).
+edb(held_sort). held_sort(node). held_sort(inst). held_sort(lit).
+wconst[flow](G, S) :- held_sort(Sort), wsum[flow](G, S, _, Sort, _).
 wruns[flow](G, S, G, S) :- wconst[flow](G, S).
 -- Where a call on the input decides the method, the input says only the key it is called with (`on_in`), and the
 -- class says what its method under that key runs (`cls_runs`); the two meet where an instance lands. Said per class
@@ -2083,9 +2079,7 @@ runs_key[flow](MKey)        :- cls_runs[flow](_, MKey, _, _).
 key_runs[flow](MKey, Key)   :- cls_runs[flow](_, MKey, M, SM), wsum[flow](M, SM, Key, _, _).
 lands[flow](I, M2, SM2) :- meth_on[flow](I, _, M), wthis[flow](M, S), wruns[flow](M, S, M2, SM2).
 lands[flow](I, M2, SM2) :- meth_on[flow](I, C, M), wthis[flow](M, S), on_in[flow](M, S, MKey), cls_runs[flow](C, MKey, M2, SM2).
-inst_put[flow](I, Key, node, X) :- lands[flow](I, M, SM), wsum[flow](M, SM, Key, node, X).
-inst_put[flow](I, Key, inst, X) :- lands[flow](I, M, SM), wsum[flow](M, SM, Key, inst, X).
-inst_put[flow](I, Key, lit, X)  :- lands[flow](I, M, SM), wsum[flow](M, SM, Key, lit, X).
+inst_put[flow](I, Key, Sort, X) :- held_sort(Sort), lands[flow](I, M, SM), wsum[flow](M, SM, Key, Sort, X).
 -- read back where a member is read at all (`member_plain`, `class_member_static`): not an array's index
 holds_members[flow](O) :- obj_lit[code](O).
 holds_members[flow](O) :- module_object[flow](O, _).
@@ -2935,9 +2929,8 @@ from_value[flow](E, X) :- gives[value](E, X), not assign[value](E, _, _), not lo
 -- the right of `||` is never the value where the left is truthy as written, of `&&` where it is falsy, of `??` where
 -- it is neither null nor undefined: a function, a class, an object or array literal, a regexp, a literal, or a `const`
 -- or `let` never written again whose initialiser is one of these
-dead_right[code](E, R) :- logic_op[code](E, "||", L, R), truth_of[code](L, truthy).
-dead_right[code](E, R) :- logic_op[code](E, "&&", L, R), truth_of[code](L, falsy).
-dead_right[code](E, R) :- logic_op[code](E, "??", L, R), truth_of[code](L, truthy).
+edb(right_dead_where). right_dead_where("||", truthy). right_dead_where("&&", falsy). right_dead_where("??", truthy).
+dead_right[code](E, R) :- right_dead_where(Op, Truth), logic_op[code](E, Op, L, R), truth_of[code](L, Truth).
 dead_right[code](E, R) :- logic_op[code](E, "??", L, R), truth_of[code](L, falsy), not truth_of[code](L, nullish).
 truth_of[code](X, truthy)  :- fn_node[code](X).
 truth_of[code](X, truthy)  :- class[value](X).

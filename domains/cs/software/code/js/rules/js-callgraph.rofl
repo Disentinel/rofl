@@ -1102,14 +1102,12 @@ call_passes[code](C, I) :- argument_at[code](C, I, _).
 
 param_defaulted[code](F, I) :- param_wrap[code](F, I, _, _).
 
-param_test[code](B, T) :- logic_op[code](B, "&&", T, _).
-param_test[code](B, T) :- logic_op[code](B, "||", T, _).
-param_test[code](B, T) :- logic_op[code](B, "??", T, _).
+edb(logic_word). logic_word("&&"). logic_word("||"). logic_word("??").
+param_test[code](B, T) :- logic_word(Op), logic_op[code](B, Op, T, _).
 param_test[code](B, T) :- unary[value](B, "!", T).
 
-param_test[code](B, T) :- executes_if[value](_, T, truthy), parent[tree](B, T).
-param_test[code](B, T) :- executes_if[value](_, T, falsy), parent[tree](B, T).
-param_test[code](B, T) :- executes_if[value](_, T, matches), parent[tree](B, T).
+edb(truth_word). truth_word(truthy). truth_word(falsy). truth_word(matches).
+param_test[code](B, T) :- truth_word(Truth), executes_if[value](_, T, Truth), parent[tree](B, T).
 param_tested[flow](F, Name) :- param_use[flow](F, Name, T), param_test[code](_, T).
 
 -- the callee's side, published: parameter I of F is read through, untested, at DefFile:DefLine
