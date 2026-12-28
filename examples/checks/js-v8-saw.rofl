@@ -14,6 +14,10 @@ ran[v8]("arity.js", "a1").
 ran[v8]("arity.js", "a2").
 ran[v8]("arity.js", "a3").
 ran[v8]("arity.js", "two").
+ran[v8]("arm-not-taken.js", "laid use").
+ran[v8]("arm-not-taken.js", "name of a node").
+ran[v8]("arm-not-taken.js", "named elsewhere").
+ran[v8]("arm-not-taken.js", "own use").
 ran[v8]("arms.js", "ar.cb").
 ran[v8]("arms.js", "ar.e3").
 ran[v8]("arms.js", "ar.e4").
@@ -334,6 +338,16 @@ saw[v8]("after-new.js", "an.first", "k").
 saw[v8]("after-new.js", "an.later", "update").
 saw[v8]("after-new.js", "an.part", "a").
 saw[v8]("after-new.js", "an.pick", "update").
+saw[v8]("arm-not-taken.js", "a timeout", "timed").
+saw[v8]("arm-not-taken.js", "another option", "plain").
+saw[v8]("arm-not-taken.js", "given to another", "after a pause").
+saw[v8]("arm-not-taken.js", "in a variable", "timed").
+saw[v8]("arm-not-taken.js", "its own root", "node").
+saw[v8]("arm-not-taken.js", "no timeout", "plain").
+saw[v8]("arm-not-taken.js", "the root of another", "node").
+saw[v8]("arm-not-taken.js", "through itself", "itself").
+saw[v8]("arm-not-taken.js", "through the server", "server").
+saw[v8]("arm-not-taken.js", "written later", "after a gap").
 saw[v8]("arms.js", "ar.1", "a1").
 saw[v8]("arms.js", "ar.2", "a2").
 saw[v8]("arms.js", "ar.3", "a3").
