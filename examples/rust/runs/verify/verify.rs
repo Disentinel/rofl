@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, borne, builds, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, library, macros, parsers, picks, placed, places, rec, said, shapes, spelled, traits, ways};
+use runs::{asked, asked_far, borne, builds, calls, chains, drops, fails, format, generics, guarded, holders, kept, kin, landed, lent, library, macros, parsers, picks, placed, places, read_in, rec, said, shapes, spelled, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -122,6 +122,10 @@ fn main() {
     all!(placed::a_reference_of_a_reference(), placed::a_closure_that_gives_nothing(), placed::an_item_said_by_the_iterator(),
         placed::made_from_a_reference(), placed::made_from_a_box(), placed::a_pointer_to_read(), placed::a_pointer_to_write(),
         placed::of_the_type_the_place_says(), placed::made_from_what_a_list_holds(), placed::a_pointer_moved_on());
+    all!(lent::a_slice_lent_to_be_written(), lent::a_text_out_of_a_pattern(), lent::a_key_of_a_box(), lent::a_sum_of_what_is_lent(),
+        lent::by_the_other_impl(), lent::an_element_only_read(), lent::a_pair_of_a_map_it_holds());
+    all!(read_in::by_the_functions_of_its_fields(), read_in::a_variant_by_hand(), read_in::a_visitor_that_gives_what_is_asked(),
+        read_in::a_visitor_that_is_its_seed(), read_in::an_entry_by_the_name_of_the_trait());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }
