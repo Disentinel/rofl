@@ -22,13 +22,13 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new)
-- from js-named-calls: [class_of](js-named-calls.rofl.md#class_of), [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param)
+- from js-named-calls: [jobs](js-named-calls.rofl.md#jobs), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text: [imp](js-text.rofl.md#imp), [modm](js-text.rofl.md#modm), [this_of](js-text.rofl.md#this_of)
 - from js-types, in the typed: [made_cls](js-types.rofl.md#made_cls), [own_param](js-types.rofl.md#own_param)
 - from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
-- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [look](js-walk-objects.rofl.md#look)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look)
 - from js-walk-questions: [tok](js-walk-questions.rofl.md#tok)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -43,7 +43,6 @@ Phrases this file defines in one step, each by the sentence it stands for:
 - A class stands as a class if [`of_maker`](#of_maker)(it).
 - A key K is asked for if [`has_part`](#has_part)(something, K).
 - F is a member of a class if [`laid_fn`](#laid_fn)(something, something, something, F).
-- Of_one(a class P) is made of P if [`part_asked`](#part_asked)(of_one(P), something).
 - A node is the value of a node P if [`made_alike`](#made_alike)(it, P).
 
 <a id="makes_fn"></a>`makes_fn`(F, G) if all of:
@@ -211,7 +210,7 @@ A class holds for its objects K and F if [`laid_fn`](#laid_fn)(it, K, something,
 1. if all of:
    - [`need`](js-named-calls.rofl.md#need)(O, K, T);
    - [`has_part`](#has_part)(E, K);
-   - an object O [is made of](js-named-calls.rofl.md#class_of) a class E;
+   - an object O [is made of](js-walk-objects.rofl.md#class_of) a class E;
    - N is of_one(part(E, K));
    - unless [`of_any`](#of_any)(O);
 2. if all of:
@@ -223,6 +222,8 @@ An object
 
 - asks of the object T if [`part_asked`](#part_asked)(it, T).
 - asks of the object at(K, J) if [`part_asked`](#part_asked)(it, T) and a job T [hands on](js-named-calls.rofl.md#jobs) at(K, J).
+
+`class_else`(of_one(P), P) if [`part_asked`](#part_asked)(of_one(P), something).
 
 <a id="of_any"></a>`of_any`(any(CD)) if a class CD [stands as a class](js-prototypes.rofl.md#cls).
 
@@ -241,7 +242,7 @@ An object
 
 `need`(O, L2, T) if all of:
   - [`need`](js-named-calls.rofl.md#need)(O, L, T);
-  - an object O [is made of](js-named-calls.rofl.md#class_of) part(E, K);
+  - an object O [is made of](js-walk-objects.rofl.md#class_of) part(E, K);
   - [`same_member`](#same_member)(F, K, L, L2);
   - [`made_by_fn`](#made_by_fn)(E, F).
 

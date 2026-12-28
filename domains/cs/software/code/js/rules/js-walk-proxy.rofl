@@ -105,6 +105,15 @@ reads_of[walk](C, M)        :- behind[walk](C, _), from_value[flow](X, C), mem[w
 method_of[walk](V, K, F)    :- trap_gave[walk](V), thing_of[walk](V, CD), look[walk](CD, K, F), is_fn[walk](F), K != "constructor".
 trap_gave[walk](V)          :- comes_of[walk](_, V).
 trap_gave[walk](V)          :- part_is[walk](_, V).
+-- A PROXY BEFORE AN OBJECT THAT ONLY HOLDS WHAT IT STANDS FOR, `new Proxy({ base }, traps)`, handed to a function that the same call was
+-- given: `produce(state, (draft) => draft.sync())`. What that function does with `draft` is done to the `state` beside it
+over[walk](P, G, I)         :- proxied[walk](P, T, _), lets_whole[walk](P), node_at[flow](T, B), has[walk](B, _, V), param[walk](V, G, I).
+over[walk](P, G, I)         :- over[walk](P, H, J), part_is[walk](G, P), hands_param[walk](G, I, H, J, _).
+hands_param[walk](G, I, H, J, C) :- over[walk](_, H, J), runs[walk](C, H), arg[walk](C, J, X), param[walk](X, G, I).
+stood_by[walk](C, I, M, L)  :- hands_param[walk](M, L, _, _, Y), inner_call[walk](C, M, _), arg[walk](C, I, E), takes[walk](E, Y).
+onward[walk](A, it, cp(F, I)) :- stood_by[walk](C, I, M, L), runs[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[walk](A).
+onward[walk](A, it, cp(F, I)) :- stood_by[walk](C, I, M, L), runs[walk](C, F), handed_at[walk](F, X), stem[walk](S, X), by_wrapper[walk](S, D, _), runs[walk](D, M),
+                               jobs[walk](cp(F, I), _), laid[walk](S, D, L, A), not of_scope[walk](A).
 -- WHERE THE TRAP LETS THE READ THROUGH, `return t[k]`, `return Reflect.get(t, k)`, `return own[k]`: the target, or that table, is asked
 -- for the member itself
 lets_by[walk](F, J, R, E)   :- for_name[walk](_, F, J), ret[walk](F, R), giving[walk](R, E), under_param[walk](E, F, J).
@@ -182,7 +191,8 @@ behind[walk](C, F)          :- calls_proxy[walk](C, P, K), proxied[walk](P, T, H
 traps[walk](X, K)           :- call_trap(K), has[walk](X, K, _).
 traps[walk](X, K)           :- takes[walk](X, Y), traps[walk](Y, K).
 -- (`apply(t, self, args) { return t(..args) }`: the target, run by the trap)
-trap_has[walk](F, 0, V)     :- runs[walk](tr(P, _), F), proxied[walk](P, T, _), node_at[flow](T, V).
+trap_has[walk](F, 0, V)     :- trap_fn[walk](P, F), proxied[walk](P, T, _), node_at[flow](T, V).
+trap_fn[walk](P, F)         :- runs[walk](tr(P, _), F).
 value_asked[flow](T)        :- calls_proxy[walk](_, P, _), proxied[walk](P, T, _).
 does[walk](V, run(X))       :- trap_has[walk](F, I, V), param[walk](N, F, I), callee[walk](X, N), is_fn[walk](V).
 proxy_at[walk](N, P)        :- comes_of[walk](N, P), proxied[walk](P, _, _).

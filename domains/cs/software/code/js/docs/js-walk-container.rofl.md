@@ -18,8 +18,8 @@ default: walk
 Reads:
 
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem)
-- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [runs](js-callgraph.rofl.md#runs)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at)
+- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [new](js-jsx.rofl.md#new)
 - from js-named-calls: [class_met](js-named-calls.rofl.md#class_met), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field)
@@ -27,6 +27,9 @@ Reads:
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [met](js-walk-objects.rofl.md#met), [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in)
+- from outside these files, in the value:
+  - <a id="array"></a>`array`
+  - <a id="spread_elems"></a>`spread_elems`
 
 ## Words
 
@@ -96,7 +99,47 @@ An invocation gets at an index J a node X if all of:
   - [`box_class`](#box_class)(it, something);
   - it [passes](js-dataflow.rofl.md#arg_at) X at an index N;
   - N > I;
-  - J is N - I - 1.
+  - J is N - I - 1;
+  - unless [`box_described`](#box_described)(it).
+
+> `box.createInstance(new SyncDescriptor(Foo, [a]), b)`: the class is said by the descriptor, and its list comes before what S hands over
+
+<a id="box_desc"></a>`box_desc`(S, D, C) if all of:
+  - [`box_call`](#box_call)(S, something, D);
+  - [`new_of`](js-callgraph.rofl.md#new_of)(D, something) in the flow;
+  - an invocation D [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+  - [`cref`](js-text.rofl.md#cref)(X, C).
+
+<a id="box_described"></a>`box_described`(S) if [`box_desc`](#box_desc)(S, something, something).
+
+`box_said`(S) if [`box_described`](#box_described)(S).
+
+`box_class`(S, C) if [`box_desc`](#box_desc)(S, something, C), unless [`di_create`](js-text.rofl.md#di_create)(S, something).
+
+<a id="box_list"></a>`box_list`(S, L) if all of:
+  - [`box_desc`](#box_desc)(S, D, something);
+  - an invocation D [passes](js-dataflow.rofl.md#arg_at) a node L at 1;
+  - [`array`](#array)(L).
+
+An invocation gets at an index J a node X if all of:
+  - [`box_list`](#box_list)(it, L);
+  - a node L [has the element](js-dataflow.rofl.md#array_elem) at J X;
+  - unless [`spread_elems`](#spread_elems)(L, J, X).
+
+<a id="box_listed"></a>`box_listed`(S, K) either:
+
+1. if [`box_list`](#box_list)(S, L) and K is the number of J such that (a node L [has the element](js-dataflow.rofl.md#array_elem) at J some node);
+2. if all of:
+   - [`box_desc`](#box_desc)(S, D, something);
+   - K is 0;
+   - unless an invocation D [passes](js-dataflow.rofl.md#arg_at) some node at 1.
+
+An invocation gets at an index J a node X if all of:
+  - [`box_listed`](#box_listed)(it, K);
+  - [`box_call`](#box_call)(it, I, something);
+  - it [passes](js-dataflow.rofl.md#arg_at) X at an index N;
+  - N > I;
+  - J is N - I - 1 + K.
 
 > A CLASS KNOWN ONLY AT RUN TIME, `createInstance(desc.ctor, this.editor)`: whose constructors run there is said, and no more. What is made
 > is no object of the walk, and the constructor is handed nothing: one such call makes all 86 contributions of vscode's editor, and through

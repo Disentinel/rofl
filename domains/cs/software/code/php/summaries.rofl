@@ -23,10 +23,9 @@
 imports(php, effect).
 
 -- ===================================================================== INPUTS
-phs_fn[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
 phs_in[php](F, P) :- phf_pplace[php](F, J, P), not phf_vpar[php](F, J).
 phs_in[php](F, elem(P)) :- phf_vpar[php](F, J), phf_pplace[php](F, J, P).
-phs_in[php](F, fld(C, Key)) :- flows[php](fld(C, Key), N), phf_owner[php](F, N), phs_fn[php](F).
+phs_in[php](F, fld(C, Key)) :- flows[php](fld(C, Key), N), phf_owner[php](F, N), phf_body_fn[php](F).
 phs_in[php](L, P) :- phs_cap[php](L, P, _).
 -- what a closure sees, and the variable of the function around it that gives it: `use ($x)`, a variable an arrow
 -- function reads from around it
@@ -57,11 +56,11 @@ phs_reach[php](F, In, var(F, N2)) :- phs_reach[php](F, In, A), phs_cross[php](A,
                                      flows[php](var(S, N), var(F, N2)).
 
 -- ===================================================================== THE SUMMARY
-summary[php](F, In, res(F)) :- phs_reach[php](F, In, res(F)), phs_fn[php](F).
+summary[php](F, In, res(F)) :- phs_reach[php](F, In, res(F)), phf_body_fn[php](F).
 summary[php](F, In, P) :- phs_back[php](F, P), phs_reach[php](F, In, P), In != P.
-summary[php](F, In, fld(C, Key)) :- phs_reach[php](F, In, X), flows[php](X, fld(C, Key)), phs_fn[php](F).
+summary[php](F, In, fld(C, Key)) :- phs_reach[php](F, In, X), flows[php](X, fld(C, Key)), phf_body_fn[php](F).
 summary[php](F, In, eff(E, I)) :- phs_reach[php](F, In, X), phf_argv[php](A, X), phf_arg[php](C, I, A), call_effect[effect](C, E),
-                                  phs_fn[php](F).
+                                  phf_body_fn[php](F).
 summary[php](F, In, fld(C, Key)) :- phs_reach[php](F, In, A), phs_cross[php](A, _, G, P), summary[php](G, P, fld(C, Key)).
 summary[php](F, In, eff(E, I)) :- phs_reach[php](F, In, A), phs_cross[php](A, _, G, P), summary[php](G, P, eff(E, I)).
 
@@ -79,5 +78,5 @@ phs_magic[php](N, C, "__get", O) :- member[value](N, O, Key), ts_k[ast_ts](N, ph
 edb(phs_mcall_kind). phs_mcall_kind(member_call_expression). phs_mcall_kind(nullsafe_member_call_expression).
 phs_magic_at[php](N, O) :- phs_magic[php](N, C, M, O), phs_names[php](C, M), not lib_anc[graph](C).
 phs_magic_at[php](N, X) :- phs_magic_at[php](N, _), phs_site[php](N, X).
-summary_open[php](F, In, N) :- phs_magic_at[php](N, X), phs_reach[php](F, In, X), phs_fn[php](F).
-summary_open[php](F, In, C) :- phs_reach[php](F, In, A), phs_cross[php](A, C, G, P), summary_open[php](G, P, _), phs_fn[php](F).
+summary_open[php](F, In, N) :- phs_magic_at[php](N, X), phs_reach[php](F, In, X), phf_body_fn[php](F).
+summary_open[php](F, In, C) :- phs_reach[php](F, In, A), phs_cross[php](A, C, G, P), summary_open[php](G, P, _), phf_body_fn[php](F).
