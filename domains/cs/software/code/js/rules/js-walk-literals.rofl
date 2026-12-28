@@ -76,6 +76,16 @@ length_op("==="). length_op("=="). length_op("!=="). length_op("!="). length_op(
 fits[walk](C, N) :- by_length[walk](C), a_length[walk](N), not misfits[walk](C, N).
 misfits[walk](C, N) :- length_said[walk](C, Op, K, truthy), a_length[walk](N), not length_is[walk](N, Op, K).
 misfits[walk](C, N) :- length_said[walk](C, Op, K, falsy), length_is[walk](N, Op, K).
+-- `if (f.length === 0 || f.length === 1) f(x)`: one of the two
+misfits[walk](C, N) :- one_said[walk](C, G), a_length[walk](N), not passes_n[walk](G, N).
+by_length[walk](C) :- one_said[walk](C, _).
+one_said[walk](C, G) :- one_of_n[walk](G, Name, File), executes_if[value](S, G, truthy), inside[tree](S, U), ident_in[code](U, Name, File), callee[value](C, U).
+one_of_n[walk](G, Name, File) :- logical[value](G, "||", X, Y), of_n[walk](X, Name, File), of_n[walk](Y, Name, File).
+of_n[walk](G, Name, File) :- length_test[walk](G, Name, File, _, _).
+of_n[walk](G, Name, File) :- one_of_n[walk](G, Name, File).
+passes_n[walk](G, N) :- length_test[walk](G, _, _, Op, K), length_is[walk](N, Op, K).
+passes_n[walk](G, N) :- one_of_n[walk](G, _, _), logical[value](G, _, X, _), passes_n[walk](X, N).
+passes_n[walk](G, N) :- one_of_n[walk](G, _, _), logical[value](G, _, _, Y), passes_n[walk](Y, N).
 length_is[walk](N, Op, K) :- length_test[walk](_, _, _, Op, K), a_length[walk](N), says_same(Op), N = K.
 length_is[walk](N, Op, K) :- length_test[walk](_, _, _, Op, K), a_length[walk](N), says_other(Op), N != K.
 length_is[walk](N, "<", K) :- length_test[walk](_, _, _, "<", K), a_length[walk](N), N < K.

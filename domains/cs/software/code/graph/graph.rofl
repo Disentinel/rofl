@@ -285,7 +285,8 @@ tname[graph](C, T) :- site[graph](C), callee[value](C, E), denotes[graph](E, F),
 tname[graph](C, T) :- site[graph](C), callee[value](C, E), denotes[graph](E, F), returns_type[code](F, X), qual_type[code](X, T), not ret_clash[graph](F).
 type_decl[graph](T) :- name_of[graph](D, T), holder[graph](D).
 ext_any[graph](C, G) :- site[graph](C), callee[value](C, F), member[value](F, O, Key), tname[graph](O, T), not type_decl[graph](T),
-                         ext_member[code](G), receiver[code](G, T), key[value](G, Key), not rival_actual[graph](G), not call_mismatch[code](C, G).
+                         ext_on[graph](Key, T, G), not rival_actual[graph](G), not call_mismatch[code](C, G).
+ext_on[graph](Key, T, G) :- ext_member[code](G), receiver[code](G, T), key[value](G, Key).
 -- where the language scopes extensions (overloaded[code]): a top-level one is seen from the files of its own unit and from those
 -- that import its name or its unit (imports_unit[code], imports_name[code]); a member one inside its holder, or by its imported name;
 -- an extension written in a holder but seen by its unit (ext_ns[code]: C#'s static class) is a top-level one
@@ -372,14 +373,13 @@ typed_lib[graph](C, T) :- site[graph](C), callee[value](C, F), member[value](F, 
                           not type_decl[graph](T), not type_var[code](T), not bound_type[graph](T), not narrowed_place[graph](O), not moved_place[graph](O), file_of[code](C, P), types_lib[graph](P).
 narrowed_place[graph](O) :- reads[graph](O, Name), fn_of[code](O, F), narrowed[code](F, Name).
 lit_recv[graph](C, T) :- typed_lib[graph](C, T).
-lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
-                          R != T, not type_decl[graph](R).
-lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
-                          R != T, literal_super[code](T, R).
-lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
-                          R != T, not type_decl[graph](R), file_of[code](C, P), lit_open[code](P).
-lit_ext_else[graph](C) :- lit_recv[graph](C, _), callee_name[graph](C, Key), ext_member[code](G), key[value](G, Key), receiver[code](G, R),
-                          type_var[code](R).
+lit_ext_else[graph](C) :- typed_lib[graph](C, T), callee_name[graph](C, Key), ext_far[graph](Key, R), R != T.
+lit_ext_else[graph](C) :- lit_recv[graph](C, T), callee_name[graph](C, Key), literal_super[code](T, R), ext_on[graph](Key, R, _), R != T.
+lit_ext_else[graph](C) :- lit_recv[graph](C, T), file_of[code](C, P), lit_open[code](P), callee_name[graph](C, Key), ext_far[graph](Key, R), R != T.
+lit_ext_else[graph](C) :- lit_recv[graph](C, _), callee_name[graph](C, Key), ext_any_type[graph](Key).
+-- (the types a name is an extension of, each once: of a type the code does not declare, and of any type at all)
+ext_far[graph](Key, R) :- ext_on[graph](Key, R, _), not type_decl[graph](R).
+ext_any_type[graph](Key) :- ext_on[graph](Key, R, _), type_var[code](R).
 lit_ext_more[graph](C) :- ext_n[graph](C, N), N > 1.
 lit_ext_else[graph](C) :- lit_recv[graph](C, _), ext_any[graph](C, G), not ext_cand[graph](C, G).
 -- a name imported whole from a package outside the corpus (`import kotlin.concurrent.withLock`), where the language overloads

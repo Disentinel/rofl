@@ -78,8 +78,9 @@ does[walk](R, at(K, J)) :- kept_value[walk](M, R), does[walk](M, at(K, J)).
 does[walk](R, back(J)) :- kept_value[walk](M, R), does[walk](M, back(J)).
 does[walk](R, put(K, V)) :- kept_value[walk](M, R), does[walk](M, put(K, V)).
 does[walk](R, what(A)) :- kept_value[walk](M, R), does[walk](M, what(A)).
-does[walk](R, val(T)) :- kept_value[walk](M, R), does[walk](M, T), tok[walk](T).
-val[walk](T) :- kept_value[walk](M, _), does[walk](M, T), tok[walk](T).
+does[walk](R, val(T)) :- kept_value[walk](M, R), kept_tok[walk](M, T).
+kept_tok[walk](M, T) :- kept_value[walk](M, _), does[walk](M, T), tok[walk](T).
+val[walk](T) :- kept_tok[walk](_, T).
 val[walk](U) :- val[walk](T), j_tok[walk](T, U).
 tok[walk](val(T)) :- val[walk](T).
 jobs[walk](val(T), val(U)) :- val[walk](T), j_tok[walk](T, U).
@@ -110,16 +111,18 @@ does[walk](X, wait(A)) :- waited[walk](C, A), settler[walk](N, C, 1), does[walk]
 -- a wait that goes through a function asked once: `w(T)` stands for all who wait there
 waits[walk](T) :- w_in[walk](T, _).
 w_in[walk](T, wait(A)) :- tok_b[walk](T), jobs[walk](T, wait(A)).
-w_in[walk](T, U) :- tok_b[walk](T), jobs[walk](T, U), waits[walk](U).
+w_in[walk](T, U) :- tok_b[walk](T), wait_next[walk](T, U).
 w_in[walk](rd(T, K), wait(A)) :- wait_at[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, wait(A)).
-w_in[walk](rd(T, K), U) :- wait_at[walk](T, K), j_at[walk](T, K, X), jobs[walk](X, U), waits[walk](U).
+w_in[walk](rd(T, K), U) :- wait_at[walk](T, K), j_at[walk](T, K, X), wait_next[walk](X, U).
 w_in[walk](rd(T, K), rd(U, K)) :- wait_step[walk](T, K, U).
 wait_at[walk](T, K) :- rd_t[walk](rd(T, K)), wait_k[walk](T, K).
 wait_at[walk](U, K) :- wait_step[walk](_, K, U).
 wait_step[walk](T, K, U) :- j_full[walk](T, U), wait_k[walk](U, K), wait_at[walk](T, K).
 waits[walk](rd(T, K)) :- wait_at[walk](T, K).
-wait_k[walk](T, K) :- j_at[walk](T, K, X), jobs[walk](X, wait(_)).
-wait_k[walk](T, K) :- j_at[walk](T, K, X), jobs[walk](X, U), waits[walk](U).
+wait_k[walk](T, K) :- j_at[walk](T, K, X), wait_job[walk](X).
+wait_job[walk](X) :- jobs[walk](X, wait(_)).
+wait_job[walk](X) :- wait_next[walk](X, _).
+wait_next[walk](X, U) :- jobs[walk](X, U), waits[walk](U).
 wait_k[walk](T, K) :- j_full[walk](T, U), wait_k[walk](U, K).
 waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), callee[walk](C, _).
 waited[walk](C, w(T)) :- inner[walk](C, _, T), waits[walk](T).

@@ -266,9 +266,10 @@ jc_noisy_try[java](T) :- ts_k[ast_ts](T, java, try_with_resources_statement).
 jc_live_handler[java](T, H) :- jc_handler[java](T, H), jc_noisy_try[java](T).
 jc_live_handler[java](T, H) :- jc_handler[java](T, H), jc_try_body[java](T, B), jc_esc0[java](_, S, raise, C), jc_seq[java](B, _, S),
                                jc_may_catch[java](H, C).
-jc_handler_ok[java](M, T, I) :- jc_mode(M), jc_try_body[java](T, _), child[ast_ts](T, c, I, X), not jc_live_handler[java](T, X).
+jc_no_catch[java](T, I) :- jc_try_body[java](T, _), child[ast_ts](T, c, I, X), not jc_live_handler[java](T, X).
 jc_handler_ok[java](M, T, I) :- jc_live_handler[java](T, X), jc_hblock[java](X, B), jc_done[java](M, B), child[ast_ts](T, c, I, X).
 jc_try_ok[java](M, T, 0) :- jc_mode(M), jc_try_body[java](T, _).
+jc_try_ok[java](M, T, I2) :- jc_try_ok[java](M, T, I), jc_no_catch[java](T, I), I2 is I + 1.
 jc_try_ok[java](M, T, I2) :- jc_try_ok[java](M, T, I), jc_handler_ok[java](M, T, I), I2 is I + 1.
 jc_try_all[java](M, T) :- jc_try_ok[java](M, T, N), not child[ast_ts](T, c, N, _).
 jc_done[java](M, T) :- jc_try_body[java](T, B), jc_done[java](M, B), jc_try_all[java](M, T).

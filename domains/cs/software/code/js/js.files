@@ -53,6 +53,7 @@ rules/js-walk-forms.rofl
 rules/js-walk-options.rofl
 rules/js-walk-keys.rofl
 rules/js-walk-tables.rofl
+rules/js-walk-origins.rofl
 rules/js-walk-effects.rofl
 rules/js-libraries.rofl
 rules/js-walk-values.rofl
