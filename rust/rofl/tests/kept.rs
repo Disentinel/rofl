@@ -307,7 +307,7 @@ fn a_damaged_file(brk: Option<&str>) -> Result<(), String> {
     std::fs::write(&w, &whole[..whole.len() - 3]).unwrap();
     damaged(&ask_kept(&d, brk, &["rules.rofl"]), "three bytes short")?;
     // (a part is checked when a question reads it: the name is changed where the values are, after the note)
-    let note_end = 16 + (u64::from_le_bytes(whole[8..16].try_into().unwrap()) as usize).div_ceil(8) * 8;
+    let note_end = 24 + (u64::from_le_bytes(whole[16..24].try_into().unwrap()) as usize).div_ceil(8) * 8;
     let at = note_end + whole[note_end..].windows(5).position(|x| x == b"zebra").expect("the name zebra in the volume");
     let mut flipped = whole.clone();
     flipped[at] = b'y';

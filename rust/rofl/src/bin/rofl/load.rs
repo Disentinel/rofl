@@ -567,7 +567,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             from.and_then(|f| rofl::mesh::image::read(&f).ok()).is_some_and(|i| to_read(&o)[1..].iter().all(|q| i.holds(q.split(['(', '[']).next().unwrap_or(q).trim())))
         };
         // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
-        let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
+        let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && i.whole_for(&[]).is_ok() && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
         // (nor one whose rules read the cells of its aggregates, where it can not say them again)
         let cells = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.reads_cells() && !i.apart);
         if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || !held() && refuse_unknown(&o) || (asks && !o.state && o.out.is_none() && own() && !unknowns() && !cells() && from_live(&o, p, true)) {
@@ -868,7 +868,7 @@ fn open_image(o: &Opts, world: &[String], k: &str) -> rofl::mesh::image::Image {
         fail(json, FILE_REFUSED, &format!("{k} is stale: {m}; run again with --anew to compute it anew"));
     }
     let asked = to_read(o);
-    rofl::mesh::image::read(k).and_then(|i| i.whole_for(&asked).map(|_| i)).unwrap_or_else(|e| fail(json, FILE_REFUSED, &format!("{k} is damaged: {e}")))
+    rofl::mesh::image::read(k).and_then(|i| if o.qs.is_empty() { i.whole_of(|_| true) } else { i.whole_for(&asked) }.map(|_| i)).unwrap_or_else(|e| fail(json, FILE_REFUSED, &format!("{k} is damaged: {e}")))
 }
 
 /// What the questions ask, and whether a scan failed.
@@ -1140,7 +1140,15 @@ fn image_path(slot: &str) -> String {
 /// them from its rows; false where the world is to be evaluated.
 fn from_image(o: &Opts, slot: &str) -> bool {
     let p = image_path(slot);
-    let Ok(note) = rofl::mesh::image::note(&p) else { return false };
+    let note = match rofl::mesh::image::note(&p) {
+        Ok(n) => n,
+        Err(e) => {
+            if std::path::Path::new(&p).exists() {
+                eprintln!("{p} is not read, {e}: computed anew");
+            }
+            return false;
+        }
+    };
     if image_cut(&p) {
         return false;
     }
@@ -1892,7 +1900,7 @@ fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> (bool, bool) {
                 eprintln!("error: --out found no rows of the world to write");
                 return (true, false);
             };
-            read = match rofl::mesh::image::read(&p) {
+            read = match rofl::mesh::image::read(&p).and_then(|i| i.whole_of(|_| true).map(|_| i)) {
                 Ok(img) => img,
                 Err(e) => { eprintln!("error: --out found no rows of the world to write: {p}: {e}"); return (true, false); }
             };
