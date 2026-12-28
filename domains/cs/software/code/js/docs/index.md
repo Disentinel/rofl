@@ -28,7 +28,7 @@
 | [js-libraries](js-libraries.rofl.md) | 149 | 31 | 3 | 20 | 0 | 72 | 9 | 8 | 1 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 288 | 155 | 104 | 46 | 0 | 431 | 43 | 5 | 23 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 616 | 267 | 16 | 240 | 4 | 1275 | 95 | 1 | 19 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 615 | 266 | 16 | 239 | 4 | 1270 | 95 | 1 | 19 | 0 |
 | [js-prototypes](js-prototypes.rofl.md) | 154 | 71 | 9 | 61 | 0 | 409 | 28 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
@@ -66,7 +66,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 17 | 3 | 14 | 0 | 86 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 239 | 87 | 15 | 70 | 0 | 475 | 50 | 0 | 17 | 0 |
 
-2920 heads without a phrase across these files.
+2919 heads without a phrase across these files.
 
 ## Proposed renames
 
