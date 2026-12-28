@@ -5755,7 +5755,8 @@ work(w_cells_read_as_facts_keep_no_world_live,
 work_state(w_cells_read_as_facts_keep_no_world_live, done).
 work(w_cells_after_an_edit_cost_the_world,
   "THE CELLS OF A LIVE WORLD ARE READ ANEW OFF ALL IT HOLDS AFTER EACH EDIT (2026-12-27, after f_a_world_did_not_know_which_cells_it_was_asked): 10 ms at 1 000 facts, 195 at 20 000, where the edit itself is 2. A cell says the heights of its members, and a height moves without its fact moving, wherever a derivation below it came or went. Next: the heights that moved found from the facts whose derivations moved, up through the arrangements the change is found by, and only the groups with such a member said again. Few worlds read their cells: worth it only for one that does and is large.").
-work_state(w_cells_after_an_edit_cost_the_world, open).
+work_state(w_cells_after_an_edit_cost_the_world, done).
+work_closed_by(w_cells_after_an_edit_cost_the_world, "rust/rofl/src/mesh/why/cells.rs").
 work(w_who_dominates_differs_by_run,
   "THE WORLD agg_sub_order_witness SAYS OTHERWISE FROM RUN TO RUN ON TWO WORKERS, EVALUATED FROM NOTHING (2026-12-27): `rofl mesh -w 2 --world --state` over its files gave three states in five runs, on one worker one. The rows that move are `dominated_by`, read as `aow_by`: of several values that dominate a row, the one named is the one met first. So the sweep of scripts/mesh_hold.ts, on two workers, is red by it with no change at fault. Next: one dominator named whatever the order, as a witness is chosen (mesh/eval.rs `dominated_by`).").
 work_state(w_who_dominates_differs_by_run, done).
@@ -5845,7 +5846,6 @@ work(w_checks_promise_handed_two_calls_deep,
 work_state(w_checks_promise_handed_two_calls_deep, open).
 work(w_a_rule_edit_of_a_served_world_grows_with_it,
   "A RULE IN OR OUT OF A WORLD HELD BY rofl serve STILL COSTS IN PROPORTION TO THE WORLD, though no longer all of it (2026-12-27, after f_an_edit_of_a_served_world_cost_the_world): FKTS test/perf/subscribe-rules, 66 ms at N = 10 and 731 ms at N = 100 000, 11 times where the test allows 10; 1.8.1 took 27 and 130 ms. A change of facts keeps the program and its arrangements; a rule makes the program anew, and with it every arrangement (eval::rebuild), the front session is forked whole, and the rows of a watched relation are read again to be compared. Wanted: the arrangements of rules that did not change go on, and a watcher is told what the round moved, as a change of facts tells it.").
-work_state(w_a_rule_edit_of_a_served_world_grows_with_it, open).
 work(w_js_rules_said_twice,
   "FIVE RULES OF @js ANOTHER RULE ALREADY SAYS, AND 39 RELATIONS THAT ARE ANOTHER NAME FOR THE SAME ROWS (2026-12-27, `npm run model:map -- js`). js-callgraph.rofl:572 is js-dataflow.rofl:311 word for word; js-walk-language.rofl:184 and :662, js-walk-lists.rofl:265, js-walk-tables.rofl:40 are covered by a shorter rule of their relation. Taken out in a copy: over koa, express, winston, commander, async and marked no relation of the model changes. The 39 names (`is_fn[walk]` for fn_value[flow] for fn_node[code], `x_ret[walk]` for returns[flow]) cost little and make a reader look for a difference that is not there. Next: take the five out, and fold the names nobody outside asks.").
 work_state(w_js_rules_said_twice, open).
