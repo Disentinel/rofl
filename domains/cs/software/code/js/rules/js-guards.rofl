@@ -110,13 +110,18 @@ plain_when[gate](F, E, Kind, W, K, How) :- nearest_fn[code](F, X), way_at[gate](
 -- parameter with a default), is weighed at each call of its function: the call's arguments, where they are written
 -- there, say what each test may give (`may`), and where a test cannot go the site's way the call does not come to it
 -- (`shut`). The ways of a site it may come to pass as any other's.
-comes_to[gate](S, X) :- weighed[gate](X), nearest_fn[code](H, X), runs_now[code](S, H), not shut[gate](S, X), not dead_site[code](S).
+comes_to[gate](S, X) :- comes_in[gate](S, _, X).
+comes_in[gate](S, H, X) :- weighed[gate](X), nearest_fn[code](H, X), runs_now[code](S, H), not shut[gate](S, X), not dead_site[code](S).
+-- (what the site S does with an argument, met with the sites of the callee it comes to before any effect is asked of them)
+comes_let[gate](S, X, J, K, How)   :- lets[gate](S, H, J, K, How), comes_in[gate](S, H, X).
+comes_dim[gate](S, X, J, K)        :- dim[gate](S, H, J, K), comes_in[gate](S, H, X).
+comes_on[gate](S, X, J, K, I, K2)  :- carries_on[gate](S, H, J, K, I, K2), comes_in[gate](S, H, X).
 site_free[gate](S, E) :- comes_to[gate](S, X), way_at[gate](X, E, always, _, _, _).
-site_free[gate](S, E) :- comes_to[gate](S, X), way_at[gate](X, E, param, J, K, How), nearest_fn[code](H, X), lets[gate](S, H, J, K, How).
+site_free[gate](S, E) :- way_at[gate](X, E, param, J, K, How), comes_let[gate](S, X, J, K, How).
 way_at[gate](S, E, env, N, "", How) :- comes_to[gate](S, X), way_at[gate](X, E, env, N, _, How).
 way_at[gate](S, E, open, 0, "", open) :- comes_to[gate](S, X), way_at[gate](X, E, open, _, _, _).
-way_at[gate](S, E, open, 0, "", open) :- comes_to[gate](S, X), way_at[gate](X, E, param, J, K, _), nearest_fn[code](H, X), dim[gate](S, H, J, K).
-way_at[gate](S, E, param, I, K2, How) :- comes_to[gate](S, X), way_at[gate](X, E, param, J, K, How), nearest_fn[code](H, X), carries_on[gate](S, H, J, K, I, K2).
+way_at[gate](S, E, open, 0, "", open) :- way_at[gate](X, E, param, J, K, _), comes_dim[gate](S, X, J, K).
+way_at[gate](S, E, param, I, K2, How) :- way_at[gate](X, E, param, J, K, How), comes_on[gate](S, X, J, K, I, K2).
 
 -- the tests over a site, in its own function
 site_test[gate](X, T, How) :- gate_src[gate](X, F), arm_under[code](A, T, How), inside[tree](A, X), gate_flip(How, _), nearest_v[flow](F, T).
