@@ -518,7 +518,12 @@ sealed batch and its sorted rows, a round's inserts and the messages waiting for
 temporary directory (`TMPDIR`; `/var/tmp` where that is in memory) mapped shared and unlinked at once; the columns
 made before are moved by their own worker at its next seal; a relation's dedup table and the dictionary's values go
 to sorted runs on disk. The world's column-form files are mapped and read straight into rows, never held twice. Only a
-full disk (no spill file, or one that would eat the last GiB) stops it, partial and said (`memory_exhausted`).
+full disk (no spill file, or one that would leave less than 5 GB of it free) stops it, partial and said
+(`memory_exhausted`), and the sentence of the wall then names the disk: `THE DISK RAN OUT, THEN THE MEMORY: past 10.0 GB
+of memory the run goes on in /tmp, where 7.0 GB of it lay at most, and it leaves 5.0 GB there free; free more of that disk
+and ask again, ...`. The whole of vscode's src/vs under `@js` (6352 files, `sealed(provenance)`, a container of 13.4 GB,
+2026-12-28) holds 10.2 GB of memory at most and puts 15 GB on disk; with 12 GB of disk it gives the same answers, with 7 it
+stops in its largest layer, so have 17 GB free. Worlds kept under `~/.cache/rofl/worlds` take of the same disk.
 stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fast build, 4 workers,
 vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
 for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
@@ -1040,7 +1045,9 @@ nothing (`npm test` evaluates some 1 500 such worlds). A world written behind an
 run said `peak:` (*What a run held and took, by phase*).
 
 A layer whose news stop falling is said on stderr while it runs, once it has run 10 seconds and again each time its
-time doubles: the news of its last 4 rounds are no fewer than of the 4 before.
+time doubles: the news of its last 4 rounds are no fewer than of the 4 before. What it holds is `N MB resident`, and
+once it spills `N MB in memory and N MB on disk`: the pages of the spilled files are resident too, but the system takes
+them back, so they do not count against the wall (`peak_rss_mb` and the series' `rss_mb` hold them).
 
 ```
 growing: layer 51 has run 23 s and 58 rounds, its news not falling (202492 -> 407673 over the last 4 rounds), 6970 MB resident; most new: wput[flow] 228732, bare_node[flow] 5286, via_sum[flow] 3943, via_holds[flow] 3924 (series: ~/.cache/rofl/runs/1797586283-25584.jsonl)
