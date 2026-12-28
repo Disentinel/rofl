@@ -1,6 +1,6 @@
 ---
 world: js-walk-throws
-books: walk
+books: main, walk
 default: walk
 ---
 
@@ -17,6 +17,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-dataflow, in the flow: [tried](js-dataflow.rofl.md#tried)
+- from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [pkg_draws](js-jsx.rofl.md#pkg_draws)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
 - from js-named-calls: [enters](js-named-calls.rofl.md#enters), [param](js-named-calls.rofl.md#param)
@@ -300,34 +301,23 @@ A node R is asked a job N either:
 
 `val`(U) if [`val`](#val)(T) and [`j_tok`](js-walk-questions.rofl.md#j_tok)(T, U).
 
-A job N hands on a job E either:
+Val(T) hands on val(U) if [`val`](#val)(T) and [`j_tok`](js-walk-questions.rofl.md#j_tok)(T, U).
 
-1. if [`val`](#val)(T), [`j_tok`](js-walk-questions.rofl.md#j_tok)(T, U), N is val(T), and E is val(U);
-2. if all of:
-   - [`val`](#val)(T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) run(C);
-   - N is val(T);
-   - E is run(C);
-3. if all of:
-   - [`val`](#val)(T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) at(K, J);
-   - N is val(T);
-   - E is at(K, J);
-4. if all of:
-   - [`val`](#val)(T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) back(J);
-   - N is val(T);
-   - E is back(J);
-5. if all of:
-   - [`val`](#val)(T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) put(K, V);
-   - N is val(T);
-   - E is put(K, V);
-6. if all of:
-   - [`val`](#val)(T);
-   - a job T [hands on](js-libraries.rofl.md#jobs) what(A);
-   - N is val(T);
-   - E is what(A).
+`kind_at` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `val` | `run` |
+| `val` | `at` |
+| `val` | `back` |
+| `val` | `put` |
+| `val` | `what` |
+
+Val(a job T) hands on a job J if all of:
+  - [`val`](#val)(T);
+  - T [hands on](js-libraries.rofl.md#jobs) J;
+  - Kind is functor_of(J);
+  - [`kind_at`](js-dataflow.rofl.md#kind_at)(`val`, Kind).
 
 > all of a list
 

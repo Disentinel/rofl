@@ -1,6 +1,6 @@
 ---
 world: js-walk-rows
-books: code, flow, tree, value, walk
+books: code, flow, main, tree, value, walk
 default: walk
 ---
 
@@ -19,6 +19,7 @@ Reads:
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [private_binds](js-dataflow.rofl.md#private_binds), [private_method](js-dataflow.rofl.md#private_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [is_param](js-dataflow.rofl.md#is_param), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-guards, in the gate: [written](js-guards.rofl.md#written)
@@ -246,23 +247,20 @@ Rw(O, M, I)
 - hands on back(T) if [`row_comes`](#row_comes)(O, M, I, back(T)).
 - hands on back(T) if [`row_comes`](#row_comes)(O, M, I, R) and a job R [hands on](js-libraries.rofl.md#jobs) back(T).
 
-A node X is asked a job N either:
+`kind_at` lists:
 
-1. if all of:
-   - [`row_lands`](#row_lands)(X, O, M, I);
-   - [`row_comes`](#row_comes)(O, M, I, R);
-   - a job R [hands on](js-libraries.rofl.md#jobs) run(C);
-   - N is run(C);
-2. if all of:
-   - [`row_lands`](#row_lands)(X, O, M, I);
-   - [`row_comes`](#row_comes)(O, M, I, R);
-   - a job R [hands on](js-libraries.rofl.md#jobs) run_on(U, C);
-   - N is run_on(U, C);
-3. if all of:
-   - [`row_lands`](#row_lands)(X, O, M, I);
-   - [`row_comes`](#row_comes)(O, M, I, R);
-   - a job R [hands on](js-libraries.rofl.md#jobs) own(U, T);
-   - N is own(U, T).
+| arg 1 | arg 2 |
+|---|---|
+| `row_does` | `run` |
+| `row_does` | `run_on` |
+| `row_does` | `own` |
+
+A node is asked a job J if all of:
+  - [`row_lands`](#row_lands)(it, O, M, I);
+  - [`row_comes`](#row_comes)(O, M, I, R);
+  - a job R [hands on](js-libraries.rofl.md#jobs) J;
+  - Kind is functor_of(J);
+  - [`kind_at`](js-dataflow.rofl.md#kind_at)(`row_does`, Kind).
 
 <a id="on_this_hands"></a>`on_this_hands`(M, I, X) either:
 

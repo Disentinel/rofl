@@ -177,14 +177,9 @@ hung[walk](run_on(O, C)) :- loose[walk](_, run_on(O, C)).
 hung[walk](own(O, C)) :- loose[walk](_, own(O, C)).
 jobs[walk](lo(F), J) :- made_loose[walk](_, F), loose[walk](F, J), free[walk](J).
 tok_b[walk](lo(F)) :- made_loose[walk](_, F).
-free[walk](at(K, T)) :- made_loose[walk](_, F), loose[walk](F, at(K, T)).
-free[walk](back(T)) :- made_loose[walk](_, F), loose[walk](F, back(T)).
-free[walk](put(K, V)) :- made_loose[walk](_, F), loose[walk](F, put(K, V)).
-free[walk](hrun(M, I)) :- made_loose[walk](_, F), loose[walk](F, hrun(M, I)).
-free[walk](wait(A)) :- made_loose[walk](_, F), loose[walk](F, wait(A)).
-free[walk](run(C)) :- made_loose[walk](_, F), loose[walk](F, run(C)).
-free[walk](what(A)) :- made_loose[walk](_, F), loose[walk](F, what(A)).
-free[walk](els(T)) :- made_loose[walk](_, F), loose[walk](F, els(T)).
+kind_at(made_loose, at). kind_at(made_loose, back). kind_at(made_loose, put). kind_at(made_loose, hrun).
+kind_at(made_loose, wait). kind_at(made_loose, run). kind_at(made_loose, what). kind_at(made_loose, els).
+free[walk](J) :- made_loose[walk](_, F), loose[walk](F, J), Kind is functor_of(J), kind_at(made_loose, Kind).
 -- a call whose result a function gives back, and the call that function was run by: the frame
 -- the frame matters only to a function handed on by that call: it may take things from the function around it
 framy[walk](E) :- arg[walk](E, _, B), is_fn[walk](B).

@@ -60,9 +60,8 @@ jobs[walk](rw(O, M, I), R)   :- row_comes[walk](O, M, I, R), rd_t[walk](R).
 jobs[walk](rw(O, M, I), J)   :- row_comes[walk](O, M, I, R), jobs[walk](R, J), free[walk](J).
 jobs[walk](rw(O, M, I), back(T)) :- row_comes[walk](O, M, I, back(T)).
 jobs[walk](rw(O, M, I), back(T)) :- row_comes[walk](O, M, I, R), jobs[walk](R, back(T)).
-does[walk](A, run(C))        :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, run(C)).
-does[walk](A, run_on(U, C))  :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, run_on(U, C)).
-does[walk](A, own(U, T))     :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, own(U, T)).
+kind_at(row_does, run). kind_at(row_does, run_on). kind_at(row_does, own).
+does[walk](A, J)        :- row_lands[walk](A, O, M, I), row_comes[walk](O, M, I, R), jobs[walk](R, J), Kind is functor_of(J), kind_at(row_does, Kind).
 on_this_hands[walk](M, I, A) :- hands_inside[walk](_, M, I, A).
 on_this_hands[walk](M, I, A) :- called_private[walk](S, M, T), of_scope[walk](T), arg[walk](S, I, A).
 called_private[walk](S, M, T) :- callee[walk](S, N), private_binds[code](N, M), private_method[code](M), object_of[code](N, T).

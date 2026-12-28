@@ -26,6 +26,7 @@ Reads:
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [counts](js-dataflow.rofl.md#counts), [declarator_id](js-dataflow.rofl.md#declarator_id), [destructures_at](js-dataflow.rofl.md#destructures_at), [obj_method](js-dataflow.rofl.md#obj_method), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [decl_value](js-dataflow.rofl.md#decl_value), [ext_call](js-dataflow.rofl.md#ext_call), [is_param](js-dataflow.rofl.md#is_param), [key_at](js-dataflow.rofl.md#key_at), [lit_of](js-dataflow.rofl.md#lit_of), [member_at](js-dataflow.rofl.md#member_at), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
+- from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-guards, in the gate: [asks_at](js-guards.rofl.md#asks_at), [hands_on](js-guards.rofl.md#hands_on), [tells](js-guards.rofl.md#tells), [written](js-guards.rofl.md#written)
@@ -48,8 +49,7 @@ Reads:
 - from js-walk-lists: [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [row_of](js-walk-lists.rofl.md#row_of), [takes_last](js-walk-lists.rofl.md#takes_last), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [in_literal](js-walk-literals.rofl.md#in_literal)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [makes](js-walk-objects.rofl.md#makes), [obj_new](js-walk-objects.rofl.md#obj_new), [of_scope](js-walk-objects.rofl.md#of_scope), [own_mem](js-walk-objects.rofl.md#own_mem), [put_on](js-walk-objects.rofl.md#put_on), [super_stands](js-walk-objects.rofl.md#super_stands)
-- from js-walk-paths: [base_t](js-walk-paths.rofl.md#base_t)
-- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [by_kind](js-walk-questions.rofl.md#by_kind), [doors_in](js-walk-questions.rofl.md#doors_in), [ends_at](js-walk-questions.rofl.md#ends_at), [handed_to](js-walk-questions.rofl.md#handed_to), [hands_rd](js-walk-questions.rofl.md#hands_rd), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [of_fn_kind](js-walk-questions.rofl.md#of_fn_kind), [open](js-walk-questions.rofl.md#open), [open_h](js-walk-questions.rofl.md#open_h), [rd_at](js-walk-questions.rofl.md#rd_at), [stood](js-walk-questions.rofl.md#stood), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [base_t](js-walk-questions.rofl.md#base_t), [by_kind](js-walk-questions.rofl.md#by_kind), [doors_in](js-walk-questions.rofl.md#doors_in), [ends_at](js-walk-questions.rofl.md#ends_at), [handed_to](js-walk-questions.rofl.md#handed_to), [hands_rd](js-walk-questions.rofl.md#hands_rd), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [of_fn_kind](js-walk-questions.rofl.md#of_fn_kind), [open](js-walk-questions.rofl.md#open), [open_h](js-walk-questions.rofl.md#open_h), [rd_at](js-walk-questions.rofl.md#rd_at), [stood](js-walk-questions.rofl.md#stood), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [back_to](js-walk-sources.rofl.md#back_to), [inner](js-walk-sources.rofl.md#inner)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the flow:
@@ -1245,22 +1245,29 @@ A node S is asked a job N either:
 1. if [`written`](js-guards.rofl.md#written)(O, `copied`, something) in the walk and [`asked`](js-concurrency.rofl.md#asked)(O, K, J) in the walk;
 2. if [`put_on`](js-walk-objects.rofl.md#put_on)(O, `copied`, something) and [`need`](#need)(O, K, J).
 
-<a id="asked_in_place"></a>`asked_in_place`(O, K, E) either:
+`kind_at` lists:
 
-1. if [`at_copy`](#at_copy)(O, K, to(N)) and E is to(N);
-2. if [`at_copy`](#at_copy)(O, K, back(T)) and E is back(T);
-3. if [`at_copy`](#at_copy)(O, K, rs(C)) and E is rs(C);
-4. if [`at_copy`](#at_copy)(O, K, th(W, T)) and E is th(W, T);
-5. if [`at_copy`](#at_copy)(O, K, ea(T)) and E is ea(T);
-6. if [`at_copy`](#at_copy)(O, K, fr(C)) and E is fr(C);
-7. if [`at_copy`](#at_copy)(O, K, by(X)) and E is by(X);
-8. if [`at_copy`](#at_copy)(O, K, fm(A, B)) and E is fm(A, B);
-9. if [`at_copy`](#at_copy)(O, K, ob(A, B)) and E is ob(A, B);
-10. if [`at_copy`](#at_copy)(O, K, cp(A, B)) and E is cp(A, B);
-11. if [`at_copy`](#at_copy)(O, K, ks(A, B)) and E is ks(A, B);
-12. if [`at_copy`](#at_copy)(O, K, as(A, B)) and E is as(A, B);
-13. if [`at_copy`](#at_copy)(O, K, rt(A)) and E is rt(A);
-14. if [`at_copy`](#at_copy)(O, K, fd(A)) and E is fd(A).
+| arg 1 | arg 2 |
+|---|---|
+| `copied` | `to` |
+| `copied` | `back` |
+| `copied` | `rs` |
+| `copied` | `th` |
+| `copied` | `ea` |
+| `copied` | `fr` |
+| `copied` | `by` |
+| `copied` | `fm` |
+| `copied` | `ob` |
+| `copied` | `cp` |
+| `copied` | `ks` |
+| `copied` | `as` |
+| `copied` | `rt` |
+| `copied` | `fd` |
+
+<a id="asked_in_place"></a>`asked_in_place`(O, K, J) if all of:
+  - [`at_copy`](#at_copy)(O, K, J);
+  - Kind is functor_of(J);
+  - [`kind_at`](js-dataflow.rofl.md#kind_at)(`copied`, Kind).
 
 <a id="copied_on"></a>`copied_on`(E) if a node E [is asked](js-bundles.rofl.md#does) put(`copied`, something) and [`born`](#born)(E).
 
@@ -1768,11 +1775,11 @@ Rd(T, `named`) waits on a key if [`bare_at`](#bare_at)(something, T).
 1. if all of:
    - [`bare_table`](#bare_table)(B);
    - a node B [meets](#at_obj) a job T;
-   - [`base_t`](js-walk-paths.rofl.md#base_t)(T);
+   - [`base_t`](js-walk-questions.rofl.md#base_t)(T);
 2. if all of:
    - [`bare_table`](#bare_table)(B);
    - a node B [meets](#at_obj) ro(T);
-   - [`base_t`](js-walk-paths.rofl.md#base_t)(T).
+   - [`base_t`](js-walk-questions.rofl.md#base_t)(T).
 
 Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `named`)).
 

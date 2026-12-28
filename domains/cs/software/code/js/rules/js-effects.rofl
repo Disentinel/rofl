@@ -338,9 +338,8 @@ eff_suspension_word(next).
 -- call.
 eff_op_inspects[code](N) :- binary[value](N, "===", _, _).
 eff_op_inspects[code](N) :- binary[value](N, "!==", _, _).
-eff_op_inspects[code](N) :- unary[value](N, "typeof", _).
-eff_op_inspects[code](N) :- unary[value](N, "void", _).
-eff_op_inspects[code](N) :- unary[value](N, "!", _).
+edb(op_only_looks). op_only_looks("typeof"). op_only_looks("void"). op_only_looks("!").
+eff_op_inspects[code](N) :- op_only_looks(Op), unary[value](N, Op, _).
 
 eff_op_beyond[flow](N, has_instance) :- binary[value](N, "instanceof", _, _).
 eff_op_beyond[flow](N, delete_own)   :- unary[value](N, "delete", _).

@@ -68,10 +68,10 @@ at_arm[walk](E, what(A)) :- in_arm[walk](E), no_object[walk](E), does[walk](E, w
 -- is behind a door no function goes through
 guard[walk](U, falsy, fn) :- no_call[walk](U), not no_object[walk](U).
 shut[walk](gd(U)) :- guard[walk](U, falsy, fn).
-no_call[walk](U) :- typeof_test[code](G, Name, File, "function", yes), holds_at[walk](N, G, falsy), still_named[walk](U, N, Name, File).
-no_call[walk](U) :- typeof_test[code](G, Name, File, "function", no), holds_at[walk](N, G, truthy), still_named[walk](U, N, Name, File).
-no_call[walk](U) :- typeof_test[code](G, Name, File, "object", yes), holds_at[walk](N, G, truthy), still_named[walk](U, N, Name, File).
-no_call[walk](U) :- typeof_test[code](G, Name, File, "object", no), holds_at[walk](N, G, falsy), still_named[walk](U, N, Name, File).
+edb(typeof_shuts). typeof_shuts("function", yes, falsy). typeof_shuts("function", no, truthy).
+typeof_shuts("object", yes, truthy). typeof_shuts("object", no, falsy).
+no_call[walk](U) :- typeof_shuts(Type, Same, Truth), typeof_test[code](G, Name, File, Type, Same), holds_at[walk](N, G, Truth),
+                    still_named[walk](U, N, Name, File).
 socket[walk](F, I, J) :- free_at[walk](E, F, I), past_guard[walk](E, J), not turned_past[walk](E).
 -- `(next) => { if (typeof next === 'function') next = next(was); keep(next) }`: past that line a function handed as `next` is gone. The door stands
 -- before the argument alone, `turned_past(E)`, for what the function gave back may be a function too
@@ -191,18 +191,13 @@ at_keeper[walk](F, I, J) :- keeper_at[walk](E, F, I), does[walk](E, J), not guar
 at_keeper[walk](F, ar(E), J) :- armed[walk](F, E, _), at_arm[walk](E, J), keeper_fn[walk](F).
 at_keeper[walk](F, I, J) :- keeper_at[walk](E, F, I), past_guard[walk](E, J).
 outside[walk](T) :- at_keeper[walk](_, _, T), tok_b[walk](T).
-outside[walk](run(C)) :- at_keeper[walk](_, _, run(C)).
-outside[walk](run_on(O, C)) :- at_keeper[walk](_, _, run_on(O, C)).
-outside[walk](at(K, T)) :- at_keeper[walk](_, _, at(K, T)).
-outside[walk](back(T)) :- at_keeper[walk](_, _, back(T)).
-outside[walk](put(K, V)) :- at_keeper[walk](_, _, put(K, V)).
+kind_at(outside, run). kind_at(outside, run_on). kind_at(outside, at). kind_at(outside, back). kind_at(outside, put).
+outside[walk](J) :- at_keeper[walk](_, _, J), Kind is functor_of(J), kind_at(outside, Kind).
 does[walk](A, as(F, I)) :- tok[walk](as(F, I)), not kept_fn[walk](F), handed_by[walk](F, I, A), not at_path[walk](A, F, I).
 does[walk](A, J) :- passes[walk](F, I, J), runs_plain[walk](C, F), arg[walk](C, I, A).
 passes[walk](F, I, run(C)) :- socket[walk](F, I, run(C)), kept_fn[walk](F), not own_run[walk](F, C).
-passes[walk](F, I, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), kept_fn[walk](F).
-passes[walk](F, I, at(K, T)) :- socket[walk](F, I, at(K, T)), kept_fn[walk](F).
-passes[walk](F, I, back(T)) :- socket[walk](F, I, back(T)), kept_fn[walk](F).
-passes[walk](F, I, put(K, V)) :- socket[walk](F, I, put(K, V)), kept_fn[walk](F).
+kind_at(passes, run_on). kind_at(passes, at). kind_at(passes, back). kind_at(passes, put).
+passes[walk](F, I, J) :- socket[walk](F, I, J), kept_fn[walk](F), Kind is functor_of(J), kind_at(passes, Kind).
 
 -- A FUNCTION IS ASKED ONCE. All that is asked of its result is one job, `rt(F)`; of its parameter I, `as(F, I)`.
 -- The job travels as one and is opened only where a value is born, and there only the keys the value
@@ -214,6 +209,7 @@ jobs[walk](as(F, I), J) :- socket[walk](F, I, J), free[walk](J), not kept_fn[wal
 -- a job that belongs to one object, `own(O, T)`, and a run travel by themselves: they are few
 does[walk](A, run(C)) :- socket[walk](F, I, run(C)), not kept_fn[walk](F), handed_by[walk](F, I, A).
 does[walk](A, run_on(O, C)) :- socket[walk](F, I, run_on(O, C)), not kept_fn[walk](F), handed_by[walk](F, I, A).
+does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn[walk](F), handed_by[walk](F, I, A).
 out[walk](F, run(C)) :- result[walk](X, run(C)), runs[walk](X, F), not by_path[walk](X), not of_step[walk](X, C).
 out[walk](F, run(C)) :- inner[walk](X, _, run(C)), runs[walk](X, F), not by_path[walk](X), not of_step[walk](X, C).
 out[walk](F, run(C)) :- loose[walk](F, run(C)).
@@ -222,17 +218,13 @@ out[walk](F, run_on(O, C)) :- inner[walk](X, _, run_on(O, C)), runs[walk](X, F),
 out[walk](F, run_on(O, C)) :- loose[walk](F, run_on(O, C)).
 inner[walk](E, none, run(C)) :- tail[walk](F, E), out[walk](F, run(C)).
 inner[walk](E, none, run_on(O, C)) :- tail[walk](F, E), out[walk](F, run_on(O, C)).
-does[walk](A, own(O, T)) :- socket[walk](F, I, own(O, T)), not kept_fn[walk](F), handed_by[walk](F, I, A).
 out[walk](F, own(O, T)) :- result[walk](C, own(O, T)), runs[walk](C, F), not by_path[walk](C), not filled_call[walk](C).
 out[walk](F, own(O, T)) :- inner[walk](C, _, own(O, T)), runs[walk](C, F), not by_path[walk](C), not filled_call[walk](C).
 free[walk](T) :- tok[walk](T).
-free[walk](at(K, T)) :- does[walk](_, at(K, T)).
+kind_at(free, at). kind_at(free, back). kind_at(free, put). kind_at(free, hrun). kind_at(free, wait).
+free[walk](J) :- does[walk](_, J), Kind is functor_of(J), kind_at(free, Kind).
 free[walk](at(K, T)) :- socket[walk](_, _, at(K, T)).
 free[walk](back(T)) :- socket[walk](_, _, back(T)).
-free[walk](back(T)) :- does[walk](_, back(T)).
-free[walk](put(K, V)) :- does[walk](_, put(K, V)).
-free[walk](hrun(M, I)) :- does[walk](_, hrun(M, I)).
-free[walk](wait(A)) :- does[walk](_, wait(A)).
 -- opened at X: the jobs inside, one within another
 open[walk](E, T) :- does[walk](E, T), full[walk](T), runs_out[walk](E), not is_fn[walk](E).
 runs_out[walk](E) :- is_host[walk](E, _).

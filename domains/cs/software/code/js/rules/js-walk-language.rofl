@@ -468,7 +468,9 @@ in_list[walk](C, A, W, V)  :- lit_operand[walk](C, "placeOf", 0, V), member_call
 all_text[walk](A)          :- array[value](A), not grows[walk](A), not has_other[walk](A).
 has_other[walk](A)         :- elem_at[walk](A, I, _), not listed_text[walk](A, I, _).
 worth[walk](E, N)          :- mem[walk](E, X, "length"), lists[walk](X, A), not grows[walk](A), N is count(I : elem_at[walk](A, I, _)).
-operates[walk](C, "isArray", 0, X) :- es_static_call[code](C, "Array", "isArray", _), arg_at[flow](C, 0, X).
+edb(static_operand). static_operand("isArray", 0, "Array", "isArray", 0).
+static_operand("holds", 0, "Object", "hasOwn", 1). static_operand("holds", 1, "Object", "hasOwn", 0).
+operates[walk](C, Name, Part, X) :- static_operand(Name, Part, Obj, Method, Place), es_static_call[code](C, Obj, Method, _), arg_at[flow](C, Place, X).
 worth[walk](C, true)       :- node_operand[walk](C, "isArray", 0, N), array[value](N).
 worth[walk](C, false)      :- lit_operand[walk](C, "isArray", 0, _).
 worth[walk](C, false)      :- node_operand[walk](C, "isArray", 0, N), literal_obj[walk](N).
@@ -652,8 +654,6 @@ worth[walk](E, undefined)  :- piece_of[walk](E, _, I), cut_text[walk](E, "piece"
 -- `k in o`, `Object.hasOwn(o, k)`, `o.hasOwnProperty(k)` of a literal that holds it
 operates[walk](E, "holds", 0, K)  :- bin_op[code](E, "in", K, _).
 operates[walk](E, "holds", 1, O)  :- bin_op[code](E, "in", _, O).
-operates[walk](C, "holds", 0, K)  :- es_static_call[code](C, "Object", "hasOwn", _), arg_at[flow](C, 1, K).
-operates[walk](C, "holds", 1, O)  :- es_static_call[code](C, "Object", "hasOwn", _), arg_at[flow](C, 0, O).
 operates[walk](C, "holds", 0, K)  :- member_call[flow](C, _, "hasOwnProperty"), arg_at[flow](C, 0, K).
 operates[walk](C, "holds", 1, O)  :- member_call[flow](C, O, "hasOwnProperty").
 worth[walk](E, true)       :- lit_operand[walk](E, "holds", 0, K), node_operand[walk](E, "holds", 1, O), has[walk](O, K, _).
@@ -699,9 +699,8 @@ from_outside[walk](C)      :- host_global_call[code](C, _, _).
 said[walk](as(F, I), lit, undefined) :- text_place[walk](F, I), runs[walk](C, F), hands_few[walk](C, N), I >= N.
 text_place[walk](F, I)     :- tok[walk](as(F, I)), lit_tok[walk](as(F, I)), place_no(I), not defaulted[walk](F, I).
 hands_few[walk](C, N)      :- arg_count[code](C, N), not spread_args[value](C, _, _), not hands_oddly[walk](C).
-hands_oddly[walk](C)       :- member_call[flow](C, _, "call").
-hands_oddly[walk](C)       :- member_call[flow](C, _, "apply").
-hands_oddly[walk](C)       :- member_call[flow](C, _, "bind").
+edb(calls_oddly). calls_oddly("call"). calls_oddly("apply"). calls_oddly("bind").
+hands_oddly[walk](C)       :- calls_oddly(Method), member_call[flow](C, _, Method).
 defaulted[walk](F, I)      :- x_pdef[walk](F, I, _).
 stops[walk](E)             :- asked_what[walk](E), param[walk](E, F, I), not answer_comes[walk](as(F, I)), not defaulted[walk](F, I).
 -- WHAT IS NOT THERE is undefined: a place past the end of a list written in sight, a name an object literal does not hold.

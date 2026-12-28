@@ -99,9 +99,8 @@ member_met[walk](V, rd(T, M)) :- gives_member[walk](C, M, V), asked_of[walk](C, 
 rd_t[walk](rd(T, M)) :- member_met[walk](_, rd(T, M)).
 obj_key[walk](M) :- lib_key[walk](M).
 looked[walk](T) :- member_met[walk](_, T).
-does[walk](V, run(C)) :- member_met[walk](V, T), jobs_in[walk](T, run(C)).
-does[walk](V, back(J)) :- member_met[walk](V, T), jobs_in[walk](T, back(J)).
-does[walk](V, hrun(C, I)) :- member_met[walk](V, T), jobs_in[walk](T, hrun(C, I)).
+kind_at(member_met, run). kind_at(member_met, back). kind_at(member_met, hrun).
+does[walk](V, J) :- member_met[walk](V, T), jobs_in[walk](T, J), Kind is functor_of(J), kind_at(member_met, Kind).
 -- a thunk
 redux_here[walk](S) :- external_module[code](S), redux_lib(S).
 on_dispatch[walk](C) :- member_call[flow](C, _, K), K = "dispatch".

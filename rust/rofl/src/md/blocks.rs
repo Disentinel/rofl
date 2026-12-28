@@ -66,7 +66,7 @@ pub fn parse_md(md: &str) -> Vec<Block> {
             let at = i;
             let mut rows: Vec<Vec<String>> = Vec::new();
             while i < lines.len() && lines[i].starts_with('|') {
-                let c: Vec<String> = rx::sub(r"^\||\|$", lines[i], true, "").split('|').map(|s| s.trim().to_string()).collect();
+                let c: Vec<String> = rx::sub(r"^\||\|$", lines[i], true, "").replace("\\|", "\0").split('|').map(|s| s.trim().replace('\0', "|")).collect();
                 if !c.iter().all(|x| rx::test(r"^:?-+:?$", x)) { rows.push(c); }
                 i += 1;
             }
