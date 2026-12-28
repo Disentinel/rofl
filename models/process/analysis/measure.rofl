@@ -125,10 +125,10 @@ got(js, errors,  extra, sample,     30,    49, "2026-12-28").  -- of the pairs n
 got(js, effects, extra, sample,     37,    50, "2026-12-28").  -- the same; by their weight, with those a test saw, 84 % of all named are real
 got(js, races,   extra, sample,      7,     8, "2026-12-28").  -- every row of 25 projects: does another task write there; 2 of 7 before a constant nobody decides by was let go
 got(js, races,   miss,  closed_races, 8,   16, "2026-12-28").  -- 0 before callbacks were waits, 4 before the order of turns (a flag left up, a port let go, a stream still read, a chain of promises); of the 8 left 5 are inside a package not in the scan
-got(js, always,  lie,   no_input,  437,   437, "2026-12-28").  -- 418 of 425 before
-got(js, always,  shy,   no_input,  437,   499, "2026-12-28").  -- 418 before the text of a test decided it; the 62 left hang on values the flow knows and the order does not ask
-got(js, dead,    lie,   no_input,   69,    69, "2026-12-28").
-got(js, dead,    shy,   no_input,   32,    56, "2026-12-28").  -- calls never run in functions that ran; 17 before
+got(js, always,  lie,   no_input,  461,   461, "2026-12-28").  -- 418 of 425 before
+got(js, always,  shy,   no_input,  461,   499, "2026-12-28").  -- 418 before the text of a test decided it, 437 before an object or a list written in sight was read; the 38 left hang on parameters and on names written again
+got(js, dead,    lie,   no_input,  120,   120, "2026-12-28").  -- and none of 1258 over 900 programs of traps (js-measure/dead/gen.mjs: a write by another name, a read before the line)
+got(js, dead,    shy,   no_input,   45,    56, "2026-12-28").  -- calls never run in functions that ran; 17, then 32 before
 got(js, when,    lie,   turned,    538,   538, "2026-12-28").  -- 80 programs of functions under flags, each call run by itself
 got(js, when,    shy,   turned,    538,   626, "2026-12-28").  -- of the 88 left 54 are effects the function never has, and no effect is said of the call; 275 before a comparison was a condition
 --   (and none false over 720 programs the rules were not mended on, with bind, spread, defaults, functions handed on; before, 265 false in 1200 calls that hand a function on)

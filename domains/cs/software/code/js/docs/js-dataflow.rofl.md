@@ -2931,23 +2931,60 @@ Declared as facts:
 
 `settled_decl` includes `const`, `let`.
 
-<a id="fold_into"></a>`fold_into`(E, X) if all of:
+<a id="fold_named"></a>`fold_named`(E, X) if [`fold_name`](#fold_name)(E, D) and D [binds](#binder) some name to a node X in some file.
+
+`fold_ask`(X) if [`fold_named`](#fold_named)(something, X).
+
+<a id="fold_name"></a>`fold_name`(E, D) if all of:
   - [`fold_ask`](#fold_ask)(E);
   - a node E [sees](#sees_binder) D;
   - [`decl`](#decl)(D, K);
   - [`settled_decl`](#settled_decl)(K);
-  - D [binds](#binder) some name to a node X in some file;
   - unless [`reassigned`](#reassigned)(D);
-  - unless [`apart_writes`](#apart_writes)(D).
+  - unless [`apart_writes`](#apart_writes)(D);
+  - unless [`named_elsewhere`](#named_elsewhere)(D).
 
 Declared as facts:
 
 - <a id="fold_op"></a>`fold_op` — rows in this file
 - <a id="settled_decl"></a>`settled_decl` — rows in this file
 
-> a function called where it is written gives what its first statement returns
+> a `var` holds its value only past its line: E stands in a step after the declaration's, in the same list of steps
 
-`fold_into`(E, X) if all of:
+`fold_name`(E, D) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - a node E [sees](#sees_binder) D;
+  - [`decl`](#decl)(D, `var`);
+  - [`parent`](#parent)(S, D);
+  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I a step S;
+  - B [runs in order](js-structure.rofl.md#seq_at) at an index J a step T;
+  - I < J;
+  - [`inside`](#inside)(T, E);
+  - unless [`reassigned`](#reassigned)(D);
+  - unless [`apart_writes`](#apart_writes)(D);
+  - unless [`named_elsewhere`](#named_elsewhere)(D);
+  - unless [`two_binders`](#two_binders)(E);
+  - unless [`hoisted`](#hoisted)(T, something).
+
+> a name at the top of a script is every script's: another file that names it and does not declare it may write it
+
+<a id="named_elsewhere"></a>`named_elsewhere`(D) if all of:
+  - D [is at the top](#binder_at_top);
+  - D [introduces](#binds_name) Name in File;
+  - [`open_name`](#open_name)(Name, F);
+  - F differs from File.
+
+<a id="open_name"></a>`open_name`(Name, File) if some node [refers to the free](#free_global) Name in File.
+
+<a id="two_binders"></a>`two_binders`(E) if all of:
+  - a node E [sees](#sees_binder) D;
+  - [`decl`](#decl)(D, `var`);
+  - E [sees](#sees_binder) D2;
+  - D differs from D2.
+
+> a function called where it is written gives what its only `return` returns
+
+<a id="fold_into"></a>`fold_into`(E, X) if all of:
   - [`fold_ask`](#fold_ask)(E);
   - [`call`](#call)(E);
   - [`callee`](js-jsx.rofl.md#callee)(E, W) in the value;
@@ -2965,12 +3002,32 @@ Declared as facts:
 
 <a id="gives_at_once"></a>`gives_at_once`(F, X) either:
 
-1. if [`called_there`](#called_there)(something, F) and [`returns`](#returns)(F, X) in the value;
+1. if [`fold_fn`](#fold_fn)(F) and [`returns`](#returns)(F, X) in the value;
 2. if all of:
-   - [`called_there`](#called_there)(something, F);
+   - [`fold_fn`](#fold_fn)(F);
    - [`body`](#body)(F, B);
-   - a node B [runs in order](js-structure.rofl.md#seq_at) at 0 a step S;
-   - [`returns`](#returns)(S, X) in the value.
+   - a node B [runs in order](js-structure.rofl.md#seq_at) at some index a step S;
+   - [`returns`](#returns)(S, X) in the value;
+   - unless [`returns_else`](#returns_else)(F).
+
+<a id="returns_else"></a>`returns_else`(F) either:
+
+1. if all of:
+   - [`returns`](#returns)(R, something) in the value;
+   - F [is nearest to](#nearest_v) a node R;
+   - [`body`](#body)(F, B);
+   - unless [`top_return`](#top_return)(B, R);
+2. if all of:
+   - [`body`](#body)(F, B);
+   - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I a step S;
+   - [`returns`](#returns)(S, something) in the value;
+   - B [runs in order](js-structure.rofl.md#seq_at) at an index J a step R;
+   - I < J;
+   - [`returns`](#returns)(R, something) in the value.
+
+<a id="top_return"></a>`top_return`(B, S) if [`returns`](#returns)(S, something) in the value and a node B [runs in order](js-structure.rofl.md#seq_at) at some index a step S.
+
+<a id="fold_fn"></a>`fold_fn`(F) if [`called_there`](#called_there)(something, F).
 
 > `[a] = v`, `({ a } = v)`, `for (a of vs)`: a write the plain assignments do not show
 
@@ -2985,19 +3042,217 @@ Declared as facts:
 5. if [`iterates`](#iterates)(something, I, something);
 6. if [`enumerates`](#enumerates)(something, I, something).
 
-<a id="fold"></a>`fold`(E, V) either:
+> WHAT IS READ OUT OF AN OBJECT OR A LIST WRITTEN IN SIGHT: `{ a: false }.a`, `[1, 0][1]`, `[..].map(() => 0)[1]`, `[1, 2].length`.
+> `sight_node(E, N, How)`: the value of E is what N writes, met where it stands (here) or under a name (named). A name nobody
+> does more with than read a place of it holds what was written; an object inside a named one may have another name,
+> so it is not read further
+
+`fold_ask`(O) either:
+
+1. if [`fold_ask`](#fold_ask)(E) and [`member`](#member)(E, O, something);
+2. if [`fold_ask`](#fold_ask)(E) and [`member_expr`](#member_expr)(E, O, something);
+3. if [`fold_ask`](#fold_ask)(E) and [`member_expr`](#member_expr)(E, something, O);
+4. if [`fold_ask`](#fold_ask)(E) and [`sight_value`](#sight_value)(E, O, something);
+5. if [`fold_ask`](#fold_ask)(E) and [`sight_map`](#sight_map)(E, O, something).
+
+<a id="sight_map"></a>`sight_map`(C, O, F) if all of:
+  - [`callee`](js-jsx.rofl.md#callee)(C, M) in the value;
+  - [`member`](#member)(M, O, "map");
+  - an invocation C [is given](js-structure.rofl.md#argument_at) at 0 a node F;
+  - F [runs its body at once](js-controlflow.rofl.md#sync_body).
+
+`fold_fn`(F) either:
+
+1. if [`fold_ask`](#fold_ask)(C) and [`sight_map`](#sight_map)(C, something, F);
+2. if all of:
+   - [`sight_node`](#sight_node)(something, N, something);
+   - [`has`](js-jsx.rofl.md#has)(N, M) in the value;
+   - [`getter`](js-named-calls.rofl.md#getter)(M, F) in the value;
+   - F [runs its body at once](js-controlflow.rofl.md#sync_body).
+
+<a id="sight_node"></a>`sight_node`(E, Y, Z) either:
+
+1. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`mark`](#mark)(E, M);
+   - [`sight_kind`](#sight_kind)(M);
+   - Y is E;
+   - Z is `here`;
+2. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`sight_map`](#sight_map)(E, O, something);
+   - [`sight_node`](#sight_node)(O, N, something);
+   - [`len_of`](#len_of)(N, something);
+   - Y is E;
+   - Z is `here`;
+3. if [`fold_step`](#fold_step)(E, X) and [`sight_node`](#sight_node)(X, Y, Z);
+4. if all of:
+   - [`fold_name`](#fold_name)(E, D);
+   - [`sight_name`](#sight_name)(D, X);
+   - [`sight_node`](#sight_node)(X, Y, something);
+   - Z is `named`;
+   - unless [`sight_lent`](#sight_lent)(D).
+
+`sight_kind` includes `object`, `array`.
+
+Declared as facts:
+
+- <a id="sight_kind"></a>`sight_kind` — rows in this file
+
+> a name used for more than reading a place of what it holds, or exported by its declaration
+
+<a id="sight_name"></a>`sight_name`(D, X) either:
+
+1. if all of:
+   - D [binds](#binder) some name to a node X in some file;
+   - [`mark`](#mark)(X, M);
+   - [`sight_kind`](#sight_kind)(M);
+2. if D [binds](#binder) some name to a node X in some file and [`sight_map`](#sight_map)(X, something, something).
+
+<a id="sight_lent"></a>`sight_lent`(D) either:
+
+1. if all of:
+   - [`sight_name`](#sight_name)(D, something);
+   - a node D [is read by its name](#binder_read) some name in some file at a node E;
+   - unless D [binds the pattern](#declarator_id) E;
+   - unless [`place_read`](#place_read)(E);
+2. if all of:
+   - [`sight_name`](#sight_name)(D, something);
+   - [`assign`](#assign)(D, I, something);
+   - [`has`](js-jsx.rofl.md#has)(something, I) in the value.
+
+<a id="place_read"></a>`place_read`(E) if all of:
+  - [`sight_name`](#sight_name)(D, something);
+  - a node D [is read by its name](#binder_read) some name in some file at a node E;
+  - [`place_of`](#place_of)(M, E);
+  - unless [`place_put`](#place_put)(M).
+
+<a id="place_of"></a>`place_of`(M, O) either:
+
+1. if [`member`](#member)(M, O, something);
+2. if [`member_expr`](#member_expr)(M, O, something).
+
+<a id="place_put"></a>`place_put`(M) either:
+
+1. if [`place_of`](#place_of)(M, something) and [`assign`](#assign)(something, M, something);
+2. if [`place_of`](#place_of)(M, something) and [`callee`](js-jsx.rofl.md#callee)(something, M) in the value;
+3. if [`place_of`](#place_of)(M, something) and [`un_op`](#un_op)(something, "delete", M);
+4. if [`place_of`](#place_of)(M, something) and [`taken_apart`](#taken_apart)(M).
+
+> the node whose value a place holds
+
+<a id="sight_value"></a>`sight_value`(E, X, How) if [`sight_at`](#sight_at)(E, N, K, How) and [`sight_part`](#sight_part)(N, K, X).
+
+<a id="sight_at"></a>`sight_at`(E, N, K, How) if [`sight_asks`](#sight_asks)(E, O, K) and [`sight_node`](#sight_node)(O, N, How).
+
+<a id="sight_asks"></a>`sight_asks`(E, O, K) either:
+
+1. if [`fold_ask`](#fold_ask)(E) and [`member`](#member)(E, O, K);
+2. if [`fold_ask`](#fold_ask)(E), [`member_expr`](#member_expr)(E, O, I), and [`fold`](#fold)(I, K).
+
+<a id="sight_part"></a>`sight_part`(N, K, X) if all of:
+  - [`sight_node`](#sight_node)(something, N, something);
+  - [`object`](#object)(N);
+  - [`has`](js-jsx.rofl.md#has)(N, M) in the value;
+  - [`key`](#key)(M, K);
+  - [`prop_gives`](#prop_gives)(M, X);
+  - unless [`keys_open`](#keys_open)(N);
+  - unless [`key_twice`](#key_twice)(N, K).
+
+<a id="prop_gives"></a>`prop_gives`(M, X) either:
+
+1. if [`value`](#value)(M, X);
+2. if [`getter`](js-named-calls.rofl.md#getter)(M, F) in the value and [`gives_at_once`](#gives_at_once)(F, X).
+
+<a id="keys_open"></a>`keys_open`(N) either:
+
+1. if [`object`](#object)(N) and [`spread_props`](#spread_props)(N, something, something);
+2. if all of:
+   - [`object`](#object)(N);
+   - [`has`](js-jsx.rofl.md#has)(N, M) in the value;
+   - [`key_expr`](#key_expr)(M, something).
+
+<a id="key_twice"></a>`key_twice`(N, K) if all of:
+  - [`sight_key`](#sight_key)(N, K, something);
+  - C is the number of M such that ([`sight_key`](#sight_key)(N, K, M));
+  - C > 1.
+
+<a id="sight_key"></a>`sight_key`(N, K, M) if [`object`](#object)(N), [`has`](js-jsx.rofl.md#has)(N, M) in the value, and [`key`](#key)(M, K).
+
+`sight_part`(N, I, X) if all of:
+  - [`sight_node`](#sight_node)(something, N, something);
+  - [`array`](#array)(N);
+  - [`nth`](#nth)(N, I, X);
+  - unless [`spread_elems`](#spread_elems)(N, something, something).
+
+`sight_part`(C, I, X) if all of:
+  - [`sight_map`](#sight_map)(C, O, F);
+  - [`sight_node`](#sight_node)(O, N, something);
+  - [`sight_part`](#sight_part)(N, I, something);
+  - [`gives_at_once`](#gives_at_once)(F, X).
+
+<a id="fold"></a>`fold`(E, N) either:
+
+1. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`member`](#member)(E, O, "length");
+   - [`sight_node`](#sight_node)(O, L, something);
+   - [`len_of`](#len_of)(L, N);
+2. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`member`](#member)(E, O, "length");
+   - [`fold`](#fold)(O, S);
+   - `string` is type_of(S);
+   - N is the length of S.
+
+<a id="len_of"></a>`len_of`(N, E) either:
+
+1. if all of:
+   - [`sight_node`](#sight_node)(something, N, something);
+   - [`array`](#array)(N);
+   - E is 0;
+   - unless [`nth`](#nth)(N, something, something);
+2. if [`list_last`](#list_last)(N, I) and E is I + 1.
+
+<a id="list_last"></a>`list_last`(N, I) if all of:
+  - [`sight_part`](#sight_part)(N, I, something);
+  - [`array`](#array)(N);
+  - J is I + 1;
+  - unless [`nth`](#nth)(N, J, something).
+
+`len_of`(C, K) if all of:
+  - [`sight_map`](#sight_map)(C, O, something);
+  - [`sight_node`](#sight_node)(O, N, something);
+  - [`len_of`](#len_of)(N, K).
+
+<a id="fold_step"></a>`fold_step`(E, X) if [`sight_value`](#sight_value)(E, X, `here`).
+
+`fold`(E, V) if [`sight_value`](#sight_value)(E, X, `named`) and [`fold`](#fold)(X, V).
+
+`decided`(E, B) if [`sight_value`](#sight_value)(E, X, `named`) and [`decided`](#decided)(X, B).
+
+`fold`(E, V) either:
 
 1. if [`fold_ask`](#fold_ask)(E) and [`literal`](#literal)(E, V);
 2. if all of:
    - [`fold_ask`](#fold_ask)(E);
+   - E [refers to the free](#free_global) "undefined" in some file;
+   - V is `undefined`;
+3. if all of:
+   - [`fold_ask`](#fold_ask)(E);
    - [`un_op`](#un_op)(E, "!", X);
    - [`decided`](#decided)(X, C);
    - [`truth_not`](#truth_not)(C, V);
-3. if [`fold_from`](#fold_from)(E, X) and [`fold`](#fold)(X, V).
+4. if [`fold_from`](#fold_from)(E, X) and [`fold`](#fold)(X, V).
 
 > where the value of E is that of X
 
 <a id="fold_from"></a>`fold_from`(E, X) either:
+
+1. if [`fold_step`](#fold_step)(E, X);
+2. if [`fold_named`](#fold_named)(E, X).
+
+`fold_step`(E, X) either:
 
 1. if [`fold_ask`](#fold_ask)(E) and [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
 2. if [`fold_into`](#fold_into)(E, X);

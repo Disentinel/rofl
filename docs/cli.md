@@ -1565,6 +1565,12 @@ elsewhere `clearTimeout(t)` alone); `port_let_go[task](R, C)`: R uses a port beh
 `reads_unfilled[task](R, W)`: R reads at the end of one stream what W puts there from another the first feeds. Not
 followed: which of several objects of one pool a turn holds, and events of the program around (`w_js_races_by_the_order_of_events`).
 
+**Code that never runs**: `rofl ask 'dead_site[code](C)' @js code.rofl`, every call in an arm no run enters or after a step that
+always leaves; `guarded[code](C)` one that may not run when its function runs, and neither of the two one that runs each
+time. A test is decided (`decided[code](T, B)`, js-dataflow.rofl) only by what is written in sight: a literal, a name written once, a
+comparison of them, a place of an object or a list (`{ on: false }.on`, `[1, 0][1]`, `xs.length`) that nobody writes, renames or hands on,
+what a function called where it is written returns. A parameter, a field of an instance and a name written again decide nothing.
+
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
 `always`, or only when a value is `truthy` or `falsy`, or How is `is(V)` or `isnt(V)`, a literal it is compared with (`===`, `!==`, a `switch` case): F's parameter Who (Key `""`) or its option field Key
