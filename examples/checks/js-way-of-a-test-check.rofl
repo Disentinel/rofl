@@ -16,4 +16,10 @@ wt_closes(N, K)  :- enters[walk](C, F), arg_at[flow](C, 0, A), literal[value](A,
 edb(wt_closed). wt_closed(1, "one"). wt_closed(2, "many"). wt_closed(3, "one").
 wt_missing(N, K) :- wt_closed(N, K), not wt_closes(N, K).
 wt_extra(N, K)   :- wt_closes(N, K), not wt_closed(N, K).
+-- (a test that puts a function where it is run once somebody asks, and does not ask, runs it nowhere; one that hands the asking away, or whose object is
+-- handed to nobody knows whom, may: app.test.js. Which of the two calls runs it the model does not say)
+wt_asks(K, N)    :- enters[walk](C, F), arg_at[flow](C, 0, A), literal[value](A, N), wt_put(K, _), ret[walk](F, X), literal[value](X, K).
+edb(wt_put). wt_put("asks", 11). wt_put("asks", 12). wt_put("hands", 11). wt_put("hands", 12). wt_put("told", 13). wt_put("told", 14). wt_put("looks", none).
+wt_missing(K, N) :- wt_put(K, N), N != none, not wt_asks(K, N).
+wt_extra(K, N)   :- wt_asks(K, N), not wt_put(K, N).
 alarm(wt_missing).  alarm(wt_extra).

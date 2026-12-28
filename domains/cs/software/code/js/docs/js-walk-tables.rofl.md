@@ -19,7 +19,7 @@ Reads:
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [ctor_method](js-callgraph.rofl.md#ctor_method), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
-- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
+- from js-dataflow, in the code: [bare_binder](js-dataflow.rofl.md#bare_binder), [binder_at_top](js-dataflow.rofl.md#binder_at_top), [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [class_slot](js-dataflow.rofl.md#class_slot), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_wrapped](js-dataflow.rofl.md#entry_wrapped), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [neg_key](js-dataflow.rofl.md#neg_key), [param_rest](js-dataflow.rofl.md#param_rest), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
@@ -28,7 +28,7 @@ Reads:
 - from js-modules, in the code: [depends](js-modules.rofl.md#depends)
 - from js-named-calls: [by_table](js-named-calls.rofl.md#by_table), [class_else](js-named-calls.rofl.md#class_else), [could_enter](js-named-calls.rofl.md#could_enter), [gives_fn](js-named-calls.rofl.md#gives_fn), [goes_deep](js-named-calls.rofl.md#goes_deep), [invokes](js-named-calls.rofl.md#invokes), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [inherits_call](js-prototypes.rofl.md#inherits_call), [proto](js-prototypes.rofl.md#proto)
-- from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
+- from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
 - from js-text: [elof](js-text.rofl.md#elof), [is_fn](js-text.rofl.md#is_fn), [loop_decl](js-text.rofl.md#loop_decl), [modm](js-text.rofl.md#modm), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of)
@@ -56,12 +56,14 @@ Reads:
   - <a id="call"></a>`call`
   - <a id="construct"></a>`construct`
   - <a id="extends"></a>`extends`
+  - <a id="key"></a>`key`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="member"></a>`member`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="spread_args"></a>`spread_args`
   - <a id="spread_elems"></a>`spread_elems`
+  - <a id="value"></a>`value`
 
 ## Words
 
@@ -1185,6 +1187,97 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
   - unless [`spared`](#spared)(C, F).
 
 <a id="has_way"></a>`has_way`(F) if [`along_test`](#along_test)(something, F).
+
+> (and where no call that runs it is on the way: `app.get('/', (c) => c.json({}))` in a test that only looks at types and asks nothing. The way may have been lost, so it is
+> gone once more with everything the test may reach: a function made there, a method it names and nobody saw run, `{ fetch: app.request }`, and all of an object
+> that is handed to nobody knows whom, `$app?.(this)`. Off that way too, nothing runs the function.)
+>   strayed[walk](F, G)   F stays in the test G, and none of its calls is on G's way      wide_in[walk](H, G)  H is on G's way, taken wide
+
+`off_its_test`(C, F) if all of:
+  - [`doubted`](#doubted)(C, F, G);
+  - [`strayed`](#strayed)(F, G);
+  - unless [`wide_met`](#wide_met)(F);
+  - unless [`spared`](#spared)(C, F).
+
+<a id="strayed"></a>`strayed`(F, G) if [`doubted`](#doubted)(something, F, G), unless [`has_way`](#has_way)(F).
+
+<a id="stray_test"></a>`stray_test`(G, File) if [`strayed`](#strayed)(something, G) and [`at`](#at)(G, File, something).
+
+<a id="wide_met"></a>`wide_met`(F) either:
+
+1. if [`strayed`](#strayed)(F, G), [`leads_fn`](#leads_fn)(H, F), and [`wide_in`](#wide_in)(H, G);
+2. if [`strayed`](#strayed)(F, something) and [`met_always`](#met_always)(F).
+
+<a id="wide_in"></a>`wide_in`(G, N) either:
+
+1. if [`stray_test`](#stray_test)(G, something) and N is G;
+2. if all of:
+   - [`stray_test`](#stray_test)(N, something);
+   - [`held_by_test`](#held_by_test)(G, N);
+   - [`test_body`](#test_body)(G);
+3. if [`stray_test`](#stray_test)(N, something) and [`ran_along`](#ran_along)(G, N);
+4. if [`wide_in`](#wide_in)(H, N) and [`leads_code`](#leads_code)(H, G);
+5. if [`wide_in`](#wide_in)(H, N), [`leads_home`](#leads_home)(H, G), and [`way_home`](#way_home)(N, G);
+6. if all of:
+   - [`wide_in`](#wide_in)(H, N);
+   - [`leads_wide`](#leads_wide)(H, G);
+   - unless [`in_tests`](#in_tests)(G);
+7. if [`wide_in`](#wide_in)(H, N), [`leads_wide`](#leads_wide)(H, G), and [`way_home`](#way_home)(N, G).
+
+<a id="leads_wide"></a>`leads_wide`(H, F) either:
+
+1. if all of:
+   - [`any_stray`](#any_stray)(`yes`);
+   - [`fn_in`](#fn_in)(F, H);
+   - unless [`class_part`](#class_part)(F);
+   - unless [`beside_tests`](#beside_tests)(F);
+2. if [`said_name`](#said_name)(H, K) and [`slot_named`](#slot_named)(K, F);
+3. if all of:
+   - [`hands_self`](#hands_self)(H, CD);
+   - [`class_slot`](js-dataflow.rofl.md#class_slot)(CD, P);
+   - [`slot_runs`](#slot_runs)(P, F).
+
+<a id="beside_tests"></a>`beside_tests`(F) if [`of_test_file`](#of_test_file)(F, File) and [`holds_tests`](#holds_tests)(File).
+
+<a id="any_stray"></a>`any_stray`(`yes`) if [`stray_test`](#stray_test)(something, something).
+
+<a id="said_name"></a>`said_name`(H, K) if all of:
+  - [`any_stray`](#any_stray)(`yes`);
+  - [`in_tests`](#in_tests)(H);
+  - H [is nearest to](#nearest_v) a node X;
+  - [`member`](#member)(X, something, K);
+  - unless [`runs_known`](#runs_known)(X).
+
+<a id="runs_known"></a>`runs_known`(X) if [`callee`](js-jsx.rofl.md#callee)(C, X) in the value and [`could_enter`](js-named-calls.rofl.md#could_enter)(C, something).
+
+<a id="slot_named"></a>`slot_named`(K, F) if all of:
+  - [`said_name`](#said_name)(something, K);
+  - a node P [spells](js-structure.rofl.md#key_name) K;
+  - [`slot_runs`](#slot_runs)(P, F).
+
+<a id="slot_runs"></a>`slot_runs`(P, N) either:
+
+1. if all of:
+   - [`any_stray`](#any_stray)(`yes`);
+   - [`key`](#key)(P, something);
+   - P [is a function](js-text.rofl.md#is_fn);
+   - N is P;
+2. if all of:
+   - [`any_stray`](#any_stray)(`yes`);
+   - [`key`](#key)(P, something);
+   - [`value`](#value)(P, N);
+   - N [is a function](js-text.rofl.md#is_fn).
+
+<a id="class_part"></a>`class_part`(F) if [`class_slot`](js-dataflow.rofl.md#class_slot)(something, P) and [`slot_runs`](#slot_runs)(P, F).
+
+<a id="hands_self"></a>`hands_self`(H, CD) if all of:
+  - [`any_stray`](#any_stray)(`yes`);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node T at some index;
+  - T [is the this of](js-text.rofl.md#this_of) M;
+  - [`class_slot`](js-dataflow.rofl.md#class_slot)(CD, M);
+  - H [is nearest to](#nearest_v) C;
+  - unless [`could_enter`](js-named-calls.rofl.md#could_enter)(C, something);
+  - unless C [calls the static](js-globals.rofl.md#es_static_call) some key of some name from some release.
 
 > (the same of a call written in a test: it runs only what is there in that test, and not a method of a class nobody makes an object of on its way)
 

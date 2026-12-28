@@ -6127,3 +6127,10 @@ work_state(w_rust_an_end_inside_a_swap_or_an_array, open).
 work(w_a_cell_before_a_premise_with_no_rows,
   "THE RUST ENGINE DOES NOT NAME A CELL ASKED BEFORE A PREMISE WITH NO ROWS (2026-12-28). `h(W) :- W is max(V : q(_, V)), o(W).` with no fact and no other rule: `agg_sealed(Cell, Of, Round)` has one row on src/api.ts and none by `rofl ask` and `rofl load --ask`; with `q(1, 2). o(3).` both have it. No value moves, only the kernel's record of a cell asked and found empty. Met by whycheck over notebook_order, a notebook's rules without their model, once it read domains/cs/software/code/js/order/js-order.rofl (`keyed_hub`). Next: find what leaves the cell out (the order of the premises is the first guess, not checked), and hold the program above in examples/checks.").
 work_state(w_a_cell_before_a_premise_with_no_rows, open).
+work(w_js_a_test_that_asks_nothing,
+  "A FUNCTION OF A TEST WAS NAMED THOUGH THE TEST NEVER ASKS FOR IT (2026-12-28). `app.get('/', (c) => ..)` in a test that only looks at types: no call that could run the handler is on the way of that test, and the rule for such a way said nothing then, for the way might have been lost.").
+work_state(w_js_a_test_that_asks_nothing, done).
+work_closed_by(w_js_a_test_that_asks_nothing, "examples/checks/js-way-of-a-test-check.rofl").
+work(w_js_which_of_two_arms_a_test_takes,
+  "OF TWO ARMS OF THE LIBRARY BOTH ARE SAID TO RUN THE FUNCTION OF A TEST (2026-12-28). The largest kind left among the names no test saw, over hono, yargs, undici, ws, immer and async: the function did run, at the other arm. hono: `if (matchResult[0].length === 1)` against compose, about 800; `if (completionCommand in argv)` and `if (!this.defaultCommand) return` of yargs, 370; `if (err) return cb(err)` of async; the three `emit('close')` of ws. Right by the code; which arm it is hangs on a value of that very test: how many handlers one path has, whether the command is called `$0`, whether the socket is there yet. Next: a count or a word written in the test itself carried to the condition, for one app of one test; not a rule for an arm in general.").
+work_state(w_js_which_of_two_arms_a_test_takes, open).

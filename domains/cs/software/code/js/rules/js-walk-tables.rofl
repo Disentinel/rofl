@@ -306,6 +306,34 @@ makes_list[walk](X)        :- logical[value](X, _, _, R), array[value](R).
 --   off_its_test[walk](C, F)  the call C is not on the way of the test F stays in
 off_its_test[walk](C, F)    :- doubted[walk](C, F, _), not along_test[walk](C, F), not spared[walk](C, F), has_way[walk](F).
 has_way[walk](F)            :- along_test[walk](_, F).
+-- (and where no call that runs it is on the way: `app.get('/', (c) => c.json({}))` in a test that only looks at types and asks nothing. The way may have been lost, so it is
+-- gone once more with everything the test may reach: a function made there, a method it names and nobody saw run, `{ fetch: app.request }`, and all of an object
+-- that is handed to nobody knows whom, `$app?.(this)`. Off that way too, nothing runs the function.)
+--   strayed[walk](F, G)   F stays in the test G, and none of its calls is on G's way      wide_in[walk](H, G)  H is on G's way, taken wide
+off_its_test[walk](C, F)    :- doubted[walk](C, F, G), strayed[walk](F, G), not wide_met[walk](F), not spared[walk](C, F).
+strayed[walk](F, G)         :- doubted[walk](_, F, G), not has_way[walk](F).
+stray_test[walk](G, File)   :- strayed[walk](_, G), at[tree](G, File, _).
+wide_met[walk](F)           :- strayed[walk](F, G), leads_fn[walk](H, F), wide_in[walk](H, G).
+wide_met[walk](F)           :- strayed[walk](F, _), met_always[walk](F).
+wide_in[walk](G, G)         :- stray_test[walk](G, _).
+wide_in[walk](K, G)         :- stray_test[walk](G, _), held_by_test[walk](K, G), test_body[walk](K).
+wide_in[walk](H, G)         :- stray_test[walk](G, _), ran_along[walk](H, G).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_code[walk](H, F).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_home[walk](H, F), way_home[walk](G, F).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_wide[walk](H, F), not in_tests[walk](F).
+wide_in[walk](F, G)         :- wide_in[walk](H, G), leads_wide[walk](H, F), way_home[walk](G, F).
+leads_wide[walk](H, F)      :- any_stray[walk](yes), fn_in[walk](F, H), not class_part[walk](F), not beside_tests[walk](F).
+leads_wide[walk](H, F)      :- said_name[walk](H, K), slot_named[walk](K, F).
+leads_wide[walk](H, F)      :- hands_self[walk](H, CD), class_slot[code](CD, P), slot_runs[walk](P, F).
+beside_tests[walk](F)       :- of_test_file[walk](F, File), holds_tests[walk](File).
+any_stray[walk](yes)        :- stray_test[walk](_, _).
+said_name[walk](H, K)       :- any_stray[walk](yes), in_tests[walk](H), nearest_v[flow](H, X), member[value](X, _, K), not runs_known[walk](X).
+runs_known[walk](X)         :- callee[value](C, X), could_enter[walk](C, _).
+slot_named[walk](K, F)      :- said_name[walk](_, K), key_name[code](P, K), slot_runs[walk](P, F).
+slot_runs[walk](P, P)       :- any_stray[walk](yes), key[value](P, _), is_fn[walk](P).
+slot_runs[walk](P, V)       :- any_stray[walk](yes), key[value](P, _), value[value](P, V), is_fn[walk](V).
+class_part[walk](F)         :- class_slot[code](_, P), slot_runs[walk](P, F).
+hands_self[walk](H, CD)     :- any_stray[walk](yes), arg_at[flow](C, _, T), this_of[walk](T, M), class_slot[code](CD, M), not could_enter[walk](C, _), not es_static_call[code](C, _, _, _), nearest_v[flow](H, C).
 -- (the same of a call written in a test: it runs only what is there in that test, and not a method of a class nobody makes an object of on its way)
 off_its_test[walk](C, F)    :- here_only[walk](C, F, _), not along_here[walk](C, F), some_here[walk](C).
 here_only[walk](C, F, G)    :- held_by_test[walk](C, G), could_enter[walk](C, F), needs_object[walk](F, _).
