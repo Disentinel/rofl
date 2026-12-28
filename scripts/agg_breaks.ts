@@ -130,7 +130,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "hole_of_a_reader": "hr_why[main](c,support_withdrawn)"
+   "hole_of_a_reader": "each waits for the other"
   }
  },
  {
@@ -144,7 +144,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "hole_of_a_reader": "hole[$kernel]"
+   "hole_of_a_reader": "hole-of-a-reader-3-alone.rofl was to be refused"
   }
  },
  {
