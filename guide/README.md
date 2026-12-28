@@ -36,6 +36,22 @@ what runs. They are published at
 
 ## What is new
 
+### 2.2 (28 December 2026)
+
+- **The first answer comes sooner.** It no longer waits for the world to be
+  written to disk, and the world kept is about a third of what it was. A
+  `why` finds its proof when you ask for it; a world you ask for many proofs
+  says `kept(provenance).` once and records them.
+- **An edit costs what it changes.** A program that keeps a world in
+  `rofl serve` adds a fact to 200 000 in 5 ms, where 2.1 took 6 seconds, and
+  `rofl ask` after an edit reads only the edited file.
+- **"Nothing" and "not known" are told apart.** Under an answer about code,
+  `NOT KNOWN` lists the calls the model could not follow, and a partial
+  answer says what cut it.
+- **The JavaScript model follows more**: proxies, JSX, bundles of webpack and
+  esbuild, wrapped functions, tables of functions. Of the calls joi's own
+  tests make it names 11 662 of 12 794, where it named 7 435.
+
 ### 2.1 (25 December 2026)
 
 - **Ask about code by a name.** `rofl scan src --out .rofl/code.rofl` once,

@@ -33,6 +33,7 @@ Reads:
 - from js-prototypes: [in_class](js-prototypes.rofl.md#in_class)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
+- from js-taint-checks, in the taint: [settled_in](js-taint-checks.rofl.md#settled_in)
 - from js-text: [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_then](js-text.rofl.md#x_then)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
 - from js-walk-forms: [stands_here](js-walk-forms.rofl.md#stands_here), [then_does](js-walk-forms.rofl.md#then_does)
@@ -161,10 +162,10 @@ A node is the value of a node V if [`own_read`](js-dataflow.rofl.md#own_read)(it
    - [`is_param`](js-dataflow.rofl.md#is_param)(Y, F, J) in the walk;
    - L is 0.
 
-<a id="settled_in"></a>`settled_in`(C, I, J, L) if [`settled_to`](#settled_to)(F, I, J, L) and [`runs_plain`](js-jsx.rofl.md#runs_plain)(C, F).
+`settled_in`(C, I, J, L), in the walk if [`settled_to`](#settled_to)(F, I, J, L) and [`runs_plain`](js-jsx.rofl.md#runs_plain)(C, F).
 
 `handed_by`(G, L, X) if all of:
-  - [`settled_in`](#settled_in)(C, I, J, L);
+  - [`settled_in`](js-taint-checks.rofl.md#settled_in)(C, I, J, L) in the walk;
   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
   - C [gets](js-jsx.rofl.md#arg) at an index J a node B;
   - B [holds the node](js-dataflow.rofl.md#node_of) G;

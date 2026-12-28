@@ -32,6 +32,7 @@ Reads:
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
+- from js-taint-checks, in the taint: [if_test](js-taint-checks.rofl.md#if_test)
 - from js-text, in the main: [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
 - from js-text: [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret)
 - from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [tested_at](js-walk.rofl.md#tested_at)
@@ -85,11 +86,11 @@ Reads:
 
 <a id="test_in"></a>`test_in`(S, F, O) if [`of_test`](#of_test)(S, F, O) and [`arm_param`](#arm_param)(O, F, something).
 
-<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](#stands_in)(F, something, S) and [`if_test`](#if_test)(S, G).
+<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](#stands_in)(F, something, S) and [`if_test`](js-taint-checks.rofl.md#if_test)(S, G) in the walk.
 
 `of_test`(S, F, X) if [`of_test`](#of_test)(S, F, G) and [`parent`](#parent)(G, X).
 
-<a id="if_test"></a>`if_test`(S, G) if [`oxc_k`](#oxc_k)(S, `if_statement`) and [`oxc_c`](#oxc_c)(S, `test`, 0, G).
+`if_test`(S, G), in the walk if [`oxc_k`](#oxc_k)(S, `if_statement`) and [`oxc_c`](#oxc_c)(S, `test`, 0, G).
 
 <a id="stands_in"></a>`stands_in`(F, K, S) if all of:
   - [`body`](#body)(F, B);
@@ -341,7 +342,7 @@ Declared as facts:
   - [`arm_param`](#arm_param)(E, F, J).
 
 <a id="set_anew"></a>`set_anew`(S, F, J, I, W, Held) if all of:
-  - [`if_test`](#if_test)(S, G);
+  - [`if_test`](js-taint-checks.rofl.md#if_test)(S, G) in the walk;
   - [`left_so`](#left_so)(G, F, I, W, Held);
   - [`executes_if`](#executes_if)(N, G, `truthy`);
   - [`nth`](#nth)(N, something, X);

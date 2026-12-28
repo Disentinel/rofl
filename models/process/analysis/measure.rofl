@@ -91,8 +91,8 @@ got(js, errors,  miss,  record,   525,   601, "2026-12-27").
 got(js, effects, miss,  record,  4756,  6288, "2026-12-27").   -- of the 1532 missed, 1497 have a call the model says it does not know
 got(js, calls,   extra, every,  17570, 25508, "2026-12-27").   -- hono, each route of each application asked: the rest is nearly all false
 got(js, values,  miss,  values, 33667, 33676, "2026-12-25").   -- the code the rules were mended on
-got(js, taint,   miss,  vulns,    243,   286, "2026-12-27").   -- SecBench.js: a way from a parameter to the very line
-got(js, taint,   extra, repaired,  16,    50, "2026-12-27").   -- the way is gone from the repaired version, or fewer ways are
+got(js, taint,   miss,  vulns,    270,   300, "2026-12-28").   -- SecBench.js: a way from a parameter to the very line
+got(js, taint,   extra, repaired,  43,    56, "2026-12-28").   -- the way is gone from the repaired version, or fewer ways are
 got(js, always,  lie,   counts,   395,   396, "2026-12-28").   -- koa, avvio, mocha; 498 of 608 before what follows a conditional return was a may; fastify, read for no rule, 303 of 306
 got(js, dropped, lie,   hooks,     73,    74, "2026-12-28").   -- avvio and fastify with their tests
 got(js, dropped, shy,   hooks,     73,   201, "2026-12-28").   -- the same; of the 128 it does not say, about 100 are `fastify.close()`, a promise of a package not given

@@ -25,6 +25,7 @@ Reads:
 - from js-prototypes: [field](js-prototypes.rofl.md#field), [own_layer](js-prototypes.rofl.md#own_layer)
 - from js-structure, in the code: [for_of](js-structure.rofl.md#for_of), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
+- from js-taint-checks, in the taint: [settles](js-taint-checks.rofl.md#settles)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [written](js-text.rofl.md#written), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_refuse](js-text.rofl.md#x_refuse), [x_then](js-text.rofl.md#x_then), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
 - from js-walk-copies: [empty_object](js-walk-copies.rofl.md#empty_object)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy)
@@ -32,7 +33,7 @@ Reads:
 - from js-walk-lists: [host_list](js-walk-lists.rofl.md#host_list), [list_call](js-walk-lists.rofl.md#list_call), [list_op](js-walk-lists.rofl.md#list_op)
 - from js-walk-literals: [asked](js-walk-literals.rofl.md#asked)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
-- from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [on_reject](js-walk-throws.rofl.md#on_reject), [settles](js-walk-throws.rofl.md#settles)
+- from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [on_reject](js-walk-throws.rofl.md#on_reject)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="construct"></a>`construct`
@@ -50,13 +51,13 @@ Phrases this file defines in one step, each by the sentence it stands for:
 - Fl(C) hands on at(`each`, J) if [`flat_asks`](#flat_asks)(C, something, J).
 
 A node is asked a job J if all of:
-  - [`settles`](js-walk-throws.rofl.md#settles)(R, C, 0);
+  - [`settles`](js-taint-checks.rofl.md#settles)(R, C, 0) in the walk;
   - an invocation R [gets](js-jsx.rofl.md#arg) at 0 it;
   - a node C [is asked](js-bundles.rofl.md#does) J;
   - unless [`by_caller`](js-walk-language.rofl.md#by_caller)(C, it).
 
 `lands`(X, J), in the walk if all of:
-  - [`settles`](js-walk-throws.rofl.md#settles)(R, C, 1);
+  - [`settles`](js-taint-checks.rofl.md#settles)(R, C, 1) in the walk;
   - an invocation R [gets](js-jsx.rofl.md#arg) at 0 a node X;
   - a node C [is asked](js-bundles.rofl.md#does) at(`rejected`, J).
 

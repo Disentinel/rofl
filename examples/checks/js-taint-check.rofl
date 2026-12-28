@@ -1,6 +1,8 @@
 -- js-taint-check.rofl — an outside input that reaches a sink (world js_taint), over examples/checks/taint/src: each
--- function of app.js is a case, `tainted_*` owes a path from the input it reads to a sink and `clean_*` owes none.
+-- function of app.js and checks.js is a case, `tainted_*` owes a path from the input it reads to a sink and `clean_*` owes none.
 case_fn(F, Name) :- fn_name[code](F, Name), at[tree](F, "src/app.js", _).
+case_fn(F, Name) :- fn_name[code](F, Name), at[tree](F, "src/checks.js", _).
+case_fn(F, Name) :- fn_name[code](F, Name), at[tree](F, "src/fields.js", _).
 case_of(Src, Name) :- tainted[taint](_, Src, _), inside[tree](F, Src), case_fn(F, Name).
 owes_taint(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "tainted".
 owes_clean(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "clean".
@@ -16,4 +18,16 @@ taint_extra(Name) :- owes_clean(Name), taint_found(Name).
 taint_path(Name, K, File, Line) :- tainted[taint](S, Src, K), case_of(Src, Name), at[tree](S, File, Line).
 -- what each function of the fixture hands to a sink of its parameters
 param_sink(Name, I, K) :- sinks_arg[taint](F, I, _, K), fn_name[code](F, Name).
+-- ways.js: a parameter every caller has checked is no way in, `held_*`; `open_*` is one, and both are a way of the function itself
+way_fn(F, Name, P) :- fn_name[code](F, Name), at[tree](F, "src/ways.js", _), P is str_pre(Name, "_").
+way_found(F) :- way_in[taint](F, _, _, _).
+way_of_it(F) :- sinks_arg[taint](F, _, _, _).
+taint_missing(Name) :- way_fn(F, Name, "open"), not way_found(F).
+taint_missing(Name) :- way_fn(F, Name, "held"), not way_of_it(F).
+taint_extra(Name) :- way_fn(F, Name, "held"), way_found(F).
+-- fields.js: the sink of each method of Keeper is reached from the constructor
+field_sink("show"). field_sink("count"). field_sink("first"). field_calm("calm").
+sink_in(Name) :- sinks_arg[taint](_, _, S, command), at[tree](S, "src/fields.js", _), inside[tree](F, S), fn_name[code](F, Name).
+taint_missing(Name) :- field_sink(Name), not sink_in(Name).
+taint_extra(Name) :- field_calm(Name), sink_in(Name).
 alarm(taint_missing).  alarm(taint_extra).

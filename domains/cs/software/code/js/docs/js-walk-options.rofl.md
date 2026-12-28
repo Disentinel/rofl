@@ -26,6 +26,7 @@ Reads:
 - from js-named-calls: [filled_here](js-named-calls.rofl.md#filled_here), [run_as](js-named-calls.rofl.md#run_as)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
+- from js-taint-checks, in the taint: [put_later](js-taint-checks.rofl.md#put_later)
 - from js-text: [elof](js-text.rofl.md#elof), [written](js-text.rofl.md#written)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-forms: [from_table](js-walk-forms.rofl.md#from_table), [in_sight_table](js-walk-forms.rofl.md#in_sight_table), [key_goes_along](js-walk-forms.rofl.md#key_goes_along), [table_at](js-walk-forms.rofl.md#table_at), [table_fn](js-walk-forms.rofl.md#table_fn)
@@ -61,9 +62,9 @@ Phrases this file defines in one step, each by the sentence it stands for:
   - a node X [reads a key of](js-structure.rofl.md#object_of) a node T;
   - T [holds the node](js-dataflow.rofl.md#node_of) O;
   - [`table_fn`](js-walk-forms.rofl.md#table_fn)(O, something);
-  - unless [`put_later`](#put_later)(O).
+  - unless [`put_later`](js-taint-checks.rofl.md#put_later)(O) in the walk.
 
-<a id="put_later"></a>`put_later`(O) if all of:
+`put_later`(O), in the walk if all of:
   - [`assign`](#assign)(something, L, something);
   - a node L [reads a key of](js-structure.rofl.md#object_of) a node T;
   - T [holds the node](js-dataflow.rofl.md#node_of) O;

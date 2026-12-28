@@ -12,7 +12,7 @@ use std::io::{Read, Write};
 use std::sync::{Barrier, Mutex};
 use std::time::{Duration, Instant};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshckp3");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshckp4");
 const PART: u64 = u64::from_le_bytes(*b"meshckw3");
 
 pub type Gone = Vec<Option<(usize, u64)>>;
@@ -113,8 +113,10 @@ impl Ckpt {
         let tmp = format!("{}.tmp", part_path(&self.path, cx.me));
         let mut f = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(&tmp)?);
         let mut err = Ok(());
+        let mut sum = super::image::Sum::default();
         let mut put = |ws: &[u64]| {
             if err.is_ok() {
+                sum.add(ws);
                 err = ws.iter().try_for_each(|w| f.write_all(&w.to_le_bytes()));
             }
         };
@@ -130,17 +132,20 @@ impl Ckpt {
         resume::put(prog, &Vec::new(), &[cx.sets.as_slice()], &[&held], false, &mut put, &mut Vec::new());
         (cx.founded, cx.folded, cx.counts) = (held.founded, held.folded, held.counts);
         err?;
+        f.write_all(&sum.end().to_le_bytes())?;
         f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
         // (the values the rows name, once for all the workers: each naming its own held nearly all of them)
         if cx.me == 0 {
             let mut f = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(format!("{}.dict.tmp", self.path))?);
-            let mut err = Ok(());
+            let (mut err, mut sum) = (Ok(()), super::image::Sum::default());
             super::val::dict().put_all(&mut |ws| {
                 if err.is_ok() {
+                    sum.add(ws);
                     err = ws.iter().try_for_each(|w| f.write_all(&w.to_le_bytes()));
                 }
             });
             err?;
+            f.write_all(&sum.end().to_le_bytes())?;
             f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
         }
         Ok(())
@@ -239,7 +244,7 @@ pub fn read(path: &str, prog: &Program, of: u64, workers: usize) -> Result<Optio
             return Err(bad());
         }
         let gone = rest[..3 * ng as usize].chunks(3).map(|g| (g[0] == 1).then_some((g[1] as usize, g[2]))).collect();
-        let st = resume::decode(prog, 1, &rest[3 * ng as usize..], None)?;
+        let st = resume::fit(prog, 1, resume::read(prog, &rest[3 * ng as usize..], None)?)?;
         if st.rules != (0, 0) {
             return Err("its rules are not these".into());
         }
@@ -250,6 +255,7 @@ pub fn read(path: &str, prog: &Program, of: u64, workers: usize) -> Result<Optio
 }
 
 /// The words of a file, read in pieces into a column: a state larger than the heap is read as it is written.
+/// The words of the file at `path` before the sum that ends it, which is theirs.
 fn words(path: &str) -> std::io::Result<Vec<u64>> {
     let mut f = std::fs::File::open(path)?;
     let n = f.metadata()?.len() as usize / 8;
@@ -269,6 +275,9 @@ fn words(path: &str) -> std::io::Result<Vec<u64>> {
             k += m;
         }
         out.extend(b[..k].chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())));
+    }
+    if out.pop() != Some(super::image::sum(&out)) {
+        return Err(std::io::Error::other("the file is damaged: its bytes are not the ones written"));
     }
     Ok(out)
 }

@@ -13,13 +13,16 @@
 --   tainted[taint](S, Src, K)  the sink call S is handed what the input Src gave; K what kind of sink
 --   input_lost[taint](C, Src)  the input Src is handed to C, and what C does with it is not known
 --   sinks_arg[taint](F, I, S, K)  the function F hands its parameter I to the sink S (through what it calls too)
+--   way_in[taint](F, I, S, K)     ... and somebody outside the program, or a caller that did not check it, hands it that
 --   config_read[taint](Name, R)   R reads the setting or environment variable Name
 --   config_use[taint](Name, R, U) the value R read goes to U: a call handed it, a test of it, a field holding it read back
 --   config_set[taint](Name, V)    V is put under the name Name (`env[NAME] = V`, `{ NAME: V }`)
 --
+-- K is `command` (what a shell reads, or the program started), `argument` (what a program started without a shell is handed),
+-- `code`, `path` or `request`. A check or a cleaning on the way ends it for the kinds it is good for (js-taint-checks.rofl).
 -- `rofl why 'tainted(S, Src, K)'` is the path. A value that becomes a number (`Number(x)`, `parseInt`, `x.length`,
 -- `a - b`) carries nothing: those cut the path. An outside library with no row in the tables carries nothing either,
--- and nor do `this` and the fields of instances: what the model does not follow it does not claim, and a call that took
+-- and nor does a field of an object read outside its class: what the model does not follow it does not claim, and a call that took
 -- an input from it is named (`input_lost[taint](C, Src)`).
 
 imports(taint, value). imports(taint, code). imports(taint, flow). imports(taint, tree). imports(taint, effect).
@@ -57,77 +60,185 @@ input_call[taint](C, K) :- source_call[taint](C, K).
 input_call[taint](C, network) :- made_as[effect](C, T), server_api[taint](T).
 input_call[taint](C, network) :- api_mcall[effect](C, T, _), server_api[taint](T).
 source[taint](C, K) :- input_call[taint](C, K), hands_fn[taint](C, _).
-carries[taint](U, src(C)) :- input_call[taint](C, _), hands_fn[taint](C, F), param_use[flow](F, _, U).
+comes[taint](U, src(C)) :- input_call[taint](C, _), hands_fn[taint](C, F), param_use[flow](F, _, U).
 -- a method called on a value that carries an input (`process.stdin.on('data', f)`) hands f what the value holds
-carries[taint](U, L) :- carries[taint](O, L), object_of[code](M, O), callee[value](C, M), hands_fn[taint](C, F),
-                        param_use[flow](F, _, U).
+comes[taint](U, L) :- carries[taint](O, L), object_of[code](M, O), callee[value](C, M), hands_fn[taint](C, F),
+                      param_use[flow](F, _, U).
 
 -- A PARAMETER IS ITS FUNCTION'S OWN LABEL: what the body does with it is said once (the summary)
-carries[taint](U, arg(F, I)) :- param_of[flow](F, I, Name), param_use[flow](F, Name, U).
+comes[taint](U, arg(F, I)) :- param[walk](U, F, I).
+
+-- WHAT COMES TO A PLACE AND WHAT IT CARRIES ON. A read of a name, a member or a call may stand where a check has passed, or
+-- clean what it gives (js-taint-checks.rofl, `cut`): from there an input goes on for the kinds of sink it is still a danger
+-- to, one row each, `only(K, L)`, and a second check takes away from what the first left
+carries[taint](E, L) :- comes[taint](E, L), not cutting[taint](E).
+carries[taint](E, only(K, L)) :- comes[taint](E, L), cutting[taint](E), said_of_all[taint](L), taint_kind(K), not cut[taint](E, K).
+carries[taint](E, only(K, L)) :- comes[taint](E, only(K, L)), cutting[taint](E), not cut[taint](E, K).
+carries[taint](E, cfg(R)) :- comes[taint](E, cfg(R)), cutting[taint](E).
+carries[taint](E, cfgin(R)) :- comes[taint](E, cfgin(R)), cutting[taint](E).
+carries[taint](E, of(K, L)) :- comes[taint](E, of(K, L)), cutting[taint](E).
+carries[taint](E, L) :- carries[taint](X, L), fresh[taint](E, X).
 
 -- WHERE A VALUE GOES, as the value layer reads it: a name, an assignment, a parenthesis, an arm, an await, a pattern
-carries[taint](E, L) :- carries[taint](Init, L), binder[code](D, Name, Init, File), binder_read[code](D, Name, File, E).
-carries[taint](E, L) :- carries[taint](Src, L), assigned[code](A, _, Name, Src, File), assign_binder[code](A, D),
-                        binder_read[code](D, Name, File, E).
-carries[taint](U, L) :- carries[taint](Src, L), assigned[code](A, _, Name, Src, _), assign_param[flow](A, F),
-                        param_use[flow](F, Name, U).
-carries[taint](E, L) :- carries[taint](Src, L), assign_reaches_unscoped[flow](E, Src).
-carries[taint](E, L) :- carries[taint](X, L), passes[value](E, X).
-carries[taint](E, L) :- carries[taint](X, L), gives[value](E, X).
-carries[taint](E, L) :- carries[taint](X, L), awaits[value](E, X).
-carries[taint](U, L) :- carries[taint](X, L), decl_value[flow](D, X), bare_binder[code](D, Name, File),
-                        binder_read[code](D, Name, File, U).
+comes[taint](E, L) :- carries[taint](X, L), takes[walk](E, X).
+comes[taint](E, L) :- carries[taint](V, L), put_back[taint](E, V).
 carries[taint](T, L) :- carries[taint](X, L), whole[taint](L), pat_src[flow](R, X), pat_in[code](R, _, T).
-carries[taint](E, L) :- carries[taint](T, L), pat_local[code](D, Local, T, File), binder_read[code](D, Local, File, E).
+-- `x += v` holds v, and what is read of x after it
+carries[taint](A, L) :- carries[taint](X, L), binary[value](A, "+", _, X), assign[value](A, _, _).
+comes[taint](E, L) :- carries[taint](A, L), cw_binder[code](A, D), binder_read[code](D, _, _, E), not write_misses[flow](A, E).
+comes[taint](U, L) :- carries[taint](A, L), cw_param[flow](A, F), open_write[code](A, T), ref[value](T, Name), param_use[flow](F, Name, U), not write_misses[flow](A, U).
 
 -- WHAT IS MADE FROM IT: a sum (a string joined), a template, a member read off it and a method called on it, what
 -- holds it (an object or an array literal), what an outside function with no effect makes of it
 carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", X, _).
 carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", _, X).
 carries[taint](E, L) :- carries[taint](X, L), template_part[value](E, _, X).
-carries[taint](M, L) :- carries[taint](O, L), whole[taint](L), object_of[code](M, O), not number_read[taint](M).
-carries[taint](C, L) :- carries[taint](M, L), callee[value](C, M).
+comes[taint](M, L) :- carries[taint](O, L), whole[taint](L), object_of[code](M, O), not number_read[taint](M).
+comes[taint](C, L) :- carries[taint](M, L), callee[value](C, M).
 carries[taint](O, L) :- carries[taint](X, L), said_of_all[taint](L), obj_prop[code](O, _, X).
+carries[taint](O, only(K, L)) :- carries[taint](X, only(K, L)), obj_prop[code](O, _, X).
 carries[taint](A, L) :- carries[taint](X, L), array_elem[flow](A, _, X).
 carries[taint](A, L) :- carries[taint](X, L), after_spread[flow](A, X).
-carries[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
+comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
                         not taint_cut(R, K), not taint_cut_root(R).
+-- (`path.resolve` reads the folder it runs in, and gives the path back all the same)
+comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), orders[taint](C).
+-- a function of the language that writes a text over
+comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, 0, A), callee[value](C, N), free_global[code](N, G, _), taint_text_of(G).
+edb(taint_text_of). taint_text_of("decodeURIComponent"). taint_text_of("decodeURI"). taint_text_of("unescape"). taint_text_of("escape").
+taint_text_of("encodeURI"). taint_text_of("encodeURIComponent"). taint_text_of("String").
 -- a method of the language gives back what it is handed (`s.replace(p, x)`, `s.concat(x)`), unless a yes, no or number
-carries[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), es_on[effect](C, G, K), lib_instance_returns(G, K, R), holds_text(R).
+comes[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), es_on[effect](C, G, K), lib_instance_returns(G, K, R), holds_text(R).
 holds_text("String"). holds_text("Array").
 -- an input makes tainted the whole object it is put in, a setting only the key it is put under (`of(Key, L)`, below)
 said_of_all[taint](src(S)) :- source[taint](S, _).
 said_of_all[taint](arg(F, I)) :- param_of[flow](F, I, _).
 whole[taint](L) :- said_of_all[taint](L).
+whole[taint](only(K, L)) :- carries[taint](_, only(K, L)).
 whole[taint](cfg(R)) :- config_read[taint](_, R).
 whole[taint](cfgin(R)) :- config_read[taint](_, R).
 number_read[taint](M) :- selects[flow](M, Key), taint_number_key(Key).
 
 -- ACROSS A CALL OF THE CORPUS, by the callee's summary: the parameters its result carries, and the inputs it returns
 ret_arg[taint](F, I) :- returns[flow](F, E), carries[taint](E, arg(F, I)).
-carries[taint](C, L) :- may_run[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A), carries[taint](A, L).
-carries[taint](C, src(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, src(S)).
+ret_for[taint](F, I, K) :- returns[flow](F, E), carries[taint](E, only(K, arg(F, I))).
+comes[taint](C, L) :- may_run[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A), carries[taint](A, L).
+comes[taint](C, only(K, L)) :- may_run[code](C, F), ret_for[taint](F, I, K), arg_at[flow](C, I, A), carries[taint](A, L), said_of_all[taint](L).
+comes[taint](C, only(K, L)) :- may_run[code](C, F), ret_for[taint](F, I, K), arg_at[flow](C, I, A), carries[taint](A, only(K, L)).
+comes[taint](C, src(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, src(S)).
+comes[taint](C, only(K, src(S))) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, only(K, src(S))).
 
--- THE SINKS: the argument that says what a call does outside (every argument of a process started), and what runs
--- as code
-sink_arg[taint](C, A, K) :- call_effect[effect](C, E), taint_sink(E, K), arg_at[flow](C, 0, A).
-sink_arg[taint](C, A, command) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, _, A).
-sink_arg[taint](C, A, code) :- callee[value](C, N), free_global[code](N, G, _), taint_code_global(G), arg_at[flow](C, _, A).
-hit[taint](S, L, K) :- sink_arg[taint](S, A, K), carries[taint](A, L).
+-- THROUGH A FIELD OF AN OBJECT OF A CLASS. What one method puts there (`this.file = f`, `this.opts.file = f`) another reads:
+-- the parameter of the first is then a way to a sink of the second. All objects of the class are one here. The label stays
+-- with the class: it goes out through a return only to a call of the method on the same object
+own_this[taint](T, CD) :- in_class[walk](T, CD).
+own_this[taint](X, CD) :- in_class[walk](T, CD), takes[walk](X, T).
+at_field[taint](E, CD, K) :- own_this[taint](O, CD), object_of[code](E, O), selects[flow](E, K).
+at_field[taint](E, CD, in(K, K2)) :- at_field[taint](O, CD, K), string is type_of(K), object_of[code](E, O), selects[flow](E, K2).
+field_put[taint](CD, K, L, V) :- at_field[taint](L, CD, K), assign[value](A, L, V), plain_assign[flow](A).
+field_got[taint](R, V) :- field_put[taint](CD, K, _, V), at_field[taint](R, CD, K), not field_put[taint](_, _, R, _).
+comes[taint](R, L) :- carries[taint](V, L), field_got[taint](R, V), said_of_all[taint](L).
+comes[taint](R, only(K, L)) :- carries[taint](V, only(K, L)), field_got[taint](R, V).
+held_in[taint](CD, F, I) :- field_put[taint](CD, _, _, V), carries[taint](V, arg(F, I)).
+held_in[taint](CD, F, I) :- field_put[taint](CD, _, _, V), carries[taint](V, only(_, arg(F, I))).
+own_call[taint](C, CD, M) :- own_this[taint](O, CD), member_call[flow](C, O, _), may_run[code](C, M).
+own_call[taint](R, CD, M) :- own_this[taint](O, CD), object_of[code](R, O), selects[flow](R, K), field[walk](CD, K, M), getter[value](M, M).
+comes[taint](C, arg(F, I)) :- own_call[taint](C, CD, M), held_in[taint](CD, F, I), F != M, returns[flow](M, E), carries[taint](E, arg(F, I)).
+comes[taint](C, only(K, arg(F, I))) :- own_call[taint](C, CD, M), held_in[taint](CD, F, I), F != M, returns[flow](M, E),
+                                       carries[taint](E, only(K, arg(F, I))).
+
+-- THE SINKS: the argument that says what a call does outside, and what runs as code. A process is started by a command
+-- line a shell reads (`exec`), where any text is a command, or by a program and a list of arguments (`execFile`, `spawn`),
+-- where the program is a command and the list is no more than what that program makes of it (`argument`), unless the
+-- program is a shell itself or the options ask for one
+sink_arg[taint](C, A, K) :- call_effect[effect](C, E), taint_sink(E, K), K != command, arg_at[flow](C, 0, A).
+sink_arg[taint](C, A, command) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, 0, A).
+sink_arg[taint](C, A, command) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, 1, A), by_shell[taint](C).
+sink_arg[taint](C, A, argument) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, 1, A), not by_shell[taint](C), not reads_line[taint](C).
+sink_arg[taint](C, A, code) :- callee[value](C, N), runs_text[taint](N), arg_at[flow](C, _, A).
+sink_arg[taint](C, A, code) :- api_at[effect](C, R, K), taint_code_call(R, K), arg_at[flow](C, 0, A).
+edb(taint_line). edb(taint_shell). edb(taint_code_call).
+taint_line("exec"). taint_line("execSync"). taint_line("command"). taint_line("commandSync"). taint_line("execaCommand").
+taint_line("execaCommandSync"). taint_line("fork").
+reads_line[taint](C) :- api_at[effect](C, _, K), taint_line(K).
+by_shell[taint](C) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, 0, A), lit_of[flow](A, V), taint_shell(V).
+by_shell[taint](C) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, _, O), node_of[flow](O, N), member_value[flow](N, "shell", V), not truth_of[code](V, falsy).
+by_shell[taint](C) :- api_at[effect](C, _, "$"), call_effect[effect](C, proc_spawn).
+taint_shell("sh"). taint_shell("bash"). taint_shell("zsh"). taint_shell("dash"). taint_shell("/bin/sh"). taint_shell("/bin/bash").
+taint_shell("/bin/zsh"). taint_shell("cmd"). taint_shell("cmd.exe"). taint_shell("powershell"). taint_shell("powershell.exe").
+taint_shell("pwsh"). taint_shell("ssh"). taint_shell("eval"). taint_shell("osascript").
+-- `eval`, also as `(0, eval)(s)` and under another name
+runs_text[taint](N) :- free_global[code](N, G, _), taint_code_global(G).
+runs_text[taint](N) :- api_root[effect](N, G, ""), taint_code_global(G).
+runs_text[taint](N) :- takes[walk](N, X), runs_text[taint](X).
+taint_code_call("vm", "runInContext"). taint_code_call("vm", "runInNewContext"). taint_code_call("vm", "runInThisContext").
+taint_code_call("vm", "Script"). taint_code_call("vm", "createScript"). taint_code_call("vm", "compileFunction").
+taint_code_call("vm", "SourceTextModule").
+hit[taint](S, L, K) :- sink_arg[taint](S, A, K), carries[taint](A, L), said_of_all[taint](L).
+hit[taint](S, L, K) :- sink_arg[taint](S, A, K), carries[taint](A, only(K, L)).
 
 tainted[taint](S, Src, K) :- hit[taint](S, src(Src), K).
 sinks_arg[taint](F, I, S, K) :- hit[taint](S, arg(F, I), K).
 sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
                                 carries[taint](A, arg(G, J)).
+sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
+                                carries[taint](A, only(K, arg(G, J))).
 tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
                              carries[taint](A, src(Src)).
+tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
+                             carries[taint](A, only(K, src(Src))).
+
+-- FROM THE OUTSIDE OF THE PROGRAM. `sinks_arg` says what a function does with whatever it is handed, and a check in its
+-- caller changes nothing there. `way_in[taint](F, I, S, K)` leaves out the function that every caller found hands a
+-- parameter checked for K, or fixed, itself or further up. What nobody in the corpus calls, what a file nobody imports or
+-- a package's entry gives out, and what is handed something whose origin is not known, stay
+way_in[taint](F, I, S, K) :- sinks_arg[taint](F, I, S, K), way_open[taint](F, I, K).
+way_asked[taint](F, I, K) :- sinks_arg[taint](F, I, _, K).
+way_open[taint](F, I, K) :- way_asked[taint](F, I, K), not way_checked[taint](F, I, K).
+way_open[taint](F, I, K) :- way_asked[taint](F, I, K), given_out[taint](F).
+way_open[taint](F, I, K) :- handed_for[taint](F, I, K, A), not origin_known[taint](A, K).
+way_open[taint](F, I, K) :- way_up[taint](F, I, K, G, J), way_open[taint](G, J, K).
+way_checked[taint](F, I, K) :- handed_for[taint](F, I, K, A), handed_checked[taint](A, K).
+way_checked[taint](F, I, K) :- way_up[taint](F, I, K, G, J), way_checked[taint](G, J, K).
+handed_for[taint](F, I, K, A) :- way_asked[taint](F, I, K), may_run[code](C, F), arg_at[flow](C, I, A).
+way_arg[taint](A, K) :- handed_for[taint](_, _, K, A).
+way_up[taint](F, I, K, G, J) :- handed_for[taint](F, I, K, A), carries[taint](A, arg(G, J)).
+way_up[taint](F, I, K, G, J) :- handed_for[taint](F, I, K, A), carries[taint](A, only(K, arg(G, J))).
+handed_checked[taint](A, K) :- way_arg[taint](A, K), cut[taint](A, K).
+handed_checked[taint](A, K) :- way_arg[taint](A, K), carries[taint](A, only(_, _)), not still_handed[taint](A, K).
+still_handed[taint](A, K) :- way_arg[taint](A, K), carries[taint](A, only(K, _)).
+still_handed[taint](A, K) :- way_arg[taint](A, K), carries[taint](A, L), said_of_all[taint](L).
+origin_known[taint](A, K) :- still_handed[taint](A, K).
+origin_known[taint](A, K) :- handed_checked[taint](A, K).
+origin_known[taint](A, K) :- way_arg[taint](A, K), written_here[taint](A).
+written_here[taint](E) :- text_here[taint](E).
+written_here[taint](C) :- orders[taint](C), not ordered_other[taint](C).
+written_here[taint](E) :- fixed_read[code](E, X), written_here[taint](X).
+written_here[taint](E) :- bin_op[code](E, "+", X, Y), written_here[taint](X), written_here[taint](Y).
+ordered_other[taint](C) :- orders[taint](C), arg_at[flow](C, _, A), not text_here[taint](A), not folder_here[taint](A).
+-- (`path.join(ROOT, 'a.html')` where ROOT is `path.join(__dirname, 'files')`)
+folder_here[taint](E) :- fixed_read[code](E, X), orders[taint](X), not ordered_two[taint](X).
+folder_here[taint](E) :- fixed_read[code](E, X), text_here[taint](X).
+ordered_two[taint](C) :- orders[taint](C), arg_at[flow](C, _, A), not text_here[taint](A).
+text_here[taint](E) :- literal[value](E, _).
+text_here[taint](E) :- free_global[code](E, G, _), taint_here(G).
+edb(taint_here). taint_here("__dirname"). taint_here("__filename").
+given_out[taint](F) :- way_asked[taint](F, _, _), cjs_exports[flow](File, F), outer_file[taint](File).
+given_out[taint](F) :- way_asked[taint](F, _, _), cjs_exports[flow](File, O), member_value[flow](O, _, F), outer_file[taint](File).
+given_out[taint](F) :- way_asked[taint](F, _, _), exported_fn[code](F), at[tree](F, File, _), outer_file[taint](File).
+given_out[taint](F) :- way_asked[taint](F, _, _), node_of[flow](A, F), arg_at[flow](C, _, A), external_call[code](C, _).
+outer_file[taint](T) :- entry_file[code](T).
+outer_file[taint](T) :- program[tree](_, T), not brought_in[taint](T).
+brought_in[taint](T) :- module_target[code](_, T).
 
 -- WHERE THE PATH IS LOST: the input is handed to a call, or a method is called on it, and what that call does with it nobody
 -- says (no function of the program found, no row of the tables). No path past C is not "it stops there"
-input_lost[taint](C, Src) :- blind_call[effect](C), arg_at[flow](C, _, A), carries[taint](A, src(Src)), not sink_arg[taint](C, A, _).
-input_lost[taint](C, Src) :- api_at[effect](C, _, _), not api_said[effect](C), arg_at[flow](C, _, A), carries[taint](A, src(Src)), not sink_arg[taint](C, A, _).
+holds_input[taint](A, S) :- carries[taint](A, src(S)).
+holds_input[taint](A, S) :- carries[taint](A, only(_, src(S))).
+input_lost[taint](C, Src) :- blind_call[effect](C), arg_at[flow](C, _, A), holds_input[taint](A, Src), not sink_arg[taint](C, A, _).
+input_lost[taint](C, Src) :- api_at[effect](C, _, _), not api_said[effect](C), arg_at[flow](C, _, A), holds_input[taint](A, Src), not sink_arg[taint](C, A, _).
 -- ... or is put into a list, a Map or a Set, and who takes it out is not followed
-input_lost[taint](C, Src) :- es_on[effect](C, _, K), puts_in(K), arg_at[flow](C, _, A), carries[taint](A, src(Src)).
+input_lost[taint](C, Src) :- es_on[effect](C, _, K), puts_in(K), arg_at[flow](C, _, A), holds_input[taint](A, Src).
 puts_in("push"). puts_in("unshift"). puts_in("splice"). puts_in("fill"). puts_in("set"). puts_in("add").
 short_by[fixpointplan](tainted, taint, "input_lost[taint](AtCall, $2)", "the input is handed to that call, and what it does with it is not known: a path may go on from there").
 
