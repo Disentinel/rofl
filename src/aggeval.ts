@@ -1224,7 +1224,7 @@ export class AggEval {
     this.tags = readTags(this.store, decls);
     const low = lowerTags(this.tags, decoded.rules);
     const cells = new Set([...decls.map(([r]) => r), ...tagsAsLattices(this.tags).map(([r]) => r)]);
-    const unf = unfoldViews(declaredOf(this.store, 'view'), low.rules, (r) => cells.has(r), this.wellFounded, new Set([...declaredOf(this.store, 'nearest'), ...closureNames(this.store)]), new Set(this.store.relAll(IFACE.asks).flatMap((f) => (f.args[0]?.k === 'a' ? [f.args[0].name] : []))));
+    const unf = unfoldViews(declaredOf(this.store, 'view'), low.rules, (r) => cells.has(r), this.wellFounded, new Set([...declaredOf(this.store, 'nearest'), ...closureNames(this.store)]), new Set(this.store.relAll(IFACE.asks).flatMap((f) => (f.args[0]?.k === 'a' ? [f.args[0].name] : []))), (rel) => [...new Set(this.store.relAll(rel).filter((f) => f.base).map((f) => f.persp))]);
     const rules = unf.rules;
     this.tagChanged = new Set([...low.changed, ...unf.changed]);
     this.viewReason = unf.reasons;

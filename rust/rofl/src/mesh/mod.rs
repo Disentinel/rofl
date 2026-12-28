@@ -1409,6 +1409,7 @@ pub fn main(args: Vec<String>) {
     // what a world that takes its changes itself says its cells sealed at
     let mut rounds: Option<warm::Rounds> = None;
     let mut called: std::collections::HashSet<String> = Default::default();
+    let mut view_turns: std::collections::HashSet<String> = Default::default();
     let mut files = Vec::new();
     let mut args = argv();
     while let Some(a) = args.next() {
@@ -1577,6 +1578,7 @@ pub fn main(args: Vec<String>) {
         by_file = w.as_mut().ok().and_then(|w| w.files.take());
         if let Ok(w) = &mut w {
             called = w.session.eval.view_names();
+            view_turns = w.session.eval.view_turns();
             // (and those a declaration keeps no rows of: that there are none is no answer)
             let sealed = crate::program::sealed_rels(&mut w.session.eval);
             called.extend(sealed.iter().map(|r| w.session.eval.h.name(*r).to_string()));
@@ -2159,6 +2161,7 @@ pub fn main(args: Vec<String>) {
             p.faulted_at = (0..p.rules.len()).map(|_| Default::default()).collect();
             p.called = std::mem::take(&mut called);
             p.unfolds = std::mem::take(&mut unfolds);
+            p.view_turns = std::mem::take(&mut view_turns);
             p
         }
         // the calls of a relation answered on demand that a reader beside them asks under a negation make a cycle
