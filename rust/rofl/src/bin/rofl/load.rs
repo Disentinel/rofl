@@ -515,6 +515,12 @@ fn question_slot(o: &Opts, world: &[String]) -> Option<String> {
 fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record)>, implicit: bool) {
     let mut o = parse(json, &args, implicit);
     rofl::mesh::SAID_AS_JSON.store(o.json, std::sync::atomic::Ordering::Relaxed);
+    // (refused before the world is evaluated: over 3000 files that took a minute to say it)
+    if let (true, [Q::Why(l) | Q::WhyAll(l)]) = (implicit, &o.qs[..]) {
+        if !rofl::mesh::named_whole(l) {
+            fail(json, QUESTION_REFUSED, &format!("{}: it explains one row, and `{}` leaves a variable open. `rofl ask --json '{}'` gives the rows, their values as a why takes them; put one row's in", rofl::mesh::UNGROUND, l.trim(), l.trim()));
+        }
+    }
     if let (true, None, false, [Q::Ask(l)]) = (implicit, &o.out, sarif(), &o.qs[..]) {
         let beside = crate::mentions::beside(l, &o.files);
         o.unsaid = crate::unsaid::beside(l, &o.files);
@@ -604,10 +610,15 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // can not start, are taken on from the kept state)
         let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && !took.iter().any(|t| t.ends_with(" (gone)")));
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_))) && std::env::var_os("ROFL_MESH_ROWS").is_none();
-        // (a relation the kept world holds is one the files name: an empty answer says after it why it is)
+        // (a relation the kept world holds, asked with its number of arguments, is one the files name: an empty answer says
+        // after it why it is)
         let held = || {
+            let known = |i: &rofl::mesh::image::Image, q: &str| {
+                let name = q.split(['(', '[']).next().unwrap_or(q).trim();
+                i.holds(name) && q.find('(').and_then(|at| crate::cannot::count(&q[at..])).is_some_and(|n| i.takes(name, n))
+            };
             let from = RESUME_FROM.lock().unwrap().as_ref().map(|r| r.0.clone());
-            from.and_then(|f| rofl::mesh::image::read(&f).ok()).is_some_and(|i| to_read(&o)[1..].iter().all(|q| i.holds(q.split(['(', '[']).next().unwrap_or(q).trim())))
+            from.and_then(|f| rofl::mesh::image::read(&f).ok()).is_some_and(|i| to_read(&o)[1..].iter().all(|q| known(&i, q)))
         };
         // (nor one kept without its state for an unknown no change says again, which it would evaluate whole and then decline)
         let unknowns = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.state().is_none_or(<[u64]>::is_empty) && i.whole_for(&[]).is_ok() && rofl::mesh::ask::unknowns(&i.rows_for(&[])));
@@ -1947,7 +1958,8 @@ fn refuse_unknown(o: &Opts) -> bool {
     if o.files.iter().any(|f| std::fs::metadata(f).is_ok_and(|m| !m.is_file())) { return false; }
     let mut texts = None;
     let mut said = Vec::new();
-    for q in &o.qs {
+    // (what is asked beside a question for the reading of its answer does not keep it from being refused)
+    for q in &o.qs[..o.qs.len() - o.beside] {
         let Q::Ask(l) = q else { return false };
         let Some(e) = cannot(o, &mut texts, l) else { return false };
         said.push(e);

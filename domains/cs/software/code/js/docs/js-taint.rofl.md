@@ -45,7 +45,7 @@ Reads:
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-controlflow, in the code: [exported_fn](js-controlflow.rofl.md#exported_fn)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [assigned](js-dataflow.rofl.md#assigned), [bare_binder](js-dataflow.rofl.md#bare_binder), [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [cw_binder](js-dataflow.rofl.md#cw_binder), [fixed_read](js-dataflow.rofl.md#fixed_read), [free_global](js-dataflow.rofl.md#free_global), [given_out](js-dataflow.rofl.md#given_out), [obj_prop](js-dataflow.rofl.md#obj_prop), [pat_in](js-dataflow.rofl.md#pat_in), [pat_local](js-dataflow.rofl.md#pat_local), [truth_of](js-dataflow.rofl.md#truth_of)
-- from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [class_method_of](js-dataflow.rofl.md#class_method_of), [cw_param](js-dataflow.rofl.md#cw_param), [decl_value](js-dataflow.rofl.md#decl_value), [init_read](js-dataflow.rofl.md#init_read), [input_of](js-dataflow.rofl.md#input_of), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [pat_src](js-dataflow.rofl.md#pat_src), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [spread_src](js-dataflow.rofl.md#spread_src), [this_host](js-dataflow.rofl.md#this_host), [write_misses](js-dataflow.rofl.md#write_misses)
+- from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [class_method_of](js-dataflow.rofl.md#class_method_of), [cw_param](js-dataflow.rofl.md#cw_param), [decl_value](js-dataflow.rofl.md#decl_value), [default_object](js-dataflow.rofl.md#default_object), [init_read](js-dataflow.rofl.md#init_read), [input_of](js-dataflow.rofl.md#input_of), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [pat_src](js-dataflow.rofl.md#pat_src), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [spread_src](js-dataflow.rofl.md#spread_src), [this_host](js-dataflow.rofl.md#this_host), [write_misses](js-dataflow.rofl.md#write_misses)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-guards, in the gate: [field_put](js-guards.rofl.md#field_put)
@@ -1001,6 +1001,15 @@ Declared as facts:
   - [`cfg_has`](#cfg_has)(V, L);
   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node V;
   - a node X [holds the node](js-dataflow.rofl.md#node_of) O;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(R, X, Key);
+  - unless [`callee`](js-jsx.rofl.md#callee)(something, R) in the value.
+
+> (the settings object a module exports as default, `import env from './environment'`: read there at its members alone)
+
+`cfg_field`(R, L) if all of:
+  - [`cfg_has`](#cfg_has)(V, L);
+  - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node V;
+  - [`default_object`](js-dataflow.rofl.md#default_object)(X, O);
   - [`member_key`](js-dataflow.rofl.md#member_key)(R, X, Key);
   - unless [`callee`](js-jsx.rofl.md#callee)(something, R) in the value.
 

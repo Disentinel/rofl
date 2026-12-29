@@ -784,6 +784,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", import_loca
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", default_value).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", default_object).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", default_import).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", default_named).
 unit_concludes("domains/cs/software/code/js/rules/js-model.rofl", imports).
 unit_concludes("domains/cs/software/code/js/rules/js-model.rofl", edb).
 unit_concludes("domains/cs/software/code/js/rules/js-model.rofl", ast_node).

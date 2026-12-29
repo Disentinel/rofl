@@ -110,6 +110,11 @@ impl Image {
         of.peek().is_some() && of.all(|r| !r.outside)
     }
 
+    /// Whether a relation `name` of it has this many arguments.
+    pub fn takes(&self, name: &str, arity: usize) -> bool {
+        self.rels.iter().any(|r| r.arity == arity && r.name.split('[').next() == Some(name))
+    }
+
     /// A relation the cone of `prog` reads that it does not hold as that cone reads it: left out by the cone it was
     /// kept under, or cut to what other readers match. One no rule concludes, unfolded where it is asked, holds no rows.
     pub fn lacks(&self, prog: &super::plan::Program) -> Option<&str> {

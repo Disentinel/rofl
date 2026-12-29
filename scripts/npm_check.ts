@@ -120,6 +120,34 @@ const under = run('rofl', ['ask', 'callers[code]("greet", Site, Caller)'], pkg, 
 said(under.status === 0 && under.stdout.includes("main.js:2  greet('world');") && under.stdout.includes('in comments and docs, in files the scan left out: README.md:1'),
   'rofl scan src, under a package.json with "imports"', `exit ${under.status}, ${JSON.stringify(under.stdout)}${under.stderr.slice(0, 300)}`);
 
+// a question asked after an edit is of the code as it is: the files that moved are scanned again before it, a new one too, and rows
+// stand at the lines of the text now (f_an_edit_was_answered_from_the_old_text)
+writeFileSync(path.join(pkg, 'src/main.js'), "// one more line\nimport { greet } from '#lib/greet';\ngreet('world');\n");
+writeFileSync(path.join(pkg, 'src/more.js'), "import { greet } from '#lib/greet';\ngreet('more');\n");
+const edited = run('rofl', ['ask', 'callers[code]("greet", Site, Caller)'], pkg, env);
+said(edited.status === 0 && edited.stdout.includes("main.js:3  greet('world');") && edited.stdout.includes("more.js:2  greet('more');") && edited.stderr.includes('2 files moved since the scan'),
+  'the same question after an edit, with no scan', `exit ${edited.status}, ${JSON.stringify(edited.stdout)}${edited.stderr.slice(0, 300)}`);
+writeFileSync(path.join(pkg, 'src/more.js'), "import { greet } from '#lib/greet';\ngreet('once more');\n");
+const short = run('rofl', ['ask', 'callers[code]("greet", Site)'], pkg, env);
+said(short.status === 4 && short.stdout.includes('callers is read with 2 arguments') && !short.stderr.includes('kept world'), 'a question an argument short is refused from the files, no world raised for it', `exit ${short.status}, ${short.stdout.slice(0, 300)}${short.stderr.slice(0, 300)}`);
+const open = run('rofl', ['why', 'callers[code]("greet", Site, Caller)'], pkg, env);
+said(open.status === 4 && open.stderr.includes('leaves a variable open'), 'a why with a variable open is refused before the world is evaluated', `exit ${open.status}, ${open.stderr.slice(0, 300)}`);
+
+// packages of one repository, none built: `main` names a file of dist/, and the source is what is there; the settings object one
+// exports as default is read through its index in the other
+const mono = path.join(work, 'mono');
+for (const d of ['core', 'app']) mkdirSync(path.join(mono, 'packages', d, 'src'), { recursive: true });
+writeFileSync(path.join(mono, 'packages/core/package.json'), '{ "name": "@x/core", "exports": { ".": { "types": "./dist/src/index.d.ts", "default": "./dist/index.js" }, "./*": "./dist/*.js" } }');
+writeFileSync(path.join(mono, 'packages/core/src/environment.ts'), 'const environment = { KEY: process.env.KEY }\nexport default environment\n');
+writeFileSync(path.join(mono, 'packages/core/src/index.ts'), 'export { default as env } from "./environment"\n');
+writeFileSync(path.join(mono, 'packages/core/src/db.ts'), 'export function connect() { return 1 }\n');
+writeFileSync(path.join(mono, 'packages/app/package.json'), '{ "name": "@x/app" }');
+writeFileSync(path.join(mono, 'packages/app/src/index.ts'), 'import { env } from "@x/core"\nimport { connect } from "@x/core/db"\nexport const has = () => !!env.KEY\nexport const start = () => connect()\n');
+spawnSync('git', ['init', '-q'], { cwd: mono });
+run('rofl', ['scan', '.', '--out', '.rofl/code.rofl'], mono, env);
+const used = run('rofl', ['ask', 'config_use[taint]("KEY", Read, Use)'], mono, env), over = run('rofl', ['ask', 'module_target[code](D, "packages/core/src/db.ts")'], mono, env);
+said(used.stdout.includes('app/src/index.ts:3  export const has') && over.stdout.includes('app/src/index.ts:2'), 'an import of a package of the repository whose dist/ is not built', `exit ${used.status} ${over.status}, ${JSON.stringify(used.stdout)} ${JSON.stringify(over.stdout)}`);
+
 // a crate: rs_tree beside the engine, the crate's name from its Cargo.toml
 const crate = path.join(work, 'crate');
 mkdirSync(path.join(crate, 'src'), { recursive: true });

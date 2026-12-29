@@ -122,13 +122,19 @@ if (rust >= 0) {
   if (skips.length) { console.error('rofl scan ... @rust reads every .rs file under DIR but target/: it takes no --skip'); process.exit(1); }
   const from = path.relative(process.cwd(), path.resolve(argv[0])).replaceAll(path.sep, '/');
   if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
+  const began = new Date();
   const ran = spawnSync(tree, [argv[0], argv[1] ?? (from ? `${from}/` : ''), ...(out ? ['--out', out] : [])], { stdio: 'inherit' });
   if (out && (ran.status === 0 || ran.status === 2)) {
     const text = fs.readFileSync(out, 'utf8');
     console.error(`${text.match(/^file\[ast_rs\]/gm)?.length ?? 0} files, ${text.split('\n').length - 1} facts -> ${out}`);
-    const world = projectWorld(out, 'rust');
-    askFirst(out, world, argv[0], 'rust');
-    if (world) askBehind(world, 'callers[rust]("", Site, Caller)');
+    const world = projectWorld(out, 'rust'), again = process.env.ROFL_SCAN_STALE !== undefined;
+    if (argv[1] === undefined) {
+      const top = fs.realpathSync(argv[0]), first = text.indexOf('\n') + 1;
+      fs.writeFileSync(out, `${text.slice(0, first)}-- scan: ${JSON.stringify({ root: top, cwd: process.cwd(), args: [top, '@rust'] })}\n${text.slice(first)}`);
+      fs.utimesSync(out, began, began);
+    }
+    if (!again) askFirst(out, world, argv[0], 'rust');
+    if (world && !again) askBehind(world, 'callers[rust]("", Site, Caller)');
   }
   process.exit(ran.status ?? 1);
 }
@@ -154,13 +160,18 @@ for (const names of [['package.json'], ['tsconfig.json', 'jsconfig.json']]) {
 }
 const bin = scanner();
 if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
-const sink = out ? fs.createWriteStream(out) : process.stdout;
+// (written beside and put in place whole: a question asked meanwhile reads the scan before; its time is the one this scan
+// began at, so that a file saved while it ran is newer than it, npm/fresh.ts)
+const began = new Date(), part = `${out}.${process.pid}.part`;
+const sink = out ? fs.createWriteStream(part) : process.stdout;
 const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.write(text)) done(); else sink.once('drain', () => done()); });
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
 // scanner's own code, so that a scanner changed is a scan stale
 await put(`${COLUMNS}\n`);
 // (the directory the files are named from: the engine says a place by the path from where the question is asked)
 await put(`-- root: ${fs.realpathSync(root)}\n`);
+// (how it was run, for the question asked after an edit)
+if (one === undefined) await put(`-- scan: ${JSON.stringify({ root: fs.realpathSync(root), cwd: process.cwd(), args: [fs.realpathSync(root), ...skips.flatMap((g) => ['--skip', g])] })}\n`);
 const own = [bin, ...sources(fileURLToPath(import.meta.url))];
 await put([...own, ...manifests.map((m) => path.resolve(root, m)), ...taken.map((d) => path.join(fs.realpathSync(root), d))].map((f) => `-- reads: ${f}\n`).join(''));
 
@@ -197,13 +208,14 @@ const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p),
 const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files, (up) => path.relative(path.resolve(root, up), path.resolve(root)).replaceAll(path.sep, '/'))];
 await put(toColumns(host));
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
-const code = await exited;
+const code = await exited, whole = code === 0 || code === 2;
+if (out && whole) { fs.utimesSync(part, began, began); fs.renameSync(part, out); } else if (out) fs.rmSync(part);
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);
 // (2: what was refused is named, the rest is there)
-const whole = code === 0 || code === 2;
 const world = out && whole ? projectWorld(out, 'js') : undefined;
-if (out && whole) askFirst(out, world, root, 'js');
-if (world) askBehind(world, 'callers[code]("", Site, Caller)');
+// (a scan made again for a question is followed by that question)
+if (out && whole && !stale) askFirst(out, world, root, 'js');
+if (world && !stale) askBehind(world, 'callers[code]("", Site, Caller)');
 process.exitCode = code;
 
 /** Facts written into a folder named `.rofl` are the project's world: `.rofl/world.rofl` loads them with @js, and
@@ -231,7 +243,8 @@ function askFirst(file: string, world: string | undefined, root: string, lib: st
   const text = fs.readFileSync(guide, 'utf8'), at = text.indexOf(lib === 'rust' ? '## Paste this into a Rust' : '## Paste this into');
   const block = text.slice(at, text.indexOf('\n## ', at + 1)).split('\n').filter((l) => l.startsWith('    ')).map((l) => l.slice(4));
   const rel = path.relative(process.cwd(), path.resolve(file)) || file;
-  // a world found by itself needs no path; facts kept anywhere else are named on every question
-  const lines = block.map((l) => (world ? l : l.replace(/(rofl ask '[^']*')/, `$1 @${lib} ${rel}`)));
-  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}${skips.map((g) => ` --skip '${g}'`).join('')}`)}\n`);
+  // a world found by itself needs no path and takes an edit itself; facts kept anywhere else are named on every question
+  const again = `(After an edit: \`rofl scan DIR --out ${rel}${lib === 'rust' ? ' @rust' : ''}\`.)`;
+  const lines = block.map((l) => (world ? l : l.replace('An edited file is taken in by itself.', again).replace(/(rofl ask '[^']*')/, `$1 @${lib} ${rel}`)));
+  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}${skips.map((g) => ` --skip '${g}'`).join('')}`)}\n`);
 }

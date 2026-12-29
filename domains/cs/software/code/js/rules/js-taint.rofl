@@ -343,6 +343,9 @@ carries[taint](U, L) :- cfg_has[taint](A, L), arg_at[flow](C, I, A), construct[v
                         param_of[flow](F, I, Name), param_use[flow](F, Name, U).
 cfg_field[taint](R, L) :- cfg_has[taint](V, L), member_value[flow](O, Key, V), node_of[flow](X, O),
                           member_key[flow](R, X, Key), not callee[value](_, R).
+-- (the settings object a module exports as default, `import env from './environment'`: read there at its members alone)
+cfg_field[taint](R, L) :- cfg_has[taint](V, L), member_value[flow](O, Key, V), default_object[flow](X, O),
+                          member_key[flow](R, X, Key), not callee[value](_, R).
 cfg_this_set[taint](CD, Key, L) :- cfg_has[taint](V, L), assign_op[code](_, To, V), member[value](To, T, Key), this[value](T),
                                    this_host[flow](M, T), class_method_of[flow](CD, M).
 cfg_field[taint](R, L) :- cfg_this_set[taint](CD, Key, L), class_method_of[flow](CD, M), this_host[flow](M, T),
