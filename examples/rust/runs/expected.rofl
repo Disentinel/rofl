@@ -77,6 +77,19 @@ saw_fine("a_half").
 saw_fine("left_early").
 saw_fine("in_one_arm").
 saw_fine("put_in").
+saw_fine("by_its_name_alone").
+saw_fine("given_for_a_parameter").
+saw_fine("lent_for_a_parameter").
+saw_fine("from_a_pointer").
+saw_fine("moved_out_of_a_box").
+saw_fine("put_over_the_old").
+saw_fine("part_of_a_walk").
+saw_fine("beside_another").
+saw_fine("said_by_the_bound").
+saw_fine("made_behind_a_trait").
+saw_fine("emptied").
+saw_fine("emptied_of_numbers").
+saw_fine("one_of_a_pair").
 saw_fine("an_associated_type").
 saw_fine("a_function_of_a_parameter").
 saw_fine("a_where_bound").
@@ -487,6 +500,10 @@ saw_call("Parts::serialize_field", "Out::serialize_some").
 saw_call("Parts::serialize_field", "Out::serialize_u8").
 saw_call("Parts::serialize_field", "Parts::end").
 saw_call("Parts::serialize_field", "Parts::serialize_element").
+saw_call("Pile::clear", "Guard::drop").
+saw_call("Pile::clear", "Pile::pop").
+saw_call("Pile::key", "Guard::drop").
+saw_call("Pile::key", "Pile::pop").
 saw_call("Pixel::size", "Px::wide").
 saw_call("Place::told", "Place::turned").
 saw_call("Place::turned", "Town::far").
@@ -734,6 +751,8 @@ saw_call("behind_a_trait", "Guard::drop").
 saw_call("behind_a_trait", "Guard::weight").
 saw_call("behind_a_trait", "hidden").
 saw_call("below", "asserted").
+saw_call("beside_another", "Guard::drop").
+saw_call("beside_another", "Made::next").
 saw_call("borrowed_in_a_closure", "Notes::labelled").
 saw_call("borrowed_of_a_field", "Notes::labelled").
 saw_call("both_parts", "Wall::parts").
@@ -765,6 +784,7 @@ saw_call("by_an_option", "Options::keeping").
 saw_call("by_an_option", "is_long").
 saw_call("by_another_name", "Pixel::size").
 saw_call("by_how_many", "Grid2::new").
+saw_call("by_its_name_alone", "Reset::drop").
 saw_call("by_its_raw_parts", "Slot::read").
 saw_call("by_name_to_the_crate", "apply").
 saw_call("by_name_to_the_library", "Cat::old").
@@ -828,6 +848,7 @@ saw_call("cut_by_a_pair", "Cells::index_pair").
 saw_call("cut_by_all", "Cells::index_full").
 saw_call("deep_in_a_field", "starts").
 saw_call("doubled", "again").
+saw_call("each", "Guard::drop").
 saw_call("each", "Low::rank").
 saw_call("each", "Wide::load").
 saw_call("each", "right").
@@ -837,7 +858,10 @@ saw_call("each_widened", "Bolt::drop").
 saw_call("each_widened", "Door::spread").
 saw_call("each_widened", "door").
 saw_call("emptied", "Bolt::drop").
+saw_call("emptied", "Pile::clear").
+saw_call("emptied", "Pile::key").
 saw_call("emptied_beside_another", "Bolt::drop").
+saw_call("emptied_of_numbers", "Pile::clear").
 saw_call("equal_over_a_parameter", "same").
 saw_call("equal_to_a_lent_text", "Line::eq_lent").
 saw_call("equal_to_a_lent_text", "line").
@@ -859,6 +883,7 @@ saw_call("found", "door").
 saw_call("found_in_a_list", "Name::eq").
 saw_call("from_a_macro", "Guard::drop").
 saw_call("from_a_macro", "through_a_macro").
+saw_call("from_a_pointer", "Guard::drop").
 saw_call("from_one_macro", "a_left").
 saw_call("from_one_macro", "a_right").
 saw_call("from_the_left", "eq").
@@ -876,6 +901,7 @@ saw_call("given_a_value_later", "Raw::later").
 saw_call("given_a_value_later", "Raw::term").
 saw_call("given_back", "Guard::drop").
 saw_call("given_back", "moved").
+saw_call("given_for_a_parameter", "shown").
 saw_call("gone_over", "Down::next").
 saw_call("half", "Walk::drop").
 saw_call("half_made", "Bolt::drop").
@@ -923,6 +949,7 @@ saw_call("lent", "Guard::drop").
 saw_call("lent", "looks").
 saw_call("lent::dark", "Blue::dark").
 saw_call("lent::steps", "Road::steps").
+saw_call("lent_for_a_parameter", "lent").
 saw_call("lent_mut::hue", "Red::hue").
 saw_call("lent_mut::left", "list::left").
 saw_call("lent_on", "&G::count").
@@ -940,6 +967,9 @@ saw_call("loaded", "Pack::top").
 saw_call("loads", "whole").
 saw_call("locks_a_macro_opened", "Pool::moved").
 saw_call("looked_ahead", "Down::next").
+saw_call("made_behind_a_trait", "Guard::drop").
+saw_call("made_behind_a_trait", "Guard::size").
+saw_call("made_behind_a_trait", "Press::make").
 saw_call("made_for_the_type_named", "Day::from_there").
 saw_call("made_from_a_box", "Word::from_box").
 saw_call("made_from_a_reference", "Word::from_bits").
@@ -954,6 +984,8 @@ saw_call("met_through_dyn", "Dist::send").
 saw_call("met_through_dyn", "Meets::close").
 saw_call("met_through_dyn", "meet").
 saw_call("methods_it_writes", "walk").
+saw_call("moved_out_of_a_box", "Guard::drop").
+saw_call("moved_out_of_a_box", "out_of_a_box").
 saw_call("named_inside_a_macro", "active").
 saw_call("nearer", "Dock::place").
 saw_call("nearer", "Mile::say").
@@ -986,6 +1018,8 @@ saw_call("one_impl_of_many_by_the_argument", "from str").
 saw_call("one_impl_of_many_by_the_argument", "from u8").
 saw_call("one_impl_of_many_by_the_argument", "from unit").
 saw_call("one_impl_of_many_by_the_argument", "from usize").
+saw_call("one_of_a_pair", "Guard::drop").
+saw_call("one_of_a_pair", "paired").
 saw_call("one_of_a_row", "Mile::far").
 saw_call("one_of_a_row", "Row::index").
 saw_call("one_way", "Guard::drop").
@@ -1001,6 +1035,7 @@ saw_call("owned_as", "Name::to_owned").
 saw_call("owned_as", "Named::len").
 saw_call("parsed", "Name::from_str").
 saw_call("part", "Mile::sides").
+saw_call("part_of_a_walk", "Guard::drop").
 saw_call("parted_by_a_name", "Sum::div_f32").
 saw_call("parted_by_a_number", "Sum::div_f64").
 saw_call("parted_by_a_number", "told").
@@ -1020,6 +1055,7 @@ saw_call("pull_two", "lent_mut::pull").
 saw_call("put_free", "Cell<u8>::free").
 saw_call("put_free", "Cell<u8>::put").
 saw_call("put_in", "Guard::drop").
+saw_call("put_over_the_old", "Guard::drop").
 saw_call("put_to", "twofold").
 saw_call("read", "Far::first").
 saw_call("read", "Guide::deserialize").
@@ -1033,12 +1069,15 @@ saw_call("read_or_len", "In::deserialize_i32").
 saw_call("read_through", "Lid::deref").
 saw_call("run_by_the_library", "Word::len").
 saw_call("run_by_the_library", "word").
+saw_call("said_by_the_bound", "each").
 saw_call("said_out_loud", "Guard::drop").
 saw_call("same", "Mile::eq").
 saw_call("seen_inside", "inside").
 saw_call("set_later", "Slot::read").
 saw_call("shared_and_let_go", "door").
 saw_call("shared_and_let_go", "the_last_of_two").
+saw_call("shown", "Guard::drop").
+saw_call("shown", "Guard::size").
 saw_call("shown", "Mile::fmt").
 saw_call("shown_over_a_parameter", "shown").
 saw_call("some_of_a_row", "Mile::far").
