@@ -32,9 +32,9 @@ callee[walk](C, F)         :- in_store[walk](C, I), arg_at[flow](C, I, F), not o
 arg[walk](C, J, A)         :- in_store[walk](C, I), arg_at[flow](C, N, A), N > I, J is N - I - 1.
 -- `(() => f())()`, `const g = () => f(); g()`, `storage.run(store, () => f())` where f is what the function around was handed:
 -- the call is `f()`, by each caller its own f. (With a frame for each call of the arrow instead, the whole of Budibase did not end.)
-passes_on[walk](B, F, N)   :- returns[flow](B, K), callee[value](K, N), param_use[flow](F, _, N), F != B, not has_arg[walk](K), not more_in[walk](B, K).
+passes_on[walk](B, F, N)   :- returns[flow](B, K), callee[value](K, N), param_use[flow](F, _, N), F != B, not has_arg[walk](K), not more_in[walk](B).
 -- (one that does more than that is no `f()`: `function next(s) { if (!s) { return f(); } hook(next); }`)
-more_in[walk](B, K)        :- returns[flow](B, K), callee[value](K, _), nearest_v[flow](B, C), callee[value](C, _), C != K.
+more_in[walk](B)           :- returns[flow](B, K), callee[value](K, _), nearest_v[flow](B, C), callee[value](C, _), not returns[flow](B, C).
 only_passes[walk](X)       :- node_of[flow](X, B), passes_on[walk](B, _, _).
 has_arg[walk](K)           :- arg_at[flow](K, _, _).
 callee[walk](C, N)         :- passes_on[walk](B, F, N), node_of[flow](X, B), callee[value](C, X), nearest_fn[code](F, C).
