@@ -34,6 +34,7 @@ Reads:
 - from js-walk-language: [framed](js-walk-language.rofl.md#framed), [keyed_by](js-walk-language.rofl.md#keyed_by), [src](js-walk-language.rofl.md#src)
 - from js-walk-objects: [of_scope](js-walk-objects.rofl.md#of_scope)
 - from js-walk-origins: [known_step](js-walk-origins.rofl.md#known_step)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few)
 - from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call), [inner](js-walk-sources.rofl.md#inner), [of_param_k](js-walk-sources.rofl.md#of_param_k), [via](js-walk-sources.rofl.md#via)
 - from js-walk-tables: [nothing_said](js-walk-tables.rofl.md#nothing_said)
 - from outside these files, in the tree:
@@ -235,7 +236,7 @@ A node X is asked a job N either:
 
 <a id="run_for"></a>`run_for`(F, T) if a node F [is asked](js-bundles.rofl.md#does) back(T) and F [is a function](js-text.rofl.md#is_fn).
 
-<a id="loose"></a>A node is asked with no call at hand J if it [is asked](js-bundles.rofl.md#does) J and it [is a getter](js-named-calls.rofl.md#getter).
+<a id="loose"></a>F is asked with no call at hand J if [`does_few`](js-walk-questions.rofl.md#does_few)(F, J) and F [is a getter](js-named-calls.rofl.md#getter).
 
 > THE OTHER HALF OF A CLOSURE: what it hands on. `map(fn) { return derived(() => fn(this.get())) }`: the function that `fn`
 > is was handed at a call X of `map`, so the argument beside it is worked out for the same X: `this` is what X is made on,

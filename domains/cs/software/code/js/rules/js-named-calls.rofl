@@ -255,7 +255,7 @@ stands_as[walk](any(B), B, CD) :- above[walk](CD, B).
 -- read off it as off any object
 thing[walk](F)             :- filled_fn[walk](F).
 filled_fn[walk](F)         :- does[walk](F, put(_, _)), is_fn[walk](F).
-filled_fn[walk](F)         :- does[walk](F, T), is_fn[walk](F), puts_in[walk](T, _, _).
+filled_fn[walk](F)         :- does_tok[walk](F, T), is_fn[walk](F), puts_in[walk](T, _, _).
 at_obj[walk](F, T)         :- filled_fn[walk](F), does_full[walk](F, T).
 
 -- MEMBERS COPIED FROM ONE OBJECT ONTO ANOTHER: `Object.assign(api.util, { reset }, more)`. A member asked of the first is asked of

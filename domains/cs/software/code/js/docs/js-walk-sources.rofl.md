@@ -660,11 +660,12 @@ An invocation C is asked of its result J either:
 
 A node is asked what(X) if [`text_for`](#text_for)(it, T) and [`asks_what`](js-walk-values.rofl.md#asks_what)(T, X).
 
-<a id="text_for"></a>`text_for`(X, T) if all of:
+<a id="text_for"></a>`text_for`(X, T) if [`text_arg`](#text_arg)(C, X) and [`does_few`](js-walk-questions.rofl.md#does_few)(C, T).
+
+<a id="text_arg"></a>`text_arg`(C, X) if all of:
   - [`gives_text`](#gives_text)(F, I);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-  - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X;
-  - C [is asked](js-bundles.rofl.md#does) a job T.
+  - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.
 
 <a id="gives_text"></a>`gives_text`(F, I) either:
 

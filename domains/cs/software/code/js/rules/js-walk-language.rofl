@@ -712,7 +712,8 @@ not_there[walk](J)         :- asked[walk](A, nth(I), J), written_len[walk](A, N)
 written_len[walk](A, N)    :- array[value](A), not grows[walk](A), N is count(I : elem_at[walk](A, I, _)).
 written_len[walk](A, 0)    :- array[value](A), not grows[walk](A), not elem_at[walk](A, _, _).
 lacks[walk](O, J) :- asked[walk](O, K, J), plain_lit[walk](O), string is type_of(K), not holds_own[walk](O, K), not of_every[walk](K), not with_else[walk](J).
-lacks[walk](O, J) :- does[walk](O, T), plain_lit[walk](O), j_at[walk](T, K, J), lit_tok[walk](J), string is type_of(K), not holds_own[walk](O, K),
+text_at_key[walk](T, K, J) :- lit_tok[walk](J), j_at[walk](T, K, J), string is type_of(K).
+lacks[walk](O, J) :- does[walk](O, T), text_at_key[walk](T, K, J), plain_lit[walk](O), not holds_own[walk](O, K),
                               not of_every[walk](K), not else_given[walk](T, K).
 lacks[walk](O, rd(T, K)) :- at_obj[walk](O, T), plain_lit[walk](O), lit_k[walk](T, K), string is type_of(K), not holds_own[walk](O, K),
                               not of_every[walk](K), not else_given[walk](T, K).

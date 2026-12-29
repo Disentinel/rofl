@@ -2697,26 +2697,30 @@ Lv(`undefined`) is asked what(X) if [`not_there`](#not_there)(J) and [`asks_what
    - unless [`grows`](#grows)(X);
    - unless [`elem_at`](js-dataflow.rofl.md#elem_at)(X, something, something) in the walk.
 
-<a id="lacks"></a>`lacks`(O, J) either:
+<a id="lacks"></a>`lacks`(O, J) if all of:
+  - [`asked`](js-concurrency.rofl.md#asked)(O, K, J) in the walk;
+  - [`plain_lit`](#plain_lit)(O);
+  - `string` is type_of(K);
+  - unless [`holds_own`](#holds_own)(O, K);
+  - unless [`of_every`](#of_every)(K);
+  - unless [`with_else`](#with_else)(J).
+
+<a id="text_at_key"></a>`text_at_key`(T, K, J) if all of:
+  - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(J);
+  - a job T [asks the key](js-walk-questions.rofl.md#j_at) K and J;
+  - `string` is type_of(K).
+
+`lacks`(O, J) either:
 
 1. if all of:
-   - [`asked`](js-concurrency.rofl.md#asked)(O, K, J) in the walk;
+   - a node O [is asked](js-bundles.rofl.md#does) a job T;
+   - [`text_at_key`](#text_at_key)(T, K, J);
    - [`plain_lit`](#plain_lit)(O);
-   - `string` is type_of(K);
-   - unless [`holds_own`](#holds_own)(O, K);
-   - unless [`of_every`](#of_every)(K);
-   - unless [`with_else`](#with_else)(J);
-2. if all of:
-   - O [is asked](js-bundles.rofl.md#does) a job T;
-   - [`plain_lit`](#plain_lit)(O);
-   - T [asks the key](js-walk-questions.rofl.md#j_at) K and J;
-   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(J);
-   - `string` is type_of(K);
    - unless [`holds_own`](#holds_own)(O, K);
    - unless [`of_every`](#of_every)(K);
    - unless [`else_given`](#else_given)(T, K);
-3. if all of:
-   - O [meets](js-named-calls.rofl.md#at_obj) a job T;
+2. if all of:
+   - a node O [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`plain_lit`](#plain_lit)(O);
    - [`lit_k`](js-walk-values.rofl.md#lit_k)(T, K);
    - `string` is type_of(K);

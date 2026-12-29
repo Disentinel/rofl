@@ -45,7 +45,8 @@ ox_field(K, G, cond(G))        :- ox_cond_field(K, _, G, _).
 view oxc_a(N, K, V).
 oxc_a[ast_oxc](N, K, V) :- attr[ast_oxc](N, K, V).
 view oxc_name(N, V).
-oxc_name[ast_oxc](N, V) :- attr[ast_oxc](N, name, V).
+-- (the word is met after the node: a first pass begins at the premise with most constants, and every name of the world stands there)
+oxc_name[ast_oxc](N, V) :- attr[ast_oxc](N, K, V), K = name.
 
 -- TREE ---------------------------------------------------------------------------------------------
 
@@ -138,7 +139,7 @@ ox_through(S, X) :- ox_use(S, through, Y), ox_through(Y, X).
 -- a node no wrapper steps through is a node of the role tree; the guard is written out at its four uses rather than
 -- kept as a relation, which held a row per node of the tree (423 559 of 14.4 M at vscode 250)
 nth[tree](Seq, I, S) :- ox_slot(Seq, I, S), oxc_k[ast_oxc](S, KS), not ox_steps_through(KS, _).
-nth[tree](Seq, I, X) :- ox_slot(Seq, I, S), ox_through(S, X).
+nth[tree](Seq, I, X) :- ox_through(S, X), ox_slot(Seq, I, S).
 -- rows, not a view: unfolded, every read of a sequence took each of its slots (an array of 4 000 numbers, 9 GB)
 strict[tree](Seq) :- ox_slot(Seq, _, _).
 

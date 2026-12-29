@@ -101,7 +101,7 @@ any_plain[walk](G, Name, File) :- logical[value](G, "||", X, Y), one_plain[walk]
 one_plain[walk](G, Name, File) :- typeof_test[code](G, Name, File, T, yes), not has_methods(T).
 one_plain[walk](G, Name, File) :- any_plain[walk](G, Name, File).
 guards_name[walk](N, Name, File) :- any_plain[walk](G, Name, File), executes_if[value](N, G, truthy).
-named_within[walk](U, N, Name, File) :- guards_name[walk](N, Name, File), inside[tree](N, U), ident_in[code](U, Name, File).
+named_within[walk](U, N, Name, File) :- guards_name[walk](N, Name, File), ident_in[code](U, Name, File), inside[tree](N, U).
 named_within[walk](N, N, Name, File) :- guards_name[walk](N, Name, File), ident_in[code](N, Name, File).
 -- (`else if (fn instanceof RegExp) { fn = (v) => ..; use(fn) }`: the name was given another thing there)
 still_named[walk](U, N, Name, File) :- named_within[walk](U, N, Name, File), not renamed[walk](N, Name, File).
@@ -155,7 +155,7 @@ ref_of[walk](O, Name, K, File)    :- name_tested[walk](Name, File), ident_in[cod
 ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), this_of[walk](X, _), at[tree](O, File, _), name_tested[walk]("this", File).
 ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), tcls[walk](X, _), at[tree](O, File, _), name_tested[walk]("this", File).
 tests_ref[walk](N, B, K, File)     :- tested_at[walk](N, G, _), kind_test[walk](G, O, _), test_ref[walk](O, B, K, File).
-ref_within[walk](U, N, B, K, File) :- tests_ref[walk](N, B, K, File), inside[tree](N, U), ref_of[walk](U, B, K, File).
+ref_within[walk](U, N, B, K, File) :- tests_ref[walk](N, B, K, File), ref_of[walk](U, B, K, File), inside[tree](N, U).
 -- (the arm may be the read itself: `Array.isArray(x) ? x : [x]`)
 ref_within[walk](N, N, B, K, File) :- tests_ref[walk](N, B, K, File), ref_of[walk](N, B, K, File).
 set_within[walk](N, B, K, File)    :- ref_within[walk](L, N, B, K, File), assigned[walk](L).
