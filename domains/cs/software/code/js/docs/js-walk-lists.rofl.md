@@ -16,6 +16,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call), [names_lib](js-callgraph.rofl.md#names_lib)
+- from js-concurrency, in the main: [by_key](js-concurrency.rofl.md#by_key)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_write](js-dataflow.rofl.md#entry_write), [fixed_read](js-dataflow.rofl.md#fixed_read), [symbol_key](js-dataflow.rofl.md#symbol_key)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of)
@@ -24,7 +25,7 @@ Reads:
 - from js-guards, in the gate: [direct](js-guards.rofl.md#direct), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result)
 - from js-libraries: [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_key](js-named-calls.rofl.md#by_key), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [named_store](js-named-calls.rofl.md#named_store), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [popped_twice](js-named-calls.rofl.md#popped_twice), [pops_rest](js-named-calls.rofl.md#pops_rest), [put_in](js-named-calls.rofl.md#put_in)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [getter](js-named-calls.rofl.md#getter), [invokes](js-named-calls.rofl.md#invokes), [named_store](js-named-calls.rofl.md#named_store), [need](js-named-calls.rofl.md#need), [or_assign](js-named-calls.rofl.md#or_assign), [param](js-named-calls.rofl.md#param), [popped_twice](js-named-calls.rofl.md#popped_twice), [pops_rest](js-named-calls.rofl.md#pops_rest), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
@@ -704,12 +705,12 @@ El(K) is asked for if [`sets_this`](js-text.rofl.md#sets_this)(something, K, L) 
    - [`list_use`](#list_use)(X, O, K);
    - C [is an element of](js-text.rofl.md#elof) a node X;
    - N is el(K);
-   - unless [`by_key`](js-named-calls.rofl.md#by_key)(C).
+   - unless [`by_key`](js-concurrency.rofl.md#by_key)(C) in the walk.
 
 > (`get(n) { return this.rows[n] }` where `this.rows[n] = []` made it: the list, whatever name is said)
 
 `el_mem`(U, O, el(K)) if all of:
-  - [`by_key`](js-named-calls.rofl.md#by_key)(U);
+  - [`by_key`](js-concurrency.rofl.md#by_key)(U) in the walk;
   - a node U [is an element of](js-text.rofl.md#elof) a node X;
   - [`list_use`](#list_use)(X, O, K);
   - a class CD [reads its own key](js-walk-objects.rofl.md#own_mem) X and K;

@@ -16,6 +16,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [cast](js-callgraph.rofl.md#cast), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [type_decl](js-callgraph.rofl.md#type_decl)
 - from js-callgraph, in the flow: [declared](js-callgraph.rofl.md#declared), [names_type](js-callgraph.rofl.md#names_type)
+- from js-concurrency, in the main: [by_key](js-concurrency.rofl.md#by_key)
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
 - from js-concurrency, in the task: [gives_back](js-concurrency.rofl.md#gives_back)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [imports_name](js-dataflow.rofl.md#imports_name), [rest_at](js-dataflow.rofl.md#rest_at)
@@ -24,7 +25,7 @@ Reads:
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
 - from js-libraries: [jobs](js-libraries.rofl.md#jobs)
-- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_a_name](js-named-calls.rofl.md#by_a_name), [by_key](js-named-calls.rofl.md#by_key), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param)
+- from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_a_name](js-named-calls.rofl.md#by_a_name), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [free](js-named-calls.rofl.md#free), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [gives_self](js-named-calls.rofl.md#gives_self), [invokes](js-named-calls.rofl.md#invokes), [other_way](js-named-calls.rofl.md#other_way), [param](js-named-calls.rofl.md#param)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn), [new_said](js-prototypes.rofl.md#new_said)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-taint-checks, in the taint: [put_back](js-taint-checks.rofl.md#put_back)
@@ -592,7 +593,7 @@ Ret(F) comes from the call E if all of:
    - unless [`by_param`](#by_param)(E, something);
    - unless [`thru`](#thru)(E);
    - unless [`rest_at`](js-dataflow.rofl.md#rest_at)(E, F, something) in the walk;
-   - unless [`by_key`](js-named-calls.rofl.md#by_key)(E);
+   - unless [`by_key`](js-concurrency.rofl.md#by_key)(E) in the walk;
    - unless [`drawn_from`](#drawn_from)(E, F, something);
 3. if all of:
    - ret(F) [is filled from](js-walk-language.rofl.md#src) a node E;

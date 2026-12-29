@@ -1984,7 +1984,7 @@ A node is asked put(`each`, V) if [`key_open_put`](#key_open_put)(it, V).
 
 <a id="under_param"></a>`under_param`(E, F, J) if a node E [has the computed key](js-dataflow.rofl.md#computed_key) N and [`param`](#param)(N, F, J).
 
-<a id="by_key"></a>`by_key`(E) if [`under_param`](#under_param)(E, F, something) and [`gives_written`](#gives_written)(F, E).
+`by_key`(E), in the walk if [`under_param`](#under_param)(E, F, something) and [`gives_written`](#gives_written)(F, E).
 
 > (asked once for all the calls, `by(X)`, and told apart by their names only at the table itself, for the names it has)
 
