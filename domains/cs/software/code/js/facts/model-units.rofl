@@ -2537,6 +2537,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", imports).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_text).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_op).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_src).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_code).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_ix).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_ch).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_start).
@@ -2560,6 +2561,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_best).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_part).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_score).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_lines).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_span).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_neg).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_tie).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_above).
@@ -2576,7 +2578,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_both).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_score).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_best).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", near_name).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_at).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", whole).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", asked_over).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", edb).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_from).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_ending).
@@ -5349,6 +5353,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", bare_name).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", host_receiver).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", lost_at).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", lost_said).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", asked_often).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", callees_unknown).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", short_by).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", unsure).

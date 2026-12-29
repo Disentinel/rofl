@@ -30,19 +30,26 @@ pub struct Sources {
 impl Sources {
     pub fn of(files: &[String], scanned: &[String]) -> Sources {
         let (mut reads, mut roots) = (scanned.to_vec(), Vec::new());
-        for f in files.iter().filter(|f| !f.ends_with(".md")) {
-            let Ok(h) = std::fs::File::open(f) else { continue };
-            for l in std::io::BufReader::new(h).lines().map_while(Result::ok) {
-                if let Some(p) = l.strip_prefix("-- reads: ") {
-                    reads.push(p.to_string());
-                } else if let Some(p) = l.strip_prefix("-- root: ") {
-                    roots.push(PathBuf::from(p));
-                } else if !l.starts_with("--") && !l.trim().is_empty() {
-                    break;
-                }
+        for l in Sources::heads(files).lines() {
+            if let Some(p) = l.strip_prefix("-- reads: ") {
+                reads.push(p.to_string());
+            } else if let Some(p) = l.strip_prefix("-- root: ") {
+                roots.push(PathBuf::from(p));
             }
         }
         Sources { reads, roots, lines: HashMap::new(), here: HashMap::new() }
+    }
+
+    /// What the heads of the files say of the code their facts are of, as they say it.
+    pub fn heads(files: &[String]) -> String {
+        let mut out = String::new();
+        for f in files.iter().filter(|f| !f.ends_with(".md")) {
+            let Ok(h) = std::fs::File::open(f) else { continue };
+            for l in std::io::BufReader::new(h).lines().map_while(Result::ok).take_while(|l| l.starts_with("--") || l.trim().is_empty()) {
+                if l.starts_with("-- reads: ") || l.starts_with("-- root: ") { out.push_str(&l); out.push('\n'); }
+            }
+        }
+        out
     }
 
     /// The file on disk that a place names: under the directory of its scan, as named, else the one a scan read whose path

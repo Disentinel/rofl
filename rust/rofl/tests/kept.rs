@@ -611,7 +611,7 @@ fn files_in(cache: &Path) -> Vec<(String, u64)> {
 }
 
 /// Cold runs of one question at once each write under a name of their own: all answer alike and quietly, one world
-/// is kept and nothing else is left, and the next run is answered from it.
+/// is kept and nothing else is left, and the next run is answered from it. The first evaluates it, the rest wait for that.
 fn concurrent_cold_runs_keep_one_world(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("implicit-concurrent");
     let cache = d.0.join("cache");
@@ -633,7 +633,7 @@ fn concurrent_cold_runs_keep_one_world(brk: Option<&str>) -> Result<(), String> 
     let own = |n: &String| n.trim_end_matches(".part").rsplit_once('.').is_some_and(|(new, pid)| new.ends_with(&format!(".{pid}.new")) || (new.ends_with(".mesh") && pid.parse::<u32>().is_ok()));
     ensure(!temps.is_empty() && temps.iter().all(own), || format!("the writers wrote under {temps:?}, not each under its own name"))?;
     for r in &runs {
-        ensure(r.code == 0 && r.out == runs[0].out && said_kept(&r.err), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
+        ensure(r.code == 0 && r.out == runs[0].out && (said_kept(&r.err) || r.err.contains("nothing evaluated")), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
     }
     free_lock(&cache, true);
     let left = files_in(&cache);

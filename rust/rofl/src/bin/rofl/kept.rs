@@ -261,6 +261,44 @@ pub fn wait(slot: &str) {
     drop(lock(slot, false));
 }
 
+/// This run's turn to evaluate the world kept at `p`, held until it ends and the world it leaves behind is written.
+static TURN: std::sync::Mutex<Option<std::fs::File>> = std::sync::Mutex::new(None);
+
+/// When the world kept at `p` was written.
+pub fn written(p: &str) -> Option<std::time::SystemTime> {
+    std::fs::metadata(p).ok()?.modified().ok()
+}
+
+/// The turn taken: whether another run has written the world since `seen`, waited for where it was at it. A run with a
+/// clock waits for none, and one a run started over again in its own place has that run's turn.
+#[cfg(unix)]
+pub fn turn(p: &str, seen: Option<std::time::SystemTime>) -> bool {
+    if std::env::var_os("ROFL_MESH_ANEW").is_some() { return false; }
+    let made = || {
+        let dir = cache_home()?.join("rofl/turns");
+        std::fs::create_dir_all(&dir).ok()?;
+        std::fs::File::create(dir.join(Path::new(p).file_name()?)).ok()
+    };
+    let Some(f) = made() else { return false };
+    if matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)) {
+        if rofl::mesh::CLOCK.load(std::sync::atomic::Ordering::Relaxed) > 0 { return false; }
+        eprintln!("another run is evaluating this world: its rows are waited for");
+        if f.lock().is_err() { return false; }
+    }
+    *TURN.lock().unwrap() = Some(f);
+    written(p) != seen
+}
+
+#[cfg(not(unix))]
+pub fn turn(_: &str, _: Option<std::time::SystemTime>) -> bool {
+    false
+}
+
+/// The turn given up: what this run asks of other runs may need it.
+pub fn end_turn() {
+    TURN.lock().unwrap().take();
+}
+
 /// The lock of the directory of `slot`, held: alone to write, shared to read; made only to write.
 #[cfg(not(unix))]
 fn lock(_: &str, _: bool) -> Option<std::fs::File> {

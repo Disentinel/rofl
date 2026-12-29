@@ -18,7 +18,7 @@ import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hostFacts, manifestFacts } from './host_facts.ts';
-import { oxcScan, rsTree } from './oxc_bin.ts';
+import { oxcScan, rsTree, askBehind } from './oxc_bin.ts';
 import { inherit } from './oxc_inherit.ts';
 import { COLUMNS, toColumns, countRows, blocks, blockOf, fileOf } from './columns.ts';
 import { columnFacts } from '../../../../../../src/parser.ts';
@@ -126,7 +126,9 @@ if (rust >= 0) {
   if (out && (ran.status === 0 || ran.status === 2)) {
     const text = fs.readFileSync(out, 'utf8');
     console.error(`${text.match(/^file\[ast_rs\]/gm)?.length ?? 0} files, ${text.split('\n').length - 1} facts -> ${out}`);
-    askFirst(out, projectWorld(out, 'rust'), argv[0], 'rust');
+    const world = projectWorld(out, 'rust');
+    askFirst(out, world, argv[0], 'rust');
+    if (world) askBehind(world, 'callers[rust]("", Site, Caller)');
   }
   process.exit(ran.status ?? 1);
 }
@@ -201,6 +203,7 @@ console.error(`${one === undefined ? files.length : 1} files, ${facts + host.len
 const whole = code === 0 || code === 2;
 const world = out && whole ? projectWorld(out, 'js') : undefined;
 if (out && whole) askFirst(out, world, root, 'js');
+if (world) askBehind(world, 'callers[code]("", Site, Caller)');
 process.exitCode = code;
 
 /** Facts written into a folder named `.rofl` are the project's world: `.rofl/world.rofl` loads them with @js, and

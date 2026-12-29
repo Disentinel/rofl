@@ -261,21 +261,27 @@ and how many lines follow; `--json` carries `"end"` beside `"line"` in `places`,
 **A function is found by what its body does** (domains/cs/software/code/js/rules/js-search.rofl). The question is a
 fact the asker writes, `seek[search]("hash string").`, in a file of the world; `rofl ask 'does[search](Q, Rank, F)'
 @js code.rofl q.rofl` is the ten functions whose words best match it, each said whole as a definition is
-(`whole[fixpointplan](does, search, span, tree)`). A function's words are those of its name, the names it binds, reads
+(`whole[fixpointplan](does, search, sr_span, search)`). A function's words are those of its name, the names it binds, reads
 and reaches as members, its types, its strings and its operators, cut at a change of case and at any sign; a word
 weighs about log2 of the functions over those that hold it, three times in the name and twice as a binding. No
 embedding: what is not written in the code is not found (a comment is not yet in the bag). The question is not a
 constant of the asked literal because an aggregate cannot be unfolded at a call site; `rofl ask 'does[search]("hash
-string", Rank, F)'` writes the fact by itself, in `.rofl/near.rofl`; a file of questions is taken by
-delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
+string", Rank, F)'` says the fact by itself, and `word_in[search]("hash string", Word, F, From)` which words each holds.
+
+**A question answered over rows of the kept world.** The rules that weigh a new question against every function would
+need a world of their own, evaluated for the question's fact. A model says instead what they read of the code,
+`asked_over[fixpointplan](does, search, "sr_key[search](S, I, N, C)").`, a line for each relation: `rofl ask` writes those
+rows out of the kept world, whichever question it was evaluated for, and evaluates the file that says so alone, over them
+and the fact. Nothing of the code is evaluated, and no second world is kept. Named `asked_often` as well, its rows are ready
+behind the scan. The first search over Actual's 977 files takes 0.5 s, where it took 13.7 and kept 1.9 GB more; over
+excalidraw's 845 0.6 s for 30; every further one 0.4 to 0.7 s. The rows cost the common world 1.2 s of evaluation, 60 MB at
+the peak and 93 MB on disk (excalidraw: nothing measurable, 130 MB, 127 MB).
 
 **A name misspelt** (same file): `rofl ask 'near_name[code]("handelRequest", Name, D)'` is the function, class or type
 names that share most pairs of letters with it (Dice, ties all; no bar to pass), each at its definition, and nothing
-where it is itself a name. `rofl ask` writes the name as the fact `near[search]` into `near.rofl` beside the project's
-world (or in the temp folder). A question by name (`callers`, `callees`, `uses`, `defined`, `fn_label`, `effect_why`,
-`throw_caught`, `throw_out`, `passes`) that finds nothing asks it by itself and says the names under `(empty)`; not
-with `--json`. The second question is one more world with one more file: about 5 s on 182 files the first time, then
-0.1 s.
+where it is itself a name. `rofl ask` says the fact `near[search]("handelRequest")` by itself. A question by name (`callers`, `callees`, `uses`, `defined`, `fn_label`, `effect_why`,
+`throw_caught`, `throw_out`, `passes`) that finds nothing says the near names by itself under `(empty)`, each with its
+line; not with `--json`. Both are answered over rows of the kept world, as a search is: 0.6 s over 977 files.
 
 Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
 copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
@@ -646,6 +652,19 @@ answering as the world evaluated whole from the files as they are. A file
 come or gone is taken so from the nearest world kept with the same walls,
 unless it would lose more than an eighth of its facts.
 
+**The questions asked most are evaluated together, behind the scan.** A model names them,
+`asked_often[fixpointplan](callers, code).`, and the first question of one evaluates the rules of them all, with what
+`rofl ask` says beside each (`NOT KNOWN`, `text:`): no later one is the first of its kind. In `@js`: `callers`, `callees`,
+`uses`, `defined`, `unused_export`, `writes_field`, `passes`, `sends`, `throw_caught`, `throw_out`, `caught_by`,
+`effect_why`, `effect_of`, `does`; in `@rust`: `callers`, `callers_unsure`, `callees`, `uses`, `defined`, `needed_by`, `needs`,
+`crosses`. A model of your own says its own; a question of none of them evaluates only what it needs, as before. `rofl scan`
+of JS or Rust into `.rofl/` asks the first one itself, in a process it leaves behind (said on stderr with its number), and a
+run that finds another evaluating its world waits for it (`another run is evaluating this world: its rows are waited for`),
+but for one with a `--budget` by the clock. Over the web client of Actual (977 files, 4 cores): ready 19 s after the scan,
+then each of these kinds 0.04 to 0.3 s the first time, where each took 12 to 25 s; the scan itself still ends in 1.7 s; the
+kept file 1.98 GB for 1.81. Over 3284 files of vscode the evaluation is 91 s for 77, its peak 10.8 GB for 9.4, the kept
+file 13.1 GB for 10.9.
+
 **Where a delta does not take the change, only the layers it reaches are evaluated.** Every relation of a kept world
 carries a hash of what its rows follow from: its rules, its facts, and the hashes of the relations those rules read.
 The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule gone or
@@ -682,7 +701,8 @@ of another list of files only where more of its bytes stay than come and go. Nam
 (`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
 edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
 A live world, and a kept one, holds what the questions so far needed; one that needs more takes in the rules it needs and is
-kept with them, so that the next such question evaluates nothing. A relation answered on demand (a rule guarded by
+kept with them, so that the next such question evaluates nothing. The questions asked most come in
+together (next paragraph). A relation answered on demand (a rule guarded by
 `_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations takes an edit so too: what rested on a row gone is found by reading the rules backwards. All of vscode's src,

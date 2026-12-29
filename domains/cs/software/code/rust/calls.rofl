@@ -58,6 +58,17 @@ defined[rust](Name, D) :- decl[type](D, K), K != param, target[type](D, B), bind
 defined[rust](Name, S) :- decl[type](T, trait), has[type](T, S), key[type](S, Name).
 defined[rust](Q, S) :- decl[type](T, trait), has[type](T, S), key[type](S, Name), owner_word[rust](T, W), Q is concat(W, concat("::", Name)).
 whole[fixpointplan](defined, rust, span, tree).
+
+-- WHAT AGENTS ASK MOST: a world evaluated for one of these holds them all (src/bin/rofl/unsaid.rs), so that no first
+-- question of its kind waits
+asked_often[fixpointplan](callers, rust).
+asked_often[fixpointplan](callers_unsure, rust).
+asked_often[fixpointplan](callees, rust).
+asked_often[fixpointplan](uses, rust).
+asked_often[fixpointplan](defined, rust).
+asked_often[fixpointplan](needed_by, rust).
+asked_often[fixpointplan](needs, rust).
+asked_often[fixpointplan](crosses, rust).
 callees[rust](Name, C, G) :- fn_said[rust](F, Name), fn_around[rust](F, C), runs[rust](C, G).
 
 -- ===================================================================== TYPES WRITTEN

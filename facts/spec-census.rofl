@@ -297,6 +297,10 @@ check[checks]("rust/rofl/tests/nesting.rs", "a_rule_that_writes_a_term_too_deep_
 check[checks]("rust/rofl/tests/nesting.rs", "a_server_answers_with_deep_terms_and_long_lists", test).
 check[checks]("rust/rofl/tests/nesting.rs", "a_server_says_the_nesting_and_goes_on", test).
 check[checks]("rust/rofl/tests/nesting.rs", "a_question_beside_deep_terms_does_not_pay_for_them", test).
+check[checks]("rust/rofl/tests/often.rs", "the_first_question_of_another_common_kind_evaluates_nothing", test).
+check[checks]("rust/rofl/tests/often.rs", "a_question_of_no_common_kind_brings_none_in", test).
+check[checks]("rust/rofl/tests/often.rs", "questions_asked_at_once_evaluate_their_world_once", test).
+check[checks]("rust/rofl/tests/often.rs", "a_question_by_a_fact_is_answered_over_the_kept_rows", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_world_cut_by_rows_negates_nothing_given", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_world_cut_and_so_not_kept_is_no_success", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "the_closure_of_a_tree_is_answered", test).
@@ -1541,6 +1545,7 @@ test_file[checks]("rust/rofl/tests/mesh_spill.rs").
 test_file[checks]("rust/rofl/tests/mesh_witnesses.rs").
 test_file[checks]("rust/rofl/tests/named.rs").
 test_file[checks]("rust/rofl/tests/nesting.rs").
+test_file[checks]("rust/rofl/tests/often.rs").
 test_file[checks]("rust/rofl/tests/one_answer.rs").
 test_file[checks]("rust/rofl/tests/openapi.rs").
 test_file[checks]("rust/rofl/tests/phases.rs").
