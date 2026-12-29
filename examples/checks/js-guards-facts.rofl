@@ -14091,6 +14091,1168 @@ child[ast_oxc](nb1ad84bc7117076c_jshmakfvg9n94, init, 0, nb1ad84bc7117076c_hdc1p
 child[ast_oxc](nb1ad84bc7117076c_e1341a3hru7l, declarations, 0, nb1ad84bc7117076c_jshmakfvg9n94).
 child[ast_oxc](nb1ad84bc7117076c_root, body, 2, nb1ad84bc7117076c_e1341a3hru7l).
 file[ast_oxc](nb1ad84bc7117076c_root, "src/shared.js").
+node[ast_oxc](nd6fe00d51ec25373_root, program, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_root, 1).
+node[ast_oxc](nd6fe00d51ec25373_f5vvf8o0n4k4c, comment, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_f5vvf8o0n4k4c, 1).
+attr[ast_oxc](nd6fe00d51ec25373_f5vvf8o0n4k4c, kind, "Line").
+child[ast_oxc](nd6fe00d51ec25373_root, comments, 0, nd6fe00d51ec25373_f5vvf8o0n4k4c).
+node[ast_oxc](nd6fe00d51ec25373_57064cc9m3di4, comment, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_57064cc9m3di4, 37).
+attr[ast_oxc](nd6fe00d51ec25373_57064cc9m3di4, kind, "Line").
+child[ast_oxc](nd6fe00d51ec25373_root, comments, 1, nd6fe00d51ec25373_57064cc9m3di4).
+node[ast_oxc](nd6fe00d51ec25373_a8kvtd072gpnb, comment, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_a8kvtd072gpnb, 58).
+attr[ast_oxc](nd6fe00d51ec25373_a8kvtd072gpnb, kind, "Line").
+child[ast_oxc](nd6fe00d51ec25373_root, comments, 2, nd6fe00d51ec25373_a8kvtd072gpnb).
+node[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, function, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, 2).
+end[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, 2).
+node[ast_oxc](nd6fe00d51ec25373_fiu9jr0gfp8t8, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_fiu9jr0gfp8t8, 2).
+attr[ast_oxc](nd6fe00d51ec25373_fiu9jr0gfp8t8, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, id, 0, nd6fe00d51ec25373_fiu9jr0gfp8t8).
+node[ast_oxc](nd6fe00d51ec25373_79r6oiqpjf1ad, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_79r6oiqpjf1ad, 2).
+attr[ast_oxc](nd6fe00d51ec25373_79r6oiqpjf1ad, kind, "FormalParameter").
+node[ast_oxc](nd6fe00d51ec25373_5eqgk1vp453p7, formal_parameter, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_5eqgk1vp453p7, 2).
+attr[ast_oxc](nd6fe00d51ec25373_5eqgk1vp453p7, optional, false).
+attr[ast_oxc](nd6fe00d51ec25373_5eqgk1vp453p7, readonly, false).
+node[ast_oxc](nd6fe00d51ec25373_a8p6ia9m7jk54, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_a8p6ia9m7jk54, 2).
+attr[ast_oxc](nd6fe00d51ec25373_a8p6ia9m7jk54, name, "word").
+child[ast_oxc](nd6fe00d51ec25373_5eqgk1vp453p7, pattern, 0, nd6fe00d51ec25373_a8p6ia9m7jk54).
+child[ast_oxc](nd6fe00d51ec25373_79r6oiqpjf1ad, items, 0, nd6fe00d51ec25373_5eqgk1vp453p7).
+child[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, params, 0, nd6fe00d51ec25373_79r6oiqpjf1ad).
+node[ast_oxc](nd6fe00d51ec25373_g4r6j0nmufhk9, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_g4r6j0nmufhk9, 2).
+node[ast_oxc](nd6fe00d51ec25373_opegrkaelboee, return_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_opegrkaelboee, 2).
+node[ast_oxc](nd6fe00d51ec25373_op7edqcpv3blb, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_op7edqcpv3blb, 2).
+attr[ast_oxc](nd6fe00d51ec25373_op7edqcpv3blb, name, "word").
+child[ast_oxc](nd6fe00d51ec25373_opegrkaelboee, argument, 0, nd6fe00d51ec25373_op7edqcpv3blb).
+child[ast_oxc](nd6fe00d51ec25373_g4r6j0nmufhk9, statements, 0, nd6fe00d51ec25373_opegrkaelboee).
+child[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, body, 0, nd6fe00d51ec25373_g4r6j0nmufhk9).
+attr[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, type, "FunctionDeclaration").
+attr[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, generator, false).
+attr[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, async, false).
+attr[ast_oxc](nd6fe00d51ec25373_0da6to8tnh7g2, declare, false).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 0, nd6fe00d51ec25373_0da6to8tnh7g2).
+node[ast_oxc](nd6fe00d51ec25373_qtf5vd3csvqjf, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_qtf5vd3csvqjf, 4).
+node[ast_oxc](nd6fe00d51ec25373_nl648ts9vufh9, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_nl648ts9vufh9, 4).
+attr[ast_oxc](nd6fe00d51ec25373_nl648ts9vufh9, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_seo3cs66ofun5, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_seo3cs66ofun5, 4).
+attr[ast_oxc](nd6fe00d51ec25373_seo3cs66ofun5, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_qrvo59t5acn8f, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_qrvo59t5acn8f, 4).
+attr[ast_oxc](nd6fe00d51ec25373_qrvo59t5acn8f, name, "exports").
+child[ast_oxc](nd6fe00d51ec25373_seo3cs66ofun5, object, 0, nd6fe00d51ec25373_qrvo59t5acn8f).
+node[ast_oxc](nd6fe00d51ec25373_ub6sblc3mbs64, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ub6sblc3mbs64, 4).
+attr[ast_oxc](nd6fe00d51ec25373_ub6sblc3mbs64, name, "before").
+child[ast_oxc](nd6fe00d51ec25373_seo3cs66ofun5, property, 0, nd6fe00d51ec25373_ub6sblc3mbs64).
+child[ast_oxc](nd6fe00d51ec25373_nl648ts9vufh9, left, 0, nd6fe00d51ec25373_seo3cs66ofun5).
+node[ast_oxc](nd6fe00d51ec25373_dp8cplt56dp26, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_dp8cplt56dp26, 4).
+end[ast_oxc](nd6fe00d51ec25373_dp8cplt56dp26, 9).
+node[ast_oxc](nd6fe00d51ec25373_55bvn0ucu31q7, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_55bvn0ucu31q7, 4).
+attr[ast_oxc](nd6fe00d51ec25373_55bvn0ucu31q7, kind, "ArrowFormalParameters").
+node[ast_oxc](nd6fe00d51ec25373_vdjorllmt2dd8, formal_parameter, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_vdjorllmt2dd8, 4).
+attr[ast_oxc](nd6fe00d51ec25373_vdjorllmt2dd8, optional, false).
+attr[ast_oxc](nd6fe00d51ec25373_vdjorllmt2dd8, readonly, false).
+node[ast_oxc](nd6fe00d51ec25373_i1a1an25el2db, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_i1a1an25el2db, 4).
+attr[ast_oxc](nd6fe00d51ec25373_i1a1an25el2db, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_vdjorllmt2dd8, pattern, 0, nd6fe00d51ec25373_i1a1an25el2db).
+child[ast_oxc](nd6fe00d51ec25373_55bvn0ucu31q7, items, 0, nd6fe00d51ec25373_vdjorllmt2dd8).
+child[ast_oxc](nd6fe00d51ec25373_dp8cplt56dp26, params, 0, nd6fe00d51ec25373_55bvn0ucu31q7).
+node[ast_oxc](nd6fe00d51ec25373_hinnu5nr9ij64, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_hinnu5nr9ij64, 4).
+node[ast_oxc](nd6fe00d51ec25373_s3h4gj17v5ekd, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_s3h4gj17v5ekd, 5).
+attr[ast_oxc](nd6fe00d51ec25373_s3h4gj17v5ekd, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_s3h4gj17v5ekd, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_t7ec4u9720dk5, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_t7ec4u9720dk5, 5).
+node[ast_oxc](nd6fe00d51ec25373_ic9dh0t3bdbif, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ic9dh0t3bdbif, 5).
+attr[ast_oxc](nd6fe00d51ec25373_ic9dh0t3bdbif, name, "done").
+child[ast_oxc](nd6fe00d51ec25373_t7ec4u9720dk5, id, 0, nd6fe00d51ec25373_ic9dh0t3bdbif).
+node[ast_oxc](nd6fe00d51ec25373_9uj14tgsjp673, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_9uj14tgsjp673, 5).
+attr[ast_oxc](nd6fe00d51ec25373_9uj14tgsjp673, value, false).
+child[ast_oxc](nd6fe00d51ec25373_t7ec4u9720dk5, init, 0, nd6fe00d51ec25373_9uj14tgsjp673).
+child[ast_oxc](nd6fe00d51ec25373_s3h4gj17v5ekd, declarations, 0, nd6fe00d51ec25373_t7ec4u9720dk5).
+child[ast_oxc](nd6fe00d51ec25373_hinnu5nr9ij64, statements, 0, nd6fe00d51ec25373_s3h4gj17v5ekd).
+node[ast_oxc](nd6fe00d51ec25373_8pbgokferh4s8, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8pbgokferh4s8, 6).
+node[ast_oxc](nd6fe00d51ec25373_0cg8c1i7c250e, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_0cg8c1i7c250e, 6).
+attr[ast_oxc](nd6fe00d51ec25373_0cg8c1i7c250e, name, "done").
+child[ast_oxc](nd6fe00d51ec25373_8pbgokferh4s8, test, 0, nd6fe00d51ec25373_0cg8c1i7c250e).
+node[ast_oxc](nd6fe00d51ec25373_mupl03p6t2f7d, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_mupl03p6t2f7d, 6).
+node[ast_oxc](nd6fe00d51ec25373_bqs60ot6sd451, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_bqs60ot6sd451, 6).
+attr[ast_oxc](nd6fe00d51ec25373_bqs60ot6sd451, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_mio66uj14dd1d, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_mio66uj14dd1d, 6).
+attr[ast_oxc](nd6fe00d51ec25373_mio66uj14dd1d, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_bqs60ot6sd451, callee, 0, nd6fe00d51ec25373_mio66uj14dd1d).
+node[ast_oxc](nd6fe00d51ec25373_8go32b4bjd3pe, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8go32b4bjd3pe, 6).
+attr[ast_oxc](nd6fe00d51ec25373_8go32b4bjd3pe, value, "never").
+child[ast_oxc](nd6fe00d51ec25373_bqs60ot6sd451, arguments, 0, nd6fe00d51ec25373_8go32b4bjd3pe).
+child[ast_oxc](nd6fe00d51ec25373_mupl03p6t2f7d, expression, 0, nd6fe00d51ec25373_bqs60ot6sd451).
+child[ast_oxc](nd6fe00d51ec25373_8pbgokferh4s8, consequent, 0, nd6fe00d51ec25373_mupl03p6t2f7d).
+child[ast_oxc](nd6fe00d51ec25373_hinnu5nr9ij64, statements, 1, nd6fe00d51ec25373_8pbgokferh4s8).
+node[ast_oxc](nd6fe00d51ec25373_h9o9ogpqq4196, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_h9o9ogpqq4196, 7).
+node[ast_oxc](nd6fe00d51ec25373_3av72gc6ar3g7, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3av72gc6ar3g7, 7).
+attr[ast_oxc](nd6fe00d51ec25373_3av72gc6ar3g7, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_srg4s20cp81m8, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_srg4s20cp81m8, 7).
+attr[ast_oxc](nd6fe00d51ec25373_srg4s20cp81m8, name, "done").
+child[ast_oxc](nd6fe00d51ec25373_3av72gc6ar3g7, left, 0, nd6fe00d51ec25373_srg4s20cp81m8).
+node[ast_oxc](nd6fe00d51ec25373_9cq5sct03euj5, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_9cq5sct03euj5, 7).
+attr[ast_oxc](nd6fe00d51ec25373_9cq5sct03euj5, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_3av72gc6ar3g7, right, 0, nd6fe00d51ec25373_9cq5sct03euj5).
+child[ast_oxc](nd6fe00d51ec25373_h9o9ogpqq4196, expression, 0, nd6fe00d51ec25373_3av72gc6ar3g7).
+child[ast_oxc](nd6fe00d51ec25373_hinnu5nr9ij64, statements, 2, nd6fe00d51ec25373_h9o9ogpqq4196).
+node[ast_oxc](nd6fe00d51ec25373_6u12ni9idnd1c, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_6u12ni9idnd1c, 8).
+node[ast_oxc](nd6fe00d51ec25373_sem0nfkqpp2mc, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_sem0nfkqpp2mc, 8).
+attr[ast_oxc](nd6fe00d51ec25373_sem0nfkqpp2mc, name, "done").
+child[ast_oxc](nd6fe00d51ec25373_6u12ni9idnd1c, test, 0, nd6fe00d51ec25373_sem0nfkqpp2mc).
+node[ast_oxc](nd6fe00d51ec25373_eerjk3l3g2475, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_eerjk3l3g2475, 8).
+node[ast_oxc](nd6fe00d51ec25373_2a5av51iet7d5, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2a5av51iet7d5, 8).
+attr[ast_oxc](nd6fe00d51ec25373_2a5av51iet7d5, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_d86e5efhc7ud, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_d86e5efhc7ud, 8).
+attr[ast_oxc](nd6fe00d51ec25373_d86e5efhc7ud, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_2a5av51iet7d5, callee, 0, nd6fe00d51ec25373_d86e5efhc7ud).
+node[ast_oxc](nd6fe00d51ec25373_89kh44lgck4k8, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_89kh44lgck4k8, 8).
+attr[ast_oxc](nd6fe00d51ec25373_89kh44lgck4k8, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_2a5av51iet7d5, arguments, 0, nd6fe00d51ec25373_89kh44lgck4k8).
+child[ast_oxc](nd6fe00d51ec25373_eerjk3l3g2475, expression, 0, nd6fe00d51ec25373_2a5av51iet7d5).
+child[ast_oxc](nd6fe00d51ec25373_6u12ni9idnd1c, consequent, 0, nd6fe00d51ec25373_eerjk3l3g2475).
+child[ast_oxc](nd6fe00d51ec25373_hinnu5nr9ij64, statements, 3, nd6fe00d51ec25373_6u12ni9idnd1c).
+child[ast_oxc](nd6fe00d51ec25373_dp8cplt56dp26, body, 0, nd6fe00d51ec25373_hinnu5nr9ij64).
+attr[ast_oxc](nd6fe00d51ec25373_dp8cplt56dp26, async, false).
+child[ast_oxc](nd6fe00d51ec25373_nl648ts9vufh9, right, 0, nd6fe00d51ec25373_dp8cplt56dp26).
+child[ast_oxc](nd6fe00d51ec25373_qtf5vd3csvqjf, expression, 0, nd6fe00d51ec25373_nl648ts9vufh9).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 1, nd6fe00d51ec25373_qtf5vd3csvqjf).
+node[ast_oxc](nd6fe00d51ec25373_827ag2lcgf6s1, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_827ag2lcgf6s1, 10).
+node[ast_oxc](nd6fe00d51ec25373_gqmhd1qcet2a6, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_gqmhd1qcet2a6, 10).
+attr[ast_oxc](nd6fe00d51ec25373_gqmhd1qcet2a6, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_fedo6cav5hq71, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_fedo6cav5hq71, 10).
+attr[ast_oxc](nd6fe00d51ec25373_fedo6cav5hq71, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_hk5c0bmvk5732, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_hk5c0bmvk5732, 10).
+attr[ast_oxc](nd6fe00d51ec25373_hk5c0bmvk5732, name, "exports").
+child[ast_oxc](nd6fe00d51ec25373_fedo6cav5hq71, object, 0, nd6fe00d51ec25373_hk5c0bmvk5732).
+node[ast_oxc](nd6fe00d51ec25373_2ffjf0ng4r06b, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2ffjf0ng4r06b, 10).
+attr[ast_oxc](nd6fe00d51ec25373_2ffjf0ng4r06b, name, "allOneWay").
+child[ast_oxc](nd6fe00d51ec25373_fedo6cav5hq71, property, 0, nd6fe00d51ec25373_2ffjf0ng4r06b).
+child[ast_oxc](nd6fe00d51ec25373_gqmhd1qcet2a6, left, 0, nd6fe00d51ec25373_fedo6cav5hq71).
+node[ast_oxc](nd6fe00d51ec25373_ji45nmvarfp23, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ji45nmvarfp23, 10).
+end[ast_oxc](nd6fe00d51ec25373_ji45nmvarfp23, 17).
+node[ast_oxc](nd6fe00d51ec25373_claj04m3p1g2a, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_claj04m3p1g2a, 10).
+attr[ast_oxc](nd6fe00d51ec25373_claj04m3p1g2a, kind, "ArrowFormalParameters").
+node[ast_oxc](nd6fe00d51ec25373_sjgkgvq8jsi6b, formal_parameter, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_sjgkgvq8jsi6b, 10).
+attr[ast_oxc](nd6fe00d51ec25373_sjgkgvq8jsi6b, optional, false).
+attr[ast_oxc](nd6fe00d51ec25373_sjgkgvq8jsi6b, readonly, false).
+node[ast_oxc](nd6fe00d51ec25373_502fsdtokgur6, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_502fsdtokgur6, 10).
+attr[ast_oxc](nd6fe00d51ec25373_502fsdtokgur6, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_sjgkgvq8jsi6b, pattern, 0, nd6fe00d51ec25373_502fsdtokgur6).
+child[ast_oxc](nd6fe00d51ec25373_claj04m3p1g2a, items, 0, nd6fe00d51ec25373_sjgkgvq8jsi6b).
+child[ast_oxc](nd6fe00d51ec25373_ji45nmvarfp23, params, 0, nd6fe00d51ec25373_claj04m3p1g2a).
+node[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, 10).
+node[ast_oxc](nd6fe00d51ec25373_voa0pl19pplg2, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_voa0pl19pplg2, 11).
+attr[ast_oxc](nd6fe00d51ec25373_voa0pl19pplg2, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_voa0pl19pplg2, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_i8r2rj5g8di36, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_i8r2rj5g8di36, 11).
+node[ast_oxc](nd6fe00d51ec25373_ratgm9d192phf, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ratgm9d192phf, 11).
+attr[ast_oxc](nd6fe00d51ec25373_ratgm9d192phf, name, "tunnel").
+child[ast_oxc](nd6fe00d51ec25373_i8r2rj5g8di36, id, 0, nd6fe00d51ec25373_ratgm9d192phf).
+child[ast_oxc](nd6fe00d51ec25373_voa0pl19pplg2, declarations, 0, nd6fe00d51ec25373_i8r2rj5g8di36).
+child[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, statements, 0, nd6fe00d51ec25373_voa0pl19pplg2).
+node[ast_oxc](nd6fe00d51ec25373_19tcaufbn2o89, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_19tcaufbn2o89, 12).
+node[ast_oxc](nd6fe00d51ec25373_pom3q1cbdd058, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_pom3q1cbdd058, 12).
+attr[ast_oxc](nd6fe00d51ec25373_pom3q1cbdd058, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_19tcaufbn2o89, test, 0, nd6fe00d51ec25373_pom3q1cbdd058).
+node[ast_oxc](nd6fe00d51ec25373_e3l1pd2uk8g15, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_e3l1pd2uk8g15, 12).
+node[ast_oxc](nd6fe00d51ec25373_k9gd6v4qah541, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_k9gd6v4qah541, 12).
+attr[ast_oxc](nd6fe00d51ec25373_k9gd6v4qah541, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_mhqr6mf38td19, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_mhqr6mf38td19, 12).
+attr[ast_oxc](nd6fe00d51ec25373_mhqr6mf38td19, name, "tunnel").
+child[ast_oxc](nd6fe00d51ec25373_k9gd6v4qah541, left, 0, nd6fe00d51ec25373_mhqr6mf38td19).
+node[ast_oxc](nd6fe00d51ec25373_k2pb9bc0d95v, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_k2pb9bc0d95v, 12).
+attr[ast_oxc](nd6fe00d51ec25373_k2pb9bc0d95v, name, "undefined").
+child[ast_oxc](nd6fe00d51ec25373_k9gd6v4qah541, right, 0, nd6fe00d51ec25373_k2pb9bc0d95v).
+child[ast_oxc](nd6fe00d51ec25373_e3l1pd2uk8g15, expression, 0, nd6fe00d51ec25373_k9gd6v4qah541).
+child[ast_oxc](nd6fe00d51ec25373_19tcaufbn2o89, consequent, 0, nd6fe00d51ec25373_e3l1pd2uk8g15).
+child[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, statements, 1, nd6fe00d51ec25373_19tcaufbn2o89).
+node[ast_oxc](nd6fe00d51ec25373_1mtruu8mmrsj4, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_1mtruu8mmrsj4, 13).
+node[ast_oxc](nd6fe00d51ec25373_g3rh97pquvd57, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_g3rh97pquvd57, 13).
+attr[ast_oxc](nd6fe00d51ec25373_g3rh97pquvd57, name, "tunnel").
+child[ast_oxc](nd6fe00d51ec25373_1mtruu8mmrsj4, test, 0, nd6fe00d51ec25373_g3rh97pquvd57).
+node[ast_oxc](nd6fe00d51ec25373_g4ruugth1hrce, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_g4ruugth1hrce, 13).
+node[ast_oxc](nd6fe00d51ec25373_ga11mus3bfpue, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ga11mus3bfpue, 13).
+attr[ast_oxc](nd6fe00d51ec25373_ga11mus3bfpue, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_8lpo6tgsjq8vc, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8lpo6tgsjq8vc, 13).
+attr[ast_oxc](nd6fe00d51ec25373_8lpo6tgsjq8vc, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_ga11mus3bfpue, callee, 0, nd6fe00d51ec25373_8lpo6tgsjq8vc).
+node[ast_oxc](nd6fe00d51ec25373_3u979fdp0rbk5, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3u979fdp0rbk5, 13).
+attr[ast_oxc](nd6fe00d51ec25373_3u979fdp0rbk5, value, "never").
+child[ast_oxc](nd6fe00d51ec25373_ga11mus3bfpue, arguments, 0, nd6fe00d51ec25373_3u979fdp0rbk5).
+child[ast_oxc](nd6fe00d51ec25373_g4ruugth1hrce, expression, 0, nd6fe00d51ec25373_ga11mus3bfpue).
+child[ast_oxc](nd6fe00d51ec25373_1mtruu8mmrsj4, consequent, 0, nd6fe00d51ec25373_g4ruugth1hrce).
+child[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, statements, 2, nd6fe00d51ec25373_1mtruu8mmrsj4).
+node[ast_oxc](nd6fe00d51ec25373_dsr6khf5fefbd, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_dsr6khf5fefbd, 14).
+attr[ast_oxc](nd6fe00d51ec25373_dsr6khf5fefbd, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_dsr6khf5fefbd, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_oie30fq19nc93, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_oie30fq19nc93, 14).
+node[ast_oxc](nd6fe00d51ec25373_krt9e6b4vgrp1, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_krt9e6b4vgrp1, 14).
+attr[ast_oxc](nd6fe00d51ec25373_krt9e6b4vgrp1, name, "port").
+child[ast_oxc](nd6fe00d51ec25373_oie30fq19nc93, id, 0, nd6fe00d51ec25373_krt9e6b4vgrp1).
+child[ast_oxc](nd6fe00d51ec25373_dsr6khf5fefbd, declarations, 0, nd6fe00d51ec25373_oie30fq19nc93).
+child[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, statements, 3, nd6fe00d51ec25373_dsr6khf5fefbd).
+node[ast_oxc](nd6fe00d51ec25373_f6qavskgr1u66, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_f6qavskgr1u66, 15).
+node[ast_oxc](nd6fe00d51ec25373_7e2ghvm9pvvr2, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_7e2ghvm9pvvr2, 15).
+attr[ast_oxc](nd6fe00d51ec25373_7e2ghvm9pvvr2, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_f6qavskgr1u66, test, 0, nd6fe00d51ec25373_7e2ghvm9pvvr2).
+node[ast_oxc](nd6fe00d51ec25373_up5mh1bl1p9oe, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_up5mh1bl1p9oe, 15).
+node[ast_oxc](nd6fe00d51ec25373_2a1jcsvn7d8hf, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2a1jcsvn7d8hf, 15).
+attr[ast_oxc](nd6fe00d51ec25373_2a1jcsvn7d8hf, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_seqvr14m1kle2, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_seqvr14m1kle2, 15).
+attr[ast_oxc](nd6fe00d51ec25373_seqvr14m1kle2, name, "port").
+child[ast_oxc](nd6fe00d51ec25373_2a1jcsvn7d8hf, left, 0, nd6fe00d51ec25373_seqvr14m1kle2).
+node[ast_oxc](nd6fe00d51ec25373_clsoa06ll1h9c, numeric_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_clsoa06ll1h9c, 15).
+attr[ast_oxc](nd6fe00d51ec25373_clsoa06ll1h9c, value, 1).
+child[ast_oxc](nd6fe00d51ec25373_2a1jcsvn7d8hf, right, 0, nd6fe00d51ec25373_clsoa06ll1h9c).
+child[ast_oxc](nd6fe00d51ec25373_up5mh1bl1p9oe, expression, 0, nd6fe00d51ec25373_2a1jcsvn7d8hf).
+child[ast_oxc](nd6fe00d51ec25373_f6qavskgr1u66, consequent, 0, nd6fe00d51ec25373_up5mh1bl1p9oe).
+child[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, statements, 4, nd6fe00d51ec25373_f6qavskgr1u66).
+node[ast_oxc](nd6fe00d51ec25373_4t98qou0gdif2, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_4t98qou0gdif2, 16).
+node[ast_oxc](nd6fe00d51ec25373_cv17h46327684, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_cv17h46327684, 16).
+attr[ast_oxc](nd6fe00d51ec25373_cv17h46327684, name, "port").
+child[ast_oxc](nd6fe00d51ec25373_4t98qou0gdif2, test, 0, nd6fe00d51ec25373_cv17h46327684).
+node[ast_oxc](nd6fe00d51ec25373_adsnud8ou2mpb, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_adsnud8ou2mpb, 16).
+node[ast_oxc](nd6fe00d51ec25373_ttkhtkv4l3p2d, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ttkhtkv4l3p2d, 16).
+attr[ast_oxc](nd6fe00d51ec25373_ttkhtkv4l3p2d, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_n6i8uuihs0p3b, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_n6i8uuihs0p3b, 16).
+attr[ast_oxc](nd6fe00d51ec25373_n6i8uuihs0p3b, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_ttkhtkv4l3p2d, callee, 0, nd6fe00d51ec25373_n6i8uuihs0p3b).
+node[ast_oxc](nd6fe00d51ec25373_1tm875e7sia8a, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_1tm875e7sia8a, 16).
+attr[ast_oxc](nd6fe00d51ec25373_1tm875e7sia8a, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_ttkhtkv4l3p2d, arguments, 0, nd6fe00d51ec25373_1tm875e7sia8a).
+child[ast_oxc](nd6fe00d51ec25373_adsnud8ou2mpb, expression, 0, nd6fe00d51ec25373_ttkhtkv4l3p2d).
+child[ast_oxc](nd6fe00d51ec25373_4t98qou0gdif2, consequent, 0, nd6fe00d51ec25373_adsnud8ou2mpb).
+child[ast_oxc](nd6fe00d51ec25373_dq6p841n5hea3, statements, 5, nd6fe00d51ec25373_4t98qou0gdif2).
+child[ast_oxc](nd6fe00d51ec25373_ji45nmvarfp23, body, 0, nd6fe00d51ec25373_dq6p841n5hea3).
+attr[ast_oxc](nd6fe00d51ec25373_ji45nmvarfp23, async, false).
+child[ast_oxc](nd6fe00d51ec25373_gqmhd1qcet2a6, right, 0, nd6fe00d51ec25373_ji45nmvarfp23).
+child[ast_oxc](nd6fe00d51ec25373_827ag2lcgf6s1, expression, 0, nd6fe00d51ec25373_gqmhd1qcet2a6).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 2, nd6fe00d51ec25373_827ag2lcgf6s1).
+node[ast_oxc](nd6fe00d51ec25373_lp09msde1j7gd, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_lp09msde1j7gd, 18).
+node[ast_oxc](nd6fe00d51ec25373_io94vubklrpv8, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_io94vubklrpv8, 18).
+attr[ast_oxc](nd6fe00d51ec25373_io94vubklrpv8, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_ua5i4sfqefpnd, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ua5i4sfqefpnd, 18).
+attr[ast_oxc](nd6fe00d51ec25373_ua5i4sfqefpnd, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_7gnbu7ajbm115, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_7gnbu7ajbm115, 18).
+attr[ast_oxc](nd6fe00d51ec25373_7gnbu7ajbm115, name, "exports").
+child[ast_oxc](nd6fe00d51ec25373_ua5i4sfqefpnd, object, 0, nd6fe00d51ec25373_7gnbu7ajbm115).
+node[ast_oxc](nd6fe00d51ec25373_vdhbgh186ajj9, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_vdhbgh186ajj9, 18).
+attr[ast_oxc](nd6fe00d51ec25373_vdhbgh186ajj9, name, "anew").
+child[ast_oxc](nd6fe00d51ec25373_ua5i4sfqefpnd, property, 0, nd6fe00d51ec25373_vdhbgh186ajj9).
+child[ast_oxc](nd6fe00d51ec25373_io94vubklrpv8, left, 0, nd6fe00d51ec25373_ua5i4sfqefpnd).
+node[ast_oxc](nd6fe00d51ec25373_tem1m7da1okjf, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_tem1m7da1okjf, 18).
+end[ast_oxc](nd6fe00d51ec25373_tem1m7da1okjf, 26).
+node[ast_oxc](nd6fe00d51ec25373_l0ff68gnt8qce, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_l0ff68gnt8qce, 18).
+attr[ast_oxc](nd6fe00d51ec25373_l0ff68gnt8qce, kind, "ArrowFormalParameters").
+node[ast_oxc](nd6fe00d51ec25373_s40a4k236fol3, formal_parameter, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_s40a4k236fol3, 18).
+attr[ast_oxc](nd6fe00d51ec25373_s40a4k236fol3, optional, false).
+attr[ast_oxc](nd6fe00d51ec25373_s40a4k236fol3, readonly, false).
+node[ast_oxc](nd6fe00d51ec25373_2b49mtoitb1md, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2b49mtoitb1md, 18).
+attr[ast_oxc](nd6fe00d51ec25373_2b49mtoitb1md, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_s40a4k236fol3, pattern, 0, nd6fe00d51ec25373_2b49mtoitb1md).
+child[ast_oxc](nd6fe00d51ec25373_l0ff68gnt8qce, items, 0, nd6fe00d51ec25373_s40a4k236fol3).
+child[ast_oxc](nd6fe00d51ec25373_tem1m7da1okjf, params, 0, nd6fe00d51ec25373_l0ff68gnt8qce).
+node[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, 18).
+node[ast_oxc](nd6fe00d51ec25373_ecscigsdmhej5, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ecscigsdmhej5, 19).
+attr[ast_oxc](nd6fe00d51ec25373_ecscigsdmhej5, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_ecscigsdmhej5, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_3nl20kt6fn087, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3nl20kt6fn087, 19).
+node[ast_oxc](nd6fe00d51ec25373_ijo226u1fui62, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ijo226u1fui62, 19).
+attr[ast_oxc](nd6fe00d51ec25373_ijo226u1fui62, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_3nl20kt6fn087, id, 0, nd6fe00d51ec25373_ijo226u1fui62).
+node[ast_oxc](nd6fe00d51ec25373_fttg20gohdub8, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_fttg20gohdub8, 19).
+attr[ast_oxc](nd6fe00d51ec25373_fttg20gohdub8, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_3nl20kt6fn087, init, 0, nd6fe00d51ec25373_fttg20gohdub8).
+child[ast_oxc](nd6fe00d51ec25373_ecscigsdmhej5, declarations, 0, nd6fe00d51ec25373_3nl20kt6fn087).
+child[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, statements, 0, nd6fe00d51ec25373_ecscigsdmhej5).
+node[ast_oxc](nd6fe00d51ec25373_vgprjs7m8i39e, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_vgprjs7m8i39e, 20).
+node[ast_oxc](nd6fe00d51ec25373_3quku7q7vhgaa, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3quku7q7vhgaa, 20).
+attr[ast_oxc](nd6fe00d51ec25373_3quku7q7vhgaa, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_8chnmhj867s5a, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8chnmhj867s5a, 20).
+attr[ast_oxc](nd6fe00d51ec25373_8chnmhj867s5a, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_3quku7q7vhgaa, left, 0, nd6fe00d51ec25373_8chnmhj867s5a).
+node[ast_oxc](nd6fe00d51ec25373_nvmt1glgt4jr7, numeric_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_nvmt1glgt4jr7, 20).
+attr[ast_oxc](nd6fe00d51ec25373_nvmt1glgt4jr7, value, 0).
+child[ast_oxc](nd6fe00d51ec25373_3quku7q7vhgaa, right, 0, nd6fe00d51ec25373_nvmt1glgt4jr7).
+child[ast_oxc](nd6fe00d51ec25373_vgprjs7m8i39e, expression, 0, nd6fe00d51ec25373_3quku7q7vhgaa).
+child[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, statements, 1, nd6fe00d51ec25373_vgprjs7m8i39e).
+node[ast_oxc](nd6fe00d51ec25373_b2d1f0o9iuvd8, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_b2d1f0o9iuvd8, 21).
+node[ast_oxc](nd6fe00d51ec25373_8dlabmnvgfit, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8dlabmnvgfit, 21).
+attr[ast_oxc](nd6fe00d51ec25373_8dlabmnvgfit, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_b2d1f0o9iuvd8, test, 0, nd6fe00d51ec25373_8dlabmnvgfit).
+node[ast_oxc](nd6fe00d51ec25373_ehcf9ta6mvu41, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ehcf9ta6mvu41, 21).
+node[ast_oxc](nd6fe00d51ec25373_obrbce9g4re8, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_obrbce9g4re8, 21).
+attr[ast_oxc](nd6fe00d51ec25373_obrbce9g4re8, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_ibg6o7901ishd, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ibg6o7901ishd, 21).
+attr[ast_oxc](nd6fe00d51ec25373_ibg6o7901ishd, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_obrbce9g4re8, callee, 0, nd6fe00d51ec25373_ibg6o7901ishd).
+node[ast_oxc](nd6fe00d51ec25373_98mrar7k0ct11, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_98mrar7k0ct11, 21).
+attr[ast_oxc](nd6fe00d51ec25373_98mrar7k0ct11, value, "never").
+child[ast_oxc](nd6fe00d51ec25373_obrbce9g4re8, arguments, 0, nd6fe00d51ec25373_98mrar7k0ct11).
+child[ast_oxc](nd6fe00d51ec25373_ehcf9ta6mvu41, expression, 0, nd6fe00d51ec25373_obrbce9g4re8).
+child[ast_oxc](nd6fe00d51ec25373_b2d1f0o9iuvd8, consequent, 0, nd6fe00d51ec25373_ehcf9ta6mvu41).
+child[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, statements, 2, nd6fe00d51ec25373_b2d1f0o9iuvd8).
+node[ast_oxc](nd6fe00d51ec25373_8ifh4t9j6sva, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8ifh4t9j6sva, 22).
+node[ast_oxc](nd6fe00d51ec25373_25mnm0drf9ia2, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_25mnm0drf9ia2, 22).
+attr[ast_oxc](nd6fe00d51ec25373_25mnm0drf9ia2, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_8csro70mtfuf8, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8csro70mtfuf8, 22).
+attr[ast_oxc](nd6fe00d51ec25373_8csro70mtfuf8, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_25mnm0drf9ia2, left, 0, nd6fe00d51ec25373_8csro70mtfuf8).
+node[ast_oxc](nd6fe00d51ec25373_2rgqj4n56b3rb, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2rgqj4n56b3rb, 22).
+attr[ast_oxc](nd6fe00d51ec25373_2rgqj4n56b3rb, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_25mnm0drf9ia2, right, 0, nd6fe00d51ec25373_2rgqj4n56b3rb).
+child[ast_oxc](nd6fe00d51ec25373_8ifh4t9j6sva, expression, 0, nd6fe00d51ec25373_25mnm0drf9ia2).
+child[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, statements, 3, nd6fe00d51ec25373_8ifh4t9j6sva).
+node[ast_oxc](nd6fe00d51ec25373_l3mutkmtsj0c1, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_l3mutkmtsj0c1, 23).
+node[ast_oxc](nd6fe00d51ec25373_8cl29f9vcb7u7, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8cl29f9vcb7u7, 23).
+attr[ast_oxc](nd6fe00d51ec25373_8cl29f9vcb7u7, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_l3mutkmtsj0c1, test, 0, nd6fe00d51ec25373_8cl29f9vcb7u7).
+node[ast_oxc](nd6fe00d51ec25373_clr906d71vci2, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_clr906d71vci2, 23).
+node[ast_oxc](nd6fe00d51ec25373_3c7lvkhjuglvf, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3c7lvkhjuglvf, 23).
+attr[ast_oxc](nd6fe00d51ec25373_3c7lvkhjuglvf, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_6ind59o8vucu7, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_6ind59o8vucu7, 23).
+attr[ast_oxc](nd6fe00d51ec25373_6ind59o8vucu7, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_3c7lvkhjuglvf, callee, 0, nd6fe00d51ec25373_6ind59o8vucu7).
+node[ast_oxc](nd6fe00d51ec25373_i9nlpp2js0e26, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_i9nlpp2js0e26, 23).
+attr[ast_oxc](nd6fe00d51ec25373_i9nlpp2js0e26, value, "never").
+child[ast_oxc](nd6fe00d51ec25373_3c7lvkhjuglvf, arguments, 0, nd6fe00d51ec25373_i9nlpp2js0e26).
+child[ast_oxc](nd6fe00d51ec25373_clr906d71vci2, expression, 0, nd6fe00d51ec25373_3c7lvkhjuglvf).
+child[ast_oxc](nd6fe00d51ec25373_l3mutkmtsj0c1, consequent, 0, nd6fe00d51ec25373_clr906d71vci2).
+child[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, statements, 4, nd6fe00d51ec25373_l3mutkmtsj0c1).
+node[ast_oxc](nd6fe00d51ec25373_8vf5hq6d1it8b, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8vf5hq6d1it8b, 24).
+node[ast_oxc](nd6fe00d51ec25373_bd441fn0l75p3, update_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_bd441fn0l75p3, 24).
+attr[ast_oxc](nd6fe00d51ec25373_bd441fn0l75p3, operator, "Increment").
+attr[ast_oxc](nd6fe00d51ec25373_bd441fn0l75p3, prefix, false).
+node[ast_oxc](nd6fe00d51ec25373_t88lg7baksmu3, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_t88lg7baksmu3, 24).
+attr[ast_oxc](nd6fe00d51ec25373_t88lg7baksmu3, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_bd441fn0l75p3, argument, 0, nd6fe00d51ec25373_t88lg7baksmu3).
+child[ast_oxc](nd6fe00d51ec25373_8vf5hq6d1it8b, expression, 0, nd6fe00d51ec25373_bd441fn0l75p3).
+child[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, statements, 5, nd6fe00d51ec25373_8vf5hq6d1it8b).
+node[ast_oxc](nd6fe00d51ec25373_980so5hn979bc, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_980so5hn979bc, 25).
+node[ast_oxc](nd6fe00d51ec25373_2sch3iju8579c, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2sch3iju8579c, 25).
+attr[ast_oxc](nd6fe00d51ec25373_2sch3iju8579c, name, "v").
+child[ast_oxc](nd6fe00d51ec25373_980so5hn979bc, test, 0, nd6fe00d51ec25373_2sch3iju8579c).
+node[ast_oxc](nd6fe00d51ec25373_1n8u8tpqp3cp7, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_1n8u8tpqp3cp7, 25).
+node[ast_oxc](nd6fe00d51ec25373_ovhf4em73t0d4, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ovhf4em73t0d4, 25).
+attr[ast_oxc](nd6fe00d51ec25373_ovhf4em73t0d4, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_hbqdi57onfev5, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_hbqdi57onfev5, 25).
+attr[ast_oxc](nd6fe00d51ec25373_hbqdi57onfev5, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_ovhf4em73t0d4, callee, 0, nd6fe00d51ec25373_hbqdi57onfev5).
+node[ast_oxc](nd6fe00d51ec25373_c04o2g6fev7ia, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_c04o2g6fev7ia, 25).
+attr[ast_oxc](nd6fe00d51ec25373_c04o2g6fev7ia, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_ovhf4em73t0d4, arguments, 0, nd6fe00d51ec25373_c04o2g6fev7ia).
+child[ast_oxc](nd6fe00d51ec25373_1n8u8tpqp3cp7, expression, 0, nd6fe00d51ec25373_ovhf4em73t0d4).
+child[ast_oxc](nd6fe00d51ec25373_980so5hn979bc, consequent, 0, nd6fe00d51ec25373_1n8u8tpqp3cp7).
+child[ast_oxc](nd6fe00d51ec25373_7ms1fg0mvc662, statements, 6, nd6fe00d51ec25373_980so5hn979bc).
+child[ast_oxc](nd6fe00d51ec25373_tem1m7da1okjf, body, 0, nd6fe00d51ec25373_7ms1fg0mvc662).
+attr[ast_oxc](nd6fe00d51ec25373_tem1m7da1okjf, async, false).
+child[ast_oxc](nd6fe00d51ec25373_io94vubklrpv8, right, 0, nd6fe00d51ec25373_tem1m7da1okjf).
+child[ast_oxc](nd6fe00d51ec25373_lp09msde1j7gd, expression, 0, nd6fe00d51ec25373_io94vubklrpv8).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 3, nd6fe00d51ec25373_lp09msde1j7gd).
+node[ast_oxc](nd6fe00d51ec25373_23sbu414jruq4, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_23sbu414jruq4, 27).
+node[ast_oxc](nd6fe00d51ec25373_tdka7oo8rp5o5, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_tdka7oo8rp5o5, 27).
+attr[ast_oxc](nd6fe00d51ec25373_tdka7oo8rp5o5, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_prsiv970m6hu, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_prsiv970m6hu, 27).
+attr[ast_oxc](nd6fe00d51ec25373_prsiv970m6hu, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_87il3mepdokg3, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_87il3mepdokg3, 27).
+attr[ast_oxc](nd6fe00d51ec25373_87il3mepdokg3, name, "exports").
+child[ast_oxc](nd6fe00d51ec25373_prsiv970m6hu, object, 0, nd6fe00d51ec25373_87il3mepdokg3).
+node[ast_oxc](nd6fe00d51ec25373_t4fhokic1no41, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_t4fhokic1no41, 27).
+attr[ast_oxc](nd6fe00d51ec25373_t4fhokic1no41, name, "turns").
+child[ast_oxc](nd6fe00d51ec25373_prsiv970m6hu, property, 0, nd6fe00d51ec25373_t4fhokic1no41).
+child[ast_oxc](nd6fe00d51ec25373_tdka7oo8rp5o5, left, 0, nd6fe00d51ec25373_prsiv970m6hu).
+node[ast_oxc](nd6fe00d51ec25373_o471evehv58j2, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_o471evehv58j2, 27).
+end[ast_oxc](nd6fe00d51ec25373_o471evehv58j2, 36).
+node[ast_oxc](nd6fe00d51ec25373_8cbd9kjm8bh92, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8cbd9kjm8bh92, 27).
+attr[ast_oxc](nd6fe00d51ec25373_8cbd9kjm8bh92, kind, "ArrowFormalParameters").
+node[ast_oxc](nd6fe00d51ec25373_jrdu3erf01ucf, formal_parameter, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_jrdu3erf01ucf, 27).
+attr[ast_oxc](nd6fe00d51ec25373_jrdu3erf01ucf, optional, false).
+attr[ast_oxc](nd6fe00d51ec25373_jrdu3erf01ucf, readonly, false).
+node[ast_oxc](nd6fe00d51ec25373_lu5f0j7ms09t3, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_lu5f0j7ms09t3, 27).
+attr[ast_oxc](nd6fe00d51ec25373_lu5f0j7ms09t3, name, "xs").
+child[ast_oxc](nd6fe00d51ec25373_jrdu3erf01ucf, pattern, 0, nd6fe00d51ec25373_lu5f0j7ms09t3).
+child[ast_oxc](nd6fe00d51ec25373_8cbd9kjm8bh92, items, 0, nd6fe00d51ec25373_jrdu3erf01ucf).
+child[ast_oxc](nd6fe00d51ec25373_o471evehv58j2, params, 0, nd6fe00d51ec25373_8cbd9kjm8bh92).
+node[ast_oxc](nd6fe00d51ec25373_us6uml4npc137, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_us6uml4npc137, 27).
+node[ast_oxc](nd6fe00d51ec25373_nt1kd1al5a6cc, for_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_nt1kd1al5a6cc, 28).
+node[ast_oxc](nd6fe00d51ec25373_s9251v897abtb, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_s9251v897abtb, 28).
+attr[ast_oxc](nd6fe00d51ec25373_s9251v897abtb, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_s9251v897abtb, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_kgtj4c7nq3oe2, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_kgtj4c7nq3oe2, 28).
+node[ast_oxc](nd6fe00d51ec25373_067tvqc8m1ttf, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_067tvqc8m1ttf, 28).
+attr[ast_oxc](nd6fe00d51ec25373_067tvqc8m1ttf, name, "i").
+child[ast_oxc](nd6fe00d51ec25373_kgtj4c7nq3oe2, id, 0, nd6fe00d51ec25373_067tvqc8m1ttf).
+node[ast_oxc](nd6fe00d51ec25373_7l66f60v9kcl6, numeric_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_7l66f60v9kcl6, 28).
+attr[ast_oxc](nd6fe00d51ec25373_7l66f60v9kcl6, value, 0).
+child[ast_oxc](nd6fe00d51ec25373_kgtj4c7nq3oe2, init, 0, nd6fe00d51ec25373_7l66f60v9kcl6).
+child[ast_oxc](nd6fe00d51ec25373_s9251v897abtb, declarations, 0, nd6fe00d51ec25373_kgtj4c7nq3oe2).
+child[ast_oxc](nd6fe00d51ec25373_nt1kd1al5a6cc, init, 0, nd6fe00d51ec25373_s9251v897abtb).
+node[ast_oxc](nd6fe00d51ec25373_06d2q3bl3p56a, binary_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_06d2q3bl3p56a, 28).
+attr[ast_oxc](nd6fe00d51ec25373_06d2q3bl3p56a, operator, "LessThan").
+node[ast_oxc](nd6fe00d51ec25373_vda29bsio5vc4, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_vda29bsio5vc4, 28).
+attr[ast_oxc](nd6fe00d51ec25373_vda29bsio5vc4, name, "i").
+child[ast_oxc](nd6fe00d51ec25373_06d2q3bl3p56a, left, 0, nd6fe00d51ec25373_vda29bsio5vc4).
+node[ast_oxc](nd6fe00d51ec25373_d3gsenj7nsv59, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_d3gsenj7nsv59, 28).
+attr[ast_oxc](nd6fe00d51ec25373_d3gsenj7nsv59, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_kk1qg2hgba9b, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_kk1qg2hgba9b, 28).
+attr[ast_oxc](nd6fe00d51ec25373_kk1qg2hgba9b, name, "xs").
+child[ast_oxc](nd6fe00d51ec25373_d3gsenj7nsv59, object, 0, nd6fe00d51ec25373_kk1qg2hgba9b).
+node[ast_oxc](nd6fe00d51ec25373_ss6gjfm0j2ulb, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ss6gjfm0j2ulb, 28).
+attr[ast_oxc](nd6fe00d51ec25373_ss6gjfm0j2ulb, name, "length").
+child[ast_oxc](nd6fe00d51ec25373_d3gsenj7nsv59, property, 0, nd6fe00d51ec25373_ss6gjfm0j2ulb).
+child[ast_oxc](nd6fe00d51ec25373_06d2q3bl3p56a, right, 0, nd6fe00d51ec25373_d3gsenj7nsv59).
+child[ast_oxc](nd6fe00d51ec25373_nt1kd1al5a6cc, test, 0, nd6fe00d51ec25373_06d2q3bl3p56a).
+node[ast_oxc](nd6fe00d51ec25373_cf9valunp1mr7, update_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_cf9valunp1mr7, 28).
+attr[ast_oxc](nd6fe00d51ec25373_cf9valunp1mr7, operator, "Increment").
+attr[ast_oxc](nd6fe00d51ec25373_cf9valunp1mr7, prefix, false).
+node[ast_oxc](nd6fe00d51ec25373_742ap5drj5cr2, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_742ap5drj5cr2, 28).
+attr[ast_oxc](nd6fe00d51ec25373_742ap5drj5cr2, name, "i").
+child[ast_oxc](nd6fe00d51ec25373_cf9valunp1mr7, argument, 0, nd6fe00d51ec25373_742ap5drj5cr2).
+child[ast_oxc](nd6fe00d51ec25373_nt1kd1al5a6cc, update, 0, nd6fe00d51ec25373_cf9valunp1mr7).
+node[ast_oxc](nd6fe00d51ec25373_62vcomrmi8543, block_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_62vcomrmi8543, 28).
+node[ast_oxc](nd6fe00d51ec25373_c093fih8ia0t4, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_c093fih8ia0t4, 29).
+node[ast_oxc](nd6fe00d51ec25373_0it64kjo9c3d2, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_0it64kjo9c3d2, 29).
+attr[ast_oxc](nd6fe00d51ec25373_0it64kjo9c3d2, name, "i").
+child[ast_oxc](nd6fe00d51ec25373_c093fih8ia0t4, test, 0, nd6fe00d51ec25373_0it64kjo9c3d2).
+node[ast_oxc](nd6fe00d51ec25373_8b421taahh9j, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8b421taahh9j, 29).
+node[ast_oxc](nd6fe00d51ec25373_lvojqlgk1mdc2, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_lvojqlgk1mdc2, 29).
+attr[ast_oxc](nd6fe00d51ec25373_lvojqlgk1mdc2, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_4if278ehef5k1, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_4if278ehef5k1, 29).
+attr[ast_oxc](nd6fe00d51ec25373_4if278ehef5k1, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_lvojqlgk1mdc2, callee, 0, nd6fe00d51ec25373_4if278ehef5k1).
+node[ast_oxc](nd6fe00d51ec25373_q70t692in1gdf, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_q70t692in1gdf, 29).
+attr[ast_oxc](nd6fe00d51ec25373_q70t692in1gdf, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_lvojqlgk1mdc2, arguments, 0, nd6fe00d51ec25373_q70t692in1gdf).
+child[ast_oxc](nd6fe00d51ec25373_8b421taahh9j, expression, 0, nd6fe00d51ec25373_lvojqlgk1mdc2).
+child[ast_oxc](nd6fe00d51ec25373_c093fih8ia0t4, consequent, 0, nd6fe00d51ec25373_8b421taahh9j).
+child[ast_oxc](nd6fe00d51ec25373_62vcomrmi8543, body, 0, nd6fe00d51ec25373_c093fih8ia0t4).
+child[ast_oxc](nd6fe00d51ec25373_nt1kd1al5a6cc, body, 0, nd6fe00d51ec25373_62vcomrmi8543).
+child[ast_oxc](nd6fe00d51ec25373_us6uml4npc137, statements, 0, nd6fe00d51ec25373_nt1kd1al5a6cc).
+node[ast_oxc](nd6fe00d51ec25373_b4ekkbilod5qd, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_b4ekkbilod5qd, 31).
+attr[ast_oxc](nd6fe00d51ec25373_b4ekkbilod5qd, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_b4ekkbilod5qd, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_jibr5sl676898, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_jibr5sl676898, 31).
+node[ast_oxc](nd6fe00d51ec25373_kasc3v3re5i5f, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_kasc3v3re5i5f, 31).
+attr[ast_oxc](nd6fe00d51ec25373_kasc3v3re5i5f, name, "first").
+child[ast_oxc](nd6fe00d51ec25373_jibr5sl676898, id, 0, nd6fe00d51ec25373_kasc3v3re5i5f).
+node[ast_oxc](nd6fe00d51ec25373_2013orkoj23p6, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2013orkoj23p6, 31).
+attr[ast_oxc](nd6fe00d51ec25373_2013orkoj23p6, value, true).
+child[ast_oxc](nd6fe00d51ec25373_jibr5sl676898, init, 0, nd6fe00d51ec25373_2013orkoj23p6).
+child[ast_oxc](nd6fe00d51ec25373_b4ekkbilod5qd, declarations, 0, nd6fe00d51ec25373_jibr5sl676898).
+child[ast_oxc](nd6fe00d51ec25373_us6uml4npc137, statements, 1, nd6fe00d51ec25373_b4ekkbilod5qd).
+node[ast_oxc](nd6fe00d51ec25373_4pm67gj9shnhd, for_of_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_4pm67gj9shnhd, 32).
+node[ast_oxc](nd6fe00d51ec25373_8a6amh08e3l89, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8a6amh08e3l89, 32).
+attr[ast_oxc](nd6fe00d51ec25373_8a6amh08e3l89, kind, "Const").
+attr[ast_oxc](nd6fe00d51ec25373_8a6amh08e3l89, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_3hhsj5pqg88hf, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3hhsj5pqg88hf, 32).
+node[ast_oxc](nd6fe00d51ec25373_2ercgi7ep9kna, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2ercgi7ep9kna, 32).
+attr[ast_oxc](nd6fe00d51ec25373_2ercgi7ep9kna, name, "x").
+child[ast_oxc](nd6fe00d51ec25373_3hhsj5pqg88hf, id, 0, nd6fe00d51ec25373_2ercgi7ep9kna).
+child[ast_oxc](nd6fe00d51ec25373_8a6amh08e3l89, declarations, 0, nd6fe00d51ec25373_3hhsj5pqg88hf).
+child[ast_oxc](nd6fe00d51ec25373_4pm67gj9shnhd, left, 0, nd6fe00d51ec25373_8a6amh08e3l89).
+node[ast_oxc](nd6fe00d51ec25373_o3qppafrbgrja, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_o3qppafrbgrja, 32).
+attr[ast_oxc](nd6fe00d51ec25373_o3qppafrbgrja, name, "xs").
+child[ast_oxc](nd6fe00d51ec25373_4pm67gj9shnhd, right, 0, nd6fe00d51ec25373_o3qppafrbgrja).
+node[ast_oxc](nd6fe00d51ec25373_pe2h5l30580t4, block_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_pe2h5l30580t4, 32).
+node[ast_oxc](nd6fe00d51ec25373_f92lt095koaa2, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_f92lt095koaa2, 33).
+node[ast_oxc](nd6fe00d51ec25373_7ppunh5ie02ma, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_7ppunh5ie02ma, 33).
+attr[ast_oxc](nd6fe00d51ec25373_7ppunh5ie02ma, name, "first").
+child[ast_oxc](nd6fe00d51ec25373_f92lt095koaa2, test, 0, nd6fe00d51ec25373_7ppunh5ie02ma).
+node[ast_oxc](nd6fe00d51ec25373_c0m4iknvkahi1, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_c0m4iknvkahi1, 33).
+node[ast_oxc](nd6fe00d51ec25373_q6g04c4uiqope, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_q6g04c4uiqope, 33).
+attr[ast_oxc](nd6fe00d51ec25373_q6g04c4uiqope, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_j3p4l16r42mm6, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_j3p4l16r42mm6, 33).
+attr[ast_oxc](nd6fe00d51ec25373_j3p4l16r42mm6, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_q6g04c4uiqope, callee, 0, nd6fe00d51ec25373_j3p4l16r42mm6).
+node[ast_oxc](nd6fe00d51ec25373_4jhpse0j8j9j3, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_4jhpse0j8j9j3, 33).
+attr[ast_oxc](nd6fe00d51ec25373_4jhpse0j8j9j3, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_q6g04c4uiqope, arguments, 0, nd6fe00d51ec25373_4jhpse0j8j9j3).
+child[ast_oxc](nd6fe00d51ec25373_c0m4iknvkahi1, expression, 0, nd6fe00d51ec25373_q6g04c4uiqope).
+child[ast_oxc](nd6fe00d51ec25373_f92lt095koaa2, consequent, 0, nd6fe00d51ec25373_c0m4iknvkahi1).
+child[ast_oxc](nd6fe00d51ec25373_pe2h5l30580t4, body, 0, nd6fe00d51ec25373_f92lt095koaa2).
+node[ast_oxc](nd6fe00d51ec25373_62s6uqj3d5sda, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_62s6uqj3d5sda, 34).
+node[ast_oxc](nd6fe00d51ec25373_cge1qdgdp40cb, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_cge1qdgdp40cb, 34).
+attr[ast_oxc](nd6fe00d51ec25373_cge1qdgdp40cb, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_a4cjicfihdlu3, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_a4cjicfihdlu3, 34).
+attr[ast_oxc](nd6fe00d51ec25373_a4cjicfihdlu3, name, "first").
+child[ast_oxc](nd6fe00d51ec25373_cge1qdgdp40cb, left, 0, nd6fe00d51ec25373_a4cjicfihdlu3).
+node[ast_oxc](nd6fe00d51ec25373_1nvdeb76na191, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_1nvdeb76na191, 34).
+attr[ast_oxc](nd6fe00d51ec25373_1nvdeb76na191, value, false).
+child[ast_oxc](nd6fe00d51ec25373_cge1qdgdp40cb, right, 0, nd6fe00d51ec25373_1nvdeb76na191).
+child[ast_oxc](nd6fe00d51ec25373_62s6uqj3d5sda, expression, 0, nd6fe00d51ec25373_cge1qdgdp40cb).
+child[ast_oxc](nd6fe00d51ec25373_pe2h5l30580t4, body, 1, nd6fe00d51ec25373_62s6uqj3d5sda).
+child[ast_oxc](nd6fe00d51ec25373_4pm67gj9shnhd, body, 0, nd6fe00d51ec25373_pe2h5l30580t4).
+attr[ast_oxc](nd6fe00d51ec25373_4pm67gj9shnhd, await, false).
+child[ast_oxc](nd6fe00d51ec25373_us6uml4npc137, statements, 2, nd6fe00d51ec25373_4pm67gj9shnhd).
+child[ast_oxc](nd6fe00d51ec25373_o471evehv58j2, body, 0, nd6fe00d51ec25373_us6uml4npc137).
+attr[ast_oxc](nd6fe00d51ec25373_o471evehv58j2, async, false).
+child[ast_oxc](nd6fe00d51ec25373_tdka7oo8rp5o5, right, 0, nd6fe00d51ec25373_o471evehv58j2).
+child[ast_oxc](nd6fe00d51ec25373_23sbu414jruq4, expression, 0, nd6fe00d51ec25373_tdka7oo8rp5o5).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 4, nd6fe00d51ec25373_23sbu414jruq4).
+node[ast_oxc](nd6fe00d51ec25373_s6g7i2u2bn5nf, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_s6g7i2u2bn5nf, 38).
+node[ast_oxc](nd6fe00d51ec25373_oer5odkkp0tq7, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_oer5odkkp0tq7, 38).
+attr[ast_oxc](nd6fe00d51ec25373_oer5odkkp0tq7, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_64nm2fmik0o6c, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_64nm2fmik0o6c, 38).
+attr[ast_oxc](nd6fe00d51ec25373_64nm2fmik0o6c, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_5nkhi4dmfij9b, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_5nkhi4dmfij9b, 38).
+attr[ast_oxc](nd6fe00d51ec25373_5nkhi4dmfij9b, name, "exports").
+child[ast_oxc](nd6fe00d51ec25373_64nm2fmik0o6c, object, 0, nd6fe00d51ec25373_5nkhi4dmfij9b).
+node[ast_oxc](nd6fe00d51ec25373_3gf061tm61jh8, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3gf061tm61jh8, 38).
+attr[ast_oxc](nd6fe00d51ec25373_3gf061tm61jh8, name, "threw").
+child[ast_oxc](nd6fe00d51ec25373_64nm2fmik0o6c, property, 0, nd6fe00d51ec25373_3gf061tm61jh8).
+child[ast_oxc](nd6fe00d51ec25373_oer5odkkp0tq7, left, 0, nd6fe00d51ec25373_64nm2fmik0o6c).
+node[ast_oxc](nd6fe00d51ec25373_1v2m7n09fbkma, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_1v2m7n09fbkma, 38).
+end[ast_oxc](nd6fe00d51ec25373_1v2m7n09fbkma, 47).
+node[ast_oxc](nd6fe00d51ec25373_l76e0ktebfo8f, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_l76e0ktebfo8f, 38).
+attr[ast_oxc](nd6fe00d51ec25373_l76e0ktebfo8f, kind, "ArrowFormalParameters").
+node[ast_oxc](nd6fe00d51ec25373_bet12bvh717o7, formal_parameter, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_bet12bvh717o7, 38).
+attr[ast_oxc](nd6fe00d51ec25373_bet12bvh717o7, optional, false).
+attr[ast_oxc](nd6fe00d51ec25373_bet12bvh717o7, readonly, false).
+node[ast_oxc](nd6fe00d51ec25373_fbupsuo1nolf8, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_fbupsuo1nolf8, 38).
+attr[ast_oxc](nd6fe00d51ec25373_fbupsuo1nolf8, name, "may").
+child[ast_oxc](nd6fe00d51ec25373_bet12bvh717o7, pattern, 0, nd6fe00d51ec25373_fbupsuo1nolf8).
+child[ast_oxc](nd6fe00d51ec25373_l76e0ktebfo8f, items, 0, nd6fe00d51ec25373_bet12bvh717o7).
+child[ast_oxc](nd6fe00d51ec25373_1v2m7n09fbkma, params, 0, nd6fe00d51ec25373_l76e0ktebfo8f).
+node[ast_oxc](nd6fe00d51ec25373_o2ko8p8getnd5, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_o2ko8p8getnd5, 38).
+node[ast_oxc](nd6fe00d51ec25373_ocne0v1cj9ru1, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ocne0v1cj9ru1, 39).
+attr[ast_oxc](nd6fe00d51ec25373_ocne0v1cj9ru1, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_ocne0v1cj9ru1, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_sjvubg99stf8d, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_sjvubg99stf8d, 39).
+node[ast_oxc](nd6fe00d51ec25373_rh8nq7abd9fs6, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_rh8nq7abd9fs6, 39).
+attr[ast_oxc](nd6fe00d51ec25373_rh8nq7abd9fs6, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_sjvubg99stf8d, id, 0, nd6fe00d51ec25373_rh8nq7abd9fs6).
+node[ast_oxc](nd6fe00d51ec25373_ua1ni1bvusao2, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ua1ni1bvusao2, 39).
+attr[ast_oxc](nd6fe00d51ec25373_ua1ni1bvusao2, value, false).
+child[ast_oxc](nd6fe00d51ec25373_sjvubg99stf8d, init, 0, nd6fe00d51ec25373_ua1ni1bvusao2).
+child[ast_oxc](nd6fe00d51ec25373_ocne0v1cj9ru1, declarations, 0, nd6fe00d51ec25373_sjvubg99stf8d).
+child[ast_oxc](nd6fe00d51ec25373_o2ko8p8getnd5, statements, 0, nd6fe00d51ec25373_ocne0v1cj9ru1).
+node[ast_oxc](nd6fe00d51ec25373_gttptmlbajq07, try_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_gttptmlbajq07, 40).
+node[ast_oxc](nd6fe00d51ec25373_q2cc93ao7mks4, block_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_q2cc93ao7mks4, 40).
+node[ast_oxc](nd6fe00d51ec25373_k3bfpgo2onrg2, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_k3bfpgo2onrg2, 41).
+node[ast_oxc](nd6fe00d51ec25373_c1m199gcirho8, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_c1m199gcirho8, 41).
+attr[ast_oxc](nd6fe00d51ec25373_c1m199gcirho8, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_nlqeiltef8d9f, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_nlqeiltef8d9f, 41).
+attr[ast_oxc](nd6fe00d51ec25373_nlqeiltef8d9f, name, "may").
+child[ast_oxc](nd6fe00d51ec25373_c1m199gcirho8, callee, 0, nd6fe00d51ec25373_nlqeiltef8d9f).
+child[ast_oxc](nd6fe00d51ec25373_k3bfpgo2onrg2, expression, 0, nd6fe00d51ec25373_c1m199gcirho8).
+child[ast_oxc](nd6fe00d51ec25373_q2cc93ao7mks4, body, 0, nd6fe00d51ec25373_k3bfpgo2onrg2).
+node[ast_oxc](nd6fe00d51ec25373_tb5eoro3dg747, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_tb5eoro3dg747, 42).
+node[ast_oxc](nd6fe00d51ec25373_h15cug018i165, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_h15cug018i165, 42).
+attr[ast_oxc](nd6fe00d51ec25373_h15cug018i165, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_3sui6bua9e5fc, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3sui6bua9e5fc, 42).
+attr[ast_oxc](nd6fe00d51ec25373_3sui6bua9e5fc, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_h15cug018i165, left, 0, nd6fe00d51ec25373_3sui6bua9e5fc).
+node[ast_oxc](nd6fe00d51ec25373_r8l9ec4kjkkl5, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_r8l9ec4kjkkl5, 42).
+attr[ast_oxc](nd6fe00d51ec25373_r8l9ec4kjkkl5, value, true).
+child[ast_oxc](nd6fe00d51ec25373_h15cug018i165, right, 0, nd6fe00d51ec25373_r8l9ec4kjkkl5).
+child[ast_oxc](nd6fe00d51ec25373_tb5eoro3dg747, expression, 0, nd6fe00d51ec25373_h15cug018i165).
+child[ast_oxc](nd6fe00d51ec25373_q2cc93ao7mks4, body, 1, nd6fe00d51ec25373_tb5eoro3dg747).
+child[ast_oxc](nd6fe00d51ec25373_gttptmlbajq07, block, 0, nd6fe00d51ec25373_q2cc93ao7mks4).
+node[ast_oxc](nd6fe00d51ec25373_53t8ao50d7nh3, block_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_53t8ao50d7nh3, 43).
+node[ast_oxc](nd6fe00d51ec25373_ojlll99td9lmd, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ojlll99td9lmd, 44).
+node[ast_oxc](nd6fe00d51ec25373_3811lemnt6sp1, unary_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3811lemnt6sp1, 44).
+attr[ast_oxc](nd6fe00d51ec25373_3811lemnt6sp1, operator, "LogicalNot").
+node[ast_oxc](nd6fe00d51ec25373_s6ei8rfe2a1he, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_s6ei8rfe2a1he, 44).
+attr[ast_oxc](nd6fe00d51ec25373_s6ei8rfe2a1he, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_3811lemnt6sp1, argument, 0, nd6fe00d51ec25373_s6ei8rfe2a1he).
+child[ast_oxc](nd6fe00d51ec25373_ojlll99td9lmd, test, 0, nd6fe00d51ec25373_3811lemnt6sp1).
+node[ast_oxc](nd6fe00d51ec25373_1m1b4k0uhj5ud, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_1m1b4k0uhj5ud, 44).
+node[ast_oxc](nd6fe00d51ec25373_44ankd29hgs04, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_44ankd29hgs04, 44).
+attr[ast_oxc](nd6fe00d51ec25373_44ankd29hgs04, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_lepchn1rskhef, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_lepchn1rskhef, 44).
+attr[ast_oxc](nd6fe00d51ec25373_lepchn1rskhef, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_44ankd29hgs04, callee, 0, nd6fe00d51ec25373_lepchn1rskhef).
+node[ast_oxc](nd6fe00d51ec25373_j85h55rqaf7s, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_j85h55rqaf7s, 44).
+attr[ast_oxc](nd6fe00d51ec25373_j85h55rqaf7s, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_44ankd29hgs04, arguments, 0, nd6fe00d51ec25373_j85h55rqaf7s).
+child[ast_oxc](nd6fe00d51ec25373_1m1b4k0uhj5ud, expression, 0, nd6fe00d51ec25373_44ankd29hgs04).
+child[ast_oxc](nd6fe00d51ec25373_ojlll99td9lmd, consequent, 0, nd6fe00d51ec25373_1m1b4k0uhj5ud).
+child[ast_oxc](nd6fe00d51ec25373_53t8ao50d7nh3, body, 0, nd6fe00d51ec25373_ojlll99td9lmd).
+child[ast_oxc](nd6fe00d51ec25373_gttptmlbajq07, finalizer, 0, nd6fe00d51ec25373_53t8ao50d7nh3).
+child[ast_oxc](nd6fe00d51ec25373_o2ko8p8getnd5, statements, 1, nd6fe00d51ec25373_gttptmlbajq07).
+node[ast_oxc](nd6fe00d51ec25373_8krrsjsm1mra4, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8krrsjsm1mra4, 46).
+node[ast_oxc](nd6fe00d51ec25373_rc91c0eni0kh6, unary_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_rc91c0eni0kh6, 46).
+attr[ast_oxc](nd6fe00d51ec25373_rc91c0eni0kh6, operator, "LogicalNot").
+node[ast_oxc](nd6fe00d51ec25373_bj3129qffhor6, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_bj3129qffhor6, 46).
+attr[ast_oxc](nd6fe00d51ec25373_bj3129qffhor6, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_rc91c0eni0kh6, argument, 0, nd6fe00d51ec25373_bj3129qffhor6).
+child[ast_oxc](nd6fe00d51ec25373_8krrsjsm1mra4, test, 0, nd6fe00d51ec25373_rc91c0eni0kh6).
+node[ast_oxc](nd6fe00d51ec25373_o4rau2qu8o4sf, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_o4rau2qu8o4sf, 46).
+node[ast_oxc](nd6fe00d51ec25373_m8luda5tju0p8, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_m8luda5tju0p8, 46).
+attr[ast_oxc](nd6fe00d51ec25373_m8luda5tju0p8, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_m7tpg5lsl2o76, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_m7tpg5lsl2o76, 46).
+attr[ast_oxc](nd6fe00d51ec25373_m7tpg5lsl2o76, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_m8luda5tju0p8, callee, 0, nd6fe00d51ec25373_m7tpg5lsl2o76).
+node[ast_oxc](nd6fe00d51ec25373_t43j5c5ob74c6, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_t43j5c5ob74c6, 46).
+attr[ast_oxc](nd6fe00d51ec25373_t43j5c5ob74c6, value, "never").
+child[ast_oxc](nd6fe00d51ec25373_m8luda5tju0p8, arguments, 0, nd6fe00d51ec25373_t43j5c5ob74c6).
+child[ast_oxc](nd6fe00d51ec25373_o4rau2qu8o4sf, expression, 0, nd6fe00d51ec25373_m8luda5tju0p8).
+child[ast_oxc](nd6fe00d51ec25373_8krrsjsm1mra4, consequent, 0, nd6fe00d51ec25373_o4rau2qu8o4sf).
+child[ast_oxc](nd6fe00d51ec25373_o2ko8p8getnd5, statements, 2, nd6fe00d51ec25373_8krrsjsm1mra4).
+child[ast_oxc](nd6fe00d51ec25373_1v2m7n09fbkma, body, 0, nd6fe00d51ec25373_o2ko8p8getnd5).
+attr[ast_oxc](nd6fe00d51ec25373_1v2m7n09fbkma, async, false).
+child[ast_oxc](nd6fe00d51ec25373_oer5odkkp0tq7, right, 0, nd6fe00d51ec25373_1v2m7n09fbkma).
+child[ast_oxc](nd6fe00d51ec25373_s6g7i2u2bn5nf, expression, 0, nd6fe00d51ec25373_oer5odkkp0tq7).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 5, nd6fe00d51ec25373_s6g7i2u2bn5nf).
+node[ast_oxc](nd6fe00d51ec25373_99mddr7t18cu7, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_99mddr7t18cu7, 48).
+node[ast_oxc](nd6fe00d51ec25373_p0fgklbuvvj8e, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_p0fgklbuvvj8e, 48).
+attr[ast_oxc](nd6fe00d51ec25373_p0fgklbuvvj8e, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_s1e3h408dsqaf, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_s1e3h408dsqaf, 48).
+attr[ast_oxc](nd6fe00d51ec25373_s1e3h408dsqaf, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_a5o9k9o51rr3c, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_a5o9k9o51rr3c, 48).
+attr[ast_oxc](nd6fe00d51ec25373_a5o9k9o51rr3c, name, "exports").
+child[ast_oxc](nd6fe00d51ec25373_s1e3h408dsqaf, object, 0, nd6fe00d51ec25373_a5o9k9o51rr3c).
+node[ast_oxc](nd6fe00d51ec25373_s6uaeht9o6fqe, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_s6uaeht9o6fqe, 48).
+attr[ast_oxc](nd6fe00d51ec25373_s6uaeht9o6fqe, name, "caught").
+child[ast_oxc](nd6fe00d51ec25373_s1e3h408dsqaf, property, 0, nd6fe00d51ec25373_s6uaeht9o6fqe).
+child[ast_oxc](nd6fe00d51ec25373_p0fgklbuvvj8e, left, 0, nd6fe00d51ec25373_s1e3h408dsqaf).
+node[ast_oxc](nd6fe00d51ec25373_4d5p6h0k0j2m9, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_4d5p6h0k0j2m9, 48).
+end[ast_oxc](nd6fe00d51ec25373_4d5p6h0k0j2m9, 57).
+node[ast_oxc](nd6fe00d51ec25373_mpj0bq0cosoc6, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_mpj0bq0cosoc6, 48).
+attr[ast_oxc](nd6fe00d51ec25373_mpj0bq0cosoc6, kind, "ArrowFormalParameters").
+node[ast_oxc](nd6fe00d51ec25373_0l0mifgnur8jf, formal_parameter, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_0l0mifgnur8jf, 48).
+attr[ast_oxc](nd6fe00d51ec25373_0l0mifgnur8jf, optional, false).
+attr[ast_oxc](nd6fe00d51ec25373_0l0mifgnur8jf, readonly, false).
+node[ast_oxc](nd6fe00d51ec25373_feh3qfo1p9f88, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_feh3qfo1p9f88, 48).
+attr[ast_oxc](nd6fe00d51ec25373_feh3qfo1p9f88, name, "may").
+child[ast_oxc](nd6fe00d51ec25373_0l0mifgnur8jf, pattern, 0, nd6fe00d51ec25373_feh3qfo1p9f88).
+child[ast_oxc](nd6fe00d51ec25373_mpj0bq0cosoc6, items, 0, nd6fe00d51ec25373_0l0mifgnur8jf).
+child[ast_oxc](nd6fe00d51ec25373_4d5p6h0k0j2m9, params, 0, nd6fe00d51ec25373_mpj0bq0cosoc6).
+node[ast_oxc](nd6fe00d51ec25373_om2ea389o2d0a, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_om2ea389o2d0a, 48).
+node[ast_oxc](nd6fe00d51ec25373_luoegspbc4gc9, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_luoegspbc4gc9, 49).
+attr[ast_oxc](nd6fe00d51ec25373_luoegspbc4gc9, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_luoegspbc4gc9, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_tqoho8juim7la, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_tqoho8juim7la, 49).
+node[ast_oxc](nd6fe00d51ec25373_2e1htkqqa8ln3, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2e1htkqqa8ln3, 49).
+attr[ast_oxc](nd6fe00d51ec25373_2e1htkqqa8ln3, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_tqoho8juim7la, id, 0, nd6fe00d51ec25373_2e1htkqqa8ln3).
+node[ast_oxc](nd6fe00d51ec25373_pc5oe4s3j8619, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_pc5oe4s3j8619, 49).
+attr[ast_oxc](nd6fe00d51ec25373_pc5oe4s3j8619, value, false).
+child[ast_oxc](nd6fe00d51ec25373_tqoho8juim7la, init, 0, nd6fe00d51ec25373_pc5oe4s3j8619).
+child[ast_oxc](nd6fe00d51ec25373_luoegspbc4gc9, declarations, 0, nd6fe00d51ec25373_tqoho8juim7la).
+child[ast_oxc](nd6fe00d51ec25373_om2ea389o2d0a, statements, 0, nd6fe00d51ec25373_luoegspbc4gc9).
+node[ast_oxc](nd6fe00d51ec25373_slo2698ejg956, try_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_slo2698ejg956, 50).
+node[ast_oxc](nd6fe00d51ec25373_3t1fu8vrl6o82, block_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3t1fu8vrl6o82, 50).
+node[ast_oxc](nd6fe00d51ec25373_90t6tqa3cn831, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_90t6tqa3cn831, 51).
+node[ast_oxc](nd6fe00d51ec25373_op8ie2dlil5vf, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_op8ie2dlil5vf, 51).
+attr[ast_oxc](nd6fe00d51ec25373_op8ie2dlil5vf, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_5gtef8j1ueu09, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_5gtef8j1ueu09, 51).
+attr[ast_oxc](nd6fe00d51ec25373_5gtef8j1ueu09, name, "may").
+child[ast_oxc](nd6fe00d51ec25373_op8ie2dlil5vf, callee, 0, nd6fe00d51ec25373_5gtef8j1ueu09).
+child[ast_oxc](nd6fe00d51ec25373_90t6tqa3cn831, expression, 0, nd6fe00d51ec25373_op8ie2dlil5vf).
+child[ast_oxc](nd6fe00d51ec25373_3t1fu8vrl6o82, body, 0, nd6fe00d51ec25373_90t6tqa3cn831).
+node[ast_oxc](nd6fe00d51ec25373_c47umosnrs8g9, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_c47umosnrs8g9, 52).
+node[ast_oxc](nd6fe00d51ec25373_u10m7av86uj98, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_u10m7av86uj98, 52).
+attr[ast_oxc](nd6fe00d51ec25373_u10m7av86uj98, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_l26ua8fj4afa9, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_l26ua8fj4afa9, 52).
+attr[ast_oxc](nd6fe00d51ec25373_l26ua8fj4afa9, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_u10m7av86uj98, left, 0, nd6fe00d51ec25373_l26ua8fj4afa9).
+node[ast_oxc](nd6fe00d51ec25373_gt2nhvt03p563, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_gt2nhvt03p563, 52).
+attr[ast_oxc](nd6fe00d51ec25373_gt2nhvt03p563, value, true).
+child[ast_oxc](nd6fe00d51ec25373_u10m7av86uj98, right, 0, nd6fe00d51ec25373_gt2nhvt03p563).
+child[ast_oxc](nd6fe00d51ec25373_c47umosnrs8g9, expression, 0, nd6fe00d51ec25373_u10m7av86uj98).
+child[ast_oxc](nd6fe00d51ec25373_3t1fu8vrl6o82, body, 1, nd6fe00d51ec25373_c47umosnrs8g9).
+child[ast_oxc](nd6fe00d51ec25373_slo2698ejg956, block, 0, nd6fe00d51ec25373_3t1fu8vrl6o82).
+node[ast_oxc](nd6fe00d51ec25373_092gc17k4ick1, catch_clause, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_092gc17k4ick1, 53).
+node[ast_oxc](nd6fe00d51ec25373_mqtsuhor5mkkb, block_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_mqtsuhor5mkkb, 53).
+node[ast_oxc](nd6fe00d51ec25373_imtgnababe0f5, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_imtgnababe0f5, 54).
+node[ast_oxc](nd6fe00d51ec25373_diq826p2l96v5, unary_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_diq826p2l96v5, 54).
+attr[ast_oxc](nd6fe00d51ec25373_diq826p2l96v5, operator, "LogicalNot").
+node[ast_oxc](nd6fe00d51ec25373_755nal439f9p9, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_755nal439f9p9, 54).
+attr[ast_oxc](nd6fe00d51ec25373_755nal439f9p9, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_diq826p2l96v5, argument, 0, nd6fe00d51ec25373_755nal439f9p9).
+child[ast_oxc](nd6fe00d51ec25373_imtgnababe0f5, test, 0, nd6fe00d51ec25373_diq826p2l96v5).
+node[ast_oxc](nd6fe00d51ec25373_2e3911hsb25ma, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2e3911hsb25ma, 54).
+node[ast_oxc](nd6fe00d51ec25373_avgi573ek2k89, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_avgi573ek2k89, 54).
+attr[ast_oxc](nd6fe00d51ec25373_avgi573ek2k89, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_kc7qoi3ktpgl5, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_kc7qoi3ktpgl5, 54).
+attr[ast_oxc](nd6fe00d51ec25373_kc7qoi3ktpgl5, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_avgi573ek2k89, callee, 0, nd6fe00d51ec25373_kc7qoi3ktpgl5).
+node[ast_oxc](nd6fe00d51ec25373_218id5reb91b, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_218id5reb91b, 54).
+attr[ast_oxc](nd6fe00d51ec25373_218id5reb91b, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_avgi573ek2k89, arguments, 0, nd6fe00d51ec25373_218id5reb91b).
+child[ast_oxc](nd6fe00d51ec25373_2e3911hsb25ma, expression, 0, nd6fe00d51ec25373_avgi573ek2k89).
+child[ast_oxc](nd6fe00d51ec25373_imtgnababe0f5, consequent, 0, nd6fe00d51ec25373_2e3911hsb25ma).
+child[ast_oxc](nd6fe00d51ec25373_mqtsuhor5mkkb, body, 0, nd6fe00d51ec25373_imtgnababe0f5).
+child[ast_oxc](nd6fe00d51ec25373_092gc17k4ick1, body, 0, nd6fe00d51ec25373_mqtsuhor5mkkb).
+child[ast_oxc](nd6fe00d51ec25373_slo2698ejg956, handler, 0, nd6fe00d51ec25373_092gc17k4ick1).
+child[ast_oxc](nd6fe00d51ec25373_om2ea389o2d0a, statements, 1, nd6fe00d51ec25373_slo2698ejg956).
+node[ast_oxc](nd6fe00d51ec25373_uf28n49vka6lb, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_uf28n49vka6lb, 56).
+node[ast_oxc](nd6fe00d51ec25373_0sns0f0r765se, unary_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_0sns0f0r765se, 56).
+attr[ast_oxc](nd6fe00d51ec25373_0sns0f0r765se, operator, "LogicalNot").
+node[ast_oxc](nd6fe00d51ec25373_u4njve16qgem6, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_u4njve16qgem6, 56).
+attr[ast_oxc](nd6fe00d51ec25373_u4njve16qgem6, name, "fine").
+child[ast_oxc](nd6fe00d51ec25373_0sns0f0r765se, argument, 0, nd6fe00d51ec25373_u4njve16qgem6).
+child[ast_oxc](nd6fe00d51ec25373_uf28n49vka6lb, test, 0, nd6fe00d51ec25373_0sns0f0r765se).
+node[ast_oxc](nd6fe00d51ec25373_glmbm5m6vdqm2, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_glmbm5m6vdqm2, 56).
+node[ast_oxc](nd6fe00d51ec25373_47l7ep2qp1e37, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_47l7ep2qp1e37, 56).
+attr[ast_oxc](nd6fe00d51ec25373_47l7ep2qp1e37, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_nc76q1mnk9hqa, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_nc76q1mnk9hqa, 56).
+attr[ast_oxc](nd6fe00d51ec25373_nc76q1mnk9hqa, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_47l7ep2qp1e37, callee, 0, nd6fe00d51ec25373_nc76q1mnk9hqa).
+node[ast_oxc](nd6fe00d51ec25373_jfdn5flilpeoa, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_jfdn5flilpeoa, 56).
+attr[ast_oxc](nd6fe00d51ec25373_jfdn5flilpeoa, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_47l7ep2qp1e37, arguments, 0, nd6fe00d51ec25373_jfdn5flilpeoa).
+child[ast_oxc](nd6fe00d51ec25373_glmbm5m6vdqm2, expression, 0, nd6fe00d51ec25373_47l7ep2qp1e37).
+child[ast_oxc](nd6fe00d51ec25373_uf28n49vka6lb, consequent, 0, nd6fe00d51ec25373_glmbm5m6vdqm2).
+child[ast_oxc](nd6fe00d51ec25373_om2ea389o2d0a, statements, 2, nd6fe00d51ec25373_uf28n49vka6lb).
+child[ast_oxc](nd6fe00d51ec25373_4d5p6h0k0j2m9, body, 0, nd6fe00d51ec25373_om2ea389o2d0a).
+attr[ast_oxc](nd6fe00d51ec25373_4d5p6h0k0j2m9, async, false).
+child[ast_oxc](nd6fe00d51ec25373_p0fgklbuvvj8e, right, 0, nd6fe00d51ec25373_4d5p6h0k0j2m9).
+child[ast_oxc](nd6fe00d51ec25373_99mddr7t18cu7, expression, 0, nd6fe00d51ec25373_p0fgklbuvvj8e).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 6, nd6fe00d51ec25373_99mddr7t18cu7).
+node[ast_oxc](nd6fe00d51ec25373_mpmoiroh0j1s, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_mpmoiroh0j1s, 59).
+node[ast_oxc](nd6fe00d51ec25373_dpmr50tl4ci6e, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_dpmr50tl4ci6e, 59).
+attr[ast_oxc](nd6fe00d51ec25373_dpmr50tl4ci6e, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_r60nro5k6kq83, static_member_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_r60nro5k6kq83, 59).
+attr[ast_oxc](nd6fe00d51ec25373_r60nro5k6kq83, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_lku95b717gkp9, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_lku95b717gkp9, 59).
+attr[ast_oxc](nd6fe00d51ec25373_lku95b717gkp9, name, "exports").
+child[ast_oxc](nd6fe00d51ec25373_r60nro5k6kq83, object, 0, nd6fe00d51ec25373_lku95b717gkp9).
+node[ast_oxc](nd6fe00d51ec25373_6nhdhdip6cb07, identifier_name, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_6nhdhdip6cb07, 59).
+attr[ast_oxc](nd6fe00d51ec25373_6nhdhdip6cb07, name, "byAnother").
+child[ast_oxc](nd6fe00d51ec25373_r60nro5k6kq83, property, 0, nd6fe00d51ec25373_6nhdhdip6cb07).
+child[ast_oxc](nd6fe00d51ec25373_dpmr50tl4ci6e, left, 0, nd6fe00d51ec25373_r60nro5k6kq83).
+node[ast_oxc](nd6fe00d51ec25373_o2cjj963eaaq9, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_o2cjj963eaaq9, 59).
+end[ast_oxc](nd6fe00d51ec25373_o2cjj963eaaq9, 67).
+node[ast_oxc](nd6fe00d51ec25373_v7sibnfdo1u7, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_v7sibnfdo1u7, 59).
+attr[ast_oxc](nd6fe00d51ec25373_v7sibnfdo1u7, kind, "ArrowFormalParameters").
+child[ast_oxc](nd6fe00d51ec25373_o2cjj963eaaq9, params, 0, nd6fe00d51ec25373_v7sibnfdo1u7).
+node[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, 59).
+node[ast_oxc](nd6fe00d51ec25373_tlfkfeo3s0uqb, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_tlfkfeo3s0uqb, 60).
+attr[ast_oxc](nd6fe00d51ec25373_tlfkfeo3s0uqb, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_tlfkfeo3s0uqb, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_hq6gsgvip9bvc, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_hq6gsgvip9bvc, 60).
+node[ast_oxc](nd6fe00d51ec25373_d05grhp3bith6, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_d05grhp3bith6, 60).
+attr[ast_oxc](nd6fe00d51ec25373_d05grhp3bith6, name, "muted").
+child[ast_oxc](nd6fe00d51ec25373_hq6gsgvip9bvc, id, 0, nd6fe00d51ec25373_d05grhp3bith6).
+node[ast_oxc](nd6fe00d51ec25373_6keqddqp9ug5d, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_6keqddqp9ug5d, 60).
+attr[ast_oxc](nd6fe00d51ec25373_6keqddqp9ug5d, value, false).
+child[ast_oxc](nd6fe00d51ec25373_hq6gsgvip9bvc, init, 0, nd6fe00d51ec25373_6keqddqp9ug5d).
+child[ast_oxc](nd6fe00d51ec25373_tlfkfeo3s0uqb, declarations, 0, nd6fe00d51ec25373_hq6gsgvip9bvc).
+child[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, statements, 0, nd6fe00d51ec25373_tlfkfeo3s0uqb).
+node[ast_oxc](nd6fe00d51ec25373_ck3a0toph8ps6, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ck3a0toph8ps6, 61).
+attr[ast_oxc](nd6fe00d51ec25373_ck3a0toph8ps6, kind, "Const").
+attr[ast_oxc](nd6fe00d51ec25373_ck3a0toph8ps6, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_p2ll5mnomjfca, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_p2ll5mnomjfca, 61).
+node[ast_oxc](nd6fe00d51ec25373_pr35ge7e57sp2, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_pr35ge7e57sp2, 61).
+attr[ast_oxc](nd6fe00d51ec25373_pr35ge7e57sp2, name, "listen").
+child[ast_oxc](nd6fe00d51ec25373_p2ll5mnomjfca, id, 0, nd6fe00d51ec25373_pr35ge7e57sp2).
+node[ast_oxc](nd6fe00d51ec25373_vt0lnku3k5t4, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_vt0lnku3k5t4, 61).
+end[ast_oxc](nd6fe00d51ec25373_vt0lnku3k5t4, 61).
+node[ast_oxc](nd6fe00d51ec25373_2e5orhsr7cf59, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2e5orhsr7cf59, 61).
+attr[ast_oxc](nd6fe00d51ec25373_2e5orhsr7cf59, kind, "ArrowFormalParameters").
+child[ast_oxc](nd6fe00d51ec25373_vt0lnku3k5t4, params, 0, nd6fe00d51ec25373_2e5orhsr7cf59).
+node[ast_oxc](nd6fe00d51ec25373_0namumcabv0kf, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_0namumcabv0kf, 61).
+node[ast_oxc](nd6fe00d51ec25373_4vnesu8psmlm, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_4vnesu8psmlm, 61).
+node[ast_oxc](nd6fe00d51ec25373_n3tkoj2vaabi3, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_n3tkoj2vaabi3, 61).
+attr[ast_oxc](nd6fe00d51ec25373_n3tkoj2vaabi3, name, "muted").
+child[ast_oxc](nd6fe00d51ec25373_4vnesu8psmlm, test, 0, nd6fe00d51ec25373_n3tkoj2vaabi3).
+node[ast_oxc](nd6fe00d51ec25373_m3hbc29c9kmq1, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_m3hbc29c9kmq1, 61).
+node[ast_oxc](nd6fe00d51ec25373_bq2c4a96evdm9, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_bq2c4a96evdm9, 61).
+attr[ast_oxc](nd6fe00d51ec25373_bq2c4a96evdm9, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_ma1h4kh5u0kjb, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_ma1h4kh5u0kjb, 61).
+attr[ast_oxc](nd6fe00d51ec25373_ma1h4kh5u0kjb, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_bq2c4a96evdm9, callee, 0, nd6fe00d51ec25373_ma1h4kh5u0kjb).
+node[ast_oxc](nd6fe00d51ec25373_63rakt5i47jc7, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_63rakt5i47jc7, 61).
+attr[ast_oxc](nd6fe00d51ec25373_63rakt5i47jc7, value, "never").
+child[ast_oxc](nd6fe00d51ec25373_bq2c4a96evdm9, arguments, 0, nd6fe00d51ec25373_63rakt5i47jc7).
+child[ast_oxc](nd6fe00d51ec25373_m3hbc29c9kmq1, expression, 0, nd6fe00d51ec25373_bq2c4a96evdm9).
+child[ast_oxc](nd6fe00d51ec25373_4vnesu8psmlm, consequent, 0, nd6fe00d51ec25373_m3hbc29c9kmq1).
+child[ast_oxc](nd6fe00d51ec25373_0namumcabv0kf, statements, 0, nd6fe00d51ec25373_4vnesu8psmlm).
+node[ast_oxc](nd6fe00d51ec25373_2r6g5r73dbmqc, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2r6g5r73dbmqc, 61).
+node[ast_oxc](nd6fe00d51ec25373_8kda9cublnjo7, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_8kda9cublnjo7, 61).
+attr[ast_oxc](nd6fe00d51ec25373_8kda9cublnjo7, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_5pkbqblmvrjif, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_5pkbqblmvrjif, 61).
+attr[ast_oxc](nd6fe00d51ec25373_5pkbqblmvrjif, name, "muted").
+child[ast_oxc](nd6fe00d51ec25373_8kda9cublnjo7, left, 0, nd6fe00d51ec25373_5pkbqblmvrjif).
+node[ast_oxc](nd6fe00d51ec25373_pqd84j9eeb5bd, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_pqd84j9eeb5bd, 61).
+attr[ast_oxc](nd6fe00d51ec25373_pqd84j9eeb5bd, value, false).
+child[ast_oxc](nd6fe00d51ec25373_8kda9cublnjo7, right, 0, nd6fe00d51ec25373_pqd84j9eeb5bd).
+child[ast_oxc](nd6fe00d51ec25373_2r6g5r73dbmqc, expression, 0, nd6fe00d51ec25373_8kda9cublnjo7).
+child[ast_oxc](nd6fe00d51ec25373_0namumcabv0kf, statements, 1, nd6fe00d51ec25373_2r6g5r73dbmqc).
+child[ast_oxc](nd6fe00d51ec25373_vt0lnku3k5t4, body, 0, nd6fe00d51ec25373_0namumcabv0kf).
+attr[ast_oxc](nd6fe00d51ec25373_vt0lnku3k5t4, async, false).
+child[ast_oxc](nd6fe00d51ec25373_p2ll5mnomjfca, init, 0, nd6fe00d51ec25373_vt0lnku3k5t4).
+child[ast_oxc](nd6fe00d51ec25373_ck3a0toph8ps6, declarations, 0, nd6fe00d51ec25373_p2ll5mnomjfca).
+child[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, statements, 1, nd6fe00d51ec25373_ck3a0toph8ps6).
+node[ast_oxc](nd6fe00d51ec25373_1osj9kq2i9k3b, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_1osj9kq2i9k3b, 62).
+attr[ast_oxc](nd6fe00d51ec25373_1osj9kq2i9k3b, kind, "Let").
+attr[ast_oxc](nd6fe00d51ec25373_1osj9kq2i9k3b, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_vc2it3j90u8m2, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_vc2it3j90u8m2, 62).
+node[ast_oxc](nd6fe00d51ec25373_l7v1fh61brn44, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_l7v1fh61brn44, 62).
+attr[ast_oxc](nd6fe00d51ec25373_l7v1fh61brn44, name, "shut").
+child[ast_oxc](nd6fe00d51ec25373_vc2it3j90u8m2, id, 0, nd6fe00d51ec25373_l7v1fh61brn44).
+node[ast_oxc](nd6fe00d51ec25373_hpi6licub92ne, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_hpi6licub92ne, 62).
+attr[ast_oxc](nd6fe00d51ec25373_hpi6licub92ne, value, false).
+child[ast_oxc](nd6fe00d51ec25373_vc2it3j90u8m2, init, 0, nd6fe00d51ec25373_hpi6licub92ne).
+child[ast_oxc](nd6fe00d51ec25373_1osj9kq2i9k3b, declarations, 0, nd6fe00d51ec25373_vc2it3j90u8m2).
+child[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, statements, 2, nd6fe00d51ec25373_1osj9kq2i9k3b).
+node[ast_oxc](nd6fe00d51ec25373_00u9muov6apea, variable_declaration, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_00u9muov6apea, 63).
+attr[ast_oxc](nd6fe00d51ec25373_00u9muov6apea, kind, "Const").
+attr[ast_oxc](nd6fe00d51ec25373_00u9muov6apea, declare, false).
+node[ast_oxc](nd6fe00d51ec25373_eo8ih6s7q4bod, variable_declarator, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_eo8ih6s7q4bod, 63).
+node[ast_oxc](nd6fe00d51ec25373_p5gguhvn3f6n3, binding_identifier, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_p5gguhvn3f6n3, 63).
+attr[ast_oxc](nd6fe00d51ec25373_p5gguhvn3f6n3, name, "close").
+child[ast_oxc](nd6fe00d51ec25373_eo8ih6s7q4bod, id, 0, nd6fe00d51ec25373_p5gguhvn3f6n3).
+node[ast_oxc](nd6fe00d51ec25373_3nrlp823iqos1, arrow_function_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3nrlp823iqos1, 63).
+end[ast_oxc](nd6fe00d51ec25373_3nrlp823iqos1, 63).
+node[ast_oxc](nd6fe00d51ec25373_scdmj5mvf1ufe, formal_parameters, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_scdmj5mvf1ufe, 63).
+attr[ast_oxc](nd6fe00d51ec25373_scdmj5mvf1ufe, kind, "ArrowFormalParameters").
+child[ast_oxc](nd6fe00d51ec25373_3nrlp823iqos1, params, 0, nd6fe00d51ec25373_scdmj5mvf1ufe).
+node[ast_oxc](nd6fe00d51ec25373_28hvvg2tpohcd, function_body, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_28hvvg2tpohcd, 63).
+node[ast_oxc](nd6fe00d51ec25373_0hktmidm1mh8f, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_0hktmidm1mh8f, 63).
+node[ast_oxc](nd6fe00d51ec25373_78pmgr7jv9c87, assignment_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_78pmgr7jv9c87, 63).
+attr[ast_oxc](nd6fe00d51ec25373_78pmgr7jv9c87, operator, "Assign").
+node[ast_oxc](nd6fe00d51ec25373_7kpk1fr1d8h96, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_7kpk1fr1d8h96, 63).
+attr[ast_oxc](nd6fe00d51ec25373_7kpk1fr1d8h96, name, "shut").
+child[ast_oxc](nd6fe00d51ec25373_78pmgr7jv9c87, left, 0, nd6fe00d51ec25373_7kpk1fr1d8h96).
+node[ast_oxc](nd6fe00d51ec25373_2m9gfe3kkv2l4, boolean_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_2m9gfe3kkv2l4, 63).
+attr[ast_oxc](nd6fe00d51ec25373_2m9gfe3kkv2l4, value, true).
+child[ast_oxc](nd6fe00d51ec25373_78pmgr7jv9c87, right, 0, nd6fe00d51ec25373_2m9gfe3kkv2l4).
+child[ast_oxc](nd6fe00d51ec25373_0hktmidm1mh8f, expression, 0, nd6fe00d51ec25373_78pmgr7jv9c87).
+child[ast_oxc](nd6fe00d51ec25373_28hvvg2tpohcd, statements, 0, nd6fe00d51ec25373_0hktmidm1mh8f).
+child[ast_oxc](nd6fe00d51ec25373_3nrlp823iqos1, body, 0, nd6fe00d51ec25373_28hvvg2tpohcd).
+attr[ast_oxc](nd6fe00d51ec25373_3nrlp823iqos1, async, false).
+child[ast_oxc](nd6fe00d51ec25373_eo8ih6s7q4bod, init, 0, nd6fe00d51ec25373_3nrlp823iqos1).
+child[ast_oxc](nd6fe00d51ec25373_00u9muov6apea, declarations, 0, nd6fe00d51ec25373_eo8ih6s7q4bod).
+child[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, statements, 3, nd6fe00d51ec25373_00u9muov6apea).
+node[ast_oxc](nd6fe00d51ec25373_qvcu5fdhes3ua, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_qvcu5fdhes3ua, 64).
+node[ast_oxc](nd6fe00d51ec25373_5tmu85tjogcb7, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_5tmu85tjogcb7, 64).
+attr[ast_oxc](nd6fe00d51ec25373_5tmu85tjogcb7, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_a160s2bvvv6e7, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_a160s2bvvv6e7, 64).
+attr[ast_oxc](nd6fe00d51ec25373_a160s2bvvv6e7, name, "close").
+child[ast_oxc](nd6fe00d51ec25373_5tmu85tjogcb7, callee, 0, nd6fe00d51ec25373_a160s2bvvv6e7).
+child[ast_oxc](nd6fe00d51ec25373_qvcu5fdhes3ua, expression, 0, nd6fe00d51ec25373_5tmu85tjogcb7).
+child[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, statements, 4, nd6fe00d51ec25373_qvcu5fdhes3ua).
+node[ast_oxc](nd6fe00d51ec25373_redn52ivvtpff, if_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_redn52ivvtpff, 65).
+node[ast_oxc](nd6fe00d51ec25373_qr54ehulv067, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_qr54ehulv067, 65).
+attr[ast_oxc](nd6fe00d51ec25373_qr54ehulv067, name, "shut").
+child[ast_oxc](nd6fe00d51ec25373_redn52ivvtpff, test, 0, nd6fe00d51ec25373_qr54ehulv067).
+node[ast_oxc](nd6fe00d51ec25373_rq5b5ugsahk85, expression_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_rq5b5ugsahk85, 65).
+node[ast_oxc](nd6fe00d51ec25373_m1973dhpo2me3, call_expression, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_m1973dhpo2me3, 65).
+attr[ast_oxc](nd6fe00d51ec25373_m1973dhpo2me3, optional, false).
+node[ast_oxc](nd6fe00d51ec25373_3fhbegc04ntea, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_3fhbegc04ntea, 65).
+attr[ast_oxc](nd6fe00d51ec25373_3fhbegc04ntea, name, "ran").
+child[ast_oxc](nd6fe00d51ec25373_m1973dhpo2me3, callee, 0, nd6fe00d51ec25373_3fhbegc04ntea).
+node[ast_oxc](nd6fe00d51ec25373_6eri59vf2a6, string_literal, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_6eri59vf2a6, 65).
+attr[ast_oxc](nd6fe00d51ec25373_6eri59vf2a6, value, "sometimes").
+child[ast_oxc](nd6fe00d51ec25373_m1973dhpo2me3, arguments, 0, nd6fe00d51ec25373_6eri59vf2a6).
+child[ast_oxc](nd6fe00d51ec25373_rq5b5ugsahk85, expression, 0, nd6fe00d51ec25373_m1973dhpo2me3).
+child[ast_oxc](nd6fe00d51ec25373_redn52ivvtpff, consequent, 0, nd6fe00d51ec25373_rq5b5ugsahk85).
+child[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, statements, 5, nd6fe00d51ec25373_redn52ivvtpff).
+node[ast_oxc](nd6fe00d51ec25373_77k8me98323nd, return_statement, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_77k8me98323nd, 66).
+node[ast_oxc](nd6fe00d51ec25373_c8ba5s9fk69ba, identifier_reference, "src/written-again.js").
+line[ast_oxc](nd6fe00d51ec25373_c8ba5s9fk69ba, 66).
+attr[ast_oxc](nd6fe00d51ec25373_c8ba5s9fk69ba, name, "listen").
+child[ast_oxc](nd6fe00d51ec25373_77k8me98323nd, argument, 0, nd6fe00d51ec25373_c8ba5s9fk69ba).
+child[ast_oxc](nd6fe00d51ec25373_uasdp86htcmea, statements, 6, nd6fe00d51ec25373_77k8me98323nd).
+child[ast_oxc](nd6fe00d51ec25373_o2cjj963eaaq9, body, 0, nd6fe00d51ec25373_uasdp86htcmea).
+attr[ast_oxc](nd6fe00d51ec25373_o2cjj963eaaq9, async, false).
+child[ast_oxc](nd6fe00d51ec25373_dpmr50tl4ci6e, right, 0, nd6fe00d51ec25373_o2cjj963eaaq9).
+child[ast_oxc](nd6fe00d51ec25373_mpmoiroh0j1s, expression, 0, nd6fe00d51ec25373_dpmr50tl4ci6e).
+child[ast_oxc](nd6fe00d51ec25373_root, body, 7, nd6fe00d51ec25373_mpmoiroh0j1s).
+file[ast_oxc](nd6fe00d51ec25373_root, "src/written-again.js").
 has_dir[fs](".", "src").
 has_file[fs]("src", "app.js").
 has_file[fs]("src", "decided.js").
@@ -14101,3 +15263,4 @@ has_file[fs]("src", "order.js").
 has_file[fs]("src", "remade.js").
 has_file[fs]("src", "shared-too.js").
 has_file[fs]("src", "shared.js").
+has_file[fs]("src", "written-again.js").

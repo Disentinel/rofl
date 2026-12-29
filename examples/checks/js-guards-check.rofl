@@ -46,7 +46,7 @@ guards_extra(Name, E) :- lib_lacks(Name, E), lib_seen(Name, E).
 owes(Name, "lib") :- lib_has(Name, _).
 found(Name, "lib") :- lib_has(Name, _).
 alarm(guards_missing).  alarm(guards_extra).
--- order.js, decided.js, shared.js, exported.mjs, handed.js, handed-out.mjs, remade.js: each call of `ran` says how often it runs when its function does. `sometimes` told `always`, or anything
+-- order.js, decided.js, shared.js, exported.mjs, handed.js, handed-out.mjs, remade.js, written-again.js: each call of `ran` says how often it runs when its function does. `sometimes` told `always`, or anything
 -- told `never` that may run, is a false claim; `always` and `never` told `sometimes` an answer kept back
 ran_says(C, W) :- callee[value](C, N), ref[value](N, "ran"), argument_at[code](C, 0, A), literal[value](A, W).
 ran_told(C, "never") :- ran_says(C, _), dead_site[code](C).
