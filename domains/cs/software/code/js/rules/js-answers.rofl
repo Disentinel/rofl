@@ -77,14 +77,14 @@ handed_run[effect](C, G) :- handed_run[walk](C, G).
 -- object it is called on, runs the listener G, and G does E.
 view open_call(C, G).
 open_call[effect](C, G) :- open_at[effect](C, G).
-open_call[effect](A, G) :- waits_pool[walk](A), pooled[walk](G).
+open_call[effect](A, G) :- waits_pool[walk](A, P), pooled[walk](G, P).
 open_at[effect](C, G) :- open_call[walk](C), answer[walk](C, G).
 open_at[effect](C, G) :- open_call[walk](C), runs_kept[walk](C, G).
 open_at[effect](A, G) :- open_wait[walk](A), awaited[walk](A, G).
 -- what C may do for all it may run, once: not each of the hundreds a queue may hold, for each effect
 open_does[effect](C, E) :- open_at[effect](C, G), effect_of[effect](G, E).
-open_does[effect](A, E) :- waits_pool[walk](A), pool_does[effect](E).
-pool_does[effect](E)    :- pooled[walk](G), effect_of[effect](G, E).
+open_does[effect](A, E) :- waits_pool[walk](A, P), pool_does[effect](P, E).
+pool_does[effect](P, E) :- pooled[walk](G, P), effect_of[effect](G, E).
 heard[effect](C, G, E)  :- heard[walk](C, G), effect_of[effect](G, E).
 -- one step of either, by the function the call stands in: E is not said of F, and the call that may do it is
 by_other[effect](F, C, E) :- open_does[effect](C, E), does_it[walk](C, F).

@@ -848,9 +848,12 @@ Declared as facts:
    - [`off_arm`](#off_arm)(N, something, something, something);
    - [`inside`](#inside)(N, X);
    - X [selects](js-dataflow.rofl.md#selects) K;
-   - L [selects](js-dataflow.rofl.md#selects) K;
-   - [`assign`](#assign)(something, L, H);
-   - H [is a function value](js-surface.rofl.md#fn_value).
+   - [`fn_put_at`](#fn_put_at)(K, H).
+
+<a id="fn_put_at"></a>`fn_put_at`(K, H) if all of:
+  - H [is a function value](js-surface.rofl.md#fn_value);
+  - [`assign`](#assign)(something, L, H);
+  - L [selects](js-dataflow.rofl.md#selects) K.
 
 <a id="named_too"></a>`named_too`(N, H) either:
 
@@ -894,8 +897,6 @@ Declared as facts:
 
 <a id="shut_part"></a>`shut_part`(G, H) if [`shut_in`](#shut_in)(G, N) and [`off_part`](#off_part)(H, N).
 
-<a id="open_part"></a>`open_part`(G, H) if [`in_off`](#in_off)(H) and [`test_body`](#test_body)(G), unless [`shut_part`](#shut_part)(G, H).
-
 `run_there`(C, F) either:
 
 1. if all of:
@@ -908,12 +909,12 @@ Declared as facts:
    - F [is a function](js-text.rofl.md#is_fn);
    - [`does_few`](js-walk-questions.rofl.md#does_few)(F, run(C));
    - [`held_by_test`](#held_by_test)(C, G);
-   - [`open_part`](#open_part)(G, F);
+   - unless [`shut_part`](#shut_part)(G, F);
 3. if all of:
    - [`kept_to`](#kept_to)(F, G);
    - [`does_few`](js-walk-questions.rofl.md#does_few)(F, run(C));
    - [`in_off`](#in_off)(C);
-   - [`open_part`](#open_part)(G, C).
+   - unless [`shut_part`](#shut_part)(G, C).
 
 > `this._server = server || this`: at an object made with nothing handed there the field is the object itself, at the others what was handed. What is
 > asked of the field is asked of the class through that one `this`, so it is an object of its own, else_this(T), and a call in a test
@@ -1199,10 +1200,21 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 
 <a id="stray_test"></a>`stray_test`(G, File) if [`strayed`](#strayed)(something, G) and [`at`](#at)(G, File, something).
 
+>   wide_all[walk](H)  .. on the way of every test, taken wide     wide_file[walk](H, File)  .. of the tests of File
+
 <a id="wide_met"></a>`wide_met`(F) either:
 
-1. if [`strayed`](#strayed)(F, G), [`leads_fn`](#leads_fn)(H, F), and [`wide_in`](#wide_in)(H, G);
-2. if [`strayed`](#strayed)(F, something) and [`met_always`](#met_always)(F).
+1. if all of:
+   - [`strayed`](#strayed)(F, something);
+   - [`leads_fn`](#leads_fn)(H, F);
+   - [`wide_all`](#wide_all)(H);
+2. if all of:
+   - [`strayed`](#strayed)(F, G);
+   - [`leads_fn`](#leads_fn)(H, F);
+   - [`stray_test`](#stray_test)(G, File);
+   - [`wide_file`](#wide_file)(H, File);
+3. if [`strayed`](#strayed)(F, G), [`leads_fn`](#leads_fn)(H, F), and [`wide_in`](#wide_in)(H, G);
+4. if [`strayed`](#strayed)(F, something) and [`met_always`](#met_always)(F).
 
 <a id="wide_in"></a>`wide_in`(G, N) either:
 
@@ -1211,14 +1223,56 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
    - [`stray_test`](#stray_test)(N, something);
    - [`held_by_test`](#held_by_test)(G, N);
    - [`test_body`](#test_body)(G);
-3. if [`stray_test`](#stray_test)(N, something) and [`ran_along`](#ran_along)(G, N);
-4. if [`wide_in`](#wide_in)(H, N) and [`leads_code`](#leads_code)(H, G);
-5. if [`wide_in`](#wide_in)(H, N), [`leads_home`](#leads_home)(H, G), and [`way_home`](#way_home)(N, G);
-6. if all of:
-   - [`wide_in`](#wide_in)(H, N);
-   - [`leads_wide`](#leads_wide)(H, G);
-   - unless [`in_tests`](#in_tests)(G);
-7. if [`wide_in`](#wide_in)(H, N), [`leads_wide`](#leads_wide)(H, G), and [`way_home`](#way_home)(N, G).
+3. if [`stray_test`](#stray_test)(N, something) and [`ran_near`](#ran_near)(G, N);
+4. if all of:
+   - [`wide_next`](#wide_next)(G, N);
+   - [`stray_test`](#stray_test)(N, File);
+   - unless [`wide_all`](#wide_all)(G);
+   - unless [`wide_file`](#wide_file)(G, File).
+
+<a id="wide_next"></a>`wide_next`(F, G) either:
+
+1. if [`wide_in`](#wide_in)(H, G) and [`wide_code`](#wide_code)(H, F);
+2. if all of:
+   - [`wide_in`](#wide_in)(H, G);
+   - [`wide_home`](#wide_home)(H, F);
+   - [`stray_test`](#stray_test)(G, File);
+   - [`home_fn`](#home_fn)(F, File).
+
+<a id="wide_all"></a>`wide_all`(H) if [`any_stray`](#any_stray)(`yes`) and [`ran_always`](#ran_always)(H).
+
+`wide_all`(F) if [`wide_all`](#wide_all)(H) and [`wide_code`](#wide_code)(H, F).
+
+<a id="wide_file"></a>`wide_file`(H, File) if all of:
+  - [`stray_test`](#stray_test)(something, File);
+  - [`ran_file`](#ran_file)(H, File);
+  - unless [`wide_all`](#wide_all)(H).
+
+`wide_file`(F, File) if all of:
+  - [`wide_all`](#wide_all)(H);
+  - [`wide_home`](#wide_home)(H, F);
+  - [`home_fn`](#home_fn)(F, File);
+  - [`stray_test`](#stray_test)(something, File).
+
+`wide_file`(F, File) if all of:
+  - [`wide_file`](#wide_file)(H, File);
+  - [`wide_code`](#wide_code)(H, F);
+  - unless [`wide_all`](#wide_all)(F).
+
+`wide_file`(F, File) if all of:
+  - [`wide_file`](#wide_file)(H, File);
+  - [`wide_home`](#wide_home)(H, F);
+  - [`home_fn`](#home_fn)(F, File).
+
+<a id="wide_code"></a>`wide_code`(H, F) either:
+
+1. if [`any_stray`](#any_stray)(`yes`) and [`leads_code`](#leads_code)(H, F);
+2. if [`leads_wide`](#leads_wide)(H, F), unless [`in_tests`](#in_tests)(F).
+
+<a id="wide_home"></a>`wide_home`(H, F) either:
+
+1. if [`any_stray`](#any_stray)(`yes`) and [`leads_home`](#leads_home)(H, F);
+2. if [`leads_wide`](#leads_wide)(H, F) and [`in_tests`](#in_tests)(F).
 
 <a id="leads_wide"></a>`leads_wide`(H, F) either:
 
@@ -1239,17 +1293,22 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 
 <a id="said_name"></a>`said_name`(H, K) if all of:
   - [`any_stray`](#any_stray)(`yes`);
-  - [`in_tests`](#in_tests)(H);
-  - H [is nearest to](#nearest_v) a node X;
-  - [`member`](#member)(X, something, K);
+  - [`name_at_in`](#name_at_in)(H, X, K);
   - unless [`runs_known`](#runs_known)(X).
+
+<a id="name_at_in"></a>`name_at_in`(H, X, K) if all of:
+  - [`member`](#member)(X, something, K);
+  - H [is nearest to](#nearest_v) a node X;
+  - [`in_tests`](#in_tests)(H).
 
 <a id="runs_known"></a>`runs_known`(X) if [`callee`](js-jsx.rofl.md#callee)(C, X) in the value and [`could_enter`](js-named-calls.rofl.md#could_enter)(C, something).
 
 <a id="slot_named"></a>`slot_named`(K, F) if all of:
-  - [`said_name`](#said_name)(something, K);
+  - [`word_said`](#word_said)(K);
   - a node P [spells](js-structure.rofl.md#key_name) K;
   - [`slot_runs`](#slot_runs)(P, F).
+
+<a id="word_said"></a>`word_said`(K) if [`said_name`](#said_name)(something, K).
 
 <a id="slot_runs"></a>`slot_runs`(P, N) either:
 
@@ -1287,14 +1346,32 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
   - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
   - [`needs_object`](#needs_object)(F, something).
 
-<a id="along_here"></a>`along_here`(C, F) if [`here_only`](#here_only)(C, F, G) and [`ran_along`](#ran_along)(F, G).
+<a id="along_here"></a>`along_here`(C, F) either:
+
+1. if [`here_only`](#here_only)(C, F, something) and [`ran_always`](#ran_always)(F);
+2. if all of:
+   - [`here_only`](#here_only)(C, F, G);
+   - [`way_of`](#way_of)(G, File);
+   - [`ran_file`](#ran_file)(F, File);
+3. if [`here_only`](#here_only)(C, F, G) and [`ran_near`](#ran_near)(F, G).
 
 <a id="some_here"></a>`some_here`(C) if [`along_here`](#along_here)(C, something).
 
-<a id="along_test"></a>`along_test`(C, F) if all of:
-  - [`doubted`](#doubted)(C, F, G);
-  - H [is nearest to](#nearest_v) a node C;
-  - [`ran_along`](#ran_along)(H, G).
+<a id="along_test"></a>`along_test`(C, F) either:
+
+1. if all of:
+   - [`doubted`](#doubted)(C, F, something);
+   - H [is nearest to](#nearest_v) a node C;
+   - [`ran_always`](#ran_always)(H);
+2. if all of:
+   - [`doubted`](#doubted)(C, F, G);
+   - H [is nearest to](#nearest_v) a node C;
+   - [`way_of`](#way_of)(G, File);
+   - [`ran_file`](#ran_file)(H, File);
+3. if all of:
+   - [`doubted`](#doubted)(C, F, G);
+   - H [is nearest to](#nearest_v) a node C;
+   - [`ran_near`](#ran_near)(H, G).
 
 <a id="doubted"></a>`doubted`(C, F, G) if all of:
   - [`kept_to`](#kept_to)(F, G);
@@ -1335,12 +1412,12 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 
 <a id="way_file"></a>`way_file`(File) if [`way_of`](#way_of)(something, File).
 
-<a id="ran_along"></a>`ran_along`(H, G) either:
+> (what every test runs, ran_always, and what those of a file do, ran_file, are never written out test by test: over vscode 14 000 tests by 10 000 functions)
 
-1. if [`way_of`](#way_of)(G, something) and [`ran_always`](#ran_always)(H);
-2. if [`way_of`](#way_of)(G, File) and [`ran_file`](#ran_file)(H, File);
-3. if [`ran_in`](#ran_in)(H, G);
-4. if [`within_way`](#within_way)(G, K) and [`ran_in`](#ran_in)(H, K).
+<a id="ran_near"></a>`ran_near`(H, G) either:
+
+1. if [`ran_in`](#ran_in)(H, G);
+2. if [`within_way`](#within_way)(G, K) and [`ran_in`](#ran_in)(H, K).
 
 <a id="within_way"></a>`within_way`(G, K) if [`way_of`](#way_of)(G, something), [`held_by_test`](#held_by_test)(G, K), and K differs from G.
 
@@ -1515,18 +1592,15 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 <a id="ran_file"></a>`ran_file`(F, File) either:
 
 1. if [`met_file`](#met_file)(F, File), unless [`needs_maker`](#needs_maker)(F);
-2. if all of:
-   - [`met_file`](#met_file)(F, File);
-   - [`there_by`](#there_by)(F, H);
-   - [`ran_always`](#ran_always)(H);
-3. if all of:
-   - [`met_file`](#met_file)(F, File);
-   - [`there_by`](#there_by)(F, H);
-   - [`ran_file`](#ran_file)(H, File);
-4. if all of:
-   - [`met_unmade`](#met_unmade)(F);
-   - [`there_by`](#there_by)(F, H);
-   - [`ran_file`](#ran_file)(H, File).
+2. if [`part_met`](#part_met)(F, H, File) and [`ran_always`](#ran_always)(H);
+3. if [`part_met`](#part_met)(F, H, File) and [`ran_file`](#ran_file)(H, File).
+
+<a id="part_met"></a>`part_met`(F, H, File) if [`met_file`](#met_file)(F, File) and [`there_by`](#there_by)(F, H).
+
+`ran_file`(F, File) if all of:
+  - [`met_unmade`](#met_unmade)(F);
+  - [`there_by`](#there_by)(F, H);
+  - [`ran_file`](#ran_file)(H, File).
 
 <a id="ran_in"></a>`ran_in`(G, G) if [`way_of`](#way_of)(G, something).
 
@@ -1536,9 +1610,9 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
    - [`ran_in`](#ran_in)(H, G);
    - [`leads_code`](#leads_code)(H, F);
    - unless [`ran_always`](#ran_always)(F);
-2. if [`ran_in`](#ran_in)(H, G), [`leads_home`](#leads_home)(H, F), and [`way_home`](#way_home)(G, F).
+2. if [`ran_in`](#ran_in)(H, G), [`way_of`](#way_of)(G, File), and [`leads_in`](#leads_in)(H, File, F).
 
-<a id="way_home"></a>`way_home`(G, F) if [`way_of`](#way_of)(G, File) and [`home_fn`](#home_fn)(F, File).
+<a id="leads_in"></a>`leads_in`(H, File, F) if [`leads_home`](#leads_home)(H, F) and [`home_fn`](#home_fn)(F, File).
 
 <a id="new_in"></a>`new_in`(F, G) if all of:
   - [`met_in`](#met_in)(F, G);
@@ -1548,15 +1622,31 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 `ran_in`(F, G) either:
 
 1. if [`new_in`](#new_in)(F, G), unless [`needs_maker`](#needs_maker)(F);
-2. if [`part_new`](#part_new)(F, G, H) and [`ran_along`](#ran_along)(H, G).
+2. if [`part_new`](#part_new)(F, G, H) and [`ran_always`](#ran_always)(H);
+3. if all of:
+   - [`part_new`](#part_new)(F, G, H);
+   - [`way_of`](#way_of)(G, File);
+   - [`ran_file`](#ran_file)(H, File);
+4. if [`part_new`](#part_new)(F, G, H) and [`ran_near`](#ran_near)(H, G).
 
 <a id="part_new"></a>`part_new`(F, G, H) if [`new_in`](#new_in)(F, G) and [`fn_in`](#fn_in)(F, H).
 
-`ran_in`(M, G) if [`lacks_one`](#lacks_one)(M, G, CD) and [`one_was_made`](#one_was_made)(CD, G).
+`ran_in`(M, G) either:
+
+1. if [`lacks_one`](#lacks_one)(M, G, CD) and [`made_always`](#made_always)(CD);
+2. if all of:
+   - [`lacks_one`](#lacks_one)(M, G, CD);
+   - [`way_of`](#way_of)(G, File);
+   - [`made_file`](#made_file)(CD, File);
+3. if [`lacks_one`](#lacks_one)(M, G, CD) and [`one_was_made`](#one_was_made)(CD, G).
 
 <a id="lacks_one"></a>`lacks_one`(M, G, CD) if [`new_in`](#new_in)(M, G) and [`needs_object`](#needs_object)(M, CD).
 
-<a id="one_was_made"></a>`one_was_made`(CD, G) if [`makes_one`](#makes_one)(CD, H) and [`ran_along`](#ran_along)(H, G).
+<a id="one_was_made"></a>`one_was_made`(CD, G) if [`makes_one`](#makes_one)(CD, H) and [`ran_near`](#ran_near)(H, G).
+
+<a id="made_always"></a>`made_always`(CD) if [`makes_one`](#makes_one)(CD, H) and [`ran_always`](#ran_always)(H).
+
+<a id="made_file"></a>`made_file`(CD, File) if [`makes_one`](#makes_one)(CD, H) and [`ran_file`](#ran_file)(H, File).
 
 > (met before the one it is written in ran)
 

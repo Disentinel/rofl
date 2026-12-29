@@ -1004,7 +1004,15 @@ M is asked of its argument at an index I a job J either:
 
 A node is asked run_on(Z, C) if [`made_run`](#made_run)(M, I, C) and [`handed_new`](#handed_new)(Z, M, I, it).
 
+> (only of a parameter that is run so, or asked beside: of all of them it is every caller of every maker by all it hands)
+
+<a id="new_asked"></a>`new_asked`(M, I) either:
+
+1. if [`made_run`](#made_run)(M, I, something);
+2. if [`beside`](js-walk-closures.rofl.md#beside)(something, M, I, something).
+
 <a id="handed_new"></a>`handed_new`(made(E), M, I, V) if all of:
+  - [`new_asked`](#new_asked)(M, I);
   - [`new_at`](js-jsx.rofl.md#new_at)(E);
   - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
   - an invocation E [gets](js-jsx.rofl.md#arg) at an index I a node V;
@@ -1019,6 +1027,7 @@ A node is asked run_on(Z, C) if [`made_run`](#made_run)(M, I, C) and [`handed_ne
 `handed_new`(Y, M, I, V) either:
 
 1. if all of:
+   - [`new_asked`](#new_asked)(M, I);
    - [`new_of`](js-callgraph.rofl.md#new_of)(E, F) in the walk;
    - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
    - [`outer_arg`](#outer_arg)(E, I, F, N);
@@ -1026,6 +1035,7 @@ A node is asked run_on(Z, C) if [`made_run`](#made_run)(M, I, C) and [`handed_ne
    - an invocation X [gets](js-jsx.rofl.md#arg) at an index N a node V;
    - Y is made(X, E);
 2. if all of:
+   - [`new_asked`](#new_asked)(M, I);
    - [`new_of`](js-callgraph.rofl.md#new_of)(E, F) in the walk;
    - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
    - [`own_side`](#own_side)(E, I, V);
@@ -1037,12 +1047,17 @@ A node is asked run_on(Z, C) if [`made_run`](#made_run)(M, I, C) and [`handed_ne
 `handed_new`(Y, M, I, V) either:
 
 1. if all of:
+   - [`new_asked`](#new_asked)(M, I);
    - [`default_there`](#default_there)(E, M, I, F, N, V);
    - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
    - Y is made(X, E);
    - unless an invocation X [passes](js-dataflow.rofl.md#arg_at) some node at an index N;
-2. if [`default_there`](#default_there)(E, M, I, something, something, V) and Y is made(`top`, E);
+2. if all of:
+   - [`new_asked`](#new_asked)(M, I);
+   - [`default_there`](#default_there)(E, M, I, something, something, V);
+   - Y is made(`top`, E);
 3. if all of:
+   - [`new_asked`](#new_asked)(M, I);
    - [`maker_new`](#maker_new)(E);
    - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
    - [`own_side`](#own_side)(E, I, V);

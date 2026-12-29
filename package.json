@@ -109,6 +109,7 @@
     "test:doors": "node --experimental-strip-types --no-warnings scripts/doors.ts",
     "test:agg:breaks": "node --experimental-strip-types scripts/agg_breaks.ts",
     "check:checkpoint": "node --experimental-strip-types scripts/checkpoint_check.ts",
+    "test:js:grow": "node --experimental-strip-types --no-warnings scripts/js_tests_grow.ts",
     "test:roles": "node --experimental-strip-types scripts/roles_check.ts",
     "test:english": "node --experimental-strip-types scripts/english_check.ts",
     "test:cut": "node --experimental-strip-types scripts/cut_check.ts",

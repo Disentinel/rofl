@@ -288,11 +288,55 @@ In the code:
 
 <a id="eff_through"></a>`eff_through`(F, G) if [`eff_near`](#eff_near)(F, G, W, W) and [`eff_one`](#eff_one)(W).
 
-<a id="eff_maybe"></a>`eff_maybe`(F, G) if [`eff_near`](#eff_near)(F, G, something, something), unless [`eff_through`](#eff_through)(F, G).
+> The same once more over the calls left, each with a heaviest of its own now: 600 files of vscode with tests leave 957 calls of
+> 5968 and 6 K pairs of 1.9 M; 3602 files 1.7 K pairs of 31 M.
+
+<a id="eff_rest"></a>`eff_rest`(F, G) if [`eff_near`](#eff_near)(F, G, something, something), unless [`eff_through`](#eff_through)(F, G).
+
+<a id="eff_rest_node"></a>`eff_rest_node`(F) if [`eff_rest`](#eff_rest)(F, something) and [`eff_rest`](#eff_rest)(something, F).
+
+<a id="eff_rest_step"></a>`eff_rest_step`(F, G) if all of:
+  - [`eff_rest`](#eff_rest)(F, G);
+  - [`eff_rest_node`](#eff_rest_node)(F);
+  - [`eff_rest_node`](#eff_rest_node)(G).
+
+<a id="eff_rest_weight"></a>`eff_rest_weight`(F, W) if all of:
+  - [`eff_rest_node`](#eff_rest_node)(F);
+  - X is the number of G such that ([`eff_rest`](#eff_rest)(F, G));
+  - B is the number of H such that ([`eff_rest`](#eff_rest)(H, F));
+  - W is X * B.
+
+`eff_rest_above` keeps the greatest W for each F.
+
+<a id="eff_rest_above"></a>`eff_rest_above`(F, W), in the code if [`eff_rest_weight`](#eff_rest_weight)(F, W).
+
+`eff_rest_above`(G, W), in the code if [`eff_rest_step`](#eff_rest_step)(F, G) and [`eff_rest_above`](#eff_rest_above)(F, W) in the code.
+
+`eff_rest_below` keeps the greatest W for each F.
+
+<a id="eff_rest_below"></a>`eff_rest_below`(F, W), in the code either:
+
+1. if [`eff_rest_weight`](#eff_rest_weight)(F, W);
+2. if [`eff_rest_step`](#eff_rest_step)(F, G) and [`eff_rest_below`](#eff_rest_below)(G, W) in the code.
+
+<a id="eff_rest_near"></a>`eff_rest_near`(F, G, U, D) if all of:
+  - [`eff_rest_step`](#eff_rest_step)(F, G);
+  - [`eff_rest_above`](#eff_rest_above)(F, U) in the code;
+  - [`eff_rest_above`](#eff_rest_above)(G, U) in the code;
+  - [`eff_rest_below`](#eff_rest_below)(F, D) in the code;
+  - [`eff_rest_below`](#eff_rest_below)(G, D) in the code.
+
+<a id="eff_rest_one"></a>`eff_rest_one`(W) if [`eff_rest_weight`](#eff_rest_weight)(something, W) and 1 is the number of F such that ([`eff_rest_weight`](#eff_rest_weight)(F, W)).
+
+<a id="eff_rest_through"></a>`eff_rest_through`(F, G) if [`eff_rest_near`](#eff_rest_near)(F, G, W, W) and [`eff_rest_one`](#eff_rest_one)(W).
+
+<a id="eff_ring"></a>A node calls on a cycle G if [`eff_rest_through`](#eff_rest_through)(it, G).
+
+<a id="eff_maybe"></a>`eff_maybe`(F, G) if [`eff_rest_near`](#eff_rest_near)(F, G, something, something), unless [`eff_rest_through`](#eff_rest_through)(F, G).
 
 `eff_comes_to` holds of each node and every node a path of `eff_maybe` leads to.
 
-<a id="eff_ring"></a>A node F calls on a cycle G either:
+A node F calls on a cycle G either:
 
 1. if [`eff_through`](#eff_through)(F, G);
 2. if [`eff_maybe`](#eff_maybe)(F, G) and [`eff_comes_to`](#eff_comes_to)(G, F).

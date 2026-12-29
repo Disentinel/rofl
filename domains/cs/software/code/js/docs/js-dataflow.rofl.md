@@ -5395,10 +5395,9 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 <a id="member_cp"></a>`member_cp`(N, Obj, Key) either:
 
 1. if [`member_ob`](#member_ob)(N, Obj) and a node N [names the key](js-structure.rofl.md#prop_name) of some node Key;
-2. if all of:
-   - [`member_ob`](#member_ob)(N, Obj);
-   - [`has_key`](#has_key)(Obj, Key);
-   - [`selects_c`](#selects_c)(N, Key).
+2. if [`ob_picks`](#ob_picks)(N, Obj, Key) and [`has_key`](#has_key)(Obj, Key).
+
+<a id="ob_picks"></a>`ob_picks`(N, Obj, Key) if [`member_ob`](#member_ob)(N, Obj) and [`selects_c`](#selects_c)(N, Key).
 
 <a id="pread"></a>`pread`(a [member access](#member_node_v) N, S, Key) if all of:
   - N [reads a key of](js-structure.rofl.md#object_of) a node O;

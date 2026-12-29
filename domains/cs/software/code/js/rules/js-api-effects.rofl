@@ -219,7 +219,7 @@ blind_in[effect](F, C) :- by_other[effect](F, C, _), not from_hand[effect](C, _)
 only_handed[effect](C) :- open_call[walk](C), handed_run[walk](C, _), not own_answer[effect](C).
 own_answer[effect](C)  :- open_at[effect](C, G), not handed_run[walk](C, G).
 -- `await this.written`, a promise somebody else began, and none is found
-blind_in[effect](F, A) :- x_await[walk](A, X), loaned[walk](X, _), not callee[walk](X, _), not awaited[walk](A, _), not waits_pool[walk](A), does_it[walk](A, F).
+blind_in[effect](F, A) :- x_await[walk](A, X), loaned[walk](X, _), not callee[walk](X, _), not awaited[walk](A, _), not waits_pool[walk](A, _), does_it[walk](A, F).
 -- how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
 -- function keeps only its nearest ones and not every unknown of the program it reaches
 lattice unknown_depth(F, min D).
@@ -229,12 +229,12 @@ unknown_depth[effect](F, D) :- runs_now[code](C, G), not handed_run[effect](C, G
 -- ... and by every other step an effect goes (`does_too`): who hands over what the model does not know whole hears it
 unknown_depth[effect](F, D) :- does_too[walk](_, F, G), unknown_depth[effect](G, E), D is E + 1.
 unknown_depth[effect](F, 0) :- one_of[effect](F, _, G), unknown_depth[effect](G, _).
-unknown_depth[effect](F, 0) :- waits_pool[walk](A), does_it[walk](A, F), pool_hides[effect](some).
+unknown_depth[effect](F, 0) :- waits_pool[walk](A, P), does_it[walk](A, F), pool_hides[effect](P).
 -- what F's call may run and is not said of F (`by_other`): one of several, a listener, what a promise nobody waits for runs
 one_of[effect](F, C, G) :- open_at[effect](C, G), not handed_run[walk](C, G), does_it[walk](C, F).
 one_of[effect](F, C, G) :- heard[walk](C, G), does_it[walk](C, F).
 one_of[effect](F, C, G) :- left_later[effect](C, G), does_it[walk](C, F).
-pool_hides[effect](some) :- pooled[walk](G), unknown_depth[effect](G, _).
+pool_hides[effect](P) :- pooled[walk](G, P), unknown_depth[effect](G, _).
 -- (`this.value = v`, where value is a setter, is a step too)
 steps_from[effect](F, C) :- nearest_fn[code](F, C).
 steps_from[effect](F, C) :- sets[walk](C, _), does_it[walk](C, F).
@@ -243,7 +243,7 @@ unknown_below[effect](F, C) :- by_other[effect](F, C, _), only_handed[effect](C)
 -- what the call runs was handed to F, and is itself not known whole
 unknown_below[effect](F, C) :- handed_run[walk](C, G), does_it[walk](C, F), unknown_depth[effect](G, _).
 unknown_below[effect](F, C) :- one_of[effect](F, C, G), unknown_depth[effect](G, _).
-unknown_below[effect](F, A) :- waits_pool[walk](A), does_it[walk](A, F), pool_hides[effect](some).
+unknown_below[effect](F, A) :- waits_pool[walk](A, P), does_it[walk](A, F), pool_hides[effect](P).
 unknown_below[effect](F, U) :- unknown_step[effect](F, G), unknown_below[effect](G, U).
 unknown_step[effect](F, G)  :- unknown_depth[effect](F, D), E is D - 1, steps_from[effect](F, C), runs_now[code](C, G),
                                not handed_run[effect](C, G), unknown_depth[effect](G, E).
@@ -296,10 +296,28 @@ api_arg_guard("process", "kill", 1, 0, os_info).
 
 arg_guard_at[effect](C, R, K, I) :- api_at[effect](C, R, K), api_arg_guard(R, K, I, _, _).
 arg_guard_val[effect](C, I, V) :- arg_guard_at[effect](C, _, _, I), arg_at[flow](C, I, A), lit_at[flow](A, V).
-value_asked[flow](A) :- arg_guard_at[effect](C, _, _, I), arg_at[flow](C, I, A).
+value_asked[flow](A) :- arg_guard_at[effect](C, _, _, I), arg_at[flow](C, I, A), not other_said[effect](C, I).
+-- (one value that no row says settles it, so an argument the text already shows to be another is not asked: `writeFile(join(dir, 'a'), ..)`
+-- is no descriptor, `join` being declared to give a text. Asked, 560 paths of vscode's tests each had the 12 K expressions any path comes from)
+other_said[effect](C, I) :- guard_named[effect](C, I, K, A), guard_from[effect](A, X), may_be[flow](X, lit, V), not guard_says[effect](K, I, V).
+other_said[effect](C, 0) :- guard_named[effect](C, 0, K, A), takes_fd[effect](K), guard_from[effect](A, X), resolves[code](X, F), text_fn[effect](F), not says_stream[effect](F).
+guard_named[effect](C, I, K, A) :- guard_call[effect](C, K), guard_arg[effect](K, I), arg_at[flow](C, I, A).
+guard_call[effect](C, K) :- guard_word[effect](K), member[value](N, _, K), callee[value](C, N).
+guard_call[effect](C, K) :- guard_word[effect](K), ident_in[code](N, K, _), callee[value](C, N).
+guard_word[effect](K)    :- guard_arg[effect](K, _).
+guard_arg[effect](K, I)  :- guard_says[effect](K, I, _).
+guard_says[effect](K, I, V) :- api_arg_guard(_, K, I, V, _).
+takes_fd[effect](K)      :- gate_fd_write(K).
+takes_fd[effect](K)      :- gate_fd_read(K).
+guard_from[effect](A, A) :- guard_named[effect](_, _, _, A).
+guard_from[effect](A, X) :- guard_from[effect](A, E), takes[walk](E, X).
+text_fn[effect](F)       :- declared[value](F, T), oxc_k[ast_oxc](T, tsstring_keyword).
+says_stream[effect](F)   :- text_fn[effect](F), returns[flow](F, X), may_be[flow](X, lit, V), fd_stream(V, _).
+says_stream[effect](F)   :- text_fn[effect](F), returns[flow](F, X), may_be[flow](X, lit, "/dev/stdin").
 arg_guard_val[effect](C, I, "") :- arg_guard_at[effect](C, _, _, I), not call_passes[code](C, I), not call_spreads[code](C).
 -- the argument is one value, and a row says it
 arg_guard_hit[effect](C, E) :- arg_guard_at[effect](C, R, K, I), arg_guard_val[effect](C, I, V), api_arg_guard(R, K, I, V, E).
+arg_guard_miss[effect](C) :- arg_guard_at[effect](C, _, _, I), other_said[effect](C, I).
 arg_guard_miss[effect](C) :- arg_guard_at[effect](C, R, K, I), arg_guard_val[effect](C, I, V), not api_arg_guard(R, K, I, V, _).
 arg_guard_read[effect](C) :- arg_guard_val[effect](C, _, _).
 arg_decides[effect](C) :- arg_guard_hit[effect](C, _), not arg_guard_miss[effect](C).

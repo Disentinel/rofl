@@ -100,7 +100,9 @@ default_class[walk](C, D, G, CD) :- default_run[walk](C, D, G), by_heir[walk](G)
 of_default[walk](C, D, N)  :- default_way[walk](C, D, _), N is count(G : default_way[walk](C, D, G)).
 many_ways[walk](C)         :- open_call[walk](C).
 many_ways[walk](C)         :- open_class[walk](C).
-default_run[walk](C, D, G) :- many_ways[walk](C), runs[walk](dc(C, D), G), enters[walk](C, G), at[tree](C, File, _), at[tree](D, File, _), not in_tests[walk](G).
+runs_default[walk](C, G, D) :- runs[walk](dc(C, D), G).
+way_code[walk](C, G)       :- many_ways[walk](C), enters[walk](C, G), not in_tests[walk](G).
+default_run[walk](C, D, G) :- way_code[walk](C, G), runs_default[walk](C, G, D), at[tree](C, File, _), at[tree](D, File, _).
 -- (`this.lookup = opts.lookup ?? this.#ask`, a method of its own)
 default_run[walk](C, D, G) :- many_ways[walk](C), callee[walk](C, N), own_mem[walk](CD, N, K), kept[walk](CD, K, L), logical[value](L, _, _, D), default_at[walk](D),
                               node_of[flow](D, G), answer[walk](C, G).
@@ -271,7 +273,8 @@ made_known[walk](X, H) :- runs_made[walk](X, W, K), enters[walk](W, M), gives_ou
 -- G, a listener put into the emitter O or an option O was made with. So neither C nor the method it stands in does what G
 -- does, but whoever runs that method on O has: `onSaved.fire()` runs the listeners of onSaved, and no other `fire` does.
 held_run[walk](O, C, G) :- ran_on[walk](O, C, G).
-held_run[walk](O, C, G) :- made_with[walk](O, CD, G), could_enter[walk](C, G), x_fn[walk](C, F), of_class[walk](CD, F).
+held_run[walk](O, C, G) :- made_with[walk](O, CD, G), calls_from[walk](CD, G, C).
+calls_from[walk](CD, G, C) :- of_class[walk](CD, F), x_fn[walk](C, F), could_enter[walk](C, G).
 made_with[walk](O, A, G) :- handed_fn[walk](E, _, G), new[walk](E, CD), obj_new[walk](E, O), above[walk](CD, A).
 -- made by a function that hands its own argument on: `derived(f)` is `new Derived(f)`
 made_with[walk](O, A, G) :- made_by[walk](O, C, E), param_given[walk](E, _, _, I), handed_fn[walk](C, I, G), new[walk](E, CD), above[walk](CD, A).
@@ -350,25 +353,40 @@ does_too[walk](A, F, G) :- awaited[walk](A, G), not open_wait[walk](A), sits_out
 awaited[walk](A, G) :- born_of[walk](G, A), sits_out[walk](A, _).
 awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)), does_it[walk](A, _).
 promise_in[walk](T, G) :- born_of[walk](G, w(T)).
-promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not from_pool[walk](U).
-promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not pooled[walk](G).
+promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not from_pool[walk](U), not from_next[walk](U).
+promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not from_pool[walk](U), not into_next[walk](G).
+promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not into_pool[walk](G), not from_next[walk](U).
+promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), not into_pool[walk](G), not into_next[walk](G).
 w_goes[walk](T, U) :- w_in[walk](T, U), waits[walk](U).
 w_goes[walk](T, U) :- w_in[walk](T, wait(w(U))).
 -- WHERE PROMISES OF MANY GO ROUND TOGETHER (a queue, a disposable that waits) they are kept once and not at every place they
--- come to: the ring is known by its `pool`, the place most ways go through, `pooled(G)`: G's promise comes into it,
+-- come to: the ring is known by its `pool`, the place most ways go through, `pooled(G, first)`: G's promise comes into it,
 -- `from_pool(T)`: what is in it comes to T. An await fed from it is open, so at least two must be in it.
+-- The widest place beside that ring is the `next` pool: vscode with its tests has two such rings, and 4425 awaits by 1350 promises in the second.
 w_way[walk](T, W)     :- w_goes[walk](_, T), A is count(X : w_goes[walk](X, T)), w_goes[walk](T, _), B is count(U : w_goes[walk](T, U)), W is A * B.
 one_way[walk](W)      :- w_way[walk](_, W), N is count(T : w_way[walk](T, W)), N = 1.
 widest[walk](W)       :- W is max(V : one_way[walk](V)).
 pool[walk](T)         :- widest[walk](W), w_way[walk](T, W).
 to_pool[walk](T)      :- pool[walk](T).
 to_pool[walk](T)      :- to_pool[walk](U), w_goes[walk](T, U).
-pooled[walk](G)       :- born_of[walk](G, w(T)), to_pool[walk](T).
-many_pooled[walk](T)  :- pool[walk](T), N is count(G : pooled[walk](G)), N > 1.
+into_pool[walk](G)    :- born_of[walk](G, w(T)), to_pool[walk](T).
+pooled[walk](G, first) :- into_pool[walk](G).
+many_pooled[walk](T)  :- pool[walk](T), N is count(G : into_pool[walk](G)), N > 1.
 from_pool[walk](T)    :- many_pooled[walk](T).
 from_pool[walk](U)    :- from_pool[walk](T), w_goes[walk](T, U).
-waits_pool[walk](A)   :- from_pool[walk](T), w_in[walk](T, wait(A)), does_it[walk](A, _).
-open_wait[walk](A)  :- waits_pool[walk](A).
+next_way[walk](T, W)  :- one_way[walk](W), w_way[walk](T, W), not on_ring[walk](T).
+on_ring[walk](T)      :- to_pool[walk](T), from_pool[walk](T).
+next_pool[walk](T)    :- widest_next[walk](W), next_way[walk](T, W).
+widest_next[walk](W)  :- W is max(V : next_way[walk](_, V)).
+to_next[walk](T)      :- next_pool[walk](T).
+to_next[walk](T)      :- to_next[walk](U), w_goes[walk](T, U).
+into_next[walk](G)    :- born_of[walk](G, w(T)), to_next[walk](T).
+pooled[walk](G, next) :- into_next[walk](G).
+from_next[walk](T)    :- next_pool[walk](T), N is count(G : into_next[walk](G)), N > 1.
+from_next[walk](U)    :- from_next[walk](T), w_goes[walk](T, U).
+waits_pool[walk](A, first) :- from_pool[walk](T), w_in[walk](T, wait(A)), does_it[walk](A, _).
+waits_pool[walk](A, next)  :- from_next[walk](T), w_in[walk](T, wait(A)), does_it[walk](A, _).
+open_wait[walk](A)  :- waits_pool[walk](A, _).
 open_wait[walk](A)  :- awaited[walk](A, _), N is count(G : awaited[walk](A, G)), N > 1.
 open_wait[walk](A)  :- x_await[walk](A, C), open_call[walk](C).
 sits_out[walk](A, F) :- x_await[walk](A, _), does_it[walk](A, F).
