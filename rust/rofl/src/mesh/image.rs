@@ -19,7 +19,8 @@ const PLAN: [&str; 2] = ["site[fixpointplan]", "whole[fixpointplan]"];
 enum Words {
     /// A world evaluated: each relation holds its own.
     None,
-    Map(memmap2::Mmap),
+    /// The file, held while its rows are read in place.
+    Map(memmap2::Mmap, #[allow(dead_code)] std::fs::File),
 }
 
 impl Words {
@@ -27,7 +28,7 @@ impl Words {
         match self {
             Words::None => &[],
             // SAFETY: a map starts on a page, so on a word; its length is checked a multiple of 8 when it is made
-            Words::Map(m) => unsafe { std::slice::from_raw_parts(m.as_ptr().cast::<u64>(), m.len() / 8) },
+            Words::Map(m, _) => unsafe { std::slice::from_raw_parts(m.as_ptr().cast::<u64>(), m.len() / 8) },
         }
     }
 }
@@ -537,8 +538,9 @@ pub fn read(path: &str) -> Result<Image, String> {
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     // SAFETY: a kept world is written whole beside its place and renamed into it; it is not written in place
     let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|e| e.to_string())?;
-    let words = Arc::new(Words::Map(map));
-    let Words::Map(map) = &*words else { unreachable!() };
+    crate::tmp::hold(&file);
+    let words = Arc::new(Words::Map(map, file));
+    let Words::Map(map, _) = &*words else { unreachable!() };
     if map.first_chunk().map(|m| u64::from_le_bytes(*m)) != Some(MAGIC) {
         return Err("not a world mesh kept".into());
     }

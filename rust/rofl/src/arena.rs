@@ -64,6 +64,14 @@ pub fn appended<R>(f: impl FnOnce() -> R) -> R {
     r
 }
 
+/// `f`, run by the allocator itself: nothing it allocates goes on disk.
+pub fn in_heap<R>(f: impl FnOnce() -> R) -> R {
+    let was = APPENDING.with(|a| a.replace(false));
+    let r = f();
+    APPENDING.with(|a| a.set(was));
+    r
+}
+
 unsafe impl Pod for u8 {}
 unsafe impl Pod for u32 {}
 unsafe impl Pod for u64 {}
@@ -98,7 +106,7 @@ unsafe impl Send for Region {}
 unsafe impl Sync for Region {}
 
 enum Hold {
-    Map(#[allow(dead_code)] memmap2::Mmap),
+    Map(#[allow(dead_code)] memmap2::Mmap, #[allow(dead_code)] std::fs::File),
     #[cfg(unix)]
     Stitched,
 }
@@ -1035,7 +1043,8 @@ pub fn map_file(path: &str) -> std::io::Result<Rc<Region>> {
     let f = std::fs::File::open(path)?;
     // SAFETY: the volume is written whole before it is opened and never written again (`volume::keep`).
     let m = unsafe { memmap2::Mmap::map(&f)? };
-    let r = Rc::new(Region { ptr: m.as_ptr(), len: m.len(), hold: Hold::Map(m) });
+    crate::tmp::hold(&f);
+    let r = Rc::new(Region { ptr: m.as_ptr(), len: m.len(), hold: Hold::Map(m, f) });
     if let Some(file) = file_id(&r) {
         let start = r.ptr as usize;
         origins().insert(start, Origin { start, end: start + r.len, file, made: None });

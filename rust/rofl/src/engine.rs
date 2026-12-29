@@ -500,6 +500,17 @@ pub fn spill_reserve() -> u64 {
     static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     (*N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(DISK_FLOOR, |n| n.max(0) as u64))).max(SPILL_KEEPS.load(std::sync::atomic::Ordering::Relaxed))
 }
+/// Makes the disk of the spill have this many bytes free where it can (bin/rofl/kept.rs: the oldest kept worlds nobody
+/// has open go), and says whether it has. The kept worlds and their bytes it took.
+pub static MAKE_WAY: std::sync::OnceLock<fn(u64) -> bool> = std::sync::OnceLock::new();
+pub static WAY_WORLDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static WAY_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Room for `bytes` more of the spill above its floor, made if it can be. A run that leaves more than the floor by its
+/// own word (`SPILL_KEEPS`) stops at that and takes nothing.
+pub fn way_for(bytes: u64) -> bool {
+    let floor = spill_reserve();
+    SPILL_KEEPS.load(std::sync::atomic::Ordering::Relaxed) < floor && MAKE_WAY.get().is_some_and(|w| w(bytes.saturating_add(floor)))
+}
 /// What a run leaves free beyond that, where it says so (`mesh::spill::keep_half`).
 pub static SPILL_KEEPS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The directory spill files are made in (and unlinked from at once): the temporary one (`TMPDIR`), or `/var/tmp`

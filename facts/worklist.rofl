@@ -6022,8 +6022,13 @@ work_state(w_js_a_flag_compared_is_no_condition, done).
 work_closed_by(w_js_a_flag_compared_is_no_condition, "domains/cs/software/code/js/rules/js-guards.rofl").
 work_closed_by(w_js_a_flag_compared_is_no_condition, "examples/checks/guards/src/app.js").
 work(w_js_scan_stops_at_a_dead_link,
-  "THE JS SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A LINK TO A FILE THAT IS NOT THERE (2026-12-28): `npm run scan -- DIR` over a DIR with a dangling symlink named x.js leaves no facts file. Next: name the link among the files refused and go on.").
-work_state(w_js_scan_stops_at_a_dead_link, open).
+  "THE JS SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A LINK TO A FILE THAT IS NOT THERE (2026-12-28): `npm run scan -- DIR` over a DIR with a dangling symlink named x.js leaves no facts file. DONE 2026-12-29: the link is named among the files refused, with why, and the rest is scanned.").
+work_state(w_js_scan_stops_at_a_dead_link, done).
+work_closed_by(w_js_scan_stops_at_a_dead_link, "domains/cs/software/code/js/scanner/cli.ts").
+work_closed_by(w_js_scan_stops_at_a_dead_link, "rust/rofl/tests/kept.rs").
+work(w_rust_scan_stops_at_a_dead_link,
+  "THE RUST SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A FILE IT CANNOT READ (2026-12-29, read in its code: rs_tree ends with exit 2 at the first): a link to nothing named x.rs. To do: name it among the refused and go on, as the JS scanner does.").
+work_state(w_rust_scan_stops_at_a_dead_link, open).
 work(w_measure_what_nobody_measures,
   "MOST ANSWERS OF THE JS AND THE RUST MODEL CAN BE WRONG IN A WAY NOBODY MEASURES ON FOREIGN CODE (2026-12-27): `rofl ask 'next(L, Q, J, E)' models/process/analysis/measure.rofl` says which, and the cheapest judge of each; no_judge names those without one. First the ones whose judge was tried and works: the counts of V8 (always), the promises nobody waits for, the vulnerabilities.").
 work_state(w_measure_what_nobody_measures, open).
@@ -6204,5 +6209,7 @@ work(w_js_which_of_two_arms_a_test_takes,
   "OF TWO ARMS OF THE LIBRARY BOTH ARE SAID TO RUN THE FUNCTION OF A TEST (2026-12-28). The largest kind left among the names no test saw, over hono, yargs, undici, ws, immer and async: the function did run, at the other arm. hono: `if (matchResult[0].length === 1)` against compose, about 800; `if (completionCommand in argv)` and `if (!this.defaultCommand) return` of yargs, 370; `if (err) return cb(err)` of async; the three `emit('close')` of ws. Right by the code; which arm it is hangs on a value of that very test: how many handlers one path has, whether the command is called `$0`, whether the socket is there yet. Next: a count or a word written in the test itself carried to the condition, for one app of one test; not a rule for an arm in general.").
 work_state(w_js_which_of_two_arms_a_test_takes, open).
 work(w_kept_worlds_take_the_disk_of_the_spill,
-  "A RUN STOPS FOR WANT OF DISK BESIDE GIGABYTES OF KEPT WORLDS (2026-12-28, f_the_disk_stopped_the_whole_of_src_vs). ~/.cache/rofl/worlds may hold a tenth of the disk (25 GB of 252 in the container where src/vs stopped with 7.2 GB spilled); the engine makes them again whenever asked, and the spill does not touch them. To do: where the spill meets its floor, the oldest kept worlds nobody has open go first, as they do under the cap, and it is said.").
-work_state(w_kept_worlds_take_the_disk_of_the_spill, open).
+  "A RUN STOPS FOR WANT OF DISK BESIDE GIGABYTES OF KEPT WORLDS (2026-12-28, f_the_disk_stopped_the_whole_of_src_vs). ~/.cache/rofl/worlds may hold a tenth of the disk (25 GB of 252 in the container where src/vs stopped with 7.2 GB spilled); the engine makes them again whenever asked, and the spill does not touch them. To do: where the spill meets its floor, the oldest kept worlds nobody has open go first, as they do under the cap, and it is said. DONE 2026-12-29: src/vs with 12.4 GB free beside eight worlds of 1.5 GB took six of them and answered whole in 572 s; what a run reads in place it holds by a lock on the file, so that a world in use stays.").
+work_state(w_kept_worlds_take_the_disk_of_the_spill, done).
+work_closed_by(w_kept_worlds_take_the_disk_of_the_spill, "rust/rofl/src/bin/rofl/kept.rs").
+work_closed_by(w_kept_worlds_take_the_disk_of_the_spill, "rust/rofl/tests/mesh_spill.rs").
