@@ -7,6 +7,7 @@ the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each 
   rofl ask 'callers[code]("f", Site, Caller)'                  who calls f; "IFoo.f" only calls that may run
                                                                the f of type IFoo (receiver declared, DI, factory);
                                                                closes with `text:`, what grep of the name would add
+  rofl ask 'callers_all[code]("f", Fn, How, Site, Caller)'     everybody above f, all the way up, as a tree by place
   rofl ask 'uses[code]("f", Site, User)'                       what a change of f touches: its calls and
                                                                each place f is handed on as a value
   rofl ask 'callees[code]("f", Site, Callee)'                  what f calls

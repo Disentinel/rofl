@@ -19,6 +19,7 @@ default: walk
 
 Reads:
 
+- from js-answers, in the code: [stands_in](js-answers.rofl.md#stands_in)
 - from js-bundles: [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
@@ -88,13 +89,13 @@ Reads:
 
 <a id="test_in"></a>`test_in`(S, F, O) if [`of_test`](#of_test)(S, F, O) and [`arm_param`](#arm_param)(O, F, something).
 
-<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](#stands_in)(F, something, S) and [`if_test`](js-taint-checks.rofl.md#if_test)(S, G) in the walk.
+<a id="of_test"></a>`of_test`(S, F, G) if [`stands_in`](js-answers.rofl.md#stands_in)(F, something, S) in the walk and [`if_test`](js-taint-checks.rofl.md#if_test)(S, G) in the walk.
 
 `of_test`(S, F, X) if [`of_test`](#of_test)(S, F, G) and [`parent`](#parent)(G, X).
 
 `if_test`(S, G), in the walk if [`oxc_k`](#oxc_k)(S, `if_statement`) and [`oxc_c`](#oxc_c)(S, `test`, 0, G).
 
-<a id="stands_in"></a>`stands_in`(F, K, S) if all of:
+`stands_in`(F, K, S), in the walk if all of:
   - [`body`](#body)(F, B);
   - [`nth`](#nth)(B, K, S);
   - [`writes_param`](#writes_param)(F, something, something).
@@ -110,8 +111,8 @@ Reads:
    - [`test_in`](#test_in)(S, F, O);
    - [`arm_param`](#arm_param)(O, F, I);
    - [`writes_param`](#writes_param)(F, I, L);
-   - [`stands_in`](#stands_in)(F, K, S);
-   - [`stands_in`](#stands_in)(F, J, T);
+   - [`stands_in`](js-answers.rofl.md#stands_in)(F, K, S) in the walk;
+   - [`stands_in`](js-answers.rofl.md#stands_in)(F, J, T) in the walk;
    - J < K;
    - [`inside`](#inside)(T, L);
 2. if all of:

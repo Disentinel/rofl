@@ -5,7 +5,7 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 12 | 0 |
-| [js-answers](js-answers.rofl.md) | 121 | 53 | 8 | 43 | 1 | 208 | 26 | 3 | 6 | 0 |
+| [js-answers](js-answers.rofl.md) | 146 | 61 | 8 | 50 | 2 | 250 | 32 | 4 | 7 | 0 |
 | [js-api-effects](js-api-effects.rofl.md) | 259 | 73 | 4 | 57 | 2 | 389 | 30 | 7 | 20 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
@@ -31,7 +31,7 @@
 | [js-named-calls](js-named-calls.rofl.md) | 617 | 269 | 16 | 241 | 4 | 1241 | 94 | 2 | 19 | 0 |
 | [js-prototypes](js-prototypes.rofl.md) | 154 | 71 | 9 | 61 | 0 | 397 | 28 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
-| [js-search](js-search.rofl.md) | 239 | 57 | 1 | 46 | 2 | 131 | 15 | 4 | 8 | 0 |
+| [js-search](js-search.rofl.md) | 254 | 61 | 1 | 49 | 1 | 136 | 14 | 5 | 8 | 0 |
 | [js-structure](js-structure.rofl.md) | 98 | 27 | 11 | 13 | 2 | 46 | 18 | 4 | 25 | 0 |
 | [js-surface](js-surface.rofl.md) | 67 | 28 | 8 | 19 | 3 | 134 | 6 | 1 | 6 | 0 |
 | [js-taint-checks](js-taint-checks.rofl.md) | 417 | 125 | 1 | 95 | 0 | 522 | 42 | 17 | 20 | 0 |
@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 18 | 3 | 15 | 0 | 83 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 271 | 103 | 15 | 84 | 0 | 508 | 53 | 4 | 19 | 0 |
 
-3485 heads without a phrase across these files.
+3494 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2187,6 +2187,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
 - `if_test` in the taint and in the walk
+- `stands_in` in the code and in the walk
 - `fallen_into` in the gate and in the walk
 - `stands` in the taint and in the walk
 - `guard` in the race and in the walk
@@ -2235,6 +2236,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `own_this` in the taint and in the walk
 - `by_class` in the effect and in the walk
 - `put_later` in the taint and in the walk
+- `asked_over` in the fixpointplan and in the walk
 - `own_read` in the flow and in the walk
 - `settled_in` in the taint and in the walk
 - `acts` in the flow and in the walk

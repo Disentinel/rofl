@@ -27,7 +27,7 @@ Reads:
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [enters](js-walk.rofl.md#enters), [hruns](js-walk.rofl.md#hruns)
-- from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [by_default](js-walk-effects.rofl.md#by_default), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [does_out](js-walk-effects.rofl.md#does_out), [heir_says](js-walk-effects.rofl.md#heir_says), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [pooled](js-walk-effects.rofl.md#pooled), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te), [waits_pool](js-walk-effects.rofl.md#waits_pool)
+- from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [by_default](js-walk-effects.rofl.md#by_default), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [does_out](js-walk-effects.rofl.md#does_out), [does_too](js-walk-effects.rofl.md#does_too), [heir_says](js-walk-effects.rofl.md#heir_says), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [pooled](js-walk-effects.rofl.md#pooled), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te), [waits_pool](js-walk-effects.rofl.md#waits_pool)
 - from js-walk-lists, in the walk: [host_list](js-walk-lists.rofl.md#host_list)
 - from js-walk-sources, in the walk: [a_mem](js-walk-sources.rofl.md#a_mem)
 - from js-walk-tables, in the walk: [off_its_test](js-walk-tables.rofl.md#off_its_test)
@@ -35,6 +35,7 @@ Reads:
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
+  - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
   - <a id="call"></a>`call`
@@ -161,6 +162,110 @@ In the code:
 
 1. if [`given_name`](#given_name)(W, N, D) and [`given_run`](#given_run)(W, something);
 2. if [`given_name`](#given_name)(W, N, D) and [`given_fn`](#given_fn)(W, something).
+
+> EVERYBODY ABOVE f, ANY NUMBER OF CALLS UP, asked in one question and never kept: `callers_all[code]("f", Fn, How, Site, Caller)`.
+> Fn is f, or a function that leads to f; at Site, in Caller, Fn is run (How = runs), handed on to be run later (`setTimeout(Fn)`,
+> `p.then(Fn)`: How = later) or to a function of the program that runs it (How = hands_over). A call that runs whatever its function was handed
+> or keeps (`new ctor(...args)` of a factory, `listener(e)` of an emitter: How = one_of_many) is said, and the climb goes on from the one
+> who handed Fn over, as an effect does (js-walk-effects.rofl), not from everybody who hands anything there. f is what `callers[code]` takes,
+> or the place of one function, at("src/a.ts", 12). `rofl ask` draws the rows as a tree from f up (src/bin/rofl/tree.rs):
+> `tree_of[fixpointplan]` says the relation and its book, the columns a branch grows from and leads to, the How that goes without saying,
+> the one the climb stops at, and the question that names the roots.
+
+<a id="callers_all"></a>`callers_all`(Y, G, How, C, X) either:
+
+1. if something is type_of(A), [`led_up`](#led_up)(A, G), and [`step_up`](#step_up)(G, How, C, X);
+2. if all of:
+   - something is type_of(A);
+   - [`callers`](#callers)(A, C, X);
+   - G is A;
+   - How is `runs`;
+   - unless [`runs_named`](#runs_named)(A, C, something).
+
+<a id="led_from"></a>`led_from`(X, G) either:
+
+1. if something is type_of(A) and [`runs_named`](#runs_named)(A, something, G);
+2. if something is type_of(A) and [`fn_label`](js-surface.rofl.md#fn_label)(G, A);
+3. if something is type_of(A) and [`owner_label`](js-types.rofl.md#owner_label)(G, A);
+4. if all of:
+   - something is type_of(A);
+   - [`callers`](#callers)(A, C, something);
+   - G is A;
+   - unless [`runs_named`](#runs_named)(A, C, something);
+5. if G is a [function](js-callgraph.rofl.md#fn_node), [`at`](#at)(G, File, L), and X is at(File, L).
+
+<a id="led_up"></a>`led_up`(Y, G) if something is type_of(Y) and [`led_from`](#led_from)(Y, G).
+
+`led_up`(Y, X) if all of:
+  - something is type_of(Y);
+  - [`callers`](#callers)(Y, C, X);
+  - unless [`runs_named`](#runs_named)(Y, C, something).
+
+`led_up`(Y, X) if all of:
+  - something is type_of(Y);
+  - [`led_up`](#led_up)(Y, G);
+  - [`step_up`](#step_up)(G, How, something, X);
+  - How differs from `one_of_many`.
+
+<a id="step_up"></a>`step_up`(G, E, C, X) either:
+
+1. if all of:
+   - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - [`stands_in`](#stands_in)(C, X);
+   - E is `runs`;
+   - unless [`any_run`](#any_run)(C, G);
+2. if all of:
+   - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - [`stands_in`](#stands_in)(C, X);
+   - [`any_run`](#any_run)(C, G);
+   - E is `one_of_many`;
+3. if [`read_runs`](#read_runs)(C, G), X [is nearest to](#nearest_v) a node C, and E is `runs`;
+4. if all of:
+   - [`does_too`](js-walk-effects.rofl.md#does_too)(C, X, G);
+   - E is `hands_over`;
+   - unless an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - unless [`awaited`](js-walk-effects.rofl.md#awaited)(C, G);
+   - unless [`hruns`](js-walk.rofl.md#hruns)(C, something, G).
+
+<a id="any_run"></a>`any_run`(C, G) either:
+
+1. if [`handed_run`](#handed_run)(C, G) in the walk;
+2. if [`open_call`](#open_call)(C) in the walk and [`enters`](js-walk.rofl.md#enters)(C, G).
+
+`step_up`(D, N, C, X) either:
+
+1. if all of:
+   - [`given_name`](#given_name)(W, something, D);
+   - [`given_run`](#given_run)(W, C);
+   - [`stands_in`](#stands_in)(C, X);
+   - N is `runs`;
+2. if all of:
+   - [`given_fn`](#given_fn)(W, D);
+   - [`given_run`](#given_run)(W, C);
+   - [`stands_in`](#stands_in)(C, X);
+   - N is `runs`;
+3. if all of:
+   - [`hruns`](js-walk.rofl.md#hruns)(C, something, D);
+   - [`stands_in`](#stands_in)(C, X);
+   - N is `later`;
+   - unless C [runs before it returns](js-callgraph.rofl.md#runs_now) D.
+
+<a id="stands_in"></a>`stands_in`(C, X) either:
+
+1. if X [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+2. if a node C [runs at the top of](js-callgraph.rofl.md#top_call) X.
+
+<a id="callers_all_unsure"></a>`callers_all_unsure`(Y, C, X) if all of:
+  - something is type_of(Y);
+  - [`led_up`](#led_up)(Y, G);
+  - [`unsure`](#unsure)(C, G);
+  - [`stands_in`](#stands_in)(C, X).
+
+<a id="tree_of"></a>`tree_of` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 | arg 5 | arg 6 | arg 7 |
+|---|---|---|---|---|---|---|
+| `callers_all` | `code` | 1 | 4 | `runs` | `one_of_many` | "led_from[code]($1, F)" |
 
 <a id="nn_name"></a>`nn_name`(N) if [`given_name`](#given_name)(something, N, something) and `string` is type_of(N).
 
@@ -433,7 +538,8 @@ In the walk:
 
 | arg 1 | arg 2 |
 |---|---|
-| `nn_name` | `code` |
+| `near_name` | `code` |
+| `does` | `search` |
 
 > WHAT MAKES AN ANSWER SHORT is said under it (`short_by[fixpointplan]`, src/bin/rofl/unsaid.rs): an empty answer about a call the
 > model lost would read as "there is none". `callees_unknown[code]("f", C, Why)`: C is written in f and what it runs is not known, or
@@ -459,6 +565,7 @@ In the code:
 | arg 1 | arg 2 | arg 3 | arg 4 |
 |---|---|---|---|
 | `callees` | `code` | "callees_unknown[code]($1, AtCall, Why)" | "calls written there of which the model cannot say what they run; Why is where it lost it, or the package that is not in the scan" |
+| `callers_all` | `code` | "callers_all_unsure[code]($1, AtCall, Caller)" | "calls that may run one of these by the type of their receiver, whose object the model does not know: the tree may go on there" |
 | `effect_of` | `effect` | "unknown_below[effect]($1, AtCall)" | "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several" |
 | `transitive_effect` | `effect` | "unknown_below[effect]($1, AtCall)" | "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several" |
 | `area_of` | `effect` | "unknown_below[effect]($1, AtCall)" | "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several" |

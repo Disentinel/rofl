@@ -97,15 +97,18 @@ What this file calls a node, and what each word stands for:
 > one or a digit, and at the last upper case letter of a run followed by a lower case one (`URLParser`: URL, Parser)
 > A text is cut in one step, each place of it by its length, not one place a round: a text longer than 99 signs (a
 > type written out whole, a generated name) is no word of a bag, and a question is asked in fewer
+> (the texts are cut in the world of the code, once: `asked_over` below)
 
-<a id="sr_src"></a>`sr_src`(S) either:
+<a id="sr_src"></a>`sr_src`(S) if all of:
+  - [`sr_code`](#sr_code)(`yes`);
+  - [`sr_text`](#sr_text)(something, S, something);
+  - `string` is type_of(S);
+  - L is the length of S;
+  - L < 100.
 
-1. if all of:
-   - [`sr_text`](#sr_text)(something, S, something);
-   - `string` is type_of(S);
-   - L is the length of S;
-   - L < 100;
-2. if [`seek`](#seek)(S), L is the length of S, and L < 100.
+<a id="sr_code"></a>`sr_code`(`yes`) if some node [is a function](js-callgraph.rofl.md#fn_node).
+
+`sr_src`(S) if [`seek`](#seek)(S), L is the length of S, and L < 100.
 
 <a id="sr_ix"></a>`sr_ix`(S, I) if [`sr_src`](#sr_src)(S), L is the length of S, and [`sr_below`](#sr_below)(L, I).
 
@@ -227,7 +230,7 @@ What this file calls a node, and what each word stands for:
 
 <a id="sr_df"></a>`sr_df`(Q, I, N) if [`sr_holds`](#sr_holds)(Q, I, something, something) and N is the number of F such that ([`sr_holds`](#sr_holds)(Q, I, F, something)).
 
-<a id="sr_fns"></a>`sr_fns`(N) if N is the number of F such that (F [is a function](js-callgraph.rofl.md#fn_node)).
+<a id="sr_fns"></a>`sr_fns`(N) if N is the number of F such that ([`sr_span`](#sr_span)(F, something, something, something, something)).
 
 <a id="sr_log"></a>`sr_log`(N, B) either:
 
@@ -249,9 +252,11 @@ What this file calls a node, and what each word stands for:
 
 > of two functions that hold the words alike, the shorter is first: its body is more about them
 
-<a id="sr_lines"></a>`sr_lines`(a [function](js-callgraph.rofl.md#fn_node) F, N) if [`span`](#span)(F, something, L, something, E), N is E - L + 1, and N < 1000.
+<a id="sr_lines"></a>`sr_lines`(F, N) if [`sr_span`](#sr_span)(F, something, L, something, E), N is E - L + 1, and N < 1000.
 
-`sr_lines`(a [function](js-callgraph.rofl.md#fn_node) F, 999) if [`span`](#span)(F, something, L, something, E), N is E - L + 1, and N >= 1000.
+`sr_lines`(F, 999) if [`sr_span`](#sr_span)(F, something, L, something, E), N is E - L + 1, and N >= 1000.
+
+<a id="sr_span"></a>`sr_span`(a [function](js-callgraph.rofl.md#fn_node) F, File, L, B, E) if [`span`](#span)(F, File, L, B, E).
 
 <a id="sr_neg"></a>`sr_neg`(Q, F, V) either:
 
@@ -361,13 +366,38 @@ In the code:
   - Name differs from Q;
   - [`defined`](js-answers.rofl.md#defined)(Name, D).
 
+In the search:
+
+<a id="nn_at"></a>`nn_at`(D, File, L, B, E) if [`defined`](js-answers.rofl.md#defined)(something, D) and [`span`](#span)(D, File, L, B, E).
+
 > an answer says each function whole (bin/rofl/place.rs)
 
 `whole` lists:
 
 | arg 1 | arg 2 | arg 3 | arg 4 |
 |---|---|---|---|
-| `does` | `search` | `span` | `tree` |
+| `does` | `search` | `sr_span` | `search` |
+| `near_name` | `code` | `nn_at` | `search` |
+
+> WHAT EACH IS ANSWERED OVER, so that a new question evaluates nothing of the code: `rofl ask` writes these rows out of
+> the kept world and evaluates this file alone over them and the question's fact (bin/rofl/unsaid.rs, `over`). What is
+> asked for here is what the rules above read of the code and what they cut of it before any question is known.
+
+<a id="asked_over"></a>`asked_over` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| `does` | `search` | "sr_text[search](F, S, K)" |
+| `does` | `search` | "sr_op[search](F, Op)" |
+| `does` | `search` | "sr_key[search](S, I, N, C)" |
+| `does` | `search` | "sr_span[search](F, File, L, B, E)" |
+| `word_in` | `search` | "sr_text[search](F, S, K)" |
+| `word_in` | `search` | "sr_op[search](F, Op)" |
+| `word_in` | `search` | "sr_key[search](S, I, N, C)" |
+| `word_in` | `search` | "sr_span[search](F, File, L, B, E)" |
+| `near_name` | `code` | "nn_name[code](N)" |
+| `near_name` | `code` | "defined[code](N, D)" |
+| `near_name` | `code` | "nn_at[search](D, File, L, B, E)" |
 
 > TABLES
 

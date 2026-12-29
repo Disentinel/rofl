@@ -27,6 +27,7 @@ Reads:
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-named-calls: [by_description](js-named-calls.rofl.md#by_description), [gives_fn](js-named-calls.rofl.md#gives_fn), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [reads_by](js-named-calls.rofl.md#reads_by), [reads_name](js-named-calls.rofl.md#reads_name)
 - from js-prototypes: [created_from](js-prototypes.rofl.md#created_from), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [is_descriptor](js-prototypes.rofl.md#is_descriptor), [walks_all](js-prototypes.rofl.md#walks_all), [wants_name](js-prototypes.rofl.md#wants_name)
+- from js-search, in the fixpointplan: [asked_over](js-search.rofl.md#asked_over)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-taint, in the main: [puts_in](js-taint.rofl.md#puts_in)
@@ -681,7 +682,7 @@ Sp(M, an index J) hands on a job T if [`put_over`](js-walk-objects.rofl.md#put_o
 
 <a id="over_call"></a>`over_call`(S, F) if [`over_self`](#over_self)(S, something) and [`self_proxy`](#self_proxy)(F, something).
 
-<a id="asked_over"></a>`asked_over`(R, F, J) either:
+`asked_over`(R, F, J), in the walk either:
 
 1. if all of:
    - [`over_self`](#over_self)(S, R);
@@ -697,25 +698,25 @@ Sp(M, an index J) hands on a job T if [`put_over`](js-walk-objects.rofl.md#put_o
 A node R is asked a job N either:
 
 1. if all of:
-   - [`asked_over`](#asked_over)(R, F, at(K, J));
+   - [`asked_over`](js-search.rofl.md#asked_over)(R, F, at(K, J)) in the walk;
    - N is at(K, J);
    - unless [`trap_gives`](#trap_gives)(F, K);
 2. if all of:
-   - [`asked_over`](#asked_over)(R, F, T);
+   - [`asked_over`](js-search.rofl.md#asked_over)(R, F, T) in the walk;
    - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, J);
    - N is at(K, J);
    - unless [`trap_gives`](#trap_gives)(F, K);
-3. if [`asked_over`](#asked_over)(R, something, put(K, V)) and N is put(K, V).
+3. if [`asked_over`](js-search.rofl.md#asked_over)(R, something, put(K, V)) in the walk and N is put(K, V).
 
 `lands`(V, J), in the walk either:
 
-1. if [`asked_over`](#asked_over)(something, F, at(K, J)) and [`self_gives`](#self_gives)(F, K, V);
+1. if [`asked_over`](js-search.rofl.md#asked_over)(something, F, at(K, J)) in the walk and [`self_gives`](#self_gives)(F, K, V);
 2. if all of:
-   - [`asked_over`](#asked_over)(something, F, T);
+   - [`asked_over`](js-search.rofl.md#asked_over)(something, F, T) in the walk;
    - [`asks_by`](js-walk-questions.rofl.md#asks_by)(T, K, J);
    - [`self_gives`](#self_gives)(F, K, V).
 
-A node is asked what(A) if [`asked_over`](#asked_over)(it, something, what(A)).
+A node is asked what(A) if [`asked_over`](js-search.rofl.md#asked_over)(it, something, what(A)) in the walk.
 
 <a id="own_start"></a>`own_start`(F, B, K) either:
 

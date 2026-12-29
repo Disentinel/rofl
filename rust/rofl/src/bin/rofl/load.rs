@@ -2050,7 +2050,17 @@ fn answer<'a>(s: &mut Session, q: &Q, (beside, unsaid): (&[Q], &[crate::unsaid::
                 // (the rows of exports that code outside the scan may use are said apart, by name)
                 let mut js = serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() });
                 a.rows.retain(|r| !r.iter().any(|v| ex.outside.contains(v)));
-                let mut text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places, &under, thrown);
+                let why: Vec<&str> = why.iter().map(String::as_str).collect();
+                let drawn = short.iter().position(|(u, _)| u.draws.is_some()).map(|i| short.remove(i)).and_then(|(u, (roots, at))| {
+                    let roots: Vec<String> = roots.rows.into_iter().flatten().collect();
+                    places.extend(at);
+                    if roots.is_empty() || !a.shrugs.is_empty() { None } else { crate::tree::said(u.draws.as_ref()?, &a, &roots, &places) }
+                });
+                let mut text = match drawn {
+                    Some(t) if why.is_empty() => t,
+                    Some(t) => format!("{PARTIAL_HEAD}\n{t}\n{}", why.iter().map(|w| format!("[partial: {w}]")).collect::<Vec<_>>().join("\n")),
+                    None => ask_text(&a, &why, &places, &under, thrown),
+                };
                 text.push_str(&ex.outside_said);
                 if let Some(c) = checked {
                     text.push_str("\n\n");

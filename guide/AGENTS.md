@@ -20,6 +20,8 @@ output file filled in; paste them there.
     - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'
     - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`;
       `callers_unsure` the calls no object came to, by the type alone
+    - everybody above f, all the way up, one question and not a level at a time: rofl ask 'callers_all[code]("f", Fn, How, Site, Caller)',
+      a tree by place; where it says CUT, go on from a function by its place: 'callers_all[code](at("src/a.ts", 12), Fn, How, Site, Caller)'
     - what f calls 'callees[code]("f", Site, Callee)'; where it is 'defined[code]("f", D)'; a misspelt name gets the nearest
     - dead code: rofl ask 'unused_export[code](Name, File, At, How)', each with the lines that still write the name
     - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).
