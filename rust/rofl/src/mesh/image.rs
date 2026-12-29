@@ -277,11 +277,15 @@ impl Image {
         (sum(ws) == self.files.2).then(|| super::files::Kept::read(ws)).flatten()
     }
 
-    /// The rows of its `r`-th relation where the file holds them, for the rest of the process.
+    /// The rows of its `r`-th relation where the file holds them, for the rest of the process: whether they are the ones
+    /// written is seen when they are first read (`sound`).
     pub fn at_in_place(&self, r: usize) -> &'static [u64] {
-        self.at(r);
         let words: &'static Arc<Words> = Box::leak(Box::new(Arc::clone(&self.words)));
-        &words.all()[self.rels[r].at.clone()]
+        let (r, rows) = (&self.rels[r], &words.all()[self.rels[r].at.clone()]);
+        if let (Some(sum), None, false) = (r.sum, r.whole.get(), rows.is_empty()) {
+            UNREAD.write().unwrap().insert(rows.as_ptr() as usize, Arc::new((rows, sum, r.name.clone(), OnceLock::new())));
+        }
+        rows
     }
 
     /// The values of the file ready for a world evaluated on from it: each is read from the file when it is first asked
@@ -414,6 +418,23 @@ fn parts<'a>(note: &str, how: u64, rels: &[Rows<'a>]) -> Vec<std::borrow::Cow<'a
 
 /// The sum of a part's words: a file cut short or with a byte changed is told from the one written. Four lanes, so
 /// that it runs at the speed memory is read.
+type Unread = Arc<(&'static [u64], u64, String, OnceLock<bool>)>;
+
+/// The relations read in place and not yet looked through, by where they begin.
+static UNREAD: std::sync::RwLock<std::collections::BTreeMap<usize, Unread>> = std::sync::RwLock::new(std::collections::BTreeMap::new());
+
+/// The rows `rows` lie among, where they were given unread (`Image::at_in_place`), are the ones written: no change is
+/// taken by others.
+pub fn sound(rows: &[u64]) {
+    let at = rows.as_ptr() as usize;
+    let of = UNREAD.read().unwrap().range(..=at).next_back().map(|x| Arc::clone(x.1));
+    if let Some(x) = of.filter(|x| !rows.is_empty() && at < x.0.as_ptr_range().end as usize) {
+        if !*x.3.get_or_init(|| sum(x.0) == x.1) {
+            super::declined(&format!("the file is damaged: the rows of {} are not the ones written", x.2));
+        }
+    }
+}
+
 pub(crate) fn sum(words: &[u64]) -> u64 {
     let mut s = Sum::default();
     s.add(words);
@@ -464,7 +485,7 @@ impl Sum {
 }
 
 /// `f` of every number below `n`, in order, computed on as many threads as there are cores.
-pub(super) fn threads<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+pub(crate) fn threads<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut got: Vec<(usize, T)> = std::thread::scope(|sc| {
         let ts: Vec<_> = (0..std::thread::available_parallelism().map_or(1, |n| n.get()).min(n)).map(|_| sc.spawn(|| {

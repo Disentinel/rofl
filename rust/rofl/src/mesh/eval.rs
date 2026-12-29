@@ -437,6 +437,16 @@ fn told(prog: &Program, cur: u64) -> bool {
     prog.wit || epoch_of(cur) > 0 && phase(cur) < KILL
 }
 
+/// Whether `cur` is where a change finds what may go, and what of it still stands.
+fn going(cur: u64) -> bool {
+    epoch_of(cur) > 0 && phase(cur) < KILL
+}
+
+/// `Program::loose` of the premise at `at` of `rule`.
+fn loose_at(prog: &Program, rule: usize, at: usize) -> u64 {
+    prog.loose.get(rule).and_then(|l| l.get(at)).copied().unwrap_or(0)
+}
+
 /// How a negation reads at `cur`: as the world stood before the change while what may go is found, else as it is.
 fn view(cur: u64) -> (Ver, u64) {
     if phase(cur) < ADD {
@@ -1072,7 +1082,7 @@ pub fn fresh_sets(prog: &Program) -> Vec<Set> {
         })
         .enumerate()
         .map(|(i, mut s)| {
-            s.first = prog.stands.get(i).is_some_and(|&x| x).then(Vec::new);
+            s.first = prog.stands.get(i).is_some_and(|&x| x).then(Default::default);
             s.forms = Arc::clone(&prog.forms);
             s
         })
@@ -1119,7 +1129,7 @@ pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards, tag: u64, gon
             }
             out
         };
-        let late = Arc::new(crate::mesh::store::Late { name: prog.rels[r].name.clone(), tag, w, ks: prog.stores[st].ks.clone(), perm: prog.stores[st].perm.clone(), places: prog.stores[st].ks.iter().map(|_| Default::default()).collect(), rows, cut: Arc::new(cut), parts: Default::default(), sought: prog.wit && !prog.back.is_empty(), bare: Default::default() });
+        let late = Arc::new(crate::mesh::store::Late { name: prog.rels[r].name.clone(), tag, w, ks: prog.stores[st].ks.clone(), perm: prog.stores[st].perm.clone(), places: prog.stores[st].ks.iter().map(|_| Default::default()).collect(), rows, cut: Arc::new(cut), parts: Default::default(), sought: prog.wit && !prog.back.is_empty(), bare: Default::default(), used: Default::default() });
         parts[st].take()?.into_iter().enumerate().for_each(|(me, a)| a.later(Arc::clone(&late), me));
         Some(())
     };
@@ -1171,6 +1181,52 @@ pub struct Worker {
 
 /// The plans a relation's new rows start in one layer, in their order; those that ask a constant at column `col`
 /// also by that constant, so that a known row is set against only the plans whose constant it has.
+/// What every worker lets go of as one layer of a change starts (`Worker::let_read_go`), and what of it the memory last
+/// looked at does not show yet.
+#[derive(Default)]
+pub struct LetGo {
+    at: u64,
+    stores: Vec<usize>,
+    tables: bool,
+    used: i64,
+    gone: usize,
+}
+
+/// Of the relations a premise reads loosely (`Program::loose`), the rows change `e` took out and brought, told by every
+/// worker as it is done with their layer; and by the columns not read, those of them it only swapped, one for another.
+#[derive(Default)]
+pub struct Swaps {
+    e: u64,
+    moved: crate::mesh::HashMap<usize, [Vec<Val>; 2]>,
+    of: crate::mesh::HashMap<(usize, u64), Arc<Swapped>>,
+}
+
+/// The rows out and those in their place, by id.
+type Swapped = [crate::mesh::HashSet<u64>; 2];
+
+/// What change `e` swapped of `rel` for a premise that does not read the columns `loose`.
+fn swapped(prog: &Program, rel: usize, loose: u64, e: u64) -> Arc<Swapped> {
+    let mut all = prog.swaps.lock().unwrap();
+    if all.e != e {
+        return Default::default();
+    }
+    if let Some(x) = all.of.get(&(rel, loose)) {
+        return Arc::clone(x);
+    }
+    let w = prog.rels[rel].arity;
+    let mut out = Swapped::default();
+    if let Some(m) = all.moved.get(&rel) {
+        let read = |r: &[Val]| r.iter().enumerate().filter(|(i, _)| loose >> i.min(&63) & 1 == 0).map(|(_, v)| *v).collect::<Vec<_>>();
+        let [went, came] = [0, 1].map(|k| m[k].chunks(w).map(read).collect::<crate::mesh::HashSet<_>>());
+        for (k, other) in [came, went].iter().enumerate() {
+            out[k].extend(m[k].chunks(w).filter(|r| other.contains(&read(r))).map(|r| fid(rel, r)));
+        }
+    }
+    let out = Arc::new(out);
+    all.of.insert((rel, loose), Arc::clone(&out));
+    out
+}
+
 struct Starts {
     all: Vec<usize>,
     col: usize,
@@ -2443,7 +2499,7 @@ impl Cx {
             } else if !prog.wit {
                 // goes as the one it stands on breaks, where that is told, else at the first: what of its derivations
                 // still stands is looked for (Worker::hold)
-                let on = self.sets[rel].first.as_ref().map_or(0, |f| f.get(i).copied().unwrap_or(0));
+                let on = self.sets[rel].first.as_ref().map_or(0, |f| f.get(i));
                 if on != 0 && on != self.stands_on && wit[0] & 0xffff_ffff != REMOVED {
                     return;
                 }
@@ -3584,8 +3640,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             // read late does not walk all of it once per row. And what may go: a derivation that read several facts
             // gone is found from the first of them, a premise before it read as what the change left; but one a
             // group no longer empty breaks is broken though a fact gone beside it comes back
+            let loose = if epoch_of(cur) == 0 || *neg { 0 } else { loose_at(prog, plan.rule, *at) };
+            // (a row swapped starts no plan of a premise that reads both alike: it is found where the others start)
             let (ver, vc) = if phase(cur) == UNK {
                 (Ver::All, 0)
+            } else if loose != 0 && phase(cur) != HELD {
+                if phase(cur) < ADD { (Ver::Before, cur & !((1 << 56) - 1)) } else { (Ver::New, cur) }
             } else if phase(cur) < ADD {
                 (if matches!(ver, Ver::New) && !*neg && !cx.negseed { Ver::Kept } else { Ver::Before }, cur & !((1 << 56) - 1))
             } else {
@@ -3598,7 +3658,16 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             };
             let perm = &prog.stores[st].perm;
             let sk = seek.as_ref().filter(|_| cx.sought.is_none()).and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
+            let back = if loose != 0 && phase(cur) == HELD { swapped(prog, rel, loose, epoch_of(cur)) } else { Default::default() };
+            let only_back = std::cell::Cell::new(false);
             let mut each = |row: &[Val]| {
+                if only_back.get() {
+                    let mut whole = [0; 64];
+                    perm.iter().zip(row).for_each(|(&c, v)| whole[c] = *v);
+                    if !back[0].contains(&fid(rel, &whole[..row.len()])) {
+                        return;
+                    }
+                }
                 cx.stats.reads += 1;
                 if let Some(c) = cx.stats.by_plan.get_mut(p) {
                     *c += 1;
@@ -3615,7 +3684,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                         return;
                     }
                 }
-                cx.prem[*at] = Prem::Row(row.as_ptr(), st as u32, rel as u32);
+                cx.prem[*at] = if loose != 0 && going(cur) { Prem::None } else { Prem::Row(row.as_ptr(), st as u32, rel as u32) };
                 if cx.sought.is_some() {
                     cx.places[*at] = crate::mesh::store::LIES.take();
                 }
@@ -3624,6 +3693,10 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             match sk {
                 Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
                 _ => a.look(ki, &kb[..n], ver, vc, &mut each),
+            }
+            if !back[0].is_empty() {
+                only_back.set(true);
+                a.look(ki, &kb[..n], Ver::Before, vc, &mut each);
             }
             // (a trace counts a look that found nothing as a row read: it costs as much, and no other number shows it)
             if nr == 0 && trace() {
@@ -5009,6 +5082,9 @@ impl Worker {
             self.cx.reseed.clear();
             self.cx.thr_moved.clear();
             self.cx.epoch_n = self.cx.sets.iter().map(|s| s.n).collect();
+            for (st, a) in self.shards[self.cx.me].read().unwrap().iter().enumerate() {
+                a.late().into_iter().for_each(|l| self.cx.sets[self.prog.stores[st].rel].stand_beside(st, l, e));
+            }
             self.cx.empty_gone.clear();
             self.cx.empty_come.clear();
             let hold = Arc::clone(&self.prog.hold.lock().unwrap());
@@ -5225,12 +5301,15 @@ impl Worker {
             let s = rule_layer(t) as u32;
             let prog = Arc::clone(&self.prog);
             if phase(t) == OVER {
-                self.let_read_go(s);
+                self.let_read_go(s, t);
                 if trace() && self.cx.me == 0 {
                     self.census(s as u64);
                 }
             }
             self.trees_moved(s, epoch_of(t));
+            if phase(t) == UNK {
+                self.tell_moved(s, epoch_of(t));
+            }
             let fires = |r: usize, negs: bool| (if negs { &prog.rels[r].negs } else { &prog.rels[r].deltas }).iter().any(|&p| prog.rules[prog.plans[p].rule].stratum == s);
             let at = |cx: &Cx, r: u32, i: u32| {
                 let set = &cx.sets[r as usize];
@@ -5418,6 +5497,7 @@ impl Worker {
         read_all!(self.shards, g, sh);
         let given = prog.given.read().unwrap();
         let mut slots = vec![0u64; 64];
+        let mut took: crate::mesh::HashMap<usize, std::time::Duration> = Default::default();
         let mut alike: crate::mesh::HashMap<(usize, Vec<Val>), Vec<u64>> = Default::default();
         for (r, i) in rows {
             let row = if self.cx.sets[r as usize].w == 0 { Vec::new() } else { self.cx.sets[r as usize].row(i as usize).to_vec() };
@@ -5440,10 +5520,15 @@ impl Worker {
                         alike.entry((p, known.iter().map(|&v| slots[v as usize]).collect())).or_default().push(f);
                         continue;
                     }
+                    let t0 = trace().then(std::time::Instant::now);
                     exec(&prog, &sh, &mut self.cx, p, 0, &mut slots, t);
+                    t0.into_iter().for_each(|t0| *took.entry(p).or_default() += t0.elapsed());
                 }
             }
             (self.cx.hunt, self.cx.hunted) = (None, false);
+        }
+        for (p, d) in took.into_iter().filter(|x| x.1.as_millis() > 200) {
+            eprintln!("  worker {} looked {d:?} for what still stands by {}", self.cx.me, prog.rules[prog.plans[p].rule].text);
         }
         for ((p, known), fs) in alike {
             self.cx.hunts.extend(fs.into_iter().filter(|f| !self.cx.held.contains(f)));
@@ -5453,7 +5538,11 @@ impl Worker {
             (self.cx.hunt, self.cx.negseed) = (Some(u64::MAX), false);
             let (p, vars) = &prog.alike[&p];
             vars.iter().zip(known).for_each(|(&v, x)| slots[v as usize] = x);
+            let t0 = trace().then(std::time::Instant::now);
             exec(&prog, &sh, &mut self.cx, *p, 0, &mut slots, t);
+            if let Some(d) = t0.map(|t| t.elapsed()).filter(|d| d.as_millis() > 200) {
+                eprintln!("  worker {} looked {d:?} for what still stands, alike, by {}", self.cx.me, prog.rules[prog.plans[*p].rule].text);
+            }
             (self.cx.hunt, self.cx.hunted) = (None, false);
             self.cx.hunts.clear();
         }
@@ -5542,6 +5631,29 @@ impl Worker {
         out.sort_unstable();
         out.dedup();
         out
+    }
+
+    /// The rows of layer `s` change `e` took out and brought, of the relations a premise above reads loosely.
+    fn tell_moved(&self, s: u32, e: u64) {
+        let prog = &self.prog;
+        if self.cx.threads < self.cx.peers {
+            return;
+        }
+        for (r, _) in prog.loosed.iter().enumerate().filter(|&(r, &l)| l && prog.rels[r].stratum == s) {
+            let set = &self.cx.sets[r];
+            let went: Vec<Val> = self.cx.gone_rows.iter().filter(|g| g.0 as usize == r).flat_map(|g| set.row(g.1 as usize)).copied().collect();
+            let came: Vec<Val> = (self.cx.epoch_n.get(r).copied().unwrap_or(0)..set.n).filter(|&i| !set.superseded(i)).flat_map(|i| set.row(i)).copied().collect();
+            if went.is_empty() && came.is_empty() {
+                continue;
+            }
+            let mut all = prog.swaps.lock().unwrap();
+            if all.e != e {
+                *all = Swaps { e, ..Default::default() };
+            }
+            let m = all.moved.entry(r).or_default();
+            m[0].extend(went);
+            m[1].extend(came);
+        }
     }
 
     /// The trees whose edges change `e` moved below layer `s`, laid out again by the first worker to start a layer
@@ -5791,6 +5903,7 @@ impl Worker {
         let mut slots = vec![0u64; 64];
         let mut row = Vec::new();
         let mut cand = Vec::new();
+        let mut swaps: crate::mesh::HashMap<(usize, u64), Arc<Swapped>> = Default::default();
         let mut at = 0;
         while at < news.len() {
             if at.is_multiple_of(64) && walled() {
@@ -5877,6 +5990,13 @@ impl Worker {
                 if plan.agg_src && epoch_of(r) == 0 && !(prog.ds_linear && prog.ds.iter().any(|x| x.1 == rel)) {
                     continue;
                 }
+                let loose = loose_at(&prog, plan.rule, plan.src_at);
+                if loose != 0 && !unknown && !reseed && !self.cx.negseed && !plan.agg_src && epoch_of(r) > 0 {
+                    let sw = swaps.entry((rel, loose)).or_insert_with(|| swapped(&prog, rel, loose, epoch_of(r)));
+                    if sw[(phase(r) >= ADD) as usize].contains(&fid(rel, &row)) {
+                        continue;
+                    }
+                }
                 let (_, src) = plan.src.as_ref().unwrap();
                 let ok = if unknown {
                     src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots))
@@ -5894,7 +6014,7 @@ impl Worker {
                 }
                 if ok {
                     // a negated premise is named in no derivation
-                    self.cx.prem[plan.src_at] = if self.cx.negseed {
+                    self.cx.prem[plan.src_at] = if self.cx.negseed || loose != 0 && going(r) {
                         Prem::None
                     } else if pair {
                         Prem::Pair(prog.rels[rel].tree.unwrap() as u32, row[0], row[1])
@@ -6277,19 +6397,58 @@ impl Worker {
         }
     }
 
-    /// Where the memory fills as layer `s` of a change starts: the places of the kept rows no layer from it on reads,
-    /// and the tables of what the layers below conclude. The next change makes again those it reads.
-    fn let_read_go(&mut self, s: u32) {
-        if !crate::mesh::spill::warm() {
-            return;
-        }
-        let read = |a: &(usize, &Arrangement)| self.change_reads.get(a.0).is_some_and(|&l| l < s) && a.1.places_bytes() > 0;
-        let go: Vec<usize> = self.shards[self.cx.me].read().unwrap().iter().enumerate().filter(read).map(|x| x.0).collect();
+    /// Where the memory fills as layer `s` of a change starts, at `t`: as many of the places of the kept rows go as make
+    /// room, and where they do not, the tables of what the layers below conclude. The first worker here says which.
+    fn let_read_go(&mut self, s: u32, t: u64) {
+        let prog = Arc::clone(&self.prog);
+        let (go, tables) = {
+            let mut said = prog.let_go.lock().unwrap();
+            if said.at != t {
+                self.to_let_go(s, t, &mut said);
+            }
+            (said.stores.clone(), said.tables)
+        };
         if !go.is_empty() {
             let mut mine = self.shards[self.cx.me].write().unwrap();
-            go.into_iter().for_each(|st| mine[st].let_places_go());
+            for st in go {
+                mine[st].let_places_go();
+                self.cx.sets[prog.stores[st].rel].stand_beside(st, mine[st].late().unwrap(), epoch_of(t));
+            }
         }
-        self.prog.rels.iter().zip(&mut self.cx.sets).filter(|(r, _)| r.stratum < s).for_each(|(_, set)| set.let_table_go());
+        if tables {
+            prog.rels.iter().zip(&mut self.cx.sets).filter(|(r, _)| r.stratum < s).for_each(|(_, set)| set.let_table_go());
+        }
+    }
+
+    /// The places no layer from `s` on reads and those no change asked since the one before; the longest unasked first,
+    /// then those the next change comes to last.
+    fn to_let_go(&self, s: u32, t: u64, said: &mut LetGo) {
+        use crate::engine::{MEMORY_LIMIT, MEMORY_USED};
+        let used = MEMORY_USED.load(std::sync::atomic::Ordering::Relaxed);
+        // (what went is not seen to have gone before the memory is next looked at)
+        let gone = if said.used == used { said.gone } else { 0 };
+        *said = LetGo { at: t, used, gone, ..Default::default() };
+        // (places are not moved to disk but laid out again by the next change, the dearest of all it does: they stay longer
+        // than what the spill moves)
+        let sixteenth = MEMORY_LIMIT.load(std::sync::atomic::Ordering::Relaxed) / 16;
+        let over = used - gone as i64 - sixteenth * 11;
+        if sixteenth == 0 || used < sixteenth * 12 || over <= 0 {
+            return;
+        }
+        let mine = self.shards[self.cx.me].read().unwrap();
+        let past = |a: &(usize, &Arrangement)| self.change_reads.get(a.0).is_some_and(|&l| l < s) || (a.1.places_used() as u64) + 1 < epoch_of(t);
+        let mut of: Vec<_> = mine.iter().enumerate().filter(|a| a.1.places_bytes() > 0 && past(a)).map(|(st, a)| (a.places_used(), std::cmp::Reverse(self.change_reads.get(st).copied()), st, a.places_bytes())).collect();
+        of.sort_unstable();
+        let mut room = 0;
+        for (_, _, st, bytes) in of {
+            if room as i64 >= over {
+                break;
+            }
+            room += bytes;
+            said.stores.push(st);
+        }
+        said.gone += room;
+        said.tables = (room as i64) < over;
     }
 
     /// What no later layer reads: a relation whole, or, where its rows are kept, its `indexes`.

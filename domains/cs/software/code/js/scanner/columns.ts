@@ -43,6 +43,21 @@ export function blocks(each: (block: Buffer) => Promise<void> | void, above: (te
   return { read: async (chunk: Buffer) => { held = Buffer.concat([held, chunk]); await upTo(false); }, end: () => upTo(true) };
 }
 
+const OF = Buffer.from('\n-- of: ');
+
+/** A scan before as the engine tells it (docs/cli.md, *A scan is kept*): the parts it left out, `-- same: NAME`, and the others by name. */
+export function parts(text: Buffer): { same: Set<string>; parts: Map<string, Buffer> } {
+  const of = new Map<string, Buffer>();
+  let at = text.indexOf(OF);
+  const head = text.toString('utf8', 0, at < 0 ? text.length : at);
+  while (at >= 0) {
+    const next = text.indexOf(OF, at + 1), end = text.indexOf(10, at + 1);
+    of.set(text.toString('utf8', at + OF.length, end), text.subarray(end + 1, next < 0 ? text.length : next + 1));
+    at = next;
+  }
+  return { same: new Set(head.split('\n').filter((l) => l.startsWith('-- same: ')).map((l) => l.slice(9))), parts: of };
+}
+
 /** What names the file a block is of: the first term of its table, the root of the file's tree. */
 export function blockOf(block: Buffer): string {
   const a = block.indexOf(10) + 1;

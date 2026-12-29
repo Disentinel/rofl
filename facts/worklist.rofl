@@ -6232,3 +6232,12 @@ work(w_kept_worlds_take_the_disk_of_the_spill,
 work_state(w_kept_worlds_take_the_disk_of_the_spill, done).
 work_closed_by(w_kept_worlds_take_the_disk_of_the_spill, "rust/rofl/src/bin/rofl/kept.rs").
 work_closed_by(w_kept_worlds_take_the_disk_of_the_spill, "rust/rofl/tests/mesh_spill.rs").
+
+work(w_an_edit_of_the_whole_of_vscode_costs_the_edit,
+  "AN EDIT OF ONE FILE IN THE WHOLE OF VSCODE COSTS THE WORLD (2026-12-29, 7216 files, @js sealed, 4 cores, 16 GB). After PR 719 the first edit took 75 s, the second 25; on the main of 2026-12-29 the first evaluated the whole world anew, 17 minutes, for a rule of js-walk asks whether a cell of its own lattice is there. To do: the first edit well under 75 s, each next in a couple of seconds, the answers those of a world evaluated anew. DONE: see f_an_edit_of_a_large_world_cost_what_it_read.").
+work_state(w_an_edit_of_the_whole_of_vscode_costs_the_edit, done).
+work_closed_by(w_an_edit_of_the_whole_of_vscode_costs_the_edit, "rust/rofl/src/mesh/resume.rs").
+work_closed_by(w_an_edit_of_the_whole_of_vscode_costs_the_edit, "rust/rofl/src/mesh/store.rs").
+work_closed_by(w_an_edit_of_the_whole_of_vscode_costs_the_edit, "rust/rofl/src/mesh/tree.rs").
+work_closed_by(w_an_edit_of_the_whole_of_vscode_costs_the_edit, "rust/rofl/src/scan_parts.rs").
+work_closed_by(w_an_edit_of_the_whole_of_vscode_costs_the_edit, "rust/rofl/tests/world_file.rs").

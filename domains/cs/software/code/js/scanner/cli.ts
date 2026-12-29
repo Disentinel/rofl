@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { hostFacts, manifestFacts } from './host_facts.ts';
 import { oxcScan, rsTree, askBehind } from './oxc_bin.ts';
 import { inherit } from './oxc_inherit.ts';
-import { COLUMNS, toColumns, countRows, blocks, blockOf, fileOf } from './columns.ts';
+import { COLUMNS, toColumns, countRows, blocks, blockOf, fileOf, parts } from './columns.ts';
 import { columnFacts } from '../../../../../../src/parser.ts';
 
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
@@ -135,7 +135,17 @@ if (rust >= 0) {
 const [root, one] = argv;
 const listed: string[] = [], manifests: string[] = [];
 walk(root, '', listed, skips.map(glob), manifests);
-const packed = new Set(one === undefined ? listed.filter((f) => minified(path.join(root, f))) : []);
+// told the scan before (ROFL_SCAN_PREVIOUS), a file it names and that is not stale is `-- same: PATH`, not read again, and
+// one scanned again takes its ids
+const bin = scanner();
+const own = [bin, ...sources(fileURLToPath(import.meta.url))];
+const prev = process.env.ROFL_SCAN_PREVIOUS;
+const { same, parts: told } = prev && fs.existsSync(prev) ? parts(fs.readFileSync(prev)) : { same: new Set<string>(), parts: new Map<string, Buffer>() };
+const stale = one === undefined && process.env.ROFL_SCAN_STALE !== undefined ? new Set(process.env.ROFL_SCAN_STALE.split('\n')) : undefined;
+const at0 = fs.realpathSync(root);
+const again = stale !== undefined && !own.some((f) => stale.has(f));
+const holds = (f: string) => { const p = path.join(at0, f); return again && !stale.has(p) && (same.has(p) || told.has(p)); };
+const packed = new Set(one === undefined ? listed.filter((f) => !holds(f) && minified(path.join(root, f))) : []);
 const files = listed.filter((f) => !packed.has(f));
 if (one === undefined && taken.length > 0) console.error(`${files.filter((f) => /(^|\/)node_modules\//.test(f)).length} files read under ${taken.filter((d) => /(^|\/)node_modules$/.test(d)).join(', ')}, which git tracks`);
 if (one === undefined && leftOut.length > 0) {
@@ -152,7 +162,6 @@ for (const names of [['package.json'], ['tsconfig.json', 'jsconfig.json']]) {
     if (fs.existsSync(path.join(at, '.git')) || at === path.dirname(at)) break;
   }
 }
-const bin = scanner();
 if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
 const sink = out ? fs.createWriteStream(out) : process.stdout;
 const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.write(text)) done(); else sink.once('drain', () => done()); });
@@ -161,41 +170,37 @@ const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.wr
 await put(`${COLUMNS}\n`);
 // (the directory the files are named from: the engine says a place by the path from where the question is asked)
 await put(`-- root: ${fs.realpathSync(root)}\n`);
-const own = [bin, ...sources(fileURLToPath(import.meta.url))];
 await put([...own, ...manifests.map((m) => path.resolve(root, m)), ...taken.map((d) => path.join(fs.realpathSync(root), d))].map((f) => `-- reads: ${f}\n`).join(''));
 
-// the column form (docs/cli.md, Model libraries); a file whose facts are not those of the previous scan takes its ids
-const prev = process.env.ROFL_SCAN_PREVIOUS;
-const was = new Map<string, Buffer>(), told = new Map<string, Buffer>();
-if (prev && fs.existsSync(prev)) {
-  const old = blocks((b) => { was.set(blockOf(b), b); const f = fileOf(b); if (f !== undefined) told.set(f, b); });
-  await old.read(fs.readFileSync(prev));
-  await old.end();
-}
-const stale = process.env.ROFL_SCAN_STALE === undefined ? undefined : new Set(process.env.ROFL_SCAN_STALE.split('\n'));
-const at0 = fs.realpathSync(root);
-const holds = (f: string) => told.has(f) && !stale!.has(path.join(at0, f));
-const kept = one === undefined && stale && !own.some((f) => stale.has(f)) ? files.filter(holds) : [];
+// the column form (docs/cli.md, Model libraries), each file's facts under `-- of: PATH`
+const kept = files.filter(holds);
 const parse = one !== undefined ? [one] : kept.length === 0 ? (packed.size === 0 && taken.length === 0 ? [] : files) : files.filter((f) => !holds(f));
-// (named no file, oxc_scan parses them all)
-if (kept.length > 0 && parse.length === 0) parse.push(kept.pop()!);
 let facts = 0;
 const count = countRows((n) => { facts += n; });
 await put(kept.map((f) => `-- reads: ${path.join(at0, f)}\n`).join(''));
-const child = spawn(bin, ['--no-start', '--columns', ...(files.length === 0 ? [...skips, '*'] : skips).flatMap((g) => ['--skip', g]), root, ...parse], { stdio: ['ignore', 'pipe', 'inherit'] });
-const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
+await put(Buffer.concat(kept.flatMap((f) => {
+  const p = path.join(at0, f);
+  return told.has(p) ? [Buffer.from(`-- of: ${p}\n`), told.get(p)!] : [Buffer.from(`-- same: ${p}\n`)];
+})));
 const found = blocks(async (b) => {
-  const old = was.get(blockOf(b));
+  const f = fileOf(b), p = path.join(at0, f ?? blockOf(b));
+  const old = told.get(p);
   const now = old === undefined || old.equals(b) ? b : Buffer.from(toColumns(inherit(columnFacts(b.toString('utf8')).filter(Boolean), columnFacts(old.toString('utf8')))));
   count(now.toString('utf8'));
+  await put(`-- of: ${p}\n`);
   await put(now);
 }, put);
-for await (const chunk of child.stdout as AsyncIterable<Buffer>) await found.read(chunk);
+// (named no file, oxc_scan parses them all)
+let exited = Promise.resolve(0);
+if (kept.length === 0 || parse.length > 0) {
+  const child = spawn(bin, ['--no-start', '--columns', ...(files.length === 0 ? [...skips, '*'] : skips).flatMap((g) => ['--skip', g]), root, ...parse], { stdio: ['ignore', 'pipe', 'inherit'] });
+  exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
+  for await (const chunk of child.stdout as AsyncIterable<Buffer>) await found.read(chunk);
+}
 await found.end();
-for (const f of kept) { const b = told.get(f)!; count(b.toString('utf8')); await put(b); }
 const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return undefined; } };
 const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files, (up) => path.relative(path.resolve(root, up), path.resolve(root)).replaceAll(path.sep, '/'))];
-await put(toColumns(host));
+await put(`-- of: ${at0}\n${toColumns(host)}`);
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);

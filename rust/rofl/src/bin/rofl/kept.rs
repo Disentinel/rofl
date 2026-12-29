@@ -476,6 +476,12 @@ fn make_room(dir: &Path, kept: &str, new: &str, bytes: u64, chain: &[rofl::volum
     let scans = (dir.file_name().is_some_and(|n| n == "worlds")).then(|| dir.with_file_name("scans")).and_then(|d| std::fs::read_dir(d).ok());
     for e in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten().chain(scans.into_iter().flatten().flatten()) {
         let (p, Ok(m)) = (e.path(), e.metadata()) else { continue };
+        // (a scan run again is a folder, its parts in files)
+        if m.is_dir() && p.extension().is_some_and(|x| x == "parts") {
+            let len = std::fs::read_dir(&p).into_iter().flatten().flatten().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum();
+            older.push((m.modified().unwrap_or(std::time::UNIX_EPOCH), len, p));
+            continue;
+        }
         if chain.iter().any(|b| p == Path::new(&b.path)) {
             others += m.len();
             continue;
@@ -509,7 +515,7 @@ fn push_out(dir: &Path, p: &Path, len: u64) -> u64 {
         let n = std::fs::metadata(&o).map(|m| m.len()).unwrap_or(0);
         if std::fs::remove_file(&o).is_ok() { gone += n; }
     }
-    if std::fs::remove_file(p).is_ok() { gone += len; }
+    if std::fs::remove_file(p).is_ok() || p.is_dir() && std::fs::remove_dir_all(p).is_ok() { gone += len; }
     gone
 }
 

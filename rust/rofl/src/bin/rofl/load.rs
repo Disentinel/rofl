@@ -1432,28 +1432,23 @@ static MESH_ARGS: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(
 /// Every fact of the world mesh evaluated, where an excise was asked.
 static KEYS: std::sync::Mutex<Option<rofl::mesh::Keys>> = std::sync::Mutex::new(None);
 
-/// The answers of the scans the world kept at `img` asked, each as a file of its own beside it: a live world runs no
-/// scan, and takes a source edited as an edit of the answer it moved. Each scan runs again where what it read moved.
-/// None where one can not be told again so.
+/// The answers of the scans the world kept at `img` asked, each the files it is held in and one beside the world that says
+/// it was run, with the place of its scan: a live world runs no scan, and takes a source edited as an edit of the file
+/// its part of the answer is in. Each scan runs again where what it read moved. None where one can not be told again so.
 #[cfg(unix)]
-fn scan_answers(img: &str) -> Option<(Vec<String>, crate::kept::Record)> {
+fn scan_answers(img: &str) -> Option<(Vec<(String, usize)>, crate::kept::Record)> {
     let r = image_record(img).ok()?;
     let here = || std::env::current_dir().is_ok_and(|d| r.scanned_in().is_none_or(|c| d.to_string_lossy() == c));
     if r.scans.iter().any(|x| x.cmd.is_none() || x.failed) || !here() { return None }
     let (mut files, mut recs) = (Vec::new(), Vec::new());
     for (k, x) in r.scans.iter().enumerate() {
-        let rec = Session::rescan(&x.kind, &x.path, &x.text, x.cmd.clone());
-        if rec.unit.starts_with("scan_failed(") { return None }
-        let head = if rofl::rofl_parse::is_columns(&rec.unit) { format!("{}\n", rofl::rofl_parse::COLUMNS) } else { String::new() };
-        // (what the storeroom says of it above the facts is no fact: the same answer is the same file)
-        let mut unit = rec.unit.as_str();
-        while let Some((_, rest)) = unit.split_once('\n').filter(|(l, _)| l.starts_with("--")) { unit = rest; }
-        let (f, text) = (format!("{img}.live.scan{k}.rofl"), head + unit);
-        if std::fs::read(&f).map_or(true, |was| was != text.as_bytes()) {
+        let (parts, rec) = Session::rescan_files(&x.kind, &x.path, &x.text, x.cmd.clone())?;
+        let f = format!("{img}.live.scan{k}.rofl");
+        if std::fs::read(&f).map_or(true, |was| was != rec.unit.as_bytes()) {
             let tmp = format!("{f}.{}", std::process::id());
-            std::fs::write(&tmp, &text).and_then(|_| std::fs::rename(&tmp, &f)).ok()?;
+            std::fs::write(&tmp, &rec.unit).and_then(|_| std::fs::rename(&tmp, &f)).ok()?;
         }
-        files.push(f);
+        files.extend(parts.into_iter().map(|p| p.to_string_lossy().into_owned()).chain([f]).map(|p| (p, k)));
         recs.push(rofl::engine::ScanRec { unit: String::new(), ..rec });
     }
     *LIVE_SCANS.lock().unwrap() = Some(recs);
@@ -1496,7 +1491,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let wider = format!("{sock}.asks");
     if if start { LIVE_ENDED.load(std::sync::atomic::Ordering::Relaxed) } else { !std::path::Path::new(&sock).exists() } { return false }
     let Some((answers, kept)) = scan_answers(&img) else { return false };
-    let files: Vec<String> = o.files.iter().chain(&answers).cloned().collect();
+    let files: Vec<String> = o.files.iter().chain(answers.iter().map(|(f, _)| f)).cloned().collect();
     let mut raised = false;
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
@@ -1556,7 +1551,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     // (what it refuses is said with its reason, and the world is evaluated as it would be)
     let mut talk = |q: serde_json::Value, what: &str| -> Option<serde_json::Value> {
         let mut line = String::new();
-        let said = writeln!(w, "{q}").and_then(|_| r.read_line(&mut line)).ok().and_then(|_| serde_json::from_str::<serde_json::Value>(&line).ok());
+        let said = w.write_all(format!("{q}\n").as_bytes()).and_then(|_| r.read_line(&mut line)).ok().and_then(|_| serde_json::from_str::<serde_json::Value>(&line).ok());
         let why = match said {
             Some(a) if a["ok"] == true => return Some(a),
             Some(a) => a["error"].as_str().unwrap_or("no reason given").to_string(),
@@ -1593,7 +1588,8 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         }
     }
     // (an answer of a scan is said by what was scanned)
-    let took: Vec<&str> = synced["edited"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).map(|f| answers.iter().position(|a| a == f).map_or(f, |k| kept.scans[k].path.trim_matches('"'))).collect();
+    let mut took: Vec<&str> = synced["edited"].as_array().into_iter().flatten().filter_map(|f| f.as_str()).map(|f| answers.iter().find(|a| a.0 == f).map_or(f, |a| kept.scans[a.1].path.trim_matches('"'))).collect();
+    took.dedup();
     if raised || !took.is_empty() {
         let phases = format!("{}, in process {}", synced["phases"].as_str().unwrap_or(""), synced["pid"]);
         if raised { eprintln!("the live world is raised: {phases}") } else { eprintln!("the live world took {took:?} by delta in {} ms: {phases}", synced["ms"]) }

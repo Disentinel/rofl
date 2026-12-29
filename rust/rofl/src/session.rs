@@ -88,7 +88,7 @@ pub struct Session {
     pub profiled: bool,
     /// What the rounds after an evaluation loaded (a scanner's facts, an adapter's answers), copied here when it is
     /// Some: an engine that evaluates elsewhere loads it there.
-    pub captured: Option<String>,
+    pub captured: Option<Captured>,
     /// the volumes this world was opened from, the whole one first and the one it was opened from last
     pub kept: crate::volume::Chain,
     /// where wants go when the caller does not wait for them (`rofl serve`, src/adapter.rs `Post`); none, and an
@@ -123,6 +123,14 @@ impl Ticked {
 pub enum Retraction {
     Delta(crate::engine::Delta),
     Full(String),
+}
+
+/// What a round loads, as an evaluation of its own takes it: the text, and beside it the files of the scans that say whose
+/// each of their facts is.
+#[derive(Default)]
+pub struct Captured {
+    pub text: String,
+    pub files: Vec<String>,
 }
 
 /// What is loaded while `captured` is set is only written down, for an evaluation of its own to load (mesh's rounds of
@@ -550,8 +558,8 @@ impl Session {
     /// `load_delta`, with `given` put as given facts beside what `src` states: the lemmas of a file (`as_staged`).
     pub fn load_delta_given(&mut self, src: &str, who: Option<&str>, given: &[(Sym, Sym, Vec<Term>)]) -> Result<(usize, Addition), Vec<String>> {
         if let Some(c) = self.captured.as_mut() {
-            c.push_str(src);
-            c.push('\n');
+            c.text.push_str(src);
+            c.text.push('\n');
             if CAPTURE_ONLY.load(std::sync::atomic::Ordering::Relaxed) {
                 return Ok((0, Addition::Full("captured for the next evaluation".into())));
             }
@@ -2351,9 +2359,15 @@ impl Session {
         // while the scanners run, the world goes cold
         self.cool_round()?;
         let (mut src, mut cols) = (String::new(), false);
+        let apart = CAPTURE_ONLY.load(std::sync::atomic::Ordering::Relaxed);
         for (((kind, path), text), run) in todo.iter().zip(runs) {
             let ran = run.join().unwrap_or_else(|_| Err("the scanner's thread failed".into()));
-            let rec = scan_rec(kind, path, text, scanners.get(kind).cloned(), ran);
+            let laid = ran.as_deref().ok().filter(|_| apart).and_then(crate::scan_parts::laid);
+            let mut rec = scan_rec(kind, path, text, scanners.get(kind).cloned(), ran);
+            if let (Some(c), Some((above, files))) = (self.captured.as_mut(), laid) {
+                c.files.extend(files);
+                rec.unit = above + rec.unit.trim_end().rsplit('\n').next().unwrap_or("") + "\n";
+            }
             cols |= crate::rofl_parse::is_columns(&rec.unit);
             src.push_str(&rec.unit);
             self.eval.scans.push(rec);
@@ -2391,6 +2405,16 @@ impl Session {
     pub fn rescan(kind: &str, path: &str, text: &str, cmd: Option<String>) -> crate::engine::ScanRec {
         let ran = run_scan(cmd.as_deref(), text, true);
         scan_rec(kind, path, text, cmd, ran)
+    }
+
+    /// `rescan` as files: those the facts of the scan are in, beside what `rescan` says of it but them (`unit` is what the
+    /// scan itself is told by, its `scan_done`). None where it is not kept, for it named nothing it read or failed.
+    pub fn rescan_files(kind: &str, path: &str, text: &str, cmd: Option<String>) -> Option<(Vec<std::path::PathBuf>, crate::engine::ScanRec)> {
+        let c = cmd.as_deref()?;
+        let held = scan_again(c, Some(text), &scan_kept(c, text)?).ok()?;
+        let mut rec = scan_rec(kind, path, text, cmd.clone(), Ok(held.head.clone()));
+        rec.unit = format!("scan_done({kind}, {path}, {}).\n", held.facts());
+        Some((held.paths(), rec))
     }
 
     /// `Rofl.whynot` (src/api.ts:927). `(holds, text)` — a literal that HOLDS
@@ -2534,10 +2558,10 @@ impl Session {
 /// when one does not. A scanner that names nothing is always run. The world cannot tell the two apart.
 ///
 /// A scan run again for a kept world (`rescan`) is told its stale output in `ROFL_SCAN_PREVIOUS`, a protocol between
-/// the engine and a scanner, and may keep what it can of it (scanners/js_ast.ts keeps the ids of the nodes it
-/// matches), and in `ROFL_SCAN_STALE` which of the paths it read have changed since, a line each, so that it need read
-/// no other; what it prints then is kept marked `-- inherited` and answers only another `rescan`, so a world
-/// evaluated from its files is the same whatever ran before it.
+/// the engine and a scanner, and may keep what it can of it (domains/cs/software/code/js/scanner/cli.ts keeps the ids of
+/// the nodes it matches), and in `ROFL_SCAN_STALE` which of the paths it read have changed since, a line each, so that it
+/// need read no other; what it prints then is kept apart, in parts (`scan_parts`), and answers only another `rescan`, so
+/// a world evaluated from its files is the same whatever ran before it.
 fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
     let home = std::env::var_os("XDG_CACHE_HOME").map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".cache")))?;
@@ -2585,23 +2609,35 @@ fn beside_engine(prog: &str) -> std::path::PathBuf {
 }
 
 pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inherit: bool) -> Result<String, String> {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
     let kept = scan_kept(cmd, arg.or(input).unwrap_or(""));
-    if let Some(out) = kept.as_deref().and_then(|k| scan_fresh(k, inherit)) {
+    if let Some(k) = kept.as_deref().filter(|_| inherit) {
+        return scan_again(cmd, arg, k)?.text();
+    }
+    if let Some(out) = kept.as_deref().and_then(scan_fresh) {
         return Ok(out);
     }
-    let previous = kept.as_deref().filter(|k| inherit && k.exists() && crate::brk!("scan_previous_ignored" => false; true));
+    let out = run_told(cmd, arg, input, None, None)?;
+    if let Some(k) = &kept {
+        scan_keep(k, &out);
+    }
+    Ok(out)
+}
+
+/// The scan `cmd` of `arg` kept at `kept` run again, where what it read moved.
+fn scan_again(cmd: &str, arg: Option<&str>, kept: &std::path::Path) -> Result<crate::scan_parts::Held, String> {
+    crate::scan_parts::again(kept, |previous, stale| run_told(cmd, arg, None, previous, stale))
+}
+
+fn run_told(cmd: &str, arg: Option<&str>, input: Option<&str>, previous: Option<&std::path::Path>, stale: Option<&str>) -> Result<String, String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
     let mut argv = cmd.split_whitespace();
     let prog = argv.next().ok_or("an empty command")?;
     let mut c = Command::new(beside_engine(prog));
     c.env_remove("ROFL_SCAN_PREVIOUS").env_remove("ROFL_SCAN_STALE");
     if let Some(p) = previous {
         c.env("ROFL_SCAN_PREVIOUS", p);
-        // (a list too long to hand over in the environment is not: the scanner reads every file)
-        if let Some(l) = scan_stale(p).filter(|l| l.len() < 1 << 16) {
-            c.env("ROFL_SCAN_STALE", l);
-        }
+        stale.into_iter().for_each(|l| _ = c.env("ROFL_SCAN_STALE", l));
     }
     c.args(argv).args(arg).stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = c.spawn().map_err(|e| format!("{prog}: {e}"))?;
@@ -2619,15 +2655,11 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
         let how = o.status.code().map_or_else(|| "was killed".to_string(), |c| format!("exited {c}"));
         return Err(format!("{cmd} {how}: {}", err.lines().last().unwrap_or("")));
     }
-    let out = String::from_utf8(o.stdout).map_err(|_| format!("{prog} printed bytes that are not UTF-8"))?;
-    if let Some(k) = &kept {
-        scan_keep(k, &out, previous.is_some());
-    }
-    Ok(out)
+    String::from_utf8(o.stdout).map_err(|_| format!("{prog} printed bytes that are not UTF-8"))
 }
 
 /// The line by which a scanner names a file or a folder it left out, with why.
-const REFUSED: &str = "-- refused: ";
+pub(crate) const REFUSED: &str = "-- refused: ";
 
 /// What the scan that wrote `out` left out, each with why.
 pub fn refused(out: &str) -> Vec<String> {
@@ -2678,53 +2710,52 @@ pub fn names_in(p: &std::path::Path) -> Option<String> {
     Some(names.join("\n"))
 }
 
-/// A file by its bytes, a directory by the names in it, nothing for a path that is gone.
-fn scan_stamp(p: &str) -> String {
+/// A file by its bytes, a directory by the names in it, nothing for a path that is gone; after it its length and change
+/// time, by which one that stands as `was` says is not read again (one changed less than a second ago has none).
+pub(crate) fn scan_stamp(p: &str, was: Option<&str>) -> String {
     let p = std::path::Path::new(p);
-    if let Some(names) = names_in(p) {
-        return crate::store::fnv64(&names);
+    let Ok(m) = std::fs::metadata(p) else { return "gone".into() };
+    let at = m.modified().ok().filter(|t| t.elapsed().is_ok_and(|e| e.as_secs() >= 1)).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+    let at = at.map_or_else(String::new, |t| format!("@{}.{}", m.len(), t.as_nanos()));
+    if let Some(w) = was.filter(|w| !at.is_empty() && w.ends_with(&at)) {
+        return w.into();
     }
-    std::fs::read(p).map_or_else(|_| "gone".into(), |b| crate::store::fnv64(&String::from_utf8_lossy(&b)))
+    let sum = if m.is_dir() { names_in(p).map(|n| crate::store::fnv64(&n)) } else { std::fs::read(p).ok().map(|b| crate::store::fnv64(&String::from_utf8_lossy(&b))) };
+    sum.map_or_else(|| "gone".into(), |s| s + &at)
 }
 
-fn scan_fresh(kept: &std::path::Path, inherit: bool) -> Option<String> {
-    let text = std::fs::read_to_string(kept).ok()?;
-    let mut lines = text.lines();
-    for l in lines.by_ref() {
-        if l == "-- inherited" {
-            if inherit || crate::brk!("scan_inherited_answers_fresh" => true; false) { continue }
-            return None;
-        }
+/// Whether two stamps say the same bytes.
+pub(crate) fn stamps_agree(a: &str, b: &str) -> bool {
+    a.split('@').next() == b.split('@').next()
+}
+
+fn scan_fresh(kept: &std::path::Path) -> Option<String> {
+    if crate::brk!("scan_inherited_answers_fresh" => true; false) {
+        return crate::scan_parts::again(kept, |_, _| Err(String::new())).ok()?.text().ok();
+    }
+    let mut text = std::fs::read_to_string(kept).ok()?;
+    let mut above = 0;
+    for l in text.lines() {
+        // (kept by an engine before: a scan run again)
+        if l == "-- inherited" { return None }
         let Some(r) = l.strip_prefix("-- kept: ") else { break };
         let (stamp, p) = r.split_once(' ')?;
-        if scan_stamp(p) != stamp { return None; }
+        if !stamps_agree(&scan_stamp(p, Some(stamp)), stamp) { return None; }
+        above += l.len() + 1;
     }
-    Some(text)
+    Some(text.split_off(above))
 }
 
-/// The paths a kept scan read that are not as it read them, a line each.
-fn scan_stale(kept: &std::path::Path) -> Option<String> {
-    use std::io::BufRead;
-    let mut out = Vec::new();
-    for l in std::io::BufReader::new(std::fs::File::open(kept).ok()?).lines() {
-        let l = l.ok()?;
-        if l == "-- inherited" { continue }
-        let Some(r) = l.strip_prefix("-- kept: ") else { break };
-        let (stamp, p) = r.split_once(' ')?;
-        if scan_stamp(p) != stamp { out.push(p.to_string()); }
-    }
-    Some(out.join("\n"))
-}
-
-fn scan_keep(kept: &std::path::Path, out: &str, inherited: bool) {
+fn scan_keep(kept: &std::path::Path, out: &str) {
     let reads: Vec<&str> = out.lines().filter_map(|l| l.strip_prefix("-- reads: ")).collect();
     if reads.is_empty() { return; }
-    let mut text: String = if inherited { "-- inherited\n".into() } else { String::new() };
-    text.extend(reads.iter().map(|p| format!("-- kept: {} {p}\n", scan_stamp(p))));
+    let mut text: String = reads.iter().map(|p| format!("-- kept: {} {p}\n", scan_stamp(p, None))).collect();
     text.push_str(out);
     let tmp = kept.with_extension(format!("{}.tmp", std::process::id()));
     let _ = kept.parent().map(std::fs::create_dir_all);
-    if std::fs::write(&tmp, text).is_ok() { let _ = std::fs::rename(&tmp, kept); }
+    if std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, kept).is_ok() {
+        crate::scan_parts::passed(kept);
+    }
 }
 
 #[cfg(all(target_os = "linux", target_env = "gnu"))]

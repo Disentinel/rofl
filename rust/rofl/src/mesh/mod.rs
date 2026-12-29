@@ -8,6 +8,7 @@ mod form;
 pub use why::partial as why_partial;
 pub use eval::{elapsed_ms, trace_start, TOLD, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, NEST_STOPPED, WALLED, nest_said};
 mod files;
+pub use files::text_hash;
 pub mod image;
 pub mod layers;
 mod join;
@@ -1588,7 +1589,7 @@ pub fn main(args: Vec<String>) {
         }
         world::SKIM.store(false, std::sync::atomic::Ordering::Relaxed);
         if eval::trace() {
-            eprintln!("rss with the world loaded: {} MB, dictionary {:?}", rss_mb(), val::dict().len());
+            eprintln!("the world loaded in {:.2} s: rss {} MB, dictionary {:?}", t0.elapsed().as_secs_f64(), rss_mb(), val::dict().len());
         }
         let loaded = w.and_then(|mut w| {
             if let Some(f) = &staged {
@@ -2154,7 +2155,7 @@ pub fn main(args: Vec<String>) {
             p.wit |= !p.doms.is_empty();
             p.forms = form::forms(&p);
             if sought || sealed && !p.wit && (keep_state || then.is_some() || resume_from.is_some()) {
-                p.standing();
+                p.standing(!sought);
             }
             let none = || (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
             (p.unk_rows, p.met) = (none(), none());
@@ -2453,19 +2454,24 @@ pub fn main(args: Vec<String>) {
             st.tell_unknown(&prog)?;
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
+            let held = st.given().iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             let (come, went) = match (&kept_files, &by_file) {
-                (Some(k), Some(now)) => files::moved(k, &st.base, now, if resident { &live_base } else { &base0 }, &facts),
-                _ => warm::between(told.as_ref(), &st.base, &facts),
+                (Some(k), Some(now)) => files::moved(k, &st.given(), now, if resident { &live_base } else { &base0 }, &facts),
+                _ if st.lies.is_empty() => warm::between(told.as_ref(), &st.base, &facts),
+                _ => warm::between(told.as_ref(), &st.given().into_iter().map(|(n, a, rows)| {
+                    image::sound(rows);
+                    (n.to_string(), a, rows.to_vec())
+                }).collect(), &facts),
             };
-            if resume::too_many(count(&come), count(&st.base)) {
-                return Err(format!("{} facts come to the {} it holds", count(&come), count(&st.base)));
+            if resume::too_many(count(&come), held) {
+                return Err(format!("{} facts come to the {held} it holds", count(&come)));
             }
-            if beside && count(&went) * 8 > count(&st.base) {
+            if beside && count(&went) * 8 > held {
                 return Err("the facts it would lose are more than an eighth of it".into());
             }
             // (a world kept with its scans' answers, taken up in the round before they answer: all they gave reads as
             // gone, to be given again a round later; the round they answer takes it up)
-            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() && count(&went) * 8 > count(&st.base) {
+            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() && count(&went) * 8 > held {
                 return Err("its scans answer first".into());
             }
             for (n, a, _) in come.iter().chain(&went) {
@@ -2632,7 +2638,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     if eval::trace() {
-        eprintln!("rss with the facts dealt: {} MB", rss_mb());
+        eprintln!("the facts dealt by {:.2} s: rss {} MB", t0.elapsed().as_secs_f64(), rss_mb());
     }
     let by_worker: Vec<Mutex<Vec<(usize, Vec<u64>)>>> = by_worker.into_iter().map(Mutex::new).collect();
     let live = then.is_some();
@@ -2845,7 +2851,7 @@ pub fn main(args: Vec<String>) {
                 let gone: Vec<bool> = (0..prog.rels.len()).map(|r| parts.iter().any(|p| p.gone[r].is_some())).collect();
                 let sets: Vec<Vec<store::Set>> = parts.iter_mut().map(|p| std::mem::take(&mut p.sets)).collect();
                 eval::rebuild(&prog, &sets, &shards2, checkpoint::tag(s), &gone);
-                resumed = Some(resume::State { base: Vec::new(), sets, held: parts.into_iter().map(|p| resume::Held { gone: p.gone, ..p.held }).collect(), rules: (0, 0), unknown: Vec::new() });
+                resumed = Some(resume::State { base: Vec::new(), lies: Vec::new(), sets, held: parts.into_iter().map(|p| resume::Held { gone: p.gone, ..p.held }).collect(), rules: (0, 0), unknown: Vec::new() });
             }
             Ok(None) => {}
             Err(e) => eprintln!("checkpoint: not taken up, evaluated from the start: {e}"),
@@ -2864,7 +2870,7 @@ pub fn main(args: Vec<String>) {
         let idle: Vec<bool> = prog.rels.iter().enumerate().map(|(r, x)| x.last_read as u64 <= t.from && !prog.trees.iter().any(|d| d.of == r)).collect();
         eval::rebuild(&prog, &t.sets, &shards2, given_at - 1, &idle);
         let gone = |me: usize| if left.contains(&true) { left.iter().enumerate().map(|(r, &l)| l.then(|| kept_img.as_ref().filter(|_| me == 0).map_or((0, 0), |i| (i.rows_at(r), i.told_at(r).sum)))).collect() } else { Vec::new() };
-        resumed = Some(resume::State { base: Vec::new(), sets: t.sets, held: t.held.into_iter().enumerate().map(|(me, h)| resume::Held { gone: gone(me), ..h }).collect(), rules: (0, 0), unknown: Vec::new() });
+        resumed = Some(resume::State { base: Vec::new(), lies: Vec::new(), sets: t.sets, held: t.held.into_iter().enumerate().map(|(me, h)| resume::Held { gone: gone(me), ..h }).collect(), rules: (0, 0), unknown: Vec::new() });
     }
     let unknown: Vec<(usize, Vec<u64>)> = resumed.as_mut().map(|st| std::mem::take(&mut st.unknown)).unwrap_or_default().into_iter().filter_map(|(n, a, rows)| Some((*prog.rel_ix.get(&(n, a))?, rows))).collect();
     // (what an aggregate made of what is unknown is not kept: its groups are folded again)
@@ -3344,6 +3350,12 @@ pub fn main(args: Vec<String>) {
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
         let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs, cells: None };
         live.say_unknown(&late_holes.lock().unwrap());
+        if let Some(by) = by_file.take().filter(|b| b.of.len() == files.len()) {
+            live.vols = live::stated(by, &files, &live.base, kept_files);
+            if matches!(live.vols, live::Reading::Done(_)) {
+                live.base = Default::default();
+            }
+        }
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
             if let Err(e) = live.evaluate(&out, &add, true) {
@@ -3366,13 +3378,9 @@ pub fn main(args: Vec<String>) {
         // each file read alone once the evaluation is done, the change it was raised for too (a file of rules read
         // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
         // edit reads only its own
-        live.vols = if let Some(by) = by_file.take().filter(|b| b.of.len() == files.len()) {
-            live::stated(by, &files, Arc::clone(&live.base))
-        } else if retract.is_empty() {
-            live::reading(files.clone())
-        } else {
-            live::Reading::No("a fact retracted is no file's".into())
-        };
+        if matches!(live.vols, live::Reading::No(_)) {
+            live.vols = if retract.is_empty() { live::reading(files.clone()) } else { live::Reading::No("a fact retracted is no file's".into()) };
+        }
         live.serve(socket.as_deref(), idle);
         // (not `quit`: the thread reading each file alone evaluates inside this process, and a `quit` met then unwinds
         // into the workers' guards, which wait for workers that never end)
@@ -3938,7 +3946,7 @@ pub fn main(args: Vec<String>) {
                     s.eval.h = h;
                 }
             }
-            s.captured = Some(String::new());
+            s.captured = Some(Default::default());
             crate::session::CAPTURE_ONLY.store(true, std::sync::atomic::Ordering::Relaxed);
             s.post = crate::adapter::POSTED.lock().unwrap().take();
             let asked = s.requests_round();
@@ -3947,18 +3955,24 @@ pub fn main(args: Vec<String>) {
             match asked {
                 Ok(n) if n > 0 => {
                     let f = crate::tmp::at(&format!("mesh-answers-{round}.rofl"));
-                    let text = s.captured.take().unwrap_or_default();
+                    let crate::session::Captured { text, files } = s.captured.take().unwrap_or_default();
                     if std::env::var_os("MESH_TRACE").is_some() {
                         eprintln!("answers of round {round}:\n{text}");
                     }
                     put(&f, text);
+                    let mut answers = vec![f];
+                    for (k, text) in files.into_iter().enumerate() {
+                        answers.push(crate::tmp::at(&format!("mesh-answers-{round}.{k}.rofl")));
+                        put(&answers[k + 1], text);
+                    }
+                    let gone = |answers: &[std::path::PathBuf]| answers.iter().for_each(|f| _ = std::fs::remove_file(f));
                     if hand {
                         // (in this process: the world evaluated again with the answers is the one handed back)
                         let mut again: Vec<String> = argv().collect();
-                        again.push(f.to_string_lossy().into_owned());
+                        again.extend(answers.iter().map(|f| f.to_string_lossy().into_owned()));
                         REQ_ROUND.store(round + 1, std::sync::atomic::Ordering::Relaxed);
                         main(again);
-                        let _ = std::fs::remove_file(&f);
+                        gone(&answers);
                         // (what each round's scans read is the world's, kept with it)
                         if let Some(w) = HANDED.lock().unwrap().as_mut() {
                             let mut scans = std::mem::take(&mut s.eval.scans);
@@ -3967,8 +3981,8 @@ pub fn main(args: Vec<String>) {
                         }
                         return;
                     }
-                    let st = me("a scan request").args(argv()).arg(&f).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
-                    let _ = std::fs::remove_file(&f);
+                    let st = me("a scan request").args(argv()).args(&answers).env("MESH_REQ_ROUND", (round + 1).to_string()).status();
+                    gone(&answers);
                     exit_as(st);
                 }
                 Ok(_) => {}

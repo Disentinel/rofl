@@ -47,7 +47,7 @@ impl Held {
             None => {
                 self.warm.as_ref()?;
                 let sets = self.sets.lock().unwrap();
-                told(&ask::rows(&self.prog, &ask::gathered(&self.prog, q, |r| self.rows_held(&sets, r))), self.prog.coned.is_some())
+                ask::of_sets(&self.prog, q, |r, of| self.rows_among(&sets, r, of), |rels| ask::answer(rels, self.prog.coned.is_some(), false, q))
             }
         }
     }

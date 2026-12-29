@@ -45,21 +45,27 @@ pub fn rows<'a>(prog: &'a Program, results: &'a [super::store::Gathered]) -> Vec
     }).chain(unheld_calls(prog).map(|name| Rows { name, arity: 0, plain: false, settled: false, outside: prog.coned.is_some(), read_by: 0, n: 0, rows: &[], told: Told::default() })).collect()
 }
 
-/// The rows question `q` reads of a world held in its workers' sets, `held` those of a relation and how many: its
-/// relation's in every book, the shrugs, and where the world places a value.
-pub fn gathered(prog: &Program, q: &str, held: impl Fn(usize) -> (usize, Vec<u64>)) -> Vec<super::store::Gathered> {
+/// Question `q` answered of a world held in its workers' sets, and where the values of the answer are placed. `held` those
+/// rows of a relation whose first value is among some, or all of them, and how many: its relation's are read in every
+/// book, and the shrugs; of where the world places a value the rows of the answer's values alone.
+pub fn of_sets(prog: &Program, q: &str, held: impl Fn(usize, Option<&Wanted>) -> (usize, Vec<u64>), answer: impl FnOnce(&[Rows]) -> Option<Answer>) -> Option<super::Told> {
     let rel = q.split('(').next().unwrap_or("").trim();
     let mut results: Vec<super::store::Gathered> = vec![Default::default(); prog.rels.len()];
-    let fill = |results: &mut Vec<super::store::Gathered>, pick: &dyn Fn(&str) -> bool| {
+    let fill = |results: &mut Vec<super::store::Gathered>, of: Option<&Wanted>, pick: &dyn Fn(&str) -> bool| {
         for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| pick(&r.name)) {
-            let (n, rows) = held(r.fin.unwrap_or(i));
+            let (n, rows) = held(r.fin.unwrap_or(i), of);
             results[r.fin.unwrap_or(i)] = (n, 0, rows.into());
         }
     };
-    fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "shrug[$kernel]" || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
+    fill(&mut results, None, &|n| n == rel || n.split('[').next() == Some(rel) || n == "shrug[$kernel]" || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
+    let a = answer(&rows(prog, &results))?;
+    let want = wanted(&a);
+    if want.is_empty() {
+        return Some((q.to_string(), a, Vec::new()));
+    }
     // (the relations its sites name)
     let d = val::dict();
-    let sites: std::collections::BTreeSet<String> = prog.rels.iter().enumerate().filter(|(_, r)| (r.name == "site[fixpointplan]" && r.arity == 2) || (r.name == "whole[fixpointplan]" && r.arity == 4)).flat_map(|(i, x)| results[i].2.chunks(x.arity).map(|r| {
+    let sites: std::collections::BTreeSet<String> = prog.rels.iter().enumerate().filter(|(_, r)| (r.name == "site[fixpointplan]" && r.arity == 2) || (r.name == "whole[fixpointplan]" && r.arity == 4)).flat_map(|(i, r)| results[r.fin.unwrap_or(i)].2.chunks(r.arity).map(|r| {
         let r = &r[r.len() - 2..];
         let mut s = String::new();
         d.canon(r[0], &mut s);
@@ -68,8 +74,35 @@ pub fn gathered(prog: &Program, q: &str, held: impl Fn(usize) -> (usize, Vec<u64
         s.push(']');
         s
     }).collect::<Vec<_>>()).collect();
-    fill(&mut results, &|n| sites.contains(n));
-    results
+    fill(&mut results, Some(&want), &|n| sites.contains(n) && n != rel);
+    let at = places(&rows(prog, &results), &a, q);
+    drop(want);
+    Some((q.to_string(), a, at))
+}
+
+/// The values of an answer by their number, each with its text there.
+pub type Wanted<'a> = crate::mesh::HashMap<u64, &'a String>;
+
+// (a node is an atom, its number made from its text; one a scanner names by a string, as rs_tree does, is said quoted)
+fn wanted(a: &Answer) -> Wanted<'_> {
+    let d = val::dict();
+    let quoted = |v: &str| v.strip_prefix('"').and_then(|q| q.strip_suffix('"')).map(str::to_string);
+    a.rows.iter().flatten().map(|v| (quoted(v).map_or_else(|| d.atom(v), |q| d.str(&q)), v)).collect()
+}
+
+/// The rows the workers' `sets` hold of relation `r`, of those of some first value where `of` says which, and how many.
+pub fn held_in(sets: &[Vec<super::store::Set>], r: usize, open: bool, of: Option<&Wanted>) -> (usize, Vec<u64>) {
+    let w = sets.first().map_or(0, |s| s[r].w);
+    if w == 0 {
+        return (sets.iter().any(|sh| sh[r].n > sh[r].dead_n) as usize, Vec::new());
+    }
+    let any = super::eval::any();
+    let rows = super::image::threads(sets.len(), |i| {
+        let mut out = Vec::new();
+        sets[i][r].held().filter(|row| (open || !row.contains(&any)) && of.is_none_or(|w| w.contains_key(&row[0]))).for_each(|row| out.extend_from_slice(row));
+        out
+    }).concat();
+    (rows.len() / w, rows)
 }
 
 /// The relations answered at a call that the program has no relation of, as no rule calls them: by name, no book said;
@@ -210,10 +243,8 @@ pub fn places(rels: &[Rows], a: &Answer, q: &str) -> Vec<(String, Vec<String>)> 
     if rows("site[fixpointplan]", 2).is_none_or(<[u64]>::is_empty) && rows("whole[fixpointplan]", 4).is_none_or(<[u64]>::is_empty) {
         return Vec::new();
     }
-    // (a node is an atom, its number made from its text: only the rows of the answer's nodes are read as text)
-    // (a node a scanner names by a string, as rs_tree does, is said quoted)
-    let quoted = |v: &str| v.strip_prefix('"').and_then(|q| q.strip_suffix('"')).map(str::to_string);
-    let want: std::collections::HashMap<u64, &String> = a.rows.iter().flatten().map(|v| (quoted(v).map_or_else(|| d.atom(v), |q| d.str(&q)), v)).collect();
+    // (only the rows of the answer's nodes are read as text)
+    let want = wanted(a);
     let sites: Vec<String> = rows("site[fixpointplan]", 2).map_or_else(Vec::new, |v| v.chunks(2).map(|r| format!("{}[{}]", text(r[0]), text(r[1]))).collect());
     let mut at: std::collections::HashMap<String, Vec<String>> = Default::default();
     for s in &sites {
