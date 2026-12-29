@@ -5256,6 +5256,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", bare_name).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", host_receiver).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", lost_at).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", lost_said).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", asked_often).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", callees_unknown).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", short_by).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", unsure).

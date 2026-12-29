@@ -103,7 +103,7 @@ golden_state("notebook_guard", "477b7479b6f726a5", 796).
 golden_state("notebook_handed", "e96610ccd5c21617", 834).
 golden_state("notebook_imports", "7666a9f726a5ea12", 819).
 golden_state("notebook_keyed", "1abc5d991aa3fa95", 834).
-golden_state("notebook_ledger", "371397aaef76e2ac", 45793).
+golden_state("notebook_ledger", "2da7ad55f6c69cc3", 45811).
 golden_state("notebook_mcp", "f37220e744818134", 1143).
 golden_state("notebook_missing", "7666a9f726a5ea12", 819).
 golden_state("notebook_opened", "4f256e1c7955391a", 856).
@@ -211,7 +211,7 @@ golden_state("rules_depends", "0eb5157d0f10e04b", 45188).
 golden_state("rules_engine-split", "160ed08f3c9d9839", 869).
 golden_state("rules_eval-cost", "c922b4dded3d3951", 5865).
 golden_state("rules_features", "0f82106eeadec2f6", 1038).
-golden_state("rules_findings", "5d86fb93898bb258", 35579).
+golden_state("rules_findings", "cd02ebac98f32dc3", 35591).
 golden_state("rules_floor-census", "34df874f6921e826", 2171).
 golden_state("rules_ingest", "3c37fd029d44ab89", 997).
 golden_state("rules_inquiry_epistemic", "1d21d6ca33ab64c7", 998).
@@ -238,7 +238,7 @@ golden_state("rules_stage-plan", "9415add28181b5b5", 955).
 golden_state("rules_strata", "d1a72a173351ae2c", 1904).
 golden_state("rules_swarm", "0771ab3b73065fe6", 773).
 golden_state("rules_untyped", "07f0a265680d6f3b", 1036).
-golden_state("rules_worklist", "ffcbe2ef247be749", 8524).
+golden_state("rules_worklist", "52b642ae0b123e03", 8530).
 golden_state("rules_worlds", "3d7f91ea0f54dcff", 1330).
 golden_state("rules_net_net-access", "4d93bccfdbdf581b", 935).
 golden_state("rules_net_net-addr", "ee2f7268e7cdeb84", 2648).
@@ -249,7 +249,7 @@ golden_state("rules_net_net-http", "ddcacd799efda4dc", 3085).
 golden_state("rules_net_net-proto", "6b679cec0d43b0dc", 898).
 golden_state("rules_net_net-tls", "3138e6824f9d8e7d", 783).
 golden_state("rules_js-ambient", "832c622e333024f8", 1995).
-golden_state("rules_js-answers", "92a366f143d287a2", 2783).
+golden_state("rules_js-answers", "a06b51c8b46b56e8", 2812).
 golden_state("rules_js-api-effects", "96a20a003d63bb81", 4960).
 golden_state("rules_js-attrs", "4ad1b95d11893813", 2312).
 golden_state("rules_js-bundles", "906bfd8e03dddf67", 1851).
@@ -344,24 +344,24 @@ golden_state("lint_go", "8b76fdbd1fbc5f9a", 883017).
 golden_state("lint_graph", "c83317561103f32e", 476554).
 golden_state("lib_html", "81fb2d299bca073b", 222421).
 golden_state("lint_java", "e28a6b27dadb35b7", 1016452).
-golden_state("lint_js", "81bed5da7158ab08", 3244999).
-golden_state("lint_js_checks", "1a9751b2653d27df", 3326869).
-golden_state("lint_js_order", "f69ef95d026f1734", 3360154).
+golden_state("lint_js", "342dcbfe0e5040e9", 3245015).
+golden_state("lint_js_checks", "2aa7b0dcdb07dc73", 3326885).
+golden_state("lint_js_order", "a6f74e5c83292c6e", 3360170).
 golden_state("lint_kotlin", "4edf8b2375638572", 1121943).
 golden_state("lint_php", "d1e644fdb8120ead", 1029372).
 golden_state("lint_python", "3fcad11a5909b698", 735401).
-golden_state("lint_react", "044169e7f4877c1e", 3548271).
+golden_state("lint_react", "4ef6bd1b707a95ee", 3548287).
 golden_state("lint_ruby", "3eea90978849fa32", 569385).
-golden_state("lint_rust", "8cc1cd053b64544c", 1652523).
-golden_state("lint_rust_checks", "ce8f5037a39141d8", 2187474).
-golden_state("lint_rust_std", "1f5ff0ab654ae3c6", 2072230).
+golden_state("lint_rust", "2e92c1f932e3d5cd", 1652532).
+golden_state("lint_rust_checks", "c3a96e322651b1a3", 2187483).
+golden_state("lint_rust_std", "7d424dd2d0aa4f4c", 2072239).
 golden_state("lint_shell", "ae272e218b4e5236", 568066).
 golden_state("lint_swift", "d6cc4c9d5b63e34e", 1257971).
 golden_state("lib_twins", "fc09ab34a468dc82", 984).
 golden_state("lib_repo", "8c55d06c89668179", 599).
 golden_state("lib_web", "76f9d370ebe8a7c5", 6831).
-golden_state("lint_web_js", "d0780041f71d7ae9", 3346359).
-golden_state("lint_web_rust", "8549b758e4a234f5", 1755139).
+golden_state("lint_web_js", "a2bfb9081f88c705", 3346375).
+golden_state("lint_web_rust", "08294676f6fa5ee0", 1755148).
 golden_state("lib_mgmt", "273697516c60ced5", 2748).
 golden_state("lib_control", "3cfe9883793d1d6d", 689).
 golden_state("boot_only", "0c3d12b3adf2a150", 665).
@@ -557,7 +557,7 @@ golden_state("agg_narrow_why", "e55b011649b414c7", 1579).
 golden_state("agg_precise_holes", "d1383aa6f6529652", 2747).
 golden_state("agg_precise_oracle", "a8aba93e8de8acbf", 85934).
 golden_state("agg_precise_scale", "c7dec03c1fc9c869", 3175).
-golden_state("agg_proofs", "8bfcc675f2b566a6", 58788).
+golden_state("agg_proofs", "28df70bd3289281c", 58798).
 golden_state("agg_prose", "7c1b1b8c81ba8c6b", 1149).
 golden_state("agg_quorum_demo", "55373aa79f2217cd", 3435).
 golden_state("agg_rank_tuple_eval", "5b03a0fb5a7c5e98", 1759).
@@ -704,8 +704,8 @@ golden_state("ast_within_readers", "468b24631ddf8263", 1609).
 golden_state("async_refused", "bcc3eaa83c3eab67", 665).
 golden_state("budget_wall", "21c1443bb193e84d", 567).
 golden_state("c_oracle", "55311b713cfa9c55", 154675).
-golden_state("checks_js", "ea5b5568e13e7763", 482426).
-golden_state("checks_rust", "226a205c1a5449db", 344399).
+golden_state("checks_js", "5f04744f9bd7d292", 482442).
+golden_state("checks_rust", "1313dae560375501", 344408).
 golden_state("checks_twins", "7ef2e98e6727ee09", 2165).
 golden_state("ci_cost", "759d55fb80582952", 26094).
 golden_state("ci_gate", "1b03d7c8ecbda443", 2944).
@@ -716,9 +716,9 @@ golden_state("closure_base_fact_strata", "fa4488a5345536a3", 609).
 golden_state("concat_books", "f0766d54e5c501a6", 827).
 golden_state("concat_builtin", "9ae0890a4e5ca4c5", 734).
 golden_state("concat_recursion", "e5e28058206b98b9", 665).
-golden_state("concat_value", "8d598b3402a46906", 244268).
+golden_state("concat_value", "1f8343748016a762", 244283).
 golden_state("cpp_oracle", "67f04487d63f6050", 710640).
-golden_state("crates_derive", "bda9f9390ec96454", 190746).
+golden_state("crates_derive", "8db377a5aa69ce7f", 190755).
 golden_state("csharp_control", "f8904288b40864ce", 602008).
 golden_state("csharp_errors", "d0a8407db5fd0038", 5021145).
 golden_state("csharp_flow", "08c5fd05696bca87", 58354).
@@ -800,7 +800,7 @@ golden_state("ds_tree_unknown_edge_sealed", "77910d7582335534", 765).
 golden_state("ds_tree_wall", "5edccfc7cbb26bd7", 456).
 golden_state("feature_behaviour", "e480ff63edae9914", 2736).
 golden_state("functor_of", "688f28dce60cfe48", 881).
-golden_state("gates_rust", "eb4f4d9d67d8db6c", 85681).
+golden_state("gates_rust", "80c292a8a78e5951", 85690).
 golden_state("go_oracle", "ab4e53d0b5e6d39e", 426044).
 golden_state("graph_audit", "2e25a623610560af", 62594).
 golden_state("graph_c", "a374506b4f7da5ea", 40951).
@@ -844,54 +844,54 @@ golden_state("java_summaries", "275a1d9d8ad0a525", 59001).
 golden_state("java_taint", "8207da8923b021b9", 451415).
 golden_state("jodit_fixture", "9fe6e67ec21417d2", 5259).
 golden_state("join_through_constants", "126380193112c53b", 7150).
-golden_state("js_api_effects", "50bbd4d1b2e54eda", 341625).
-golden_state("js_assign_order", "f681fc7063b42233", 246943).
-golden_state("js_bundles", "4c5acd22d7502181", 383885).
-golden_state("js_by_call", "ac5c696e54c2fed6", 466594).
-golden_state("js_by_name", "1c20d1bc5980299d", 702063).
-golden_state("js_by_object", "6d9678795d7b2b63", 476155).
-golden_state("js_by_table", "abb0da86c5586e5f", 407388).
-golden_state("js_callers_by_name", "5e8dca48d746d354", 356364).
-golden_state("js_concurrency", "63a33ac8e9bc8aa8", 617877).
-golden_state("js_deadcode", "ea3f839fba3050dd", 354402).
-golden_state("js_default_export", "a18ddcbcc289dcba", 239406).
-golden_state("js_definitions_globals", "8e9de993bd3a83d2", 363635).
-golden_state("js_emitters", "7a6bdd639a7f7092", 560116).
-golden_state("js_errors", "e7bf740f29c0a1f1", 374126).
-golden_state("js_es_effects", "2363cace496b5631", 345903).
-golden_state("js_fields", "d1eb3b9682187481", 371625).
-golden_state("js_given_names", "592df333e2001389", 341243).
-golden_state("js_guards", "16c2bc4022c1845a", 535602).
-golden_state("js_handed", "501c2bb8342f4be6", 375697).
-golden_state("js_heldout_fixes", "e546b32b6333787e", 364574).
-golden_state("js_instances", "bc94c226dfba956f", 256037).
-golden_state("js_libraries", "a3ce84f01c1b77c2", 401870).
-golden_state("js_objects", "54a129ea44695d08", 625939).
-golden_state("js_order", "12e7c55f2ebaa5ed", 514262).
-golden_state("js_own_jsx", "9a533b0a43d7a548", 345457).
-golden_state("js_record", "40735181640554f0", 318880).
-golden_state("js_rest", "77aeb8a19479a9b1", 231229).
-golden_state("js_search", "9cda79e1dd368475", 369662).
-golden_state("js_strings", "8722de3cd26f7e82", 379109).
-golden_state("js_taint", "79c9335a7191af7b", 471560).
-golden_state("js_throws", "d9c14ec3595ffdab", 409218).
-golden_state("js_type_places", "a84c55b723c77f2d", 386426).
-golden_state("js_typed_owner", "0d99d711c10442bb", 379957).
-golden_state("js_typed_shapes", "d0a6141f8652977e", 367464).
-golden_state("js_types", "ada7daf2ca0bb9eb", 375909).
-golden_state("js_v8", "94b5af56b925a261", 2306649).
-golden_state("js_walk_instances", "bb0343685cdba321", 379428).
-golden_state("js_way_of_a_test", "6ab75f0c06f065c6", 370375).
-golden_state("js_ways", "edf0408c2ad48b05", 487570).
-golden_state("js_workspace", "bb9a6456405aa3b5", 341161).
+golden_state("js_api_effects", "53930e9706c83994", 341640).
+golden_state("js_assign_order", "a7333125d2eba762", 246959).
+golden_state("js_bundles", "093f8587ece91d8c", 383900).
+golden_state("js_by_call", "73792e6835a7b224", 466610).
+golden_state("js_by_name", "7d583c23db420e53", 702079).
+golden_state("js_by_object", "518922af42edb440", 476171).
+golden_state("js_by_table", "32285c86fdd3c0bd", 407404).
+golden_state("js_callers_by_name", "287651c6c8635daa", 356379).
+golden_state("js_concurrency", "414d23252db10541", 617892).
+golden_state("js_deadcode", "85377c2e10d48b04", 354417).
+golden_state("js_default_export", "657db0dfc1fba1aa", 239421).
+golden_state("js_definitions_globals", "3100d7be2a1e40c3", 363650).
+golden_state("js_emitters", "7dc55bcc9c776e2b", 560131).
+golden_state("js_errors", "81a758b1902e784d", 374141).
+golden_state("js_es_effects", "21977007534c109f", 345918).
+golden_state("js_fields", "acab7ee00d2c5046", 371640).
+golden_state("js_given_names", "df068d8b449551fb", 341258).
+golden_state("js_guards", "9c5b6deac6ca5614", 535617).
+golden_state("js_handed", "72c5c953ed1c9c10", 375712).
+golden_state("js_heldout_fixes", "a4e98557b8bf9961", 364589).
+golden_state("js_instances", "4ed11b9d28ce6bb9", 256052).
+golden_state("js_libraries", "957076206d296328", 401885).
+golden_state("js_objects", "8873f714392dba15", 625955).
+golden_state("js_order", "401ed519b2ae0852", 514278).
+golden_state("js_own_jsx", "ae420b807ead90a2", 345472).
+golden_state("js_record", "ef958d865220680f", 318896).
+golden_state("js_rest", "d701bc3c5d7479ee", 231244).
+golden_state("js_search", "b9b8cfeb2fc68ebe", 369677).
+golden_state("js_strings", "9df242def46d0399", 379125).
+golden_state("js_taint", "8f64ad4c9a3cf541", 471575).
+golden_state("js_throws", "4e7805950032853b", 409233).
+golden_state("js_type_places", "fc2e2c299bcbfc53", 386441).
+golden_state("js_typed_owner", "e6045a2390b7136e", 379972).
+golden_state("js_typed_shapes", "8a059af729f5ab41", 367479).
+golden_state("js_types", "bf214002b810f3a0", 375924).
+golden_state("js_v8", "404d4452d61b3609", 2306665).
+golden_state("js_walk_instances", "082a3e453c9c05c1", 379444).
+golden_state("js_way_of_a_test", "7bafff0530d3daaa", 370390).
+golden_state("js_ways", "11d296ca89308afa", 487586).
+golden_state("js_workspace", "86fe42af08317ebe", 341176).
 golden_state("keyword_atom", "ebb597a79dee20c3", 712).
 golden_state("kotlin_oracle", "03de4d5f96bffd2c", 533951).
 golden_state("lattice_books", "4abac8f5c3998966", 1087).
 golden_state("lattice_off_carrier_ring", "912f1eef47d66109", 729).
-golden_state("lifecycle_clean", "9b07745ef80d4c5d", 243552).
-golden_state("lifecycle_forgetful", "842f56586a7e8be8", 241872).
-golden_state("lifecycle_leaky", "6167c90e3ac2df52", 241098).
-golden_state("lifecycle_overwrites", "ce0e325e164365c8", 236161).
+golden_state("lifecycle_clean", "bd0994fcd9b152c7", 243568).
+golden_state("lifecycle_forgetful", "6f5df4d3410e87d5", 241888).
+golden_state("lifecycle_leaky", "c5a05145b03bacc3", 241114).
+golden_state("lifecycle_overwrites", "2f435686db2fb958", 236177).
 golden_state("lint_names", "f4feb0996696b454", 131658).
 golden_state("lint_silent", "a5dc59678ea4a22f", 77771).
 golden_state("mgmt_awaits", "d6656b85bacaa6a1", 3506).
@@ -904,13 +904,13 @@ golden_state("operators", "7a63be54d85d3a05", 758).
 golden_state("oxc_roles", "5a7cb74ba6446f1a", 18447).
 golden_state("packagist_derive", "a562ddd6fb649d8a", 430624).
 golden_state("parity_matrix", "fff84a66a15dc27c", 1122).
-golden_state("parity_polyglot", "eafb897d6c8c6e11", 381735).
-golden_state("parity_rs_calls", "1c54f777bcdf1864", 102301).
-golden_state("parity_rs_guards", "f85cf6951ed26b28", 123284).
-golden_state("parity_rs_instances", "c6c5c0cf73abd036", 127030).
-golden_state("parity_rs_keyed", "1f1abdd1899fd3ec", 115498).
-golden_state("parity_rs_service", "a145af669457e182", 114947).
-golden_state("parity_rs_strings", "c6b2637c2a069031", 113547).
+golden_state("parity_polyglot", "b6ef0c2429994479", 381758).
+golden_state("parity_rs_calls", "40eef7c93b1d22e7", 102310).
+golden_state("parity_rs_guards", "f3ca5c224b6db45e", 123293).
+golden_state("parity_rs_instances", "54ff8f84f0e8cf75", 127039).
+golden_state("parity_rs_keyed", "20214f65216d0aab", 115507).
+golden_state("parity_rs_service", "8d5932742671c06b", 114956).
+golden_state("parity_rs_strings", "31baf5f80b83a9db", 113556).
 golden_state("php_control", "86f3284f2b498304", 181075).
 golden_state("php_flow", "fee3336c20502455", 58620).
 golden_state("php_oracle", "8b1e3864d7a4efed", 441669).
@@ -918,7 +918,7 @@ golden_state("php_summaries", "e81113d94eb94004", 67206).
 golden_state("php_taint", "4d34b7fd4a4fade5", 462101).
 golden_state("premise_arity", "14570ac967ce3159", 665).
 golden_state("process_reports", "1228fa3dad1083fa", 1621).
-golden_state("product_rofl", "d11efca5dc5756a5", 10928).
+golden_state("product_rofl", "ff0de3a2f89852d0", 10932).
 golden_state("profile_model", "8ef68924bd224542", 17373).
 golden_state("prov_lazy", "be8e083743912b8a", 967).
 golden_state("prov_lazy_lattice", "22eb134b062056a6", 710).
@@ -934,40 +934,40 @@ golden_state("python_flow", "e091a29ca8382d9e", 42690).
 golden_state("python_oracle", "04ea9a996bb06946", 125138).
 golden_state("python_summaries", "04b34858f1efcbff", 128400).
 golden_state("python_taint", "555c8a3e26e0150f", 131701).
-golden_state("react_cross", "46abf24818a3b6ce", 589078).
-golden_state("react_deps", "6de570752f84f39a", 1144025).
-golden_state("react_oracle", "968aa23ea3b32603", 584417).
+golden_state("react_cross", "a3bb45221e1e56f6", 589093).
+golden_state("react_deps", "16c4115957e115f0", 1144040).
+golden_state("react_oracle", "a19b12f9ffec2440", 584432).
 golden_state("readiness_atlas", "1ffae3f5edd80d6f", 1996).
 golden_state("readiness_rofl", "c84633f7bbbc12c6", 2353).
-golden_state("refactoring_queue", "a63b3de89bc9fca7", 8596).
+golden_state("refactoring_queue", "156381725727d5c1", 8602).
 golden_state("refused", "cb8549d2fd1a926c", 665).
 golden_state("retract_again", "feb186cc6489ab7d", 533).
 golden_state("retract_last", "8b9f24b42b9f9170", 684).
 golden_state("retract_last_read", "d41f107bfb955b1f", 712).
 golden_state("roles_oxc", "3dc114fb42baeb9a", 17935).
 golden_state("ruby_oracle", "da5f9767e7ed1e05", 97776).
-golden_state("rust_alloc", "74a9206bd91d05a1", 179328).
-golden_state("rust_named", "ce4ddeb41f9ad266", 68860).
-golden_state("rust_oracle", "2f223ffe23e02a0b", 209156).
-golden_state("rust_package", "3dbbc4e0045f4ed8", 94739).
-golden_state("rust_panics", "5d599a41e169d610", 503200).
-golden_state("rust_platforms", "9a3d359ace3b9e10", 198676).
-golden_state("rust_runs", "cd64b84275ab78e4", 2228980).
-golden_state("rust_summaries", "15c3c5886c269a57", 208434).
-golden_state("rust_taint", "053e86111611d223", 346087).
-golden_state("rust_values", "52476cb0339b324d", 224735).
+golden_state("rust_alloc", "bf306426f988acd9", 179337).
+golden_state("rust_named", "ef40db22ccfa4c79", 68869).
+golden_state("rust_oracle", "87be5b246ef33303", 209165).
+golden_state("rust_package", "d2544f5a9109914e", 94748).
+golden_state("rust_panics", "cf9d16588839e566", 503209).
+golden_state("rust_platforms", "87d6e5fb7ca41ae6", 198685).
+golden_state("rust_runs", "d515f354b1a6d142", 2228989).
+golden_state("rust_summaries", "e740fb26a2c645ee", 208443).
+golden_state("rust_taint", "fa95e8233578f6a9", 346096).
+golden_state("rust_values", "2e91e70e88ff30eb", 224744).
 golden_state("safety_names", "0be1505046eeed54", 837).
-golden_state("scan_requests", "c6a3c96fe18a7008", 233382).
+golden_state("scan_requests", "37acc5e25475afc3", 233398).
 golden_state("sealed_provenance", "d000056a9593d515", 683).
 golden_state("sealed_retract", "06dd164a73362906", 657).
 golden_state("sensors_t3", "026f4ce56f0151db", 1019).
-golden_state("services", "b698d9830624e6a5", 254552).
+golden_state("services", "c9685bddd1910a65", 254567).
 golden_state("set_spelling", "853807f61ba210a2", 809).
 golden_state("shapes", "a855bbb0770adff6", 144889).
 golden_state("shell_flow", "2a5a204a54bf09c7", 42973).
 golden_state("shell_inline", "7aa4b983ca255c5b", 47687).
 golden_state("shell_oracle", "10509ac9c41da066", 59753).
-golden_state("spec_coverage", "a317b3fac9af3c98", 6395).
+golden_state("spec_coverage", "bf246cfa07ea90d7", 6405).
 golden_state("staged_neg_why", "1c9cbd7d8c9237fd", 1000).
 golden_state("staged_neg_why_agg", "1c0ec5d801e719c5", 1024).
 golden_state("staged_neg_why_nocarry", "6281e99293216b3c", 1024).
@@ -989,8 +989,8 @@ golden_state("unstratifiable", "065d2390f102c791", 665).
 golden_state("ux_talk", "4348094488057526", 2502).
 golden_state("ux_vadim", "7203a4bbf5fc47e8", 3207).
 golden_state("view_facts", "3610eb39acc9a911", 1364).
-golden_state("vscode_side_effects", "d23a092e44f1e87c", 248008).
-golden_state("vscode_surface_split", "b626d7a5159b9aed", 270180).
+golden_state("vscode_side_effects", "7454ab87a615cb7a", 248023).
+golden_state("vscode_surface_split", "fc1549190c26035d", 270195).
 golden_state("want_checks", "9801831d42ada3f9", 786).
 golden_state("wfs_unknown_negated", "307ae4df4de8f934", 729).
 golden_state("why_base", "5144616703ab7d32", 862).
@@ -999,27 +999,27 @@ golden_state("why_height", "a05acfc1d45438a0", 861).
 golden_state("whynot_near", "f803e0e749fe3281", 1202).
 golden_state("whynot_unloaded", "34df15ccb0a0e2b0", 707).
 
-golden_host("aka", "bb88034378901ed3", 0, 339).
-golden_host("blam", "51964b9f755a690d", 0, 224).
-golden_host("bleep", "5044d3ec35bb9ea8", 0, 183).
-golden_host("cram", "c7a60ab386649573", 0, 212).
-golden_host("ditto", "27ee80f3290f5bee", 0, 243).
-golden_host("drip", "b68a25b7bb158157", 0, 304).
-golden_host("goof", "987a9b0ef86fc340", 0, 302).
-golden_host("heck", "ea6f6f09b829784e", 0, 217).
-golden_host("huh", "8984290442322369", 0, 119).
-golden_host("iffy", "19d6bb14471edec9", 0, 251).
 golden_host("jopa", "11ea2f7dae8638bf", 0, 305).
-golden_host("loot", "928f065d5413a9cf", 0, 454).
-golden_host("moot", "e42c577273d58630", 1, 361).
+golden_host("iffy", "19d6bb14471edec9", 0, 251).
+golden_host("ditto", "27ee80f3290f5bee", 0, 243).
 golden_host("nope", "2c0360167b30c8d3", 0, 175).
-golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
 golden_host("reach", "4efe2126d4fbf26d", 0, 37).
-golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
+golden_host("bleep", "5044d3ec35bb9ea8", 0, 183).
+golden_host("blam", "51964b9f755a690d", 0, 224).
 golden_host("rip", "6903bc7c5d4eee86", 0, 377).
-golden_host("sus", "cd127342c23739e5", 0, 332).
+golden_host("huh", "8984290442322369", 0, 119).
+golden_host("loot", "928f065d5413a9cf", 0, 454).
+golden_host("goof", "987a9b0ef86fc340", 0, 302).
+golden_host("drip", "b68a25b7bb158157", 0, 304).
+golden_host("aka", "bb88034378901ed3", 0, 339).
 golden_host("wtf", "c1f84af4d4526872", 0, 465).
+golden_host("cram", "c7a60ab386649573", 0, 212).
+golden_host("sus", "cd127342c23739e5", 0, 332).
+golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
+golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
 golden_host("yak", "e4b3d822090ded0c", 0, 209).
+golden_host("heck", "ea6f6f09b829784e", 0, 217).
+golden_host("moot", "e42c577273d58630", 1, 361).
 
 golden_unknowns("interval", both, "61418bf29c0ec875").
 golden_unknown("interval", both, "hole support_withdrawn", 14).
@@ -2207,7 +2207,7 @@ golden_cost("notebook_guard", 170, 677).
 golden_cost("notebook_handed", 180, 709).
 golden_cost("notebook_imports", 177, 701).
 golden_cost("notebook_keyed", 187, 705).
-golden_cost("notebook_ledger", 10169, 23272).
+golden_cost("notebook_ledger", 10175, 23281).
 golden_cost("notebook_mcp", 246, 971).
 golden_cost("notebook_missing", 177, 701).
 golden_cost("notebook_opened", 186, 731).
@@ -2315,7 +2315,7 @@ golden_cost("rules_depends", 18451, 22429).
 golden_cost("rules_engine-split", 165, 764).
 golden_cost("rules_eval-cost", 1400, 3349).
 golden_cost("rules_features", 212, 897).
-golden_cost("rules_findings", 5980, 18095).
+golden_cost("rules_findings", 5983, 18101).
 golden_cost("rules_floor-census", 336, 1495).
 golden_cost("rules_ingest", 204, 856).
 golden_cost("rules_inquiry_epistemic", 226, 851).
@@ -2342,7 +2342,7 @@ golden_cost("rules_stage-plan", 180, 809).
 golden_cost("rules_strata", 713, 1404).
 golden_cost("rules_swarm", 149, 680).
 golden_cost("rules_untyped", 176, 923).
-golden_cost("rules_worklist", 1829, 4633).
+golden_cost("rules_worklist", 1830, 4636).
 golden_cost("rules_worlds", 222, 1019).
 golden_cost("rules_net_net-access", 176, 824).
 golden_cost("rules_net_net-addr", 707, 2028).
@@ -2353,7 +2353,7 @@ golden_cost("rules_net_net-http", 475, 2790).
 golden_cost("rules_net_net-proto", 182, 741).
 golden_cost("rules_net_net-tls", 142, 694).
 golden_cost("rules_js-ambient", 570, 1657).
-golden_cost("rules_js-answers", 684, 2339).
+golden_cost("rules_js-answers", 684, 2354).
 golden_cost("rules_js-api-effects", 1222, 4092).
 golden_cost("rules_js-attrs", 631, 1758).
 golden_cost("rules_js-bundles", 393, 1616).
@@ -2448,24 +2448,24 @@ golden_cost("lint_go", 933024, 942202).
 golden_cost("lint_graph", 602648, 530049).
 golden_cost("lib_html", 80413, 222434).
 golden_cost("lint_java", 1152459, 1088718).
-golden_cost("lint_js", 4838929, 3447681).
-golden_cost("lint_js_checks", 4958002, 3536914).
-golden_cost("lint_js_order", 5004214, 3571788).
+golden_cost("lint_js", 4838929, 3447697).
+golden_cost("lint_js_checks", 4958002, 3536930).
+golden_cost("lint_js_order", 5004214, 3571804).
 golden_cost("lint_kotlin", 1267224, 1195155).
 golden_cost("lint_php", 1180286, 1110452).
 golden_cost("lint_python", 898569, 805452).
-golden_cost("lint_react", 5036256, 3759194).
+golden_cost("lint_react", 5036256, 3759210).
 golden_cost("lint_ruby", 727472, 628093).
-golden_cost("lint_rust", 2485166, 1782234).
-golden_cost("lint_rust_checks", 3272470, 2352335).
-golden_cost("lint_rust_std", 3104087, 2228439).
+golden_cost("lint_rust", 2485166, 1782243).
+golden_cost("lint_rust_checks", 3272470, 2352344).
+golden_cost("lint_rust_std", 3104087, 2228448).
 golden_cost("lint_shell", 711064, 630337).
 golden_cost("lint_swift", 1495767, 1316980).
 golden_cost("lib_twins", 205, 998).
 golden_cost("lib_repo", 130, 612).
 golden_cost("lib_web", 1637, 6847).
-golden_cost("lint_web_js", 4989043, 3553832).
-golden_cost("lint_web_rust", 2645086, 1889187).
+golden_cost("lint_web_js", 4989043, 3553848).
+golden_cost("lint_web_rust", 2645086, 1889196).
 golden_cost("lib_mgmt", 490, 2761).
 golden_cost("lib_control", 147, 702).
 golden_cost("boot_only", 126, 587).
@@ -2660,7 +2660,7 @@ golden_cost("agg_narrow_why", 279, 1338).
 golden_cost("agg_precise_holes", 814, 2219).
 golden_cost("agg_precise_oracle", 380094, 310400).
 golden_cost("agg_precise_scale", 2145, 1477).
-golden_cost("agg_proofs", 11991, 30362).
+golden_cost("agg_proofs", 11991, 30367).
 golden_cost("agg_prose", 261, 884).
 golden_cost("agg_quorum_demo", 879, 2952).
 golden_cost("agg_rank_tuple_eval", 641, 1696).
@@ -2806,8 +2806,8 @@ golden_cost("asof_seek", 219, 812).
 golden_cost("ast_within_readers", 692, 1522).
 golden_cost("async_refused", 126, 587).
 golden_cost("c_oracle", 108160, 153502).
-golden_cost("checks_js", 345386, 475951).
-golden_cost("checks_rust", 299507, 334027).
+golden_cost("checks_js", 345386, 475967).
+golden_cost("checks_rust", 299507, 334036).
 golden_cost("checks_twins", 562, 1624).
 golden_cost("ci_cost", 9507, 17449).
 golden_cost("ci_gate", 538, 2538).
@@ -2818,9 +2818,9 @@ golden_cost("closure_base_fact_strata", 135, 622).
 golden_cost("concat_books", 160, 720).
 golden_cost("concat_builtin", 138, 643).
 golden_cost("concat_recursion", 126, 587).
-golden_cost("concat_value", 112130, 243643).
+golden_cost("concat_value", 112130, 243658).
 golden_cost("cpp_oracle", 664307, 707084).
-golden_cost("crates_derive", 153730, 189759).
+golden_cost("crates_derive", 153730, 189768).
 golden_cost("csharp_control", 62959, 600569).
 golden_cost("csharp_errors", 5902216, 5020717).
 golden_cost("csharp_flow", 25013, 57822).
@@ -2902,7 +2902,7 @@ golden_cost("ds_tree_unknown_edge_sealed", 169, 747).
 golden_cost("ds_tree_wall", 111, 454).
 golden_cost("feature_behaviour", 580, 2285).
 golden_cost("functor_of", 178, 748).
-golden_cost("gates_rust", 21340, 85363).
+golden_cost("gates_rust", 21340, 85372).
 golden_cost("go_oracle", 292190, 423934).
 golden_cost("graph_audit", 24905, 62691).
 golden_cost("graph_c", 10827, 40701).
@@ -2946,54 +2946,54 @@ golden_cost("java_summaries", 23206, 58449).
 golden_cost("java_taint", 375855, 452120).
 golden_cost("jodit_fixture", 988, 3351).
 golden_cost("join_through_constants", 222, 7163).
-golden_cost("js_api_effects", 223837, 340940).
-golden_cost("js_assign_order", 109172, 246026).
-golden_cost("js_bundles", 263021, 379908).
-golden_cost("js_by_call", 334797, 463109).
-golden_cost("js_by_name", 560514, 688144).
-golden_cost("js_by_object", 336844, 472074).
-golden_cost("js_by_table", 278085, 405522).
-golden_cost("js_callers_by_name", 225537, 356313).
-golden_cost("js_concurrency", 479598, 604169).
-golden_cost("js_deadcode", 229648, 353335).
-golden_cost("js_default_export", 107236, 238874).
-golden_cost("js_definitions_globals", 232458, 363124).
-golden_cost("js_emitters", 426668, 549856).
-golden_cost("js_errors", 248768, 372393).
-golden_cost("js_es_effects", 227787, 344745).
-golden_cost("js_fields", 237527, 370882).
-golden_cost("js_given_names", 220333, 341093).
-golden_cost("js_guards", 399285, 528237).
-golden_cost("js_handed", 250114, 374128).
-golden_cost("js_heldout_fixes", 232795, 364432).
-golden_cost("js_instances", 123193, 255016).
-golden_cost("js_libraries", 276396, 399704).
-golden_cost("js_objects", 481583, 615271).
-golden_cost("js_order", 371528, 510606).
-golden_cost("js_own_jsx", 221112, 345340).
-golden_cost("js_record", 147455, 316523).
-golden_cost("js_rest", 98974, 231185).
-golden_cost("js_search", 237938, 369419).
-golden_cost("js_strings", 239658, 378854).
-golden_cost("js_taint", 344400, 465326).
-golden_cost("js_throws", 281165, 404999).
-golden_cost("js_type_places", 252530, 383899).
-golden_cost("js_typed_owner", 246797, 377975).
-golden_cost("js_typed_shapes", 235177, 366420).
-golden_cost("js_types", 243398, 374316).
-golden_cost("js_v8", 2283677, 2224037).
-golden_cost("js_walk_instances", 239894, 379423).
-golden_cost("js_way_of_a_test", 245158, 368970).
-golden_cost("js_ways", 347675, 485017).
-golden_cost("js_workspace", 217626, 341068).
+golden_cost("js_api_effects", 223837, 340955).
+golden_cost("js_assign_order", 109172, 246042).
+golden_cost("js_bundles", 263021, 379923).
+golden_cost("js_by_call", 334797, 463125).
+golden_cost("js_by_name", 560514, 688160).
+golden_cost("js_by_object", 336844, 472090).
+golden_cost("js_by_table", 278085, 405538).
+golden_cost("js_callers_by_name", 225537, 356328).
+golden_cost("js_concurrency", 479598, 604184).
+golden_cost("js_deadcode", 229648, 353350).
+golden_cost("js_default_export", 107236, 238889).
+golden_cost("js_definitions_globals", 232458, 363139).
+golden_cost("js_emitters", 426668, 549871).
+golden_cost("js_errors", 248768, 372408).
+golden_cost("js_es_effects", 227787, 344760).
+golden_cost("js_fields", 237527, 370897).
+golden_cost("js_given_names", 220333, 341108).
+golden_cost("js_guards", 399285, 528252).
+golden_cost("js_handed", 250114, 374143).
+golden_cost("js_heldout_fixes", 232795, 364447).
+golden_cost("js_instances", 123193, 255031).
+golden_cost("js_libraries", 276396, 399719).
+golden_cost("js_objects", 481583, 615287).
+golden_cost("js_order", 371528, 510622).
+golden_cost("js_own_jsx", 221112, 345355).
+golden_cost("js_record", 147455, 316539).
+golden_cost("js_rest", 98974, 231200).
+golden_cost("js_search", 237938, 369434).
+golden_cost("js_strings", 239658, 378870).
+golden_cost("js_taint", 344400, 465341).
+golden_cost("js_throws", 281165, 405014).
+golden_cost("js_type_places", 252530, 383914).
+golden_cost("js_typed_owner", 246797, 377990).
+golden_cost("js_typed_shapes", 235177, 366435).
+golden_cost("js_types", 243398, 374331).
+golden_cost("js_v8", 2283677, 2224053).
+golden_cost("js_walk_instances", 239894, 379439).
+golden_cost("js_way_of_a_test", 245158, 368985).
+golden_cost("js_ways", 347675, 485033).
+golden_cost("js_workspace", 217626, 341083).
 golden_cost("keyword_atom", 133, 625).
 golden_cost("kotlin_oracle", 466345, 537121).
 golden_cost("lattice_books", 252, 917).
 golden_cost("lattice_off_carrier_ring", 137, 636).
-golden_cost("lifecycle_clean", 105333, 243013).
-golden_cost("lifecycle_forgetful", 103713, 241511).
-golden_cost("lifecycle_leaky", 102853, 240707).
-golden_cost("lifecycle_overwrites", 98019, 236058).
+golden_cost("lifecycle_clean", 105333, 243029).
+golden_cost("lifecycle_forgetful", 103713, 241527).
+golden_cost("lifecycle_leaky", 102853, 240723).
+golden_cost("lifecycle_overwrites", 98019, 236074).
 golden_cost("lint_names", 78137, 69287).
 golden_cost("lint_silent", 46431, 39964).
 golden_cost("mgmt_awaits", 624, 3066).
@@ -3006,13 +3006,13 @@ golden_cost("operators", 141, 664).
 golden_cost("oxc_roles", 7143, 17521).
 golden_cost("packagist_derive", 377053, 441930).
 golden_cost("parity_matrix", 251, 894).
-golden_cost("parity_polyglot", 170394, 380969).
-golden_cost("parity_rs_calls", 23822, 102076).
-golden_cost("parity_rs_guards", 42751, 121485).
-golden_cost("parity_rs_instances", 48073, 125593).
-golden_cost("parity_rs_keyed", 37945, 114485).
-golden_cost("parity_rs_service", 34516, 113649).
-golden_cost("parity_rs_strings", 35260, 113020).
+golden_cost("parity_polyglot", 170394, 380992).
+golden_cost("parity_rs_calls", 23822, 102085).
+golden_cost("parity_rs_guards", 42751, 121494).
+golden_cost("parity_rs_instances", 48073, 125602).
+golden_cost("parity_rs_keyed", 37945, 114494).
+golden_cost("parity_rs_service", 34516, 113658).
+golden_cost("parity_rs_strings", 35260, 113029).
 golden_cost("php_control", 47784, 180393).
 golden_cost("php_flow", 24512, 58095).
 golden_cost("php_oracle", 386384, 452704).
@@ -3020,7 +3020,7 @@ golden_cost("php_summaries", 28767, 66966).
 golden_cost("php_taint", 402293, 473022).
 golden_cost("premise_arity", 126, 587).
 golden_cost("process_reports", 335, 1316).
-golden_cost("product_rofl", 2119, 6199).
+golden_cost("product_rofl", 2119, 6201).
 golden_cost("profile_model", 11882, 19953).
 golden_cost("prov_lazy", 139, 665).
 golden_cost("prov_lazy_lattice", 134, 627).
@@ -3036,40 +3036,40 @@ golden_cost("python_flow", 12013, 42546).
 golden_cost("python_oracle", 65360, 124576).
 golden_cost("python_summaries", 67770, 128058).
 golden_cost("python_taint", 70207, 131113).
-golden_cost("react_cross", 320602, 587577).
-golden_cost("react_deps", 846794, 1107031).
-golden_cost("react_oracle", 316033, 583588).
+golden_cost("react_cross", 320602, 587592).
+golden_cost("react_deps", 846794, 1107046).
+golden_cost("react_oracle", 316033, 583603).
 golden_cost("readiness_atlas", 438, 1652).
 golden_cost("readiness_rofl", 509, 1844).
-golden_cost("refactoring_queue", 1847, 4669).
+golden_cost("refactoring_queue", 1848, 4672).
 golden_cost("refused", 126, 587).
 golden_cost("retract_again", 1, 533).
 golden_cost("retract_last", 129, 602).
 golden_cost("retract_last_read", 136, 622).
 golden_cost("roles_oxc", 7986, 17031).
 golden_cost("ruby_oracle", 80050, 97505).
-golden_cost("rust_alloc", 143760, 179030).
-golden_cost("rust_named", 18427, 68603).
-golden_cost("rust_oracle", 170824, 206882).
-golden_cost("rust_package", 24241, 94255).
-golden_cost("rust_panics", 445537, 473473).
-golden_cost("rust_platforms", 161161, 197201).
-golden_cost("rust_runs", 6153569, 4442837).
-golden_cost("rust_summaries", 171136, 206986).
-golden_cost("rust_taint", 297429, 334245).
-golden_cost("rust_values", 139244, 216810).
+golden_cost("rust_alloc", 143760, 179039).
+golden_cost("rust_named", 18427, 68612).
+golden_cost("rust_oracle", 170824, 206891).
+golden_cost("rust_package", 24241, 94264).
+golden_cost("rust_panics", 445537, 473482).
+golden_cost("rust_platforms", 161161, 197210).
+golden_cost("rust_runs", 6153569, 4442846).
+golden_cost("rust_summaries", 171136, 206995).
+golden_cost("rust_taint", 297429, 334254).
+golden_cost("rust_values", 139244, 216819).
 golden_cost("safety_names", 176, 719).
-golden_cost("scan_requests", 96219, 233386).
+golden_cost("scan_requests", 96219, 233402).
 golden_cost("sealed_provenance", 163, 670).
 golden_cost("sealed_retract", 145, 669).
 golden_cost("sensors_t3", 200, 719).
-golden_cost("services", 116537, 253804).
+golden_cost("services", 116537, 253819).
 golden_cost("set_spelling", 150, 703).
 golden_cost("shapes", 86515, 76490).
 golden_cost("shell_flow", 11571, 43308).
 golden_cost("shell_inline", 10025, 47760).
 golden_cost("shell_oracle", 20978, 60100).
-golden_cost("spec_coverage", 963, 3593).
+golden_cost("spec_coverage", 964, 3598).
 golden_cost("staged_neg_why", 169, 775).
 golden_cost("staged_neg_why_agg", 175, 791).
 golden_cost("staged_neg_why_nocarry", 171, 792).
@@ -3091,8 +3091,8 @@ golden_cost("unstratifiable", 126, 587).
 golden_cost("ux_talk", 713, 1791).
 golden_cost("ux_vadim", 1002, 2218).
 golden_cost("view_facts", 295, 1147).
-golden_cost("vscode_side_effects", 114791, 247055).
-golden_cost("vscode_surface_split", 136375, 268376).
+golden_cost("vscode_side_effects", 114791, 247070).
+golden_cost("vscode_surface_split", 136375, 268391).
 golden_cost("want_checks", 148, 683).
 golden_cost("wfs_unknown_negated", 129, 650).
 golden_cost("why_base", 169, 730).
@@ -7101,11 +7101,11 @@ golden_rel("notebook_keyed", "undefined_premise[audit]", 14).
 golden_rel("notebook_keyed", "uses_builtin[$kernel]", 3).
 golden_rel("notebook_keyed", "writes_to[$kernel]", 35).
 golden_rel("notebook_ledger", "@other", 1).
-golden_rel("notebook_ledger", "@wit", 7296).
-golden_rel("notebook_ledger", "addressed_by[main]", 3689).
+golden_rel("notebook_ledger", "@wit", 7300).
+golden_rel("notebook_ledger", "addressed_by[main]", 3692).
 golden_rel("notebook_ledger", "alarm[main]", 2).
 golden_rel("notebook_ledger", "artifact_removed[main]", 450).
-golden_rel("notebook_ledger", "asserted_by[$kernel]", 15037).
+golden_rel("notebook_ledger", "asserted_by[$kernel]", 15042).
 golden_rel("notebook_ledger", "authority[main]", 5).
 golden_rel("notebook_ledger", "blocks[main]", 13).
 golden_rel("notebook_ledger", "blocks_cycle[audit]", 2).
@@ -7117,14 +7117,14 @@ golden_rel("notebook_ledger", "conclusion_tense[$kernel]", 66).
 golden_rel("notebook_ledger", "corrected[main]", 146).
 golden_rel("notebook_ledger", "corrected_unsettled[audit]", 2).
 golden_rel("notebook_ledger", "demands[main]", 1328).
-golden_rel("notebook_ledger", "derived_by[$kernel]", 7497).
+golden_rel("notebook_ledger", "derived_by[$kernel]", 7501).
 golden_rel("notebook_ledger", "dismissed[main]", 337).
 golden_rel("notebook_ledger", "documented_demand[main]", 4).
 golden_rel("notebook_ledger", "documented_kind[main]", 4).
 golden_rel("notebook_ledger", "edb[main]", 63).
 golden_rel("notebook_ledger", "finding[main]", 2602).
 golden_rel("notebook_ledger", "finding_action[main]", 21).
-golden_rel("notebook_ledger", "finding_note[main]", 2830).
+golden_rel("notebook_ledger", "finding_note[main]", 2831).
 golden_rel("notebook_ledger", "flow[main]", 4).
 golden_rel("notebook_ledger", "flows_to[main]", 4).
 golden_rel("notebook_ledger", "guardrail[main]", 16).
@@ -7147,15 +7147,15 @@ golden_rel("notebook_ledger", "ready[main]", 89).
 golden_rel("notebook_ledger", "ready_proven[main]", 82).
 golden_rel("notebook_ledger", "reason_len[main]", 63).
 golden_rel("notebook_ledger", "reason_shape[main]", 63).
-golden_rel("notebook_ledger", "recorded[main]", 2601).
+golden_rel("notebook_ledger", "recorded[main]", 2602).
 golden_rel("notebook_ledger", "removed_but_present[main]", 111).
 golden_rel("notebook_ledger", "removed_in[main]", 194).
 golden_rel("notebook_ledger", "reserved[main]", 37).
 golden_rel("notebook_ledger", "rule[$kernel]", 66).
 golden_rel("notebook_ledger", "rule_known[main]", 66).
 golden_rel("notebook_ledger", "sees[main]", 6).
-golden_rel("notebook_ledger", "settled[main]", 2513).
-golden_rel("notebook_ledger", "stale_repair[main]", 812).
+golden_rel("notebook_ledger", "settled[main]", 2514).
+golden_rel("notebook_ledger", "stale_repair[main]", 815).
 golden_rel("notebook_ledger", "stratum[main]", 10).
 golden_rel("notebook_ledger", "two_minds_extra[main]", 3).
 golden_rel("notebook_ledger", "undecided[main]", 1274).
@@ -12122,11 +12122,11 @@ golden_rel("rules_features", "stratum[main]", 10).
 golden_rel("rules_features", "uses_builtin[$kernel]", 13).
 golden_rel("rules_features", "writes_to[$kernel]", 49).
 golden_rel("rules_findings", "@other", 1).
-golden_rel("rules_findings", "@wit", 3120).
-golden_rel("rules_findings", "addressed_by[main]", 3689).
+golden_rel("rules_findings", "@wit", 3121).
+golden_rel("rules_findings", "addressed_by[main]", 3692).
 golden_rel("rules_findings", "alarm[main]", 2).
 golden_rel("rules_findings", "artifact_removed[main]", 450).
-golden_rel("rules_findings", "asserted_by[$kernel]", 14178).
+golden_rel("rules_findings", "asserted_by[$kernel]", 14183).
 golden_rel("rules_findings", "authority[main]", 5).
 golden_rel("rules_findings", "blocks[main]", 11).
 golden_rel("rules_findings", "blocks_reach[main]", 15).
@@ -12137,12 +12137,12 @@ golden_rel("rules_findings", "conclusion_tense[$kernel]", 56).
 golden_rel("rules_findings", "corrected[main]", 146).
 golden_rel("rules_findings", "corrected_unsettled[audit]", 2).
 golden_rel("rules_findings", "demands[main]", 1328).
-golden_rel("rules_findings", "derived_by[$kernel]", 3319).
+golden_rel("rules_findings", "derived_by[$kernel]", 3320).
 golden_rel("rules_findings", "dismissed[main]", 337).
 golden_rel("rules_findings", "edb[main]", 58).
 golden_rel("rules_findings", "finding[main]", 2602).
 golden_rel("rules_findings", "finding_action[main]", 21).
-golden_rel("rules_findings", "finding_note[main]", 2830).
+golden_rel("rules_findings", "finding_note[main]", 2831).
 golden_rel("rules_findings", "flow[main]", 4).
 golden_rel("rules_findings", "flows_to[main]", 4).
 golden_rel("rules_findings", "guardrail[main]", 16).
@@ -12161,13 +12161,13 @@ golden_rel("rules_findings", "proven[main]", 59).
 golden_rel("rules_findings", "reads_from[$kernel]", 61).
 golden_rel("rules_findings", "ready[main]", 89).
 golden_rel("rules_findings", "ready_proven[main]", 82).
-golden_rel("rules_findings", "recorded[main]", 2601).
+golden_rel("rules_findings", "recorded[main]", 2602).
 golden_rel("rules_findings", "removed_in[main]", 194).
 golden_rel("rules_findings", "reserved[main]", 37).
 golden_rel("rules_findings", "rule[$kernel]", 56).
 golden_rel("rules_findings", "rule_known[main]", 56).
 golden_rel("rules_findings", "sees[main]", 6).
-golden_rel("rules_findings", "settled[main]", 2513).
+golden_rel("rules_findings", "settled[main]", 2514).
 golden_rel("rules_findings", "stratum[main]", 10).
 golden_rel("rules_findings", "unproven[main]", 7).
 golden_rel("rules_findings", "uses_builtin[$kernel]", 4).
@@ -13190,9 +13190,9 @@ golden_rel("rules_untyped", "stratum[main]", 10).
 golden_rel("rules_untyped", "uses_builtin[$kernel]", 13).
 golden_rel("rules_untyped", "writes_to[$kernel]", 51).
 golden_rel("rules_worklist", "@other", 1).
-golden_rel("rules_worklist", "@wit", 1667).
+golden_rel("rules_worklist", "@wit", 1668).
 golden_rel("rules_worklist", "anything_unblocks[main]", 1).
-golden_rel("rules_worklist", "asserted_by[$kernel]", 2222).
+golden_rel("rules_worklist", "asserted_by[$kernel]", 2224).
 golden_rel("rules_worklist", "authority[main]", 5).
 golden_rel("rules_worklist", "blocked[audit]", 15).
 golden_rel("rules_worklist", "boot_rank[main]", 10).
@@ -13201,7 +13201,7 @@ golden_rel("rules_worklist", "concludes[$kernel]", 52).
 golden_rel("rules_worklist", "conclusion_lit[$kernel]", 52).
 golden_rel("rules_worklist", "conclusion_tense[$kernel]", 52).
 golden_rel("rules_worklist", "crossing[main]", 1).
-golden_rel("rules_worklist", "derived_by[$kernel]", 1682).
+golden_rel("rules_worklist", "derived_by[$kernel]", 1683).
 golden_rel("rules_worklist", "edb[main]", 51).
 golden_rel("rules_worklist", "flow[main]", 5).
 golden_rel("rules_worklist", "flows_to[main]", 6).
@@ -13226,7 +13226,7 @@ golden_rel("rules_worklist", "rule[$kernel]", 52).
 golden_rel("rules_worklist", "rule_known[main]", 52).
 golden_rel("rules_worklist", "sees[main]", 6).
 golden_rel("rules_worklist", "spawn_orphan[audit]", 275).
-golden_rel("rules_worklist", "stated_state[main]", 752).
+golden_rel("rules_worklist", "stated_state[main]", 753).
 golden_rel("rules_worklist", "stratum[main]", 10).
 golden_rel("rules_worklist", "takeable[main]", 208).
 golden_rel("rules_worklist", "unblocking_work[main]", 7).
@@ -13236,11 +13236,11 @@ golden_rel("rules_worklist", "uses_builtin[$kernel]", 3).
 golden_rel("rules_worklist", "waits_on[main]", 219).
 golden_rel("rules_worklist", "witness_absent[main]", 4).
 golden_rel("rules_worklist", "witness_in_atleast[main]", 8).
-golden_rel("rules_worklist", "work[main]", 753).
+golden_rel("rules_worklist", "work[main]", 754).
 golden_rel("rules_worklist", "work_closed_by[main]", 283).
 golden_rel("rules_worklist", "work_needs[main]", 118).
 golden_rel("rules_worklist", "work_spawned[main]", 275).
-golden_rel("rules_worklist", "work_state[main]", 752).
+golden_rel("rules_worklist", "work_state[main]", 753).
 golden_rel("rules_worklist", "work_state_kind[main]", 3).
 golden_rel("rules_worklist", "work_stateless[audit]", 1).
 golden_rel("rules_worklist", "writes_to[$kernel]", 52).
@@ -13593,7 +13593,8 @@ golden_rel("rules_js-answers", "@wit", 404).
 golden_rel("rules_js-answers", "agg_cell[$kernel]", 1).
 golden_rel("rules_js-answers", "agg_sealed[$kernel]", 1).
 golden_rel("rules_js-answers", "agg_tail[main]", 6).
-golden_rel("rules_js-answers", "asserted_by[$kernel]", 25).
+golden_rel("rules_js-answers", "asked_often[fixpointplan]", 14).
+golden_rel("rules_js-answers", "asserted_by[$kernel]", 39).
 golden_rel("rules_js-answers", "authority[main]", 21).
 golden_rel("rules_js-answers", "boot_rank[main]", 10).
 golden_rel("rules_js-answers", "concludes[$kernel]", 128).
@@ -13601,7 +13602,7 @@ golden_rel("rules_js-answers", "conclusion_lit[$kernel]", 128).
 golden_rel("rules_js-answers", "conclusion_tense[$kernel]", 128).
 golden_rel("rules_js-answers", "crossing[main]", 24).
 golden_rel("rules_js-answers", "derived_by[$kernel]", 430).
-golden_rel("rules_js-answers", "edb[main]", 42).
+golden_rel("rules_js-answers", "edb[main]", 43).
 golden_rel("rules_js-answers", "flow[main]", 21).
 golden_rel("rules_js-answers", "flows_to[main]", 32).
 golden_rel("rules_js-answers", "has_conclusion[$kernel]", 128).
@@ -19709,6 +19710,7 @@ golden_rel("lint_js", "api_spec_mark[main]", 2).
 golden_rel("lint_js", "api_table_root[main]", 545).
 golden_rel("lint_js", "api_whole_key[main]", 3).
 golden_rel("lint_js", "arrived_by[code]", 1924).
+golden_rel("lint_js", "asked_often[fixpointplan]", 14).
 golden_rel("lint_js", "at_an_end[main]", 2).
 golden_rel("lint_js", "attr_deferred[main]", 6).
 golden_rel("lint_js", "attr_deferred_unseen[audit]", 6).
@@ -19858,7 +19860,7 @@ golden_rel("lint_js", "deferred_attr[main]", 2).
 golden_rel("lint_js", "digit_char[main]", 11).
 golden_rel("lint_js", "e_eff[walk]", 1660).
 golden_rel("lint_js", "each_way[main]", 7).
-golden_rel("lint_js", "edb[main]", 531).
+golden_rel("lint_js", "edb[main]", 532).
 golden_rel("lint_js", "eff_alias[main]", 14).
 golden_rel("lint_js", "eff_bit[main]", 8).
 golden_rel("lint_js", "eff_bot[main]", 1).
@@ -20415,7 +20417,7 @@ golden_rel("lint_js", "un_mixed[main]", 7839).
 golden_rel("lint_js", "un_run[main]", 719).
 golden_rel("lint_js", "un_side[main]", 1770).
 golden_rel("lint_js", "undefined_premise[audit]", 42).
-golden_rel("lint_js", "unit_concludes[main]", 5616).
+golden_rel("lint_js", "unit_concludes[main]", 5617).
 golden_rel("lint_js", "unknown_because[main]", 4).
 golden_rel("lint_js", "unknown_type[main]", 5).
 golden_rel("lint_js", "uses_builtin[$kernel]", 1679).
@@ -20490,6 +20492,7 @@ golden_rel("lint_js_checks", "api_spec_mark[main]", 2).
 golden_rel("lint_js_checks", "api_table_root[main]", 545).
 golden_rel("lint_js_checks", "api_whole_key[main]", 3).
 golden_rel("lint_js_checks", "arrived_by[code]", 1924).
+golden_rel("lint_js_checks", "asked_often[fixpointplan]", 14).
 golden_rel("lint_js_checks", "at_an_end[main]", 2).
 golden_rel("lint_js_checks", "attr_deferred[main]", 6).
 golden_rel("lint_js_checks", "attr_deferred_unseen[audit]", 6).
@@ -20642,7 +20645,7 @@ golden_rel("lint_js_checks", "deferred_attr[main]", 2).
 golden_rel("lint_js_checks", "digit_char[main]", 11).
 golden_rel("lint_js_checks", "e_eff[walk]", 1660).
 golden_rel("lint_js_checks", "each_way[main]", 7).
-golden_rel("lint_js_checks", "edb[main]", 548).
+golden_rel("lint_js_checks", "edb[main]", 549).
 golden_rel("lint_js_checks", "eff_alias[main]", 14).
 golden_rel("lint_js_checks", "eff_bit[main]", 8).
 golden_rel("lint_js_checks", "eff_bot[main]", 1).
@@ -21211,7 +21214,7 @@ golden_rel("lint_js_checks", "un_mixed[main]", 7993).
 golden_rel("lint_js_checks", "un_run[main]", 755).
 golden_rel("lint_js_checks", "un_side[main]", 1872).
 golden_rel("lint_js_checks", "undefined_premise[audit]", 42).
-golden_rel("lint_js_checks", "unit_concludes[main]", 5616).
+golden_rel("lint_js_checks", "unit_concludes[main]", 5617).
 golden_rel("lint_js_checks", "unknown_because[main]", 4).
 golden_rel("lint_js_checks", "unknown_type[main]", 5).
 golden_rel("lint_js_checks", "uses_builtin[$kernel]", 1724).
@@ -21289,6 +21292,7 @@ golden_rel("lint_js_order", "api_spec_mark[main]", 2).
 golden_rel("lint_js_order", "api_table_root[main]", 545).
 golden_rel("lint_js_order", "api_whole_key[main]", 3).
 golden_rel("lint_js_order", "arrived_by[code]", 1924).
+golden_rel("lint_js_order", "asked_often[fixpointplan]", 14).
 golden_rel("lint_js_order", "at_an_end[main]", 2).
 golden_rel("lint_js_order", "attr_deferred[main]", 6).
 golden_rel("lint_js_order", "attr_deferred_unseen[audit]", 6).
@@ -21438,7 +21442,7 @@ golden_rel("lint_js_order", "deferred_attr[main]", 2).
 golden_rel("lint_js_order", "digit_char[main]", 11).
 golden_rel("lint_js_order", "e_eff[walk]", 1660).
 golden_rel("lint_js_order", "each_way[main]", 7).
-golden_rel("lint_js_order", "edb[main]", 532).
+golden_rel("lint_js_order", "edb[main]", 533).
 golden_rel("lint_js_order", "eff_alias[main]", 14).
 golden_rel("lint_js_order", "eff_bit[main]", 8).
 golden_rel("lint_js_order", "eff_bot[main]", 1).
@@ -21996,7 +22000,7 @@ golden_rel("lint_js_order", "un_mixed[main]", 8130).
 golden_rel("lint_js_order", "un_run[main]", 800).
 golden_rel("lint_js_order", "un_side[main]", 1994).
 golden_rel("lint_js_order", "undefined_premise[audit]", 42).
-golden_rel("lint_js_order", "unit_concludes[main]", 5616).
+golden_rel("lint_js_order", "unit_concludes[main]", 5617).
 golden_rel("lint_js_order", "unknown_because[main]", 4).
 golden_rel("lint_js_order", "unknown_type[main]", 5).
 golden_rel("lint_js_order", "uses_builtin[$kernel]", 1732).
@@ -23332,6 +23336,7 @@ golden_rel("lint_react", "api_spec_mark[main]", 2).
 golden_rel("lint_react", "api_table_root[main]", 545).
 golden_rel("lint_react", "api_whole_key[main]", 3).
 golden_rel("lint_react", "arrived_by[code]", 1924).
+golden_rel("lint_react", "asked_often[fixpointplan]", 14).
 golden_rel("lint_react", "at_an_end[main]", 2).
 golden_rel("lint_react", "attr[whatwg]", 4165).
 golden_rel("lint_react", "attr_deferred[main]", 6).
@@ -23488,7 +23493,7 @@ golden_rel("lint_react", "defines[whatwg]", 5356).
 golden_rel("lint_react", "digit_char[main]", 11).
 golden_rel("lint_react", "e_eff[walk]", 1660).
 golden_rel("lint_react", "each_way[main]", 7).
-golden_rel("lint_react", "edb[main]", 574).
+golden_rel("lint_react", "edb[main]", 575).
 golden_rel("lint_react", "eff_alias[main]", 14).
 golden_rel("lint_react", "eff_bit[main]", 8).
 golden_rel("lint_react", "eff_bot[main]", 1).
@@ -24120,7 +24125,7 @@ golden_rel("lint_react", "un_mixed[main]", 7955).
 golden_rel("lint_react", "un_run[main]", 741).
 golden_rel("lint_react", "un_side[main]", 1807).
 golden_rel("lint_react", "undefined_premise[audit]", 41).
-golden_rel("lint_react", "unit_concludes[main]", 5616).
+golden_rel("lint_react", "unit_concludes[main]", 5617).
 golden_rel("lint_react", "unknown_because[main]", 4).
 golden_rel("lint_react", "unknown_type[main]", 5).
 golden_rel("lint_react", "uses_builtin[$kernel]", 1767).
@@ -24497,6 +24502,7 @@ golden_rel("lint_rust", "@other", 145912).
 golden_rel("lint_rust", "agg_tail[main]", 16).
 golden_rel("lint_rust", "alarm[main]", 9).
 golden_rel("lint_rust", "arr_glue[main]", 2).
+golden_rel("lint_rust", "asked_often[fixpointplan]", 8).
 golden_rel("lint_rust", "asks_until[main]", 6).
 golden_rel("lint_rust", "authority[main]", 23).
 golden_rel("lint_rust", "boot_rank[main]", 10).
@@ -24600,7 +24606,7 @@ golden_rel("lint_rust", "cs_wildname[main]", 6).
 golden_rel("lint_rust", "cut[fixpointplan]", 1).
 golden_rel("lint_rust", "digit[main]", 10).
 golden_rel("lint_rust", "diverging_macro[main]", 4).
-golden_rel("lint_rust", "edb[main]", 346).
+golden_rel("lint_rust", "edb[main]", 347).
 golden_rel("lint_rust", "effect_call[main]", 44).
 golden_rel("lint_rust", "effect_family[main]", 8).
 golden_rel("lint_rust", "ex_and[main]", 9).
@@ -25003,6 +25009,7 @@ golden_rel("lint_rust_checks", "api_lower[main]", 26).
 golden_rel("lint_rust_checks", "api_none[main]", 76).
 golden_rel("lint_rust_checks", "arr_glue[main]", 2).
 golden_rel("lint_rust_checks", "as_text[main]", 8).
+golden_rel("lint_rust_checks", "asked_often[fixpointplan]", 8).
 golden_rel("lint_rust_checks", "asks_until[main]", 6).
 golden_rel("lint_rust_checks", "async_type[main]", 8).
 golden_rel("lint_rust_checks", "async_write[main]", 4).
@@ -25122,7 +25129,7 @@ golden_rel("lint_rust_checks", "cut[fixpointplan]", 1).
 golden_rel("lint_rust_checks", "did_read[main]", 2).
 golden_rel("lint_rust_checks", "digit[main]", 10).
 golden_rel("lint_rust_checks", "diverging_macro[main]", 4).
-golden_rel("lint_rust_checks", "edb[main]", 536).
+golden_rel("lint_rust_checks", "edb[main]", 537).
 golden_rel("lint_rust_checks", "effect[main]", 24).
 golden_rel("lint_rust_checks", "effect_call[main]", 44).
 golden_rel("lint_rust_checks", "effect_family[main]", 8).
@@ -25711,6 +25718,7 @@ golden_rel("lint_rust_std", "api_effect[main]", 192).
 golden_rel("lint_rust_std", "api_lower[main]", 26).
 golden_rel("lint_rust_std", "api_none[main]", 76).
 golden_rel("lint_rust_std", "arr_glue[main]", 2).
+golden_rel("lint_rust_std", "asked_often[fixpointplan]", 8).
 golden_rel("lint_rust_std", "asks_until[main]", 6).
 golden_rel("lint_rust_std", "authority[main]", 27).
 golden_rel("lint_rust_std", "bad_kind[main]", 2).
@@ -25820,7 +25828,7 @@ golden_rel("lint_rust_std", "ctor_kind[main]", 3).
 golden_rel("lint_rust_std", "cut[fixpointplan]", 1).
 golden_rel("lint_rust_std", "digit[main]", 10).
 golden_rel("lint_rust_std", "diverging_macro[main]", 4).
-golden_rel("lint_rust_std", "edb[main]", 497).
+golden_rel("lint_rust_std", "edb[main]", 498).
 golden_rel("lint_rust_std", "effect[main]", 24).
 golden_rel("lint_rust_std", "effect_call[main]", 44).
 golden_rel("lint_rust_std", "effect_family[main]", 8).
@@ -27273,6 +27281,7 @@ golden_rel("lint_web_js", "api_spec_mark[main]", 2).
 golden_rel("lint_web_js", "api_table_root[main]", 545).
 golden_rel("lint_web_js", "api_whole_key[main]", 3).
 golden_rel("lint_web_js", "arrived_by[code]", 1924).
+golden_rel("lint_web_js", "asked_often[fixpointplan]", 14).
 golden_rel("lint_web_js", "at_an_end[main]", 2).
 golden_rel("lint_web_js", "attr_deferred[main]", 6).
 golden_rel("lint_web_js", "attr_deferred_unseen[audit]", 6).
@@ -27426,7 +27435,7 @@ golden_rel("lint_web_js", "dns_depth[main]", 1).
 golden_rel("lint_web_js", "dns_local[main]", 2).
 golden_rel("lint_web_js", "e_eff[walk]", 1660).
 golden_rel("lint_web_js", "each_way[main]", 7).
-golden_rel("lint_web_js", "edb[main]", 554).
+golden_rel("lint_web_js", "edb[main]", 555).
 golden_rel("lint_web_js", "eff_alias[main]", 14).
 golden_rel("lint_web_js", "eff_bit[main]", 8).
 golden_rel("lint_web_js", "eff_bot[main]", 1).
@@ -28018,7 +28027,7 @@ golden_rel("lint_web_js", "un_mixed[main]", 8238).
 golden_rel("lint_web_js", "un_run[main]", 756).
 golden_rel("lint_web_js", "un_side[main]", 1801).
 golden_rel("lint_web_js", "undefined_premise[audit]", 97).
-golden_rel("lint_web_js", "unit_concludes[main]", 5616).
+golden_rel("lint_web_js", "unit_concludes[main]", 5617).
 golden_rel("lint_web_js", "unknown_because[main]", 4).
 golden_rel("lint_web_js", "unknown_type[main]", 5).
 golden_rel("lint_web_js", "url_str[main]", 2).
@@ -28054,6 +28063,7 @@ golden_rel("lint_web_rust", "addr_text[main]", 2).
 golden_rel("lint_web_rust", "agg_tail[main]", 16).
 golden_rel("lint_web_rust", "alarm[main]", 9).
 golden_rel("lint_web_rust", "arr_glue[main]", 2).
+golden_rel("lint_web_rust", "asked_often[fixpointplan]", 8).
 golden_rel("lint_web_rust", "asks_until[main]", 6).
 golden_rel("lint_web_rust", "authority[main]", 23).
 golden_rel("lint_web_rust", "boot_rank[main]", 10).
@@ -28161,7 +28171,7 @@ golden_rel("lint_web_rust", "digit[main]", 10).
 golden_rel("lint_web_rust", "diverging_macro[main]", 4).
 golden_rel("lint_web_rust", "dns_depth[main]", 1).
 golden_rel("lint_web_rust", "dns_local[main]", 2).
-golden_rel("lint_web_rust", "edb[main]", 367).
+golden_rel("lint_web_rust", "edb[main]", 368).
 golden_rel("lint_web_rust", "effect_call[main]", 44).
 golden_rel("lint_web_rust", "effect_family[main]", 8).
 golden_rel("lint_web_rust", "ex_and[main]", 9).
@@ -38687,7 +38697,7 @@ golden_rel("agg_precise_scale", "uses_builtin[$kernel]", 7).
 golden_rel("agg_precise_scale", "writes_to[$kernel]", 37).
 golden_rel("agg_proofs", "@other", 1).
 golden_rel("agg_proofs", "@wit", 3841).
-golden_rel("agg_proofs", "addressed_by[main]", 3689).
+golden_rel("agg_proofs", "addressed_by[main]", 3692).
 golden_rel("agg_proofs", "agg_check_file[main]", 312).
 golden_rel("agg_proofs", "agg_kind[main]", 14).
 golden_rel("agg_proofs", "agg_kind_note[main]", 14).
@@ -38698,7 +38708,7 @@ golden_rel("agg_proofs", "algebra_known[main]", 9).
 golden_rel("agg_proofs", "algebra_note[main]", 9).
 golden_rel("agg_proofs", "algebra_permits_recursion[main]", 6).
 golden_rel("agg_proofs", "artifact_removed[main]", 450).
-golden_rel("agg_proofs", "asserted_by[$kernel]", 24560).
+golden_rel("agg_proofs", "asserted_by[$kernel]", 24565).
 golden_rel("agg_proofs", "authority[main]", 5).
 golden_rel("agg_proofs", "blocker_kind[main]", 2).
 golden_rel("agg_proofs", "blocks[main]", 11).
@@ -38722,7 +38732,7 @@ golden_rel("agg_proofs", "derived_by[$kernel]", 3880).
 golden_rel("agg_proofs", "dismissed[main]", 337).
 golden_rel("agg_proofs", "edb[main]", 108).
 golden_rel("agg_proofs", "finding[main]", 2602).
-golden_rel("agg_proofs", "finding_note[main]", 2830).
+golden_rel("agg_proofs", "finding_note[main]", 2831).
 golden_rel("agg_proofs", "flow[main]", 6).
 golden_rel("agg_proofs", "flows_to[main]", 6).
 golden_rel("agg_proofs", "guardrail[main]", 16).
@@ -38757,7 +38767,7 @@ golden_rel("agg_proofs", "proves_work[main]", 73).
 golden_rel("agg_proofs", "reads_from[$kernel]", 192).
 golden_rel("agg_proofs", "reason_is_work[main]", 1).
 golden_rel("agg_proofs", "reason_not_work[main]", 2).
-golden_rel("agg_proofs", "recorded[main]", 2601).
+golden_rel("agg_proofs", "recorded[main]", 2602).
 golden_rel("agg_proofs", "recursion_proved[main]", 6).
 golden_rel("agg_proofs", "recursive_class[main]", 5).
 golden_rel("agg_proofs", "refusal_proved[main]", 5).
@@ -47114,6 +47124,7 @@ golden_rel("checks_js", "asked[walk]", 17).
 golden_rel("checks_js", "asked_far[walk]", 13).
 golden_rel("checks_js", "asked_itself[check]", 1).
 golden_rel("checks_js", "asked_of[walk]", 86).
+golden_rel("checks_js", "asked_often[fixpointplan]", 14).
 golden_rel("checks_js", "asked_param[walk]", 25).
 golden_rel("checks_js", "asked_there[check]", 5).
 golden_rel("checks_js", "asked_true[walk]", 29).
@@ -47434,7 +47445,7 @@ golden_rel("checks_js", "each_of[check]", 4).
 golden_rel("checks_js", "each_waited[walk]", 2).
 golden_rel("checks_js", "each_waits[check]", 6).
 golden_rel("checks_js", "each_way[main]", 7).
-golden_rel("checks_js", "edb[main]", 509).
+golden_rel("checks_js", "edb[main]", 510).
 golden_rel("checks_js", "eff_above[code]", 8).
 golden_rel("checks_js", "eff_alias[main]", 14).
 golden_rel("checks_js", "eff_below[code]", 8).
@@ -49309,7 +49320,7 @@ golden_rel("checks_js", "undefined_premise[audit]", 134).
 golden_rel("checks_js", "under[check]", 44).
 golden_rel("checks_js", "under_test[gate]", 17).
 golden_rel("checks_js", "unhandled[error]", 9).
-golden_rel("checks_js", "unit_concludes[main]", 5616).
+golden_rel("checks_js", "unit_concludes[main]", 5617).
 golden_rel("checks_js", "unknown_at[walk]", 12).
 golden_rel("checks_js", "unknown_because[main]", 4).
 golden_rel("checks_js", "unknown_below[effect]", 29).
@@ -49503,6 +49514,7 @@ golden_rel("checks_rust", "aside[check]", 6).
 golden_rel("checks_rust", "asked[check]", 3).
 golden_rel("checks_rust", "asked_field[rust]", 34).
 golden_rel("checks_rust", "asked_name[code]", 719).
+golden_rel("checks_rust", "asked_often[fixpointplan]", 8).
 golden_rel("checks_rust", "asks_for[code]", 27).
 golden_rel("checks_rust", "asks_how[rust]", 238).
 golden_rel("checks_rust", "asks_later[error]", 1).
@@ -49676,7 +49688,7 @@ golden_rel("checks_rust", "dv_ty[rust]", 21).
 golden_rel("checks_rust", "each_on[rust]", 6).
 golden_rel("checks_rust", "each_part[rust]", 8).
 golden_rel("checks_rust", "early[error]", 15).
-golden_rel("checks_rust", "edb[main]", 456).
+golden_rel("checks_rust", "edb[main]", 457).
 golden_rel("checks_rust", "edge[tree]", 3083).
 golden_rel("checks_rust", "effect[main]", 24).
 golden_rel("checks_rust", "effect_call[main]", 44).
@@ -51686,6 +51698,7 @@ golden_rel("concat_value", "asked[walk]", 4).
 golden_rel("concat_value", "asked_far[walk]", 68).
 golden_rel("concat_value", "asked_lit[walk]", 4).
 golden_rel("concat_value", "asked_of[walk]", 18).
+golden_rel("concat_value", "asked_often[fixpointplan]", 14).
 golden_rel("concat_value", "asked_param[walk]", 3).
 golden_rel("concat_value", "asked_true[walk]", 2).
 golden_rel("concat_value", "asked_what[walk]", 68).
@@ -51862,7 +51875,7 @@ golden_rel("concat_value", "does_few[walk]", 18).
 golden_rel("concat_value", "does_lit[walk]", 4).
 golden_rel("concat_value", "dropped[walk]", 3).
 golden_rel("concat_value", "each_way[main]", 7).
-golden_rel("concat_value", "edb[main]", 368).
+golden_rel("concat_value", "edb[main]", 369).
 golden_rel("concat_value", "eff_alias[main]", 14).
 golden_rel("concat_value", "eff_bit[main]", 8).
 golden_rel("concat_value", "eff_bot[main]", 1).
@@ -53278,6 +53291,7 @@ golden_rel("crates_derive", "asked_by_lib[rust]", 28).
 golden_rel("crates_derive", "asked_field[rust]", 3).
 golden_rel("crates_derive", "asked_inside[rust]", 2).
 golden_rel("crates_derive", "asked_name[code]", 114).
+golden_rel("crates_derive", "asked_often[fixpointplan]", 8).
 golden_rel("crates_derive", "asks_for[code]", 1).
 golden_rel("crates_derive", "asks_how[rust]", 17).
 golden_rel("crates_derive", "asks_of[rust]", 17).
@@ -53388,7 +53402,7 @@ golden_rel("crates_derive", "dyn_node[rust]", 1).
 golden_rel("crates_derive", "dyn_ty[rust]", 1).
 golden_rel("crates_derive", "each_on[rust]", 2).
 golden_rel("crates_derive", "each_part[rust]", 2).
-golden_rel("crates_derive", "edb[main]", 368).
+golden_rel("crates_derive", "edb[main]", 369).
 golden_rel("crates_derive", "edge[tree]", 502).
 golden_rel("crates_derive", "effect[main]", 24).
 golden_rel("crates_derive", "effect_call[main]", 44).
@@ -61034,6 +61048,7 @@ golden_rel("gates_rust", "array[type]", 2).
 golden_rel("gates_rust", "array[value]", 2).
 golden_rel("gates_rust", "asked_by_lib[rust]", 10).
 golden_rel("gates_rust", "asked_inside[rust]", 8).
+golden_rel("gates_rust", "asked_often[fixpointplan]", 8).
 golden_rel("gates_rust", "asks_how[rust]", 9).
 golden_rel("gates_rust", "asks_of[rust]", 9).
 golden_rel("gates_rust", "assign[value]", 5).
@@ -61094,7 +61109,7 @@ golden_rel("gates_rust", "denoted[rust]", 21).
 golden_rel("gates_rust", "denotes[rust]", 21).
 golden_rel("gates_rust", "derefs_to_sort[rust]", 3).
 golden_rel("gates_rust", "dv_ty[rust]", 1).
-golden_rel("gates_rust", "edb[main]", 274).
+golden_rel("gates_rust", "edb[main]", 275).
 golden_rel("gates_rust", "edge[tree]", 182).
 golden_rel("gates_rust", "elem_in[rust]", 4).
 golden_rel("gates_rust", "ends[tree]", 3).
@@ -71383,6 +71398,7 @@ golden_rel("js_api_effects", "as_param[walk]", 17).
 golden_rel("js_api_effects", "asked_far[walk]", 4).
 golden_rel("js_api_effects", "asked_lit[walk]", 2).
 golden_rel("js_api_effects", "asked_of[walk]", 21).
+golden_rel("js_api_effects", "asked_often[fixpointplan]", 14).
 golden_rel("js_api_effects", "asked_outside[walk]", 2).
 golden_rel("js_api_effects", "asked_param[walk]", 2).
 golden_rel("js_api_effects", "asked_what[walk]", 4).
@@ -71543,7 +71559,7 @@ golden_rel("js_api_effects", "e_eff[walk]", 1660).
 golden_rel("js_api_effects", "e_made[walk]", 19).
 golden_rel("js_api_effects", "e_root[walk]", 43).
 golden_rel("js_api_effects", "each_way[main]", 7).
-golden_rel("js_api_effects", "edb[main]", 412).
+golden_rel("js_api_effects", "edb[main]", 413).
 golden_rel("js_api_effects", "eff_alias[main]", 14).
 golden_rel("js_api_effects", "eff_bit[main]", 8).
 golden_rel("js_api_effects", "eff_bot[main]", 1).
@@ -72521,6 +72537,7 @@ golden_rel("js_assign_order", "arm_under[code]", 8).
 golden_rel("js_assign_order", "arrived_by[code]", 1924).
 golden_rel("js_assign_order", "as_param[walk]", 14).
 golden_rel("js_assign_order", "asked_of[walk]", 33).
+golden_rel("js_assign_order", "asked_often[fixpointplan]", 14).
 golden_rel("js_assign_order", "asked_outside[walk]", 11).
 golden_rel("js_assign_order", "asked_param[walk]", 5).
 golden_rel("js_assign_order", "asked_true[walk]", 4).
@@ -72706,7 +72723,7 @@ golden_rel("js_assign_order", "dropped[walk]", 20).
 golden_rel("js_assign_order", "dropped_call[code]", 5).
 golden_rel("js_assign_order", "each_of[walk]", 2).
 golden_rel("js_assign_order", "each_way[main]", 7).
-golden_rel("js_assign_order", "edb[main]", 366).
+golden_rel("js_assign_order", "edb[main]", 367).
 golden_rel("js_assign_order", "eff_alias[main]", 14).
 golden_rel("js_assign_order", "eff_bit[main]", 8).
 golden_rel("js_assign_order", "eff_bot[main]", 1).
@@ -73653,7 +73670,7 @@ golden_rel("js_assign_order", "unary[value]", 1).
 golden_rel("js_assign_order", "unbound[walk]", 7).
 golden_rel("js_assign_order", "undef_binder[code]", 1).
 golden_rel("js_assign_order", "undefined_premise[audit]", 56).
-golden_rel("js_assign_order", "unit_concludes[main]", 5616).
+golden_rel("js_assign_order", "unit_concludes[main]", 5617).
 golden_rel("js_assign_order", "unknown_at[walk]", 4).
 golden_rel("js_assign_order", "unknown_because[main]", 4).
 golden_rel("js_assign_order", "unknown_call[code]", 4).
@@ -73819,6 +73836,7 @@ golden_rel("js_bundles", "as_param[walk]", 110).
 golden_rel("js_bundles", "asked[walk]", 36).
 golden_rel("js_bundles", "asked_far[walk]", 7).
 golden_rel("js_bundles", "asked_of[walk]", 12).
+golden_rel("js_bundles", "asked_often[fixpointplan]", 14).
 golden_rel("js_bundles", "asked_outside[walk]", 24).
 golden_rel("js_bundles", "asked_param[walk]", 24).
 golden_rel("js_bundles", "asked_true[walk]", 9).
@@ -74063,7 +74081,7 @@ golden_rel("js_bundles", "e_eff[walk]", 1660).
 golden_rel("js_bundles", "e_made[walk]", 4).
 golden_rel("js_bundles", "e_root[walk]", 15).
 golden_rel("js_bundles", "each_way[main]", 7).
-golden_rel("js_bundles", "edb[main]", 467).
+golden_rel("js_bundles", "edb[main]", 468).
 golden_rel("js_bundles", "eff_above[code]", 11).
 golden_rel("js_bundles", "eff_alias[main]", 14).
 golden_rel("js_bundles", "eff_below[code]", 11).
@@ -75601,6 +75619,7 @@ golden_rel("js_by_call", "asked_far[walk]", 10).
 golden_rel("js_by_call", "asked_in_place[walk]", 7).
 golden_rel("js_by_call", "asked_lit[walk]", 3).
 golden_rel("js_by_call", "asked_of[walk]", 24).
+golden_rel("js_by_call", "asked_often[fixpointplan]", 14).
 golden_rel("js_by_call", "asked_outside[walk]", 32).
 golden_rel("js_by_call", "asked_param[walk]", 51).
 golden_rel("js_by_call", "asked_true[walk]", 14).
@@ -75949,7 +75968,7 @@ golden_rel("js_by_call", "ea_of[walk]", 2).
 golden_rel("js_by_call", "each_asked[walk]", 4).
 golden_rel("js_by_call", "each_put[walk]", 2).
 golden_rel("js_by_call", "each_way[main]", 7).
-golden_rel("js_by_call", "edb[main]", 487).
+golden_rel("js_by_call", "edb[main]", 488).
 golden_rel("js_by_call", "eff_above[code]", 24).
 golden_rel("js_by_call", "eff_alias[main]", 14).
 golden_rel("js_by_call", "eff_below[code]", 24).
@@ -77810,7 +77829,7 @@ golden_rel("js_by_call", "under_name[walk]", 3).
 golden_rel("js_by_call", "under_param[walk]", 11).
 golden_rel("js_by_call", "under_ring[walk]", 41).
 golden_rel("js_by_call", "under_test[gate]", 13).
-golden_rel("js_by_call", "unit_concludes[main]", 5616).
+golden_rel("js_by_call", "unit_concludes[main]", 5617).
 golden_rel("js_by_call", "unknown_at[walk]", 8).
 golden_rel("js_by_call", "unknown_because[main]", 4).
 golden_rel("js_by_call", "unknown_below[effect]", 16).
@@ -78095,6 +78114,7 @@ golden_rel("js_by_name", "asked_far[walk]", 67).
 golden_rel("js_by_name", "asked_in_place[walk]", 12).
 golden_rel("js_by_name", "asked_lit[walk]", 23).
 golden_rel("js_by_name", "asked_of[walk]", 143).
+golden_rel("js_by_name", "asked_often[fixpointplan]", 14).
 golden_rel("js_by_name", "asked_outside[walk]", 91).
 golden_rel("js_by_name", "asked_param[walk]", 135).
 golden_rel("js_by_name", "asked_true[walk]", 61).
@@ -78508,7 +78528,7 @@ golden_rel("js_by_name", "ea_of[walk]", 13).
 golden_rel("js_by_name", "each_call[code]", 3).
 golden_rel("js_by_name", "each_of[walk]", 9).
 golden_rel("js_by_name", "each_way[main]", 7).
-golden_rel("js_by_name", "edb[main]", 506).
+golden_rel("js_by_name", "edb[main]", 507).
 golden_rel("js_by_name", "eff_above[code]", 64).
 golden_rel("js_by_name", "eff_alias[main]", 14).
 golden_rel("js_by_name", "eff_below[code]", 64).
@@ -80784,7 +80804,7 @@ golden_rel("js_by_name", "under_ring[walk]", 101).
 golden_rel("js_by_name", "under_test[gate]", 86).
 golden_rel("js_by_name", "union_part[code]", 1).
 golden_rel("js_by_name", "union_type[code]", 1).
-golden_rel("js_by_name", "unit_concludes[main]", 5616).
+golden_rel("js_by_name", "unit_concludes[main]", 5617).
 golden_rel("js_by_name", "unknown_at[walk]", 28).
 golden_rel("js_by_name", "unknown_because[main]", 4).
 golden_rel("js_by_name", "unknown_below[effect]", 67).
@@ -81054,6 +81074,7 @@ golden_rel("js_by_object", "asked_far[walk]", 3).
 golden_rel("js_by_object", "asked_in_place[walk]", 12).
 golden_rel("js_by_object", "asked_lit[walk]", 1).
 golden_rel("js_by_object", "asked_of[walk]", 22).
+golden_rel("js_by_object", "asked_often[fixpointplan]", 14).
 golden_rel("js_by_object", "asked_outside[walk]", 41).
 golden_rel("js_by_object", "asked_param[walk]", 42).
 golden_rel("js_by_object", "asked_true[walk]", 3).
@@ -81373,7 +81394,7 @@ golden_rel("js_by_object", "e_eff[walk]", 1660).
 golden_rel("js_by_object", "e_made[walk]", 15).
 golden_rel("js_by_object", "e_root[walk]", 37).
 golden_rel("js_by_object", "each_way[main]", 7).
-golden_rel("js_by_object", "edb[main]", 505).
+golden_rel("js_by_object", "edb[main]", 506).
 golden_rel("js_by_object", "eff_above[code]", 19).
 golden_rel("js_by_object", "eff_alias[main]", 14).
 golden_rel("js_by_object", "eff_below[code]", 19).
@@ -83086,7 +83107,7 @@ golden_rel("js_by_object", "under_name[walk]", 1).
 golden_rel("js_by_object", "under_param[walk]", 2).
 golden_rel("js_by_object", "under_ring[walk]", 23).
 golden_rel("js_by_object", "under_test[gate]", 5).
-golden_rel("js_by_object", "unit_concludes[main]", 5616).
+golden_rel("js_by_object", "unit_concludes[main]", 5617).
 golden_rel("js_by_object", "unknown_because[main]", 4).
 golden_rel("js_by_object", "unknown_below[effect]", 5).
 golden_rel("js_by_object", "unknown_depth[effect]", 4).
@@ -83318,6 +83339,7 @@ golden_rel("js_by_table", "asked[walk]", 74).
 golden_rel("js_by_table", "asked_far[walk]", 4).
 golden_rel("js_by_table", "asked_in_place[walk]", 7).
 golden_rel("js_by_table", "asked_of[walk]", 40).
+golden_rel("js_by_table", "asked_often[fixpointplan]", 14).
 golden_rel("js_by_table", "asked_outside[walk]", 34).
 golden_rel("js_by_table", "asked_param[walk]", 11).
 golden_rel("js_by_table", "asked_true[walk]", 3).
@@ -83609,7 +83631,7 @@ golden_rel("js_by_table", "e_root[walk]", 48).
 golden_rel("js_by_table", "ea_jobs[walk]", 1).
 golden_rel("js_by_table", "ea_of[walk]", 1).
 golden_rel("js_by_table", "each_way[main]", 7).
-golden_rel("js_by_table", "edb[main]", 488).
+golden_rel("js_by_table", "edb[main]", 489).
 golden_rel("js_by_table", "eff_above[code]", 6).
 golden_rel("js_by_table", "eff_alias[main]", 14).
 golden_rel("js_by_table", "eff_below[code]", 6).
@@ -85160,7 +85182,7 @@ golden_rel("js_by_table", "under_name[walk]", 4).
 golden_rel("js_by_table", "under_param[walk]", 10).
 golden_rel("js_by_table", "under_ring[walk]", 20).
 golden_rel("js_by_table", "under_test[gate]", 4).
-golden_rel("js_by_table", "unit_concludes[main]", 5616).
+golden_rel("js_by_table", "unit_concludes[main]", 5617).
 golden_rel("js_by_table", "unknown_at[walk]", 2).
 golden_rel("js_by_table", "unknown_because[main]", 4).
 golden_rel("js_by_table", "unknown_below[effect]", 4).
@@ -85354,6 +85376,7 @@ golden_rel("js_callers_by_name", "array_elem[flow]", 2).
 golden_rel("js_callers_by_name", "arrived_by[code]", 1924).
 golden_rel("js_callers_by_name", "as_param[walk]", 12).
 golden_rel("js_callers_by_name", "asked[walk]", 2).
+golden_rel("js_callers_by_name", "asked_often[fixpointplan]", 14).
 golden_rel("js_callers_by_name", "asked_param[walk]", 1).
 golden_rel("js_callers_by_name", "asker[walk]", 6).
 golden_rel("js_callers_by_name", "asks_at[walk]", 2).
@@ -85525,7 +85548,7 @@ golden_rel("js_callers_by_name", "e_made[walk]", 2).
 golden_rel("js_callers_by_name", "e_root[walk]", 5).
 golden_rel("js_callers_by_name", "each_call[code]", 1).
 golden_rel("js_callers_by_name", "each_way[main]", 7).
-golden_rel("js_callers_by_name", "edb[main]", 487).
+golden_rel("js_callers_by_name", "edb[main]", 488).
 golden_rel("js_callers_by_name", "eff_above[code]", 1).
 golden_rel("js_callers_by_name", "eff_alias[main]", 14).
 golden_rel("js_callers_by_name", "eff_below[code]", 1).
@@ -86670,6 +86693,7 @@ golden_rel("js_concurrency", "asked_anew[task]", 1).
 golden_rel("js_concurrency", "asked_far[walk]", 56).
 golden_rel("js_concurrency", "asked_lit[walk]", 2).
 golden_rel("js_concurrency", "asked_of[walk]", 258).
+golden_rel("js_concurrency", "asked_often[fixpointplan]", 14).
 golden_rel("js_concurrency", "asked_outside[walk]", 35).
 golden_rel("js_concurrency", "asked_param[walk]", 103).
 golden_rel("js_concurrency", "asked_true[walk]", 67).
@@ -86987,7 +87011,7 @@ golden_rel("js_concurrency", "e_made[walk]", 116).
 golden_rel("js_concurrency", "e_root[walk]", 181).
 golden_rel("js_concurrency", "each_of[walk]", 4).
 golden_rel("js_concurrency", "each_way[main]", 7).
-golden_rel("js_concurrency", "edb[main]", 490).
+golden_rel("js_concurrency", "edb[main]", 491).
 golden_rel("js_concurrency", "eff_above[code]", 59).
 golden_rel("js_concurrency", "eff_alias[main]", 14).
 golden_rel("js_concurrency", "eff_below[code]", 59).
@@ -88987,6 +89011,7 @@ golden_rel("js_deadcode", "arrived_by[code]", 1924).
 golden_rel("js_deadcode", "as_param[walk]", 21).
 golden_rel("js_deadcode", "asked[walk]", 4).
 golden_rel("js_deadcode", "asked_far[walk]", 1).
+golden_rel("js_deadcode", "asked_often[fixpointplan]", 14).
 golden_rel("js_deadcode", "asked_param[walk]", 1).
 golden_rel("js_deadcode", "asked_true[walk]", 2).
 golden_rel("js_deadcode", "asked_what[walk]", 1).
@@ -89174,7 +89199,7 @@ golden_rel("js_deadcode", "direct[walk]", 4).
 golden_rel("js_deadcode", "does[walk]", 34).
 golden_rel("js_deadcode", "e_eff[walk]", 1660).
 golden_rel("js_deadcode", "each_way[main]", 7).
-golden_rel("js_deadcode", "edb[main]", 462).
+golden_rel("js_deadcode", "edb[main]", 463).
 golden_rel("js_deadcode", "eff_above[code]", 2).
 golden_rel("js_deadcode", "eff_alias[main]", 14).
 golden_rel("js_deadcode", "eff_below[code]", 2).
@@ -90341,6 +90366,7 @@ golden_rel("js_default_export", "arm_param[walk]", 7).
 golden_rel("js_default_export", "arrived_by[code]", 1924).
 golden_rel("js_default_export", "as_param[walk]", 7).
 golden_rel("js_default_export", "asked[walk]", 6).
+golden_rel("js_default_export", "asked_often[fixpointplan]", 14).
 golden_rel("js_default_export", "asker[walk]", 18).
 golden_rel("js_default_export", "assign[value]", 20).
 golden_rel("js_default_export", "assign_op[code]", 6).
@@ -90513,7 +90539,7 @@ golden_rel("js_default_export", "dx_placed[main]", 18).
 golden_rel("js_default_export", "dx_runs[main]", 18).
 golden_rel("js_default_export", "dx_site[main]", 18).
 golden_rel("js_default_export", "each_way[main]", 7).
-golden_rel("js_default_export", "edb[main]", 364).
+golden_rel("js_default_export", "edb[main]", 365).
 golden_rel("js_default_export", "eff_alias[main]", 14).
 golden_rel("js_default_export", "eff_bit[main]", 8).
 golden_rel("js_default_export", "eff_bot[main]", 1).
@@ -91557,6 +91583,7 @@ golden_rel("js_definitions_globals", "array_elem[flow]", 2).
 golden_rel("js_definitions_globals", "arrived_by[code]", 1924).
 golden_rel("js_definitions_globals", "as_param[walk]", 18).
 golden_rel("js_definitions_globals", "asked[walk]", 3).
+golden_rel("js_definitions_globals", "asked_often[fixpointplan]", 14).
 golden_rel("js_definitions_globals", "asked_param[walk]", 5).
 golden_rel("js_definitions_globals", "asker[walk]", 10).
 golden_rel("js_definitions_globals", "asks_at[walk]", 2).
@@ -91749,7 +91776,7 @@ golden_rel("js_definitions_globals", "e_eff[walk]", 1660).
 golden_rel("js_definitions_globals", "e_made[walk]", 6).
 golden_rel("js_definitions_globals", "e_root[walk]", 7).
 golden_rel("js_definitions_globals", "each_way[main]", 7).
-golden_rel("js_definitions_globals", "edb[main]", 486).
+golden_rel("js_definitions_globals", "edb[main]", 487).
 golden_rel("js_definitions_globals", "eff_above[code]", 2).
 golden_rel("js_definitions_globals", "eff_alias[main]", 14).
 golden_rel("js_definitions_globals", "eff_below[code]", 2).
@@ -93020,6 +93047,7 @@ golden_rel("js_emitters", "asked[walk]", 27).
 golden_rel("js_emitters", "asked_again[walk]", 10).
 golden_rel("js_emitters", "asked_far[walk]", 2).
 golden_rel("js_emitters", "asked_of[walk]", 16).
+golden_rel("js_emitters", "asked_often[fixpointplan]", 14).
 golden_rel("js_emitters", "asked_outside[walk]", 26).
 golden_rel("js_emitters", "asked_param[walk]", 70).
 golden_rel("js_emitters", "asked_true[walk]", 27).
@@ -93357,7 +93385,7 @@ golden_rel("js_emitters", "e_root[walk]", 103).
 golden_rel("js_emitters", "ea_jobs[walk]", 1).
 golden_rel("js_emitters", "ea_of[walk]", 1).
 golden_rel("js_emitters", "each_way[main]", 7).
-golden_rel("js_emitters", "edb[main]", 467).
+golden_rel("js_emitters", "edb[main]", 468).
 golden_rel("js_emitters", "eff_above[code]", 65).
 golden_rel("js_emitters", "eff_alias[main]", 14).
 golden_rel("js_emitters", "eff_below[code]", 65).
@@ -95443,6 +95471,7 @@ golden_rel("js_errors", "as_param[walk]", 90).
 golden_rel("js_errors", "asked[walk]", 1).
 golden_rel("js_errors", "asked_far[walk]", 16).
 golden_rel("js_errors", "asked_of[walk]", 11).
+golden_rel("js_errors", "asked_often[fixpointplan]", 14).
 golden_rel("js_errors", "asked_outside[walk]", 8).
 golden_rel("js_errors", "asked_param[walk]", 18).
 golden_rel("js_errors", "asked_true[walk]", 6).
@@ -95663,7 +95692,7 @@ golden_rel("js_errors", "e_eff[walk]", 1660).
 golden_rel("js_errors", "e_made[walk]", 24).
 golden_rel("js_errors", "e_root[walk]", 41).
 golden_rel("js_errors", "each_way[main]", 7).
-golden_rel("js_errors", "edb[main]", 466).
+golden_rel("js_errors", "edb[main]", 467).
 golden_rel("js_errors", "eff_above[code]", 4).
 golden_rel("js_errors", "eff_alias[main]", 14).
 golden_rel("js_errors", "eff_below[code]", 4).
@@ -97012,6 +97041,7 @@ golden_rel("js_es_effects", "array_elem[flow]", 1).
 golden_rel("js_es_effects", "arrived_by[code]", 1924).
 golden_rel("js_es_effects", "as_param[walk]", 46).
 golden_rel("js_es_effects", "asked[walk]", 11).
+golden_rel("js_es_effects", "asked_often[fixpointplan]", 14).
 golden_rel("js_es_effects", "asked_outside[walk]", 6).
 golden_rel("js_es_effects", "asked_param[walk]", 2).
 golden_rel("js_es_effects", "asker[walk]", 40).
@@ -97163,7 +97193,7 @@ golden_rel("js_es_effects", "e_eff[walk]", 1660).
 golden_rel("js_es_effects", "e_made[walk]", 27).
 golden_rel("js_es_effects", "e_root[walk]", 41).
 golden_rel("js_es_effects", "each_way[main]", 7).
-golden_rel("js_es_effects", "edb[main]", 412).
+golden_rel("js_es_effects", "edb[main]", 413).
 golden_rel("js_es_effects", "eff_alias[main]", 14).
 golden_rel("js_es_effects", "eff_bit[main]", 8).
 golden_rel("js_es_effects", "eff_bot[main]", 1).
@@ -98189,6 +98219,7 @@ golden_rel("js_fields", "arrived_by[code]", 1924).
 golden_rel("js_fields", "as_param[walk]", 37).
 golden_rel("js_fields", "asked_far[walk]", 12).
 golden_rel("js_fields", "asked_lit[walk]", 1).
+golden_rel("js_fields", "asked_often[fixpointplan]", 14).
 golden_rel("js_fields", "asked_param[walk]", 2).
 golden_rel("js_fields", "asked_what[walk]", 12).
 golden_rel("js_fields", "asker[walk]", 6).
@@ -98372,7 +98403,7 @@ golden_rel("js_fields", "e_eff[walk]", 1660).
 golden_rel("js_fields", "e_made[walk]", 7).
 golden_rel("js_fields", "e_root[walk]", 10).
 golden_rel("js_fields", "each_way[main]", 7).
-golden_rel("js_fields", "edb[main]", 496).
+golden_rel("js_fields", "edb[main]", 497).
 golden_rel("js_fields", "eff_alias[main]", 14).
 golden_rel("js_fields", "eff_bit[main]", 8).
 golden_rel("js_fields", "eff_bot[main]", 1).
@@ -99608,6 +99639,7 @@ golden_rel("js_given_names", "arrived_by[code]", 1924).
 golden_rel("js_given_names", "as_param[walk]", 10).
 golden_rel("js_given_names", "asked_again[walk]", 2).
 golden_rel("js_given_names", "asked_of[walk]", 5).
+golden_rel("js_given_names", "asked_often[fixpointplan]", 14).
 golden_rel("js_given_names", "asked_param[walk]", 3).
 golden_rel("js_given_names", "asker[walk]", 5).
 golden_rel("js_given_names", "assign[value]", 5).
@@ -99792,7 +99824,7 @@ golden_rel("js_given_names", "e_eff[walk]", 1660).
 golden_rel("js_given_names", "e_made[walk]", 2).
 golden_rel("js_given_names", "e_root[walk]", 4).
 golden_rel("js_given_names", "each_way[main]", 7).
-golden_rel("js_given_names", "edb[main]", 468).
+golden_rel("js_given_names", "edb[main]", 469).
 golden_rel("js_given_names", "eff_above[code]", 5).
 golden_rel("js_given_names", "eff_alias[main]", 14).
 golden_rel("js_given_names", "eff_below[code]", 5).
@@ -101056,6 +101088,7 @@ golden_rel("js_guards", "asked[walk]", 44).
 golden_rel("js_guards", "asked_far[walk]", 25).
 golden_rel("js_guards", "asked_lit[walk]", 7).
 golden_rel("js_guards", "asked_of[walk]", 81).
+golden_rel("js_guards", "asked_often[fixpointplan]", 14).
 golden_rel("js_guards", "asked_outside[walk]", 27).
 golden_rel("js_guards", "asked_param[walk]", 17).
 golden_rel("js_guards", "asked_true[walk]", 183).
@@ -101375,7 +101408,7 @@ golden_rel("js_guards", "e_root[walk]", 129).
 golden_rel("js_guards", "each_call[code]", 7).
 golden_rel("js_guards", "each_of[walk]", 7).
 golden_rel("js_guards", "each_way[main]", 7).
-golden_rel("js_guards", "edb[main]", 493).
+golden_rel("js_guards", "edb[main]", 494).
 golden_rel("js_guards", "eff_above[code]", 8).
 golden_rel("js_guards", "eff_alias[main]", 14).
 golden_rel("js_guards", "eff_below[code]", 8).
@@ -103272,6 +103305,7 @@ golden_rel("js_handed", "as_param[walk]", 36).
 golden_rel("js_handed", "asked[walk]", 37).
 golden_rel("js_handed", "asked_far[walk]", 1).
 golden_rel("js_handed", "asked_of[walk]", 12).
+golden_rel("js_handed", "asked_often[fixpointplan]", 14).
 golden_rel("js_handed", "asked_outside[walk]", 3).
 golden_rel("js_handed", "asked_param[walk]", 18).
 golden_rel("js_handed", "asked_true[walk]", 2).
@@ -103505,7 +103539,7 @@ golden_rel("js_handed", "ea_jobs[walk]", 4).
 golden_rel("js_handed", "ea_of[walk]", 2).
 golden_rel("js_handed", "each_call[code]", 1).
 golden_rel("js_handed", "each_way[main]", 7).
-golden_rel("js_handed", "edb[main]", 465).
+golden_rel("js_handed", "edb[main]", 466).
 golden_rel("js_handed", "eff_above[code]", 12).
 golden_rel("js_handed", "eff_alias[main]", 14).
 golden_rel("js_handed", "eff_below[code]", 12).
@@ -105031,6 +105065,7 @@ golden_rel("js_heldout_fixes", "arm_step[taint]", 50).
 golden_rel("js_heldout_fixes", "arm_under[code]", 3).
 golden_rel("js_heldout_fixes", "arrived_by[code]", 1924).
 golden_rel("js_heldout_fixes", "as_param[walk]", 14).
+golden_rel("js_heldout_fixes", "asked_often[fixpointplan]", 14).
 golden_rel("js_heldout_fixes", "asked_param[walk]", 2).
 golden_rel("js_heldout_fixes", "asked_true[walk]", 1).
 golden_rel("js_heldout_fixes", "asker[walk]", 2).
@@ -105189,7 +105224,7 @@ golden_rel("js_heldout_fixes", "dropped[walk]", 2).
 golden_rel("js_heldout_fixes", "dropped_call[code]", 2).
 golden_rel("js_heldout_fixes", "e_eff[walk]", 1660).
 golden_rel("js_heldout_fixes", "each_way[main]", 7).
-golden_rel("js_heldout_fixes", "edb[main]", 493).
+golden_rel("js_heldout_fixes", "edb[main]", 494).
 golden_rel("js_heldout_fixes", "eff_alias[main]", 14).
 golden_rel("js_heldout_fixes", "eff_bit[main]", 8).
 golden_rel("js_heldout_fixes", "eff_bot[main]", 1).
@@ -106276,6 +106311,7 @@ golden_rel("js_instances", "asked[walk]", 3).
 golden_rel("js_instances", "asked_far[walk]", 64).
 golden_rel("js_instances", "asked_lit[walk]", 14).
 golden_rel("js_instances", "asked_of[walk]", 4).
+golden_rel("js_instances", "asked_often[fixpointplan]", 14).
 golden_rel("js_instances", "asked_outside[walk]", 16).
 golden_rel("js_instances", "asked_param[walk]", 8).
 golden_rel("js_instances", "asked_true[walk]", 1).
@@ -106477,7 +106513,7 @@ golden_rel("js_instances", "does_too[walk]", 6).
 golden_rel("js_instances", "dropped[walk]", 24).
 golden_rel("js_instances", "dropped_call[code]", 13).
 golden_rel("js_instances", "each_way[main]", 7).
-golden_rel("js_instances", "edb[main]", 375).
+golden_rel("js_instances", "edb[main]", 376).
 golden_rel("js_instances", "eff_above[code]", 5).
 golden_rel("js_instances", "eff_alias[main]", 14).
 golden_rel("js_instances", "eff_below[code]", 5).
@@ -107701,6 +107737,7 @@ golden_rel("js_libraries", "as_param[walk]", 89).
 golden_rel("js_libraries", "asked[walk]", 6).
 golden_rel("js_libraries", "asked_far[walk]", 11).
 golden_rel("js_libraries", "asked_of[walk]", 102).
+golden_rel("js_libraries", "asked_often[fixpointplan]", 14).
 golden_rel("js_libraries", "asked_outside[walk]", 18).
 golden_rel("js_libraries", "asked_param[walk]", 21).
 golden_rel("js_libraries", "asked_true[walk]", 4).
@@ -107985,7 +108022,7 @@ golden_rel("js_libraries", "e_made[walk]", 39).
 golden_rel("js_libraries", "e_root[walk]", 92).
 golden_rel("js_libraries", "each_of[walk]", 2).
 golden_rel("js_libraries", "each_way[main]", 7).
-golden_rel("js_libraries", "edb[main]", 466).
+golden_rel("js_libraries", "edb[main]", 467).
 golden_rel("js_libraries", "eff_above[code]", 23).
 golden_rel("js_libraries", "eff_alias[main]", 14).
 golden_rel("js_libraries", "eff_below[code]", 23).
@@ -109801,6 +109838,7 @@ golden_rel("js_objects", "array_elem[flow]", 26).
 golden_rel("js_objects", "arrived_by[code]", 1924).
 golden_rel("js_objects", "as_param[walk]", 323).
 golden_rel("js_objects", "asked[walk]", 78).
+golden_rel("js_objects", "asked_often[fixpointplan]", 14).
 golden_rel("js_objects", "asked_outside[walk]", 80).
 golden_rel("js_objects", "asked_param[walk]", 73).
 golden_rel("js_objects", "asked_true[walk]", 27).
@@ -110172,7 +110210,7 @@ golden_rel("js_objects", "ea_jobs[walk]", 45).
 golden_rel("js_objects", "ea_of[walk]", 19).
 golden_rel("js_objects", "each_of[walk]", 7).
 golden_rel("js_objects", "each_way[main]", 7).
-golden_rel("js_objects", "edb[main]", 506).
+golden_rel("js_objects", "edb[main]", 507).
 golden_rel("js_objects", "eff_above[code]", 38).
 golden_rel("js_objects", "eff_alias[main]", 14).
 golden_rel("js_objects", "eff_below[code]", 38).
@@ -112172,7 +112210,7 @@ golden_rel("js_objects", "under_test[gate]", 16).
 golden_rel("js_objects", "under_word[walk]", 2).
 golden_rel("js_objects", "union_part[code]", 2).
 golden_rel("js_objects", "union_type[code]", 2).
-golden_rel("js_objects", "unit_concludes[main]", 5616).
+golden_rel("js_objects", "unit_concludes[main]", 5617).
 golden_rel("js_objects", "unknown_at[walk]", 13).
 golden_rel("js_objects", "unknown_because[main]", 4).
 golden_rel("js_objects", "unknown_below[effect]", 18).
@@ -112438,6 +112476,7 @@ golden_rel("js_order", "as_param[walk]", 49).
 golden_rel("js_order", "asked[walk]", 82).
 golden_rel("js_order", "asked_far[walk]", 103).
 golden_rel("js_order", "asked_lit[walk]", 26).
+golden_rel("js_order", "asked_often[fixpointplan]", 14).
 golden_rel("js_order", "asked_outside[walk]", 1).
 golden_rel("js_order", "asked_param[walk]", 6).
 golden_rel("js_order", "asked_true[walk]", 8).
@@ -112704,7 +112743,7 @@ golden_rel("js_order", "e_made[walk]", 23).
 golden_rel("js_order", "e_root[walk]", 33).
 golden_rel("js_order", "each_of[walk]", 3).
 golden_rel("js_order", "each_way[main]", 7).
-golden_rel("js_order", "edb[main]", 507).
+golden_rel("js_order", "edb[main]", 508).
 golden_rel("js_order", "eff_above[code]", 25).
 golden_rel("js_order", "eff_alias[main]", 14).
 golden_rel("js_order", "eff_below[code]", 25).
@@ -114372,7 +114411,7 @@ golden_rel("js_order", "undef_binder[code]", 1).
 golden_rel("js_order", "undefined_premise[audit]", 42).
 golden_rel("js_order", "under_ring[walk]", 58).
 golden_rel("js_order", "under_test[gate]", 8).
-golden_rel("js_order", "unit_concludes[main]", 5616).
+golden_rel("js_order", "unit_concludes[main]", 5617).
 golden_rel("js_order", "unknown_at[walk]", 50).
 golden_rel("js_order", "unknown_because[main]", 4).
 golden_rel("js_order", "unknown_below[effect]", 84).
@@ -114562,6 +114601,7 @@ golden_rel("js_own_jsx", "arm_step[taint]", 47).
 golden_rel("js_own_jsx", "arrived_by[code]", 1924).
 golden_rel("js_own_jsx", "as_param[walk]", 8).
 golden_rel("js_own_jsx", "asked[walk]", 3).
+golden_rel("js_own_jsx", "asked_often[fixpointplan]", 14).
 golden_rel("js_own_jsx", "asked_outside[walk]", 2).
 golden_rel("js_own_jsx", "asked_param[walk]", 4).
 golden_rel("js_own_jsx", "asker[walk]", 12).
@@ -114735,7 +114775,7 @@ golden_rel("js_own_jsx", "dropped[walk]", 3).
 golden_rel("js_own_jsx", "dropped_call[code]", 3).
 golden_rel("js_own_jsx", "e_eff[walk]", 1660).
 golden_rel("js_own_jsx", "each_way[main]", 7).
-golden_rel("js_own_jsx", "edb[main]", 465).
+golden_rel("js_own_jsx", "edb[main]", 466).
 golden_rel("js_own_jsx", "eff_above[code]", 1).
 golden_rel("js_own_jsx", "eff_alias[main]", 14).
 golden_rel("js_own_jsx", "eff_below[code]", 1).
@@ -115910,6 +115950,7 @@ golden_rel("js_record", "ask[seen]", 12).
 golden_rel("js_record", "asked[walk]", 5).
 golden_rel("js_record", "asked_again[walk]", 1).
 golden_rel("js_record", "asked_of[walk]", 16).
+golden_rel("js_record", "asked_often[fixpointplan]", 14).
 golden_rel("js_record", "asked_outside[walk]", 3).
 golden_rel("js_record", "asked_param[walk]", 13).
 golden_rel("js_record", "asked_true[walk]", 1).
@@ -116132,7 +116173,7 @@ golden_rel("js_record", "e_made[walk]", 12).
 golden_rel("js_record", "e_root[walk]", 55).
 golden_rel("js_record", "each_of[walk]", 2).
 golden_rel("js_record", "each_way[main]", 7).
-golden_rel("js_record", "edb[main]", 519).
+golden_rel("js_record", "edb[main]", 520).
 golden_rel("js_record", "eff_alias[main]", 14).
 golden_rel("js_record", "eff_bit[main]", 8).
 golden_rel("js_record", "eff_conv_key[main]", 3).
@@ -117438,7 +117479,7 @@ golden_rel("js_record", "type_word_at[code]", 31).
 golden_rel("js_record", "typed_member[flow]", 8).
 golden_rel("js_record", "typeof_shuts[main]", 4).
 golden_rel("js_record", "unbound[walk]", 7).
-golden_rel("js_record", "unit_concludes[main]", 5616).
+golden_rel("js_record", "unit_concludes[main]", 5617).
 golden_rel("js_record", "unknown_at[walk]", 10).
 golden_rel("js_record", "unknown_because[main]", 4).
 golden_rel("js_record", "unknown_below[effect]", 18).
@@ -117580,6 +117621,7 @@ golden_rel("js_rest", "arrived_by[code]", 1924).
 golden_rel("js_rest", "asked[walk]", 4).
 golden_rel("js_rest", "asked_far[walk]", 9).
 golden_rel("js_rest", "asked_of[walk]", 10).
+golden_rel("js_rest", "asked_often[fixpointplan]", 14).
 golden_rel("js_rest", "asked_outside[walk]", 3).
 golden_rel("js_rest", "asked_what[walk]", 9).
 golden_rel("js_rest", "asker[walk]", 7).
@@ -117711,7 +117753,7 @@ golden_rel("js_rest", "does_few[walk]", 9).
 golden_rel("js_rest", "dropped[walk]", 6).
 golden_rel("js_rest", "dropped_call[code]", 6).
 golden_rel("js_rest", "each_way[main]", 7).
-golden_rel("js_rest", "edb[main]", 374).
+golden_rel("js_rest", "edb[main]", 375).
 golden_rel("js_rest", "eff_alias[main]", 14).
 golden_rel("js_rest", "eff_bit[main]", 8).
 golden_rel("js_rest", "eff_bot[main]", 1).
@@ -118564,6 +118606,7 @@ golden_rel("js_search", "arm_step[taint]", 106).
 golden_rel("js_search", "arm_under[code]", 4).
 golden_rel("js_search", "arrived_by[code]", 1924).
 golden_rel("js_search", "as_param[walk]", 16).
+golden_rel("js_search", "asked_often[fixpointplan]", 14).
 golden_rel("js_search", "asked_outside[walk]", 3).
 golden_rel("js_search", "asked_true[walk]", 2).
 golden_rel("js_search", "asker[walk]", 15).
@@ -118729,7 +118772,7 @@ golden_rel("js_search", "e_eff[walk]", 1660).
 golden_rel("js_search", "e_made[walk]", 3).
 golden_rel("js_search", "e_root[walk]", 5).
 golden_rel("js_search", "each_way[main]", 7).
-golden_rel("js_search", "edb[main]", 495).
+golden_rel("js_search", "edb[main]", 496).
 golden_rel("js_search", "eff_alias[main]", 14).
 golden_rel("js_search", "eff_bit[main]", 8).
 golden_rel("js_search", "eff_bot[main]", 1).
@@ -119903,6 +119946,7 @@ golden_rel("js_strings", "arm_step[taint]", 92).
 golden_rel("js_strings", "arrived_by[code]", 1924).
 golden_rel("js_strings", "as_param[walk]", 7).
 golden_rel("js_strings", "asked_of[walk]", 12).
+golden_rel("js_strings", "asked_often[fixpointplan]", 14).
 golden_rel("js_strings", "asked_outside[walk]", 5).
 golden_rel("js_strings", "asker[walk]", 15).
 golden_rel("js_strings", "asks_at[walk]", 2).
@@ -120105,7 +120149,7 @@ golden_rel("js_strings", "e_eff[walk]", 1660).
 golden_rel("js_strings", "e_made[walk]", 5).
 golden_rel("js_strings", "e_root[walk]", 16).
 golden_rel("js_strings", "each_way[main]", 7).
-golden_rel("js_strings", "edb[main]", 492).
+golden_rel("js_strings", "edb[main]", 493).
 golden_rel("js_strings", "eff_alias[main]", 14).
 golden_rel("js_strings", "eff_bit[main]", 8).
 golden_rel("js_strings", "eff_bot[main]", 1).
@@ -121198,7 +121242,7 @@ golden_rel("js_strings", "typed_member[flow]", 2).
 golden_rel("js_strings", "typeof_shuts[main]", 4).
 golden_rel("js_strings", "unbound[walk]", 3).
 golden_rel("js_strings", "undefined_premise[audit]", 45).
-golden_rel("js_strings", "unit_concludes[main]", 5616).
+golden_rel("js_strings", "unit_concludes[main]", 5617).
 golden_rel("js_strings", "unknown_at[walk]", 2).
 golden_rel("js_strings", "unknown_because[main]", 4).
 golden_rel("js_strings", "unknown_below[effect]", 3).
@@ -121380,6 +121424,7 @@ golden_rel("js_taint", "asked[walk]", 13).
 golden_rel("js_taint", "asked_far[walk]", 81).
 golden_rel("js_taint", "asked_lit[walk]", 4).
 golden_rel("js_taint", "asked_of[walk]", 298).
+golden_rel("js_taint", "asked_often[fixpointplan]", 14).
 golden_rel("js_taint", "asked_outside[walk]", 65).
 golden_rel("js_taint", "asked_param[walk]", 9).
 golden_rel("js_taint", "asked_true[walk]", 67).
@@ -121649,7 +121694,7 @@ golden_rel("js_taint", "e_eff[walk]", 1660).
 golden_rel("js_taint", "e_made[walk]", 133).
 golden_rel("js_taint", "e_root[walk]", 439).
 golden_rel("js_taint", "each_way[main]", 7).
-golden_rel("js_taint", "edb[main]", 460).
+golden_rel("js_taint", "edb[main]", 461).
 golden_rel("js_taint", "eff_above[code]", 4).
 golden_rel("js_taint", "eff_alias[main]", 14).
 golden_rel("js_taint", "eff_below[code]", 4).
@@ -123372,6 +123417,7 @@ golden_rel("js_throws", "arrived_by[code]", 1924).
 golden_rel("js_throws", "as_param[walk]", 83).
 golden_rel("js_throws", "asked[walk]", 10).
 golden_rel("js_throws", "asked_again[walk]", 1).
+golden_rel("js_throws", "asked_often[fixpointplan]", 14).
 golden_rel("js_throws", "asked_outside[walk]", 18).
 golden_rel("js_throws", "asked_param[walk]", 17).
 golden_rel("js_throws", "asked_true[walk]", 14).
@@ -123631,7 +123677,7 @@ golden_rel("js_throws", "e_made[walk]", 61).
 golden_rel("js_throws", "e_root[walk]", 75).
 golden_rel("js_throws", "each_call[code]", 1).
 golden_rel("js_throws", "each_way[main]", 7).
-golden_rel("js_throws", "edb[main]", 467).
+golden_rel("js_throws", "edb[main]", 468).
 golden_rel("js_throws", "eff_above[code]", 6).
 golden_rel("js_throws", "eff_alias[main]", 14).
 golden_rel("js_throws", "eff_below[code]", 6).
@@ -125293,6 +125339,7 @@ golden_rel("js_type_places", "arm_under[code]", 4).
 golden_rel("js_type_places", "arrived_by[code]", 1924).
 golden_rel("js_type_places", "as_param[walk]", 69).
 golden_rel("js_type_places", "asked[walk]", 1).
+golden_rel("js_type_places", "asked_often[fixpointplan]", 14).
 golden_rel("js_type_places", "asked_outside[walk]", 11).
 golden_rel("js_type_places", "asked_param[walk]", 22).
 golden_rel("js_type_places", "asked_true[walk]", 1).
@@ -125550,7 +125597,7 @@ golden_rel("js_type_places", "e_root[walk]", 1).
 golden_rel("js_type_places", "ea_jobs[walk]", 3).
 golden_rel("js_type_places", "ea_of[walk]", 1).
 golden_rel("js_type_places", "each_way[main]", 7).
-golden_rel("js_type_places", "edb[main]", 484).
+golden_rel("js_type_places", "edb[main]", 485).
 golden_rel("js_type_places", "eff_above[code]", 1).
 golden_rel("js_type_places", "eff_alias[main]", 14).
 golden_rel("js_type_places", "eff_below[code]", 1).
@@ -127114,6 +127161,7 @@ golden_rel("js_typed_owner", "arm_under[code]", 3).
 golden_rel("js_typed_owner", "arrived_by[code]", 1924).
 golden_rel("js_typed_owner", "as_param[walk]", 37).
 golden_rel("js_typed_owner", "asked[walk]", 4).
+golden_rel("js_typed_owner", "asked_often[fixpointplan]", 14).
 golden_rel("js_typed_owner", "asked_outside[walk]", 4).
 golden_rel("js_typed_owner", "asked_param[walk]", 7).
 golden_rel("js_typed_owner", "asked_true[walk]", 2).
@@ -127373,7 +127421,7 @@ golden_rel("js_typed_owner", "e_eff[walk]", 1660).
 golden_rel("js_typed_owner", "e_made[walk]", 3).
 golden_rel("js_typed_owner", "e_root[walk]", 14).
 golden_rel("js_typed_owner", "each_way[main]", 7).
-golden_rel("js_typed_owner", "edb[main]", 486).
+golden_rel("js_typed_owner", "edb[main]", 487).
 golden_rel("js_typed_owner", "eff_above[code]", 1).
 golden_rel("js_typed_owner", "eff_alias[main]", 14).
 golden_rel("js_typed_owner", "eff_below[code]", 1).
@@ -128871,6 +128919,7 @@ golden_rel("js_typed_shapes", "arm_param[walk]", 18).
 golden_rel("js_typed_shapes", "arm_step[taint]", 126).
 golden_rel("js_typed_shapes", "arrived_by[code]", 1924).
 golden_rel("js_typed_shapes", "as_param[walk]", 25).
+golden_rel("js_typed_shapes", "asked_often[fixpointplan]", 14).
 golden_rel("js_typed_shapes", "asked_param[walk]", 12).
 golden_rel("js_typed_shapes", "asker[walk]", 22).
 golden_rel("js_typed_shapes", "asks_at[walk]", 20).
@@ -129043,7 +129092,7 @@ golden_rel("js_typed_shapes", "dropped[walk]", 11).
 golden_rel("js_typed_shapes", "dropped_call[code]", 10).
 golden_rel("js_typed_shapes", "e_eff[walk]", 1660).
 golden_rel("js_typed_shapes", "each_way[main]", 7).
-golden_rel("js_typed_shapes", "edb[main]", 485).
+golden_rel("js_typed_shapes", "edb[main]", 486).
 golden_rel("js_typed_shapes", "eff_alias[main]", 14).
 golden_rel("js_typed_shapes", "eff_bit[main]", 8).
 golden_rel("js_typed_shapes", "eff_bot[main]", 1).
@@ -130203,6 +130252,7 @@ golden_rel("js_types", "arm_step[taint]", 181).
 golden_rel("js_types", "arm_under[code]", 7).
 golden_rel("js_types", "arrived_by[code]", 1924).
 golden_rel("js_types", "as_param[walk]", 53).
+golden_rel("js_types", "asked_often[fixpointplan]", 14).
 golden_rel("js_types", "asked_outside[walk]", 4).
 golden_rel("js_types", "asked_param[walk]", 14).
 golden_rel("js_types", "asked_true[walk]", 5).
@@ -130429,7 +130479,7 @@ golden_rel("js_types", "e_made[walk]", 1).
 golden_rel("js_types", "e_root[walk]", 2).
 golden_rel("js_types", "each_of[walk]", 2).
 golden_rel("js_types", "each_way[main]", 7).
-golden_rel("js_types", "edb[main]", 488).
+golden_rel("js_types", "edb[main]", 489).
 golden_rel("js_types", "eff_alias[main]", 14).
 golden_rel("js_types", "eff_bit[main]", 8).
 golden_rel("js_types", "eff_bot[main]", 1).
@@ -131938,6 +131988,7 @@ golden_rel("js_v8", "asked_in_place[walk]", 31).
 golden_rel("js_v8", "asked_laid[walk]", 5).
 golden_rel("js_v8", "asked_lit[walk]", 546).
 golden_rel("js_v8", "asked_of[walk]", 86).
+golden_rel("js_v8", "asked_often[fixpointplan]", 14).
 golden_rel("js_v8", "asked_outside[walk]", 630).
 golden_rel("js_v8", "asked_over[walk]", 26).
 golden_rel("js_v8", "asked_param[walk]", 642).
@@ -132474,7 +132525,7 @@ golden_rel("js_v8", "each_of[walk]", 4).
 golden_rel("js_v8", "each_put[walk]", 4).
 golden_rel("js_v8", "each_waited[walk]", 3).
 golden_rel("js_v8", "each_way[main]", 7).
-golden_rel("js_v8", "edb[main]", 507).
+golden_rel("js_v8", "edb[main]", 508).
 golden_rel("js_v8", "ee_of[walk]", 3).
 golden_rel("js_v8", "eff_above[code]", 223).
 golden_rel("js_v8", "eff_alias[main]", 14).
@@ -135266,7 +135317,7 @@ golden_rel("js_v8", "under_word[walk]", 2).
 golden_rel("js_v8", "union_part[code]", 4).
 golden_rel("js_v8", "union_parts[code]", 2).
 golden_rel("js_v8", "union_type[code]", 2).
-golden_rel("js_v8", "unit_concludes[main]", 5616).
+golden_rel("js_v8", "unit_concludes[main]", 5617).
 golden_rel("js_v8", "unknown_at[walk]", 118).
 golden_rel("js_v8", "unknown_because[main]", 4).
 golden_rel("js_v8", "unknown_below[effect]", 1154).
@@ -135536,6 +135587,7 @@ golden_rel("js_walk_instances", "arm_step[taint]", 62).
 golden_rel("js_walk_instances", "arrived_by[code]", 1924).
 golden_rel("js_walk_instances", "as_param[walk]", 14).
 golden_rel("js_walk_instances", "asked[walk]", 3).
+golden_rel("js_walk_instances", "asked_often[fixpointplan]", 14).
 golden_rel("js_walk_instances", "asked_outside[walk]", 4).
 golden_rel("js_walk_instances", "asked_param[walk]", 5).
 golden_rel("js_walk_instances", "asker[walk]", 21).
@@ -135718,7 +135770,7 @@ golden_rel("js_walk_instances", "dropped[walk]", 6).
 golden_rel("js_walk_instances", "dropped_call[code]", 4).
 golden_rel("js_walk_instances", "e_eff[walk]", 1660).
 golden_rel("js_walk_instances", "each_way[main]", 7).
-golden_rel("js_walk_instances", "edb[main]", 504).
+golden_rel("js_walk_instances", "edb[main]", 505).
 golden_rel("js_walk_instances", "eff_above[code]", 5).
 golden_rel("js_walk_instances", "eff_alias[main]", 14).
 golden_rel("js_walk_instances", "eff_below[code]", 5).
@@ -136861,7 +136913,7 @@ golden_rel("js_walk_instances", "typeof_shuts[main]", 4).
 golden_rel("js_walk_instances", "unbound[walk]", 1).
 golden_rel("js_walk_instances", "undefined_premise[audit]", 42).
 golden_rel("js_walk_instances", "under_ring[walk]", 22).
-golden_rel("js_walk_instances", "unit_concludes[main]", 5616).
+golden_rel("js_walk_instances", "unit_concludes[main]", 5617).
 golden_rel("js_walk_instances", "unknown_because[main]", 4).
 golden_rel("js_walk_instances", "unknown_type[main]", 5).
 golden_rel("js_walk_instances", "up[typed]", 3).
@@ -137017,6 +137069,7 @@ golden_rel("js_way_of_a_test", "arrived_by[code]", 1924).
 golden_rel("js_way_of_a_test", "as_param[walk]", 27).
 golden_rel("js_way_of_a_test", "asked[walk]", 4).
 golden_rel("js_way_of_a_test", "asked_of[walk]", 5).
+golden_rel("js_way_of_a_test", "asked_often[fixpointplan]", 14).
 golden_rel("js_way_of_a_test", "asked_outside[walk]", 13).
 golden_rel("js_way_of_a_test", "asked_param[walk]", 9).
 golden_rel("js_way_of_a_test", "asked_true[walk]", 3).
@@ -137246,7 +137299,7 @@ golden_rel("js_way_of_a_test", "e_eff[walk]", 1660).
 golden_rel("js_way_of_a_test", "e_made[walk]", 14).
 golden_rel("js_way_of_a_test", "e_root[walk]", 16).
 golden_rel("js_way_of_a_test", "each_way[main]", 7).
-golden_rel("js_way_of_a_test", "edb[main]", 469).
+golden_rel("js_way_of_a_test", "edb[main]", 470).
 golden_rel("js_way_of_a_test", "eff_above[code]", 9).
 golden_rel("js_way_of_a_test", "eff_alias[main]", 14).
 golden_rel("js_way_of_a_test", "eff_below[code]", 9).
@@ -138777,6 +138830,7 @@ golden_rel("js_ways", "asked_far[walk]", 16).
 golden_rel("js_ways", "asked_in_place[walk]", 2).
 golden_rel("js_ways", "asked_lit[walk]", 4).
 golden_rel("js_ways", "asked_of[walk]", 29).
+golden_rel("js_ways", "asked_often[fixpointplan]", 14).
 golden_rel("js_ways", "asked_outside[walk]", 50).
 golden_rel("js_ways", "asked_param[walk]", 43).
 golden_rel("js_ways", "asked_true[walk]", 11).
@@ -139097,7 +139151,7 @@ golden_rel("js_ways", "ea_of[walk]", 3).
 golden_rel("js_ways", "each_call[code]", 2).
 golden_rel("js_ways", "each_of[walk]", 2).
 golden_rel("js_ways", "each_way[main]", 7).
-golden_rel("js_ways", "edb[main]", 505).
+golden_rel("js_ways", "edb[main]", 506).
 golden_rel("js_ways", "ee_of[walk]", 4).
 golden_rel("js_ways", "eff_above[code]", 18).
 golden_rel("js_ways", "eff_alias[main]", 14).
@@ -140945,7 +140999,7 @@ golden_rel("js_ways", "under_a_name[walk]", 1).
 golden_rel("js_ways", "under_name[walk]", 1).
 golden_rel("js_ways", "under_ring[walk]", 16).
 golden_rel("js_ways", "under_test[gate]", 6).
-golden_rel("js_ways", "unit_concludes[main]", 5616).
+golden_rel("js_ways", "unit_concludes[main]", 5617).
 golden_rel("js_ways", "unknown_at[walk]", 8).
 golden_rel("js_ways", "unknown_because[main]", 4).
 golden_rel("js_ways", "unknown_below[effect]", 18).
@@ -141150,6 +141204,7 @@ golden_rel("js_workspace", "arm_step[taint]", 32).
 golden_rel("js_workspace", "arrived_by[code]", 1924).
 golden_rel("js_workspace", "as_param[walk]", 2).
 golden_rel("js_workspace", "asked_of[walk]", 1).
+golden_rel("js_workspace", "asked_often[fixpointplan]", 14).
 golden_rel("js_workspace", "assign[value]", 7).
 golden_rel("js_workspace", "assigned[walk]", 7).
 golden_rel("js_workspace", "at[tree]", 117).
@@ -141280,7 +141335,7 @@ golden_rel("js_workspace", "e_eff[walk]", 1660).
 golden_rel("js_workspace", "e_made[walk]", 1).
 golden_rel("js_workspace", "e_root[walk]", 2).
 golden_rel("js_workspace", "each_way[main]", 7).
-golden_rel("js_workspace", "edb[main]", 459).
+golden_rel("js_workspace", "edb[main]", 460).
 golden_rel("js_workspace", "eff_alias[main]", 14).
 golden_rel("js_workspace", "eff_bit[main]", 8).
 golden_rel("js_workspace", "eff_bot[main]", 1).
@@ -142689,6 +142744,7 @@ golden_rel("lifecycle_clean", "arrived_by[code]", 1924).
 golden_rel("lifecycle_clean", "as_param[walk]", 14).
 golden_rel("lifecycle_clean", "asked_far[walk]", 15).
 golden_rel("lifecycle_clean", "asked_of[walk]", 61).
+golden_rel("lifecycle_clean", "asked_often[fixpointplan]", 14).
 golden_rel("lifecycle_clean", "asked_outside[walk]", 13).
 golden_rel("lifecycle_clean", "asked_param[walk]", 2).
 golden_rel("lifecycle_clean", "asked_what[walk]", 15).
@@ -142827,7 +142883,7 @@ golden_rel("lifecycle_clean", "does_few[walk]", 61).
 golden_rel("lifecycle_clean", "dropped[walk]", 13).
 golden_rel("lifecycle_clean", "dropped_call[code]", 12).
 golden_rel("lifecycle_clean", "each_way[main]", 7).
-golden_rel("lifecycle_clean", "edb[main]", 378).
+golden_rel("lifecycle_clean", "edb[main]", 379).
 golden_rel("lifecycle_clean", "eff_alias[main]", 14).
 golden_rel("lifecycle_clean", "eff_bit[main]", 8).
 golden_rel("lifecycle_clean", "eff_bot[main]", 1).
@@ -143668,7 +143724,7 @@ golden_rel("lifecycle_clean", "type_word[main]", 6).
 golden_rel("lifecycle_clean", "typeof_shuts[main]", 4).
 golden_rel("lifecycle_clean", "unbound[walk]", 3).
 golden_rel("lifecycle_clean", "undefined_premise[audit]", 56).
-golden_rel("lifecycle_clean", "unit_concludes[main]", 5616).
+golden_rel("lifecycle_clean", "unit_concludes[main]", 5617).
 golden_rel("lifecycle_clean", "unknown_because[main]", 4).
 golden_rel("lifecycle_clean", "unknown_type[main]", 5).
 golden_rel("lifecycle_clean", "unresolved_call[code]", 20).
@@ -143774,6 +143830,7 @@ golden_rel("lifecycle_forgetful", "as_param[walk]", 12).
 golden_rel("lifecycle_forgetful", "asked_far[walk]", 9).
 golden_rel("lifecycle_forgetful", "asked_lit[walk]", 1).
 golden_rel("lifecycle_forgetful", "asked_of[walk]", 37).
+golden_rel("lifecycle_forgetful", "asked_often[fixpointplan]", 14).
 golden_rel("lifecycle_forgetful", "asked_outside[walk]", 9).
 golden_rel("lifecycle_forgetful", "asked_param[walk]", 2).
 golden_rel("lifecycle_forgetful", "asked_true[walk]", 1).
@@ -143930,7 +143987,7 @@ golden_rel("lifecycle_forgetful", "does_lit[walk]", 2).
 golden_rel("lifecycle_forgetful", "dropped[walk]", 10).
 golden_rel("lifecycle_forgetful", "dropped_call[code]", 8).
 golden_rel("lifecycle_forgetful", "each_way[main]", 7).
-golden_rel("lifecycle_forgetful", "edb[main]", 378).
+golden_rel("lifecycle_forgetful", "edb[main]", 379).
 golden_rel("lifecycle_forgetful", "eff_alias[main]", 14).
 golden_rel("lifecycle_forgetful", "eff_bit[main]", 8).
 golden_rel("lifecycle_forgetful", "eff_bot[main]", 1).
@@ -144799,7 +144856,7 @@ golden_rel("lifecycle_forgetful", "typeof_shuts[main]", 4).
 golden_rel("lifecycle_forgetful", "unary[value]", 1).
 golden_rel("lifecycle_forgetful", "unbound[walk]", 5).
 golden_rel("lifecycle_forgetful", "undefined_premise[audit]", 56).
-golden_rel("lifecycle_forgetful", "unit_concludes[main]", 5616).
+golden_rel("lifecycle_forgetful", "unit_concludes[main]", 5617).
 golden_rel("lifecycle_forgetful", "unknown_because[main]", 4).
 golden_rel("lifecycle_forgetful", "unknown_type[main]", 5).
 golden_rel("lifecycle_forgetful", "unresolved_call[code]", 15).
@@ -144906,6 +144963,7 @@ golden_rel("lifecycle_leaky", "arrived_by[code]", 1924).
 golden_rel("lifecycle_leaky", "as_param[walk]", 12).
 golden_rel("lifecycle_leaky", "asked_far[walk]", 5).
 golden_rel("lifecycle_leaky", "asked_of[walk]", 37).
+golden_rel("lifecycle_leaky", "asked_often[fixpointplan]", 14).
 golden_rel("lifecycle_leaky", "asked_outside[walk]", 9).
 golden_rel("lifecycle_leaky", "asked_param[walk]", 1).
 golden_rel("lifecycle_leaky", "asked_what[walk]", 5).
@@ -145047,7 +145105,7 @@ golden_rel("lifecycle_leaky", "does_few[walk]", 37).
 golden_rel("lifecycle_leaky", "dropped[walk]", 6).
 golden_rel("lifecycle_leaky", "dropped_call[code]", 5).
 golden_rel("lifecycle_leaky", "each_way[main]", 7).
-golden_rel("lifecycle_leaky", "edb[main]", 378).
+golden_rel("lifecycle_leaky", "edb[main]", 379).
 golden_rel("lifecycle_leaky", "eff_alias[main]", 14).
 golden_rel("lifecycle_leaky", "eff_bit[main]", 8).
 golden_rel("lifecycle_leaky", "eff_bot[main]", 1).
@@ -145888,7 +145946,7 @@ golden_rel("lifecycle_leaky", "type_word[main]", 6).
 golden_rel("lifecycle_leaky", "typeof_shuts[main]", 4).
 golden_rel("lifecycle_leaky", "unbound[walk]", 2).
 golden_rel("lifecycle_leaky", "undefined_premise[audit]", 56).
-golden_rel("lifecycle_leaky", "unit_concludes[main]", 5616).
+golden_rel("lifecycle_leaky", "unit_concludes[main]", 5617).
 golden_rel("lifecycle_leaky", "unknown_because[main]", 4).
 golden_rel("lifecycle_leaky", "unknown_type[main]", 5).
 golden_rel("lifecycle_leaky", "unresolved_call[code]", 13).
@@ -145972,6 +146030,7 @@ golden_rel("lifecycle_overwrites", "arm_says[walk]", 1).
 golden_rel("lifecycle_overwrites", "arm_under[code]", 1).
 golden_rel("lifecycle_overwrites", "arrived_by[code]", 1924).
 golden_rel("lifecycle_overwrites", "as_param[walk]", 2).
+golden_rel("lifecycle_overwrites", "asked_often[fixpointplan]", 14).
 golden_rel("lifecycle_overwrites", "asked_true[walk]", 1).
 golden_rel("lifecycle_overwrites", "assign[value]", 10).
 golden_rel("lifecycle_overwrites", "assign_binder[code]", 5).
@@ -146060,7 +146119,7 @@ golden_rel("lifecycle_overwrites", "digit_char[main]", 11).
 golden_rel("lifecycle_overwrites", "discards[value]", 5).
 golden_rel("lifecycle_overwrites", "dropped[walk]", 5).
 golden_rel("lifecycle_overwrites", "each_way[main]", 7).
-golden_rel("lifecycle_overwrites", "edb[main]", 378).
+golden_rel("lifecycle_overwrites", "edb[main]", 379).
 golden_rel("lifecycle_overwrites", "eff_alias[main]", 14).
 golden_rel("lifecycle_overwrites", "eff_bit[main]", 8).
 golden_rel("lifecycle_overwrites", "eff_bot[main]", 1).
@@ -146656,7 +146715,7 @@ golden_rel("lifecycle_overwrites", "type_word[main]", 6).
 golden_rel("lifecycle_overwrites", "typeof_shuts[main]", 4).
 golden_rel("lifecycle_overwrites", "unbound[walk]", 1).
 golden_rel("lifecycle_overwrites", "undefined_premise[audit]", 56).
-golden_rel("lifecycle_overwrites", "unit_concludes[main]", 5616).
+golden_rel("lifecycle_overwrites", "unit_concludes[main]", 5617).
 golden_rel("lifecycle_overwrites", "unknown_because[main]", 4).
 golden_rel("lifecycle_overwrites", "unknown_type[main]", 5).
 golden_rel("lifecycle_overwrites", "updated_by[lifecycle]", 10).
@@ -148845,6 +148904,7 @@ golden_rel("parity_polyglot", "asked_by_lib[rust]", 16).
 golden_rel("parity_polyglot", "asked_far[walk]", 13).
 golden_rel("parity_polyglot", "asked_lit[walk]", 2).
 golden_rel("parity_polyglot", "asked_name[code]", 85).
+golden_rel("parity_polyglot", "asked_often[fixpointplan]", 22).
 golden_rel("parity_polyglot", "asked_outside[walk]", 11).
 golden_rel("parity_polyglot", "asked_param[walk]", 2).
 golden_rel("parity_polyglot", "asked_true[walk]", 1).
@@ -149088,7 +149148,7 @@ golden_rel("parity_polyglot", "dropped[walk]", 2).
 golden_rel("parity_polyglot", "dropped_call[code]", 2).
 golden_rel("parity_polyglot", "dv_ty[rust]", 1).
 golden_rel("parity_polyglot", "each_way[main]", 7).
-golden_rel("parity_polyglot", "edb[main]", 653).
+golden_rel("parity_polyglot", "edb[main]", 654).
 golden_rel("parity_polyglot", "eff_alias[main]", 14).
 golden_rel("parity_polyglot", "eff_bit[main]", 8).
 golden_rel("parity_polyglot", "eff_bot[main]", 1).
@@ -150770,6 +150830,7 @@ golden_rel("parity_rs_calls", "array[value]", 2).
 golden_rel("parity_rs_calls", "asked_by_lib[rust]", 10).
 golden_rel("parity_rs_calls", "asked_inside[rust]", 1).
 golden_rel("parity_rs_calls", "asked_name[code]", 25).
+golden_rel("parity_rs_calls", "asked_often[fixpointplan]", 8).
 golden_rel("parity_rs_calls", "asks_for[code]", 2).
 golden_rel("parity_rs_calls", "asks_how[rust]", 6).
 golden_rel("parity_rs_calls", "asks_of[rust]", 6).
@@ -150855,7 +150916,7 @@ golden_rel("parity_rs_calls", "does_last[code]", 10).
 golden_rel("parity_rs_calls", "drawn[rust]", 33).
 golden_rel("parity_rs_calls", "dv_in[rust]", 1).
 golden_rel("parity_rs_calls", "dv_ty[rust]", 3).
-golden_rel("parity_rs_calls", "edb[main]", 327).
+golden_rel("parity_rs_calls", "edb[main]", 328).
 golden_rel("parity_rs_calls", "edge[tree]", 113).
 golden_rel("parity_rs_calls", "effect_call[main]", 44).
 golden_rel("parity_rs_calls", "effect_family[main]", 8).
@@ -151587,6 +151648,7 @@ golden_rel("parity_rs_guards", "array[value]", 1).
 golden_rel("parity_rs_guards", "asked_by_lib[rust]", 27).
 golden_rel("parity_rs_guards", "asked_inside[rust]", 21).
 golden_rel("parity_rs_guards", "asked_name[code]", 112).
+golden_rel("parity_rs_guards", "asked_often[fixpointplan]", 8).
 golden_rel("parity_rs_guards", "asks_for[code]", 45).
 golden_rel("parity_rs_guards", "asks_how[rust]", 3).
 golden_rel("parity_rs_guards", "asks_of[rust]", 3).
@@ -151680,7 +151742,7 @@ golden_rel("parity_rs_guards", "does_last[code]", 92).
 golden_rel("parity_rs_guards", "drawn[rust]", 125).
 golden_rel("parity_rs_guards", "dv_in[rust]", 3).
 golden_rel("parity_rs_guards", "dv_ty[rust]", 6).
-golden_rel("parity_rs_guards", "edb[main]", 332).
+golden_rel("parity_rs_guards", "edb[main]", 333).
 golden_rel("parity_rs_guards", "edge[tree]", 680).
 golden_rel("parity_rs_guards", "effect_call[main]", 44).
 golden_rel("parity_rs_guards", "effect_family[main]", 8).
@@ -152467,6 +152529,7 @@ golden_rel("parity_rs_instances", "asked_by_lib[rust]", 27).
 golden_rel("parity_rs_instances", "asked_field[rust]", 7).
 golden_rel("parity_rs_instances", "asked_name[code]", 145).
 golden_rel("parity_rs_instances", "asked_of[rust]", 2).
+golden_rel("parity_rs_instances", "asked_often[fixpointplan]", 8).
 golden_rel("parity_rs_instances", "asked_on[rust]", 23).
 golden_rel("parity_rs_instances", "asked_val[rust]", 4).
 golden_rel("parity_rs_instances", "asks_another[code]", 2).
@@ -152565,7 +152628,7 @@ golden_rel("parity_rs_instances", "drawn[rust]", 161).
 golden_rel("parity_rs_instances", "dv_ty[rust]", 10).
 golden_rel("parity_rs_instances", "dyn_node[rust]", 5).
 golden_rel("parity_rs_instances", "dyn_ty[rust]", 1).
-golden_rel("parity_rs_instances", "edb[main]", 327).
+golden_rel("parity_rs_instances", "edb[main]", 328).
 golden_rel("parity_rs_instances", "edge[tree]", 773).
 golden_rel("parity_rs_instances", "eff_ask[rust]", 7).
 golden_rel("parity_rs_instances", "eff_on[rust]", 7).
@@ -153394,6 +153457,7 @@ golden_rel("parity_rs_keyed", "asked_by_lib[rust]", 45).
 golden_rel("parity_rs_keyed", "asked_field[rust]", 1).
 golden_rel("parity_rs_keyed", "asked_inside[rust]", 24).
 golden_rel("parity_rs_keyed", "asked_name[code]", 107).
+golden_rel("parity_rs_keyed", "asked_often[fixpointplan]", 8).
 golden_rel("parity_rs_keyed", "asked_on[rust]", 1).
 golden_rel("parity_rs_keyed", "asks_for[code]", 3).
 golden_rel("parity_rs_keyed", "asks_how[rust]", 43).
@@ -153481,7 +153545,7 @@ golden_rel("parity_rs_keyed", "does_last[code]", 48).
 golden_rel("parity_rs_keyed", "drawn[rust]", 287).
 golden_rel("parity_rs_keyed", "dv_in[rust]", 9).
 golden_rel("parity_rs_keyed", "dv_ty[rust]", 12).
-golden_rel("parity_rs_keyed", "edb[main]", 327).
+golden_rel("parity_rs_keyed", "edb[main]", 328).
 golden_rel("parity_rs_keyed", "edge[tree]", 414).
 golden_rel("parity_rs_keyed", "effect_call[main]", 44).
 golden_rel("parity_rs_keyed", "effect_family[main]", 8).
@@ -154278,6 +154342,7 @@ golden_rel("parity_rs_service", "args_of[rust]", 8).
 golden_rel("parity_rs_service", "arr_glue[main]", 2).
 golden_rel("parity_rs_service", "asked_by_lib[rust]", 68).
 golden_rel("parity_rs_service", "asked_name[code]", 136).
+golden_rel("parity_rs_service", "asked_often[fixpointplan]", 8).
 golden_rel("parity_rs_service", "asks_for[code]", 1).
 golden_rel("parity_rs_service", "asks_how[rust]", 52).
 golden_rel("parity_rs_service", "asks_of[rust]", 52).
@@ -154359,7 +154424,7 @@ golden_rel("parity_rs_service", "diverging_macro[main]", 4).
 golden_rel("parity_rs_service", "does_last[code]", 81).
 golden_rel("parity_rs_service", "drawn[rust]", 37).
 golden_rel("parity_rs_service", "dv_ty[rust]", 1).
-golden_rel("parity_rs_service", "edb[main]", 327).
+golden_rel("parity_rs_service", "edb[main]", 328).
 golden_rel("parity_rs_service", "edge[tree]", 484).
 golden_rel("parity_rs_service", "effect_call[main]", 44).
 golden_rel("parity_rs_service", "effect_family[main]", 8).
@@ -155012,6 +155077,7 @@ golden_rel("parity_rs_strings", "array[value]", 2).
 golden_rel("parity_rs_strings", "asked_by_lib[rust]", 36).
 golden_rel("parity_rs_strings", "asked_inside[rust]", 2).
 golden_rel("parity_rs_strings", "asked_name[code]", 92).
+golden_rel("parity_rs_strings", "asked_often[fixpointplan]", 8).
 golden_rel("parity_rs_strings", "asks_for[code]", 3).
 golden_rel("parity_rs_strings", "asks_how[rust]", 12).
 golden_rel("parity_rs_strings", "asks_of[rust]", 12).
@@ -155096,7 +155162,7 @@ golden_rel("parity_rs_strings", "diverging_macro[main]", 4).
 golden_rel("parity_rs_strings", "does_last[code]", 44).
 golden_rel("parity_rs_strings", "drawn[rust]", 81).
 golden_rel("parity_rs_strings", "dv_ty[rust]", 3).
-golden_rel("parity_rs_strings", "edb[main]", 327).
+golden_rel("parity_rs_strings", "edb[main]", 328).
 golden_rel("parity_rs_strings", "edge[tree]", 294).
 golden_rel("parity_rs_strings", "effect_call[main]", 44).
 golden_rel("parity_rs_strings", "effect_family[main]", 8).
@@ -157749,7 +157815,7 @@ golden_rel("product_rofl", "@wit", 1522).
 golden_rel("product_rofl", "agg_tail[main]", 2).
 golden_rel("product_rofl", "aims[main]", 2).
 golden_rel("product_rofl", "aims_explode[main]", 1).
-golden_rel("product_rofl", "asserted_by[$kernel]", 3218).
+golden_rel("product_rofl", "asserted_by[$kernel]", 3220).
 golden_rel("product_rofl", "at_least[main]", 12).
 golden_rel("product_rofl", "at_scale[main]", 6).
 golden_rel("product_rofl", "authority[main]", 5).
@@ -157846,12 +157912,12 @@ golden_rel("product_rofl", "uses_builtin[$kernel]", 28).
 golden_rel("product_rofl", "witness_absent[main]", 4).
 golden_rel("product_rofl", "witness_in_atleast[main]", 8).
 golden_rel("product_rofl", "word_of[main]", 209).
-golden_rel("product_rofl", "work[main]", 753).
+golden_rel("product_rofl", "work[main]", 754).
 golden_rel("product_rofl", "work_closed_by[main]", 283).
 golden_rel("product_rofl", "work_needs[main]", 118).
 golden_rel("product_rofl", "work_scale[main]", 3).
 golden_rel("product_rofl", "work_spawned[main]", 275).
-golden_rel("product_rofl", "work_state[main]", 752).
+golden_rel("product_rofl", "work_state[main]", 753).
 golden_rel("product_rofl", "worked[main]", 2).
 golden_rel("product_rofl", "world_scale[main]", 7).
 golden_rel("product_rofl", "writes_to[$kernel]", 96).
@@ -161331,6 +161397,7 @@ golden_rel("react_cross", "asked[walk]", 10).
 golden_rel("react_cross", "asked_far[walk]", 39).
 golden_rel("react_cross", "asked_lit[walk]", 11).
 golden_rel("react_cross", "asked_of[walk]", 69).
+golden_rel("react_cross", "asked_often[fixpointplan]", 14).
 golden_rel("react_cross", "asked_outside[walk]", 17).
 golden_rel("react_cross", "asked_param[walk]", 5).
 golden_rel("react_cross", "asked_true[walk]", 1).
@@ -161551,7 +161618,7 @@ golden_rel("react_cross", "e_eff[walk]", 1660).
 golden_rel("react_cross", "e_made[walk]", 16).
 golden_rel("react_cross", "e_root[walk]", 27).
 golden_rel("react_cross", "each_way[main]", 7).
-golden_rel("react_cross", "edb[main]", 503).
+golden_rel("react_cross", "edb[main]", 504).
 golden_rel("react_cross", "eff_above[code]", 1).
 golden_rel("react_cross", "eff_alias[main]", 14).
 golden_rel("react_cross", "eff_below[code]", 1).
@@ -162938,6 +163005,7 @@ golden_rel("react_deps", "as_param[walk]", 455).
 golden_rel("react_deps", "asked[walk]", 23).
 golden_rel("react_deps", "asked_far[walk]", 525).
 golden_rel("react_deps", "asked_of[walk]", 828).
+golden_rel("react_deps", "asked_often[fixpointplan]", 14).
 golden_rel("react_deps", "asked_outside[walk]", 113).
 golden_rel("react_deps", "asked_param[walk]", 103).
 golden_rel("react_deps", "asked_true[walk]", 32).
@@ -163205,7 +163273,7 @@ golden_rel("react_deps", "e_eff[walk]", 1660).
 golden_rel("react_deps", "e_made[walk]", 813).
 golden_rel("react_deps", "e_root[walk]", 1572).
 golden_rel("react_deps", "each_way[main]", 7).
-golden_rel("react_deps", "edb[main]", 506).
+golden_rel("react_deps", "edb[main]", 507).
 golden_rel("react_deps", "eff_above[code]", 5).
 golden_rel("react_deps", "eff_alias[main]", 14).
 golden_rel("react_deps", "eff_below[code]", 5).
@@ -164842,6 +164910,7 @@ golden_rel("react_oracle", "asked[walk]", 3).
 golden_rel("react_oracle", "asked_far[walk]", 20).
 golden_rel("react_oracle", "asked_lit[walk]", 3).
 golden_rel("react_oracle", "asked_of[walk]", 12).
+golden_rel("react_oracle", "asked_often[fixpointplan]", 14).
 golden_rel("react_oracle", "asked_outside[walk]", 3).
 golden_rel("react_oracle", "asked_param[walk]", 2).
 golden_rel("react_oracle", "asked_true[walk]", 1).
@@ -165031,7 +165100,7 @@ golden_rel("react_oracle", "e_eff[walk]", 1660).
 golden_rel("react_oracle", "e_made[walk]", 13).
 golden_rel("react_oracle", "e_root[walk]", 21).
 golden_rel("react_oracle", "each_way[main]", 7).
-golden_rel("react_oracle", "edb[main]", 505).
+golden_rel("react_oracle", "edb[main]", 506).
 golden_rel("react_oracle", "eff_alias[main]", 14).
 golden_rel("react_oracle", "eff_bit[main]", 8).
 golden_rel("react_oracle", "eff_bot[main]", 1).
@@ -166317,9 +166386,9 @@ golden_rel("readiness_rofl", "unknown[epistemic]", 2).
 golden_rel("readiness_rofl", "uses_builtin[$kernel]", 6).
 golden_rel("readiness_rofl", "writes_to[$kernel]", 85).
 golden_rel("refactoring_queue", "@other", 1).
-golden_rel("refactoring_queue", "@wit", 1685).
+golden_rel("refactoring_queue", "@wit", 1686).
 golden_rel("refactoring_queue", "anything_unblocks[main]", 1).
-golden_rel("refactoring_queue", "asserted_by[$kernel]", 2240).
+golden_rel("refactoring_queue", "asserted_by[$kernel]", 2242).
 golden_rel("refactoring_queue", "authority[main]", 5).
 golden_rel("refactoring_queue", "blocked[audit]", 15).
 golden_rel("refactoring_queue", "boot_rank[main]", 10).
@@ -166328,7 +166397,7 @@ golden_rel("refactoring_queue", "concludes[$kernel]", 52).
 golden_rel("refactoring_queue", "conclusion_lit[$kernel]", 52).
 golden_rel("refactoring_queue", "conclusion_tense[$kernel]", 52).
 golden_rel("refactoring_queue", "crossing[main]", 1).
-golden_rel("refactoring_queue", "derived_by[$kernel]", 1700).
+golden_rel("refactoring_queue", "derived_by[$kernel]", 1701).
 golden_rel("refactoring_queue", "edb[main]", 51).
 golden_rel("refactoring_queue", "flow[main]", 5).
 golden_rel("refactoring_queue", "flows_to[main]", 6).
@@ -166353,7 +166422,7 @@ golden_rel("refactoring_queue", "rule[$kernel]", 52).
 golden_rel("refactoring_queue", "rule_known[main]", 52).
 golden_rel("refactoring_queue", "sees[main]", 6).
 golden_rel("refactoring_queue", "spawn_orphan[audit]", 281).
-golden_rel("refactoring_queue", "stated_state[main]", 758).
+golden_rel("refactoring_queue", "stated_state[main]", 759).
 golden_rel("refactoring_queue", "stratum[main]", 10).
 golden_rel("refactoring_queue", "takeable[main]", 214).
 golden_rel("refactoring_queue", "unblocking_work[main]", 7).
@@ -166363,11 +166432,11 @@ golden_rel("refactoring_queue", "uses_builtin[$kernel]", 3).
 golden_rel("refactoring_queue", "waits_on[main]", 219).
 golden_rel("refactoring_queue", "witness_absent[main]", 4).
 golden_rel("refactoring_queue", "witness_in_atleast[main]", 8).
-golden_rel("refactoring_queue", "work[main]", 759).
+golden_rel("refactoring_queue", "work[main]", 760).
 golden_rel("refactoring_queue", "work_closed_by[main]", 283).
 golden_rel("refactoring_queue", "work_needs[main]", 118).
 golden_rel("refactoring_queue", "work_spawned[main]", 281).
-golden_rel("refactoring_queue", "work_state[main]", 758).
+golden_rel("refactoring_queue", "work_state[main]", 759).
 golden_rel("refactoring_queue", "work_state_kind[main]", 3).
 golden_rel("refactoring_queue", "work_stateless[audit]", 1).
 golden_rel("refactoring_queue", "writes_to[$kernel]", 52).
@@ -167053,6 +167122,7 @@ golden_rel("rust_alloc", "arm_of[rust]", 1).
 golden_rel("rust_alloc", "arr_glue[main]", 2).
 golden_rel("rust_alloc", "asked_by_lib[rust]", 9).
 golden_rel("rust_alloc", "asked_name[code]", 37).
+golden_rel("rust_alloc", "asked_often[fixpointplan]", 8).
 golden_rel("rust_alloc", "asks_for[code]", 2).
 golden_rel("rust_alloc", "asks_how[rust]", 5).
 golden_rel("rust_alloc", "asks_of[rust]", 5).
@@ -167150,7 +167220,7 @@ golden_rel("rust_alloc", "dv_in[rust]", 1).
 golden_rel("rust_alloc", "dv_ty[rust]", 3).
 golden_rel("rust_alloc", "dyn_node[rust]", 1).
 golden_rel("rust_alloc", "dyn_ty[rust]", 1).
-golden_rel("rust_alloc", "edb[main]", 368).
+golden_rel("rust_alloc", "edb[main]", 369).
 golden_rel("rust_alloc", "edge[tree]", 168).
 golden_rel("rust_alloc", "effect[main]", 24).
 golden_rel("rust_alloc", "effect_alloc[effect]", 3).
@@ -167966,6 +168036,7 @@ golden_rel("rust_named", "args_of[rust]", 3).
 golden_rel("rust_named", "arith[rust]", 3).
 golden_rel("rust_named", "asked[main]", 7).
 golden_rel("rust_named", "asked_of[rust]", 1).
+golden_rel("rust_named", "asked_often[fixpointplan]", 8).
 golden_rel("rust_named", "asks_how[rust]", 6).
 golden_rel("rust_named", "asks_of[rust]", 6).
 golden_rel("rust_named", "asks_sig[rust]", 1).
@@ -168029,7 +168100,7 @@ golden_rel("rust_named", "denotes[rust]", 25).
 golden_rel("rust_named", "discards[value]", 4).
 golden_rel("rust_named", "dyn_node[rust]", 1).
 golden_rel("rust_named", "dyn_ty[rust]", 1).
-golden_rel("rust_named", "edb[main]", 197).
+golden_rel("rust_named", "edb[main]", 198).
 golden_rel("rust_named", "edge[tree]", 221).
 golden_rel("rust_named", "elem_in[rust]", 3).
 golden_rel("rust_named", "ends[tree]", 8).
@@ -168562,6 +168633,7 @@ golden_rel("rust_oracle", "array[value]", 2).
 golden_rel("rust_oracle", "asked_by_lib[rust]", 89).
 golden_rel("rust_oracle", "asked_inside[rust]", 3).
 golden_rel("rust_oracle", "asked_name[code]", 216).
+golden_rel("rust_oracle", "asked_often[fixpointplan]", 8).
 golden_rel("rust_oracle", "asks_for[code]", 1).
 golden_rel("rust_oracle", "asks_how[rust]", 63).
 golden_rel("rust_oracle", "asks_of[rust]", 63).
@@ -168674,7 +168746,7 @@ golden_rel("rust_oracle", "dv_in[rust]", 2).
 golden_rel("rust_oracle", "dv_ty[rust]", 7).
 golden_rel("rust_oracle", "each_on[rust]", 2).
 golden_rel("rust_oracle", "each_part[rust]", 3).
-golden_rel("rust_oracle", "edb[main]", 368).
+golden_rel("rust_oracle", "edb[main]", 369).
 golden_rel("rust_oracle", "edge[tree]", 993).
 golden_rel("rust_oracle", "effect[main]", 24).
 golden_rel("rust_oracle", "effect_call[main]", 44).
@@ -169575,6 +169647,7 @@ golden_rel("rust_package", "arith[rust]", 2).
 golden_rel("rust_package", "asked_by_lib[rust]", 18).
 golden_rel("rust_package", "asked_field[rust]", 2).
 golden_rel("rust_package", "asked_inside[rust]", 5).
+golden_rel("rust_package", "asked_often[fixpointplan]", 8).
 golden_rel("rust_package", "asked_on[rust]", 5).
 golden_rel("rust_package", "asks_how[rust]", 7).
 golden_rel("rust_package", "asks_of[rust]", 7).
@@ -169657,7 +169730,7 @@ golden_rel("rust_package", "denoted[rust]", 39).
 golden_rel("rust_package", "denotes[rust]", 39).
 golden_rel("rust_package", "discards[value]", 6).
 golden_rel("rust_package", "drawn[rust]", 22).
-golden_rel("rust_package", "edb[main]", 288).
+golden_rel("rust_package", "edb[main]", 289).
 golden_rel("rust_package", "edge[tree]", 265).
 golden_rel("rust_package", "ends[tree]", 37).
 golden_rel("rust_package", "entered[rust]", 5).
@@ -170338,6 +170411,7 @@ golden_rel("rust_panics", "asked_by_lib[rust]", 421).
 golden_rel("rust_panics", "asked_field[rust]", 22).
 golden_rel("rust_panics", "asked_inside[rust]", 90).
 golden_rel("rust_panics", "asked_name[code]", 1391).
+golden_rel("rust_panics", "asked_often[fixpointplan]", 8).
 golden_rel("rust_panics", "asked_on[rust]", 30).
 golden_rel("rust_panics", "asks_first[error]", 5).
 golden_rel("rust_panics", "asks_for[code]", 255).
@@ -170505,7 +170579,7 @@ golden_rel("rust_panics", "dv_ty[rust]", 36).
 golden_rel("rust_panics", "each_on[rust]", 18).
 golden_rel("rust_panics", "each_part[rust]", 19).
 golden_rel("rust_panics", "early[error]", 8).
-golden_rel("rust_panics", "edb[main]", 408).
+golden_rel("rust_panics", "edb[main]", 409).
 golden_rel("rust_panics", "edge[tree]", 6715).
 golden_rel("rust_panics", "effect[main]", 24).
 golden_rel("rust_panics", "effect_call[main]", 44).
@@ -171720,6 +171794,7 @@ golden_rel("rust_platforms", "arm_of[rust]", 3).
 golden_rel("rust_platforms", "arr_glue[main]", 2).
 golden_rel("rust_platforms", "asked_by_lib[rust]", 46).
 golden_rel("rust_platforms", "asked_name[code]", 165).
+golden_rel("rust_platforms", "asked_often[fixpointplan]", 8).
 golden_rel("rust_platforms", "asks_for[code]", 7).
 golden_rel("rust_platforms", "asks_how[rust]", 21).
 golden_rel("rust_platforms", "asks_of[rust]", 21).
@@ -171806,7 +171881,7 @@ golden_rel("rust_platforms", "does_here[main]", 14).
 golden_rel("rust_platforms", "does_last[code]", 71).
 golden_rel("rust_platforms", "does_there[main]", 12).
 golden_rel("rust_platforms", "drawn[rust]", 17).
-golden_rel("rust_platforms", "edb[main]", 371).
+golden_rel("rust_platforms", "edb[main]", 372).
 golden_rel("rust_platforms", "edge[tree]", 755).
 golden_rel("rust_platforms", "effect[main]", 24).
 golden_rel("rust_platforms", "effect_away[effect]", 12).
@@ -172574,6 +172649,7 @@ golden_rel("rust_runs", "asked_field[rust]", 422).
 golden_rel("rust_runs", "asked_inside[rust]", 118).
 golden_rel("rust_runs", "asked_name[code]", 7790).
 golden_rel("rust_runs", "asked_of[rust]", 424).
+golden_rel("rust_runs", "asked_often[fixpointplan]", 8).
 golden_rel("rust_runs", "asked_on[rust]", 298).
 golden_rel("rust_runs", "asked_val[rust]", 25).
 golden_rel("rust_runs", "asks_another[code]", 40).
@@ -172889,7 +172965,7 @@ golden_rel("rust_runs", "each_path[rust]", 1).
 golden_rel("rust_runs", "each_takes[rust]", 6).
 golden_rel("rust_runs", "early[error]", 45).
 golden_rel("rust_runs", "early_open[error]", 19).
-golden_rel("rust_runs", "edb[main]", 434).
+golden_rel("rust_runs", "edb[main]", 435).
 golden_rel("rust_runs", "edge[tree]", 48608).
 golden_rel("rust_runs", "effect[main]", 24).
 golden_rel("rust_runs", "effect_call[main]", 44).
@@ -174935,6 +175011,7 @@ golden_rel("rust_summaries", "asked_by_lib[rust]", 37).
 golden_rel("rust_summaries", "asked_field[rust]", 4).
 golden_rel("rust_summaries", "asked_inside[rust]", 4).
 golden_rel("rust_summaries", "asked_name[code]", 139).
+golden_rel("rust_summaries", "asked_often[fixpointplan]", 8).
 golden_rel("rust_summaries", "asks_for[code]", 15).
 golden_rel("rust_summaries", "asks_how[rust]", 30).
 golden_rel("rust_summaries", "asks_of[rust]", 30).
@@ -175061,7 +175138,7 @@ golden_rel("rust_summaries", "dyn_node[rust]", 6).
 golden_rel("rust_summaries", "dyn_ty[rust]", 1).
 golden_rel("rust_summaries", "each_on[rust]", 3).
 golden_rel("rust_summaries", "each_part[rust]", 3).
-golden_rel("rust_summaries", "edb[main]", 369).
+golden_rel("rust_summaries", "edb[main]", 370).
 golden_rel("rust_summaries", "edge[tree]", 907).
 golden_rel("rust_summaries", "effect[main]", 24).
 golden_rel("rust_summaries", "effect_call[main]", 44).
@@ -176082,6 +176159,7 @@ golden_rel("rust_taint", "asked_by_lib[rust]", 428).
 golden_rel("rust_taint", "asked_field[rust]", 2).
 golden_rel("rust_taint", "asked_inside[rust]", 7).
 golden_rel("rust_taint", "asked_name[code]", 889).
+golden_rel("rust_taint", "asked_often[fixpointplan]", 8).
 golden_rel("rust_taint", "asked_on[rust]", 2).
 golden_rel("rust_taint", "asks_for[code]", 23).
 golden_rel("rust_taint", "asks_how[rust]", 252).
@@ -176196,7 +176274,7 @@ golden_rel("rust_taint", "dv_in[rust]", 5).
 golden_rel("rust_taint", "dv_ty[rust]", 16).
 golden_rel("rust_taint", "each_on[rust]", 7).
 golden_rel("rust_taint", "each_part[rust]", 7).
-golden_rel("rust_taint", "edb[main]", 418).
+golden_rel("rust_taint", "edb[main]", 419).
 golden_rel("rust_taint", "edge[tree]", 3614).
 golden_rel("rust_taint", "effect[main]", 24).
 golden_rel("rust_taint", "effect_call[main]", 44).
@@ -177456,6 +177534,7 @@ golden_rel("rust_values", "asked_inside[rust]", 15).
 golden_rel("rust_values", "asked_long[rust]", 8).
 golden_rel("rust_values", "asked_name[code]", 620).
 golden_rel("rust_values", "asked_of[rust]", 6).
+golden_rel("rust_values", "asked_often[fixpointplan]", 8).
 golden_rel("rust_values", "asked_on[rust]", 61).
 golden_rel("rust_values", "asked_text[rust]", 63).
 golden_rel("rust_values", "asked_val[rust]", 92).
@@ -177616,7 +177695,7 @@ golden_rel("rust_values", "dyn_node[rust]", 2).
 golden_rel("rust_values", "dyn_ty[rust]", 2).
 golden_rel("rust_values", "each_on[rust]", 7).
 golden_rel("rust_values", "each_part[rust]", 10).
-golden_rel("rust_values", "edb[main]", 346).
+golden_rel("rust_values", "edb[main]", 347).
 golden_rel("rust_values", "edge[tree]", 3038).
 golden_rel("rust_values", "effect[main]", 24).
 golden_rel("rust_values", "effect_call[main]", 44).
@@ -178855,6 +178934,7 @@ golden_rel("scan_requests", "argument_at[code]", 3).
 golden_rel("scan_requests", "arm_param[walk]", 4).
 golden_rel("scan_requests", "arrived_by[code]", 1924).
 golden_rel("scan_requests", "as_param[walk]", 4).
+golden_rel("scan_requests", "asked_often[fixpointplan]", 14).
 golden_rel("scan_requests", "asked_param[walk]", 1).
 golden_rel("scan_requests", "asker[walk]", 3).
 golden_rel("scan_requests", "asks_at[walk]", 1).
@@ -178979,7 +179059,7 @@ golden_rel("scan_requests", "does_full[walk]", 1).
 golden_rel("scan_requests", "dropped[walk]", 1).
 golden_rel("scan_requests", "dropped_call[code]", 1).
 golden_rel("scan_requests", "each_way[main]", 7).
-golden_rel("scan_requests", "edb[main]", 368).
+golden_rel("scan_requests", "edb[main]", 369).
 golden_rel("scan_requests", "eff_alias[main]", 14).
 golden_rel("scan_requests", "eff_bit[main]", 8).
 golden_rel("scan_requests", "eff_bot[main]", 1).
@@ -179695,7 +179775,7 @@ golden_rel("scan_requests", "ts_scope[fs]", 4).
 golden_rel("scan_requests", "type_word[main]", 6).
 golden_rel("scan_requests", "typeof_shuts[main]", 4).
 golden_rel("scan_requests", "undefined_premise[audit]", 56).
-golden_rel("scan_requests", "unit_concludes[main]", 5616).
+golden_rel("scan_requests", "unit_concludes[main]", 5617).
 golden_rel("scan_requests", "unknown_at[walk]", 1).
 golden_rel("scan_requests", "unknown_because[main]", 4).
 golden_rel("scan_requests", "unknown_call[code]", 1).
@@ -179900,6 +179980,7 @@ golden_rel("services", "arrived_by[code]", 1924).
 golden_rel("services", "as_param[walk]", 35).
 golden_rel("services", "asked_far[walk]", 3).
 golden_rel("services", "asked_of[walk]", 59).
+golden_rel("services", "asked_often[fixpointplan]", 14).
 golden_rel("services", "asked_outside[walk]", 15).
 golden_rel("services", "asked_param[walk]", 10).
 golden_rel("services", "asked_what[walk]", 3).
@@ -180081,7 +180162,7 @@ golden_rel("services", "does_few[walk]", 59).
 golden_rel("services", "dropped[walk]", 17).
 golden_rel("services", "dropped_call[code]", 17).
 golden_rel("services", "each_way[main]", 7).
-golden_rel("services", "edb[main]", 407).
+golden_rel("services", "edb[main]", 408).
 golden_rel("services", "eff_alias[main]", 14).
 golden_rel("services", "eff_bit[main]", 8).
 golden_rel("services", "eff_bot[main]", 1).
@@ -182181,16 +182262,16 @@ golden_rel("shell_oracle", "writes_to[$kernel]", 2182).
 golden_rel("shell_oracle", "zig_container[main]", 3).
 golden_rel("shell_oracle", "zig_init_type[main]", 4).
 golden_rel("spec_coverage", "@other", 1).
-golden_rel("spec_coverage", "@wit", 805).
+golden_rel("spec_coverage", "@wit", 806).
 golden_rel("spec_coverage", "accepted[map]", 1).
 golden_rel("spec_coverage", "accepted_shortcut[coverage]", 1).
 golden_rel("spec_coverage", "alarm[main]", 1).
 golden_rel("spec_coverage", "amends[map]", 17).
 golden_rel("spec_coverage", "artifact_present[checks]", 3).
-golden_rel("spec_coverage", "asserted_by[$kernel]", 1997).
+golden_rel("spec_coverage", "asserted_by[$kernel]", 2001).
 golden_rel("spec_coverage", "authority[main]", 35).
 golden_rel("spec_coverage", "boot_rank[main]", 10).
-golden_rel("spec_coverage", "check[checks]", 1493).
+golden_rel("spec_coverage", "check[checks]", 1496).
 golden_rel("spec_coverage", "check_stands[coverage]", 27).
 golden_rel("spec_coverage", "citation_ok[checks]", 142).
 golden_rel("spec_coverage", "cited_check[map]", 27).
@@ -182202,7 +182283,7 @@ golden_rel("spec_coverage", "conclusion_lit[$kernel]", 52).
 golden_rel("spec_coverage", "conclusion_tense[$kernel]", 52).
 golden_rel("spec_coverage", "covered[coverage]", 28).
 golden_rel("spec_coverage", "crossing[main]", 5).
-golden_rel("spec_coverage", "derived_by[$kernel]", 821).
+golden_rel("spec_coverage", "derived_by[$kernel]", 822).
 golden_rel("spec_coverage", "discharged_by[map]", 3).
 golden_rel("spec_coverage", "duty[boot]", 9).
 golden_rel("spec_coverage", "duty[decided]", 14).
@@ -182242,10 +182323,10 @@ golden_rel("spec_coverage", "rule_known[main]", 52).
 golden_rel("spec_coverage", "sees[main]", 18).
 golden_rel("spec_coverage", "stratum[main]", 10).
 golden_rel("spec_coverage", "superseded[coverage]", 11).
-golden_rel("spec_coverage", "test_file[checks]", 72).
+golden_rel("spec_coverage", "test_file[checks]", 73).
 golden_rel("spec_coverage", "unattended[coverage]", 100).
 golden_rel("spec_coverage", "uncovered[coverage]", 103).
-golden_rel("spec_coverage", "unwritten[coverage]", 66).
+golden_rel("spec_coverage", "unwritten[coverage]", 67).
 golden_rel("spec_coverage", "uses_builtin[$kernel]", 3).
 golden_rel("spec_coverage", "writes_to[$kernel]", 52).
 golden_rel("staged_neg_why", "@other", 2).
@@ -183648,6 +183729,7 @@ golden_rel("vscode_side_effects", "as_param[walk]", 22).
 golden_rel("vscode_side_effects", "asked_far[walk]", 44).
 golden_rel("vscode_side_effects", "asked_lit[walk]", 8).
 golden_rel("vscode_side_effects", "asked_of[walk]", 49).
+golden_rel("vscode_side_effects", "asked_often[fixpointplan]", 14).
 golden_rel("vscode_side_effects", "asked_outside[walk]", 2).
 golden_rel("vscode_side_effects", "asked_param[walk]", 8).
 golden_rel("vscode_side_effects", "asked_what[walk]", 44).
@@ -183860,7 +183942,7 @@ golden_rel("vscode_side_effects", "dropped[walk]", 25).
 golden_rel("vscode_side_effects", "dropped_call[code]", 22).
 golden_rel("vscode_side_effects", "each_of[walk]", 2).
 golden_rel("vscode_side_effects", "each_way[main]", 7).
-golden_rel("vscode_side_effects", "edb[main]", 378).
+golden_rel("vscode_side_effects", "edb[main]", 379).
 golden_rel("vscode_side_effects", "eff_above[code]", 1).
 golden_rel("vscode_side_effects", "eff_alias[main]", 14).
 golden_rel("vscode_side_effects", "eff_below[code]", 1).
@@ -185135,6 +185217,7 @@ golden_rel("vscode_surface_split", "asked[walk]", 7).
 golden_rel("vscode_surface_split", "asked_far[walk]", 93).
 golden_rel("vscode_surface_split", "asked_lit[walk]", 21).
 golden_rel("vscode_surface_split", "asked_of[walk]", 89).
+golden_rel("vscode_surface_split", "asked_often[fixpointplan]", 14).
 golden_rel("vscode_surface_split", "asked_outside[walk]", 3).
 golden_rel("vscode_surface_split", "asked_param[walk]", 15).
 golden_rel("vscode_surface_split", "asked_what[walk]", 92).
@@ -185382,7 +185465,7 @@ golden_rel("vscode_surface_split", "dropped[walk]", 52).
 golden_rel("vscode_surface_split", "dropped_call[code]", 48).
 golden_rel("vscode_surface_split", "each_of[walk]", 4).
 golden_rel("vscode_surface_split", "each_way[main]", 7).
-golden_rel("vscode_surface_split", "edb[main]", 379).
+golden_rel("vscode_surface_split", "edb[main]", 380).
 golden_rel("vscode_surface_split", "eff_above[code]", 1).
 golden_rel("vscode_surface_split", "eff_alias[main]", 14).
 golden_rel("vscode_surface_split", "eff_below[code]", 1).

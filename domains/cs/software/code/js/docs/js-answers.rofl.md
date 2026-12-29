@@ -406,6 +406,35 @@ In the walk:
 
 <a id="lost_said"></a>`lost_said`(R) if [`lost_at`](#lost_at)(R, something).
 
+> WHAT AGENTS ASK MOST: a world evaluated for one of these holds them all (src/bin/rofl/unsaid.rs), so that no first
+> question of its kind waits
+
+<a id="asked_often"></a>`asked_often` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `callers` | `code` |
+| `callees` | `code` |
+| `uses` | `code` |
+| `defined` | `code` |
+| `unused_export` | `code` |
+| `writes_field` | `field` |
+| `passes` | `field` |
+| `sends` | `field` |
+| `throw_caught` | `error` |
+| `throw_out` | `error` |
+| `caught_by` | `error` |
+| `effect_why` | `effect` |
+| `effect_of` | `effect` |
+
+> (and the names, for the nearest to one misspelt)
+
+`asked_often` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `nn_name` | `code` |
+
 > WHAT MAKES AN ANSWER SHORT is said under it (`short_by[fixpointplan]`, src/bin/rofl/unsaid.rs): an empty answer about a call the
 > model lost would read as "there is none". `callees_unknown[code]("f", C, Why)`: C is written in f and what it runs is not known, or
 > is code of the package Why = package(S), which is not in the scan

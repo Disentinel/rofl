@@ -250,9 +250,9 @@ delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31
 names that share most pairs of letters with it (Dice, ties all; no bar to pass), each at its definition, and nothing
 where it is itself a name. `rofl ask` writes the name as the fact `near[search]` into `near.rofl` beside the project's
 world (or in the temp folder). A question by name (`callers`, `callees`, `uses`, `defined`, `fn_label`, `effect_why`,
-`throw_caught`, `throw_out`, `passes`) that finds nothing asks it by itself and says the names under `(empty)`; not
-with `--json`. The second question is one more world with one more file: about 5 s on 182 files the first time, then
-0.1 s.
+`throw_caught`, `throw_out`, `passes`) that finds nothing says the near names by itself under `(empty)`, each with its
+line; not with `--json`. It asks the kept world for its names and runs the rules of js-search.rofl over them alone, so a
+miss evaluates nothing of the code: 1.2 s over 977 files.
 
 Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
 copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
@@ -623,6 +623,19 @@ answering as the world evaluated whole from the files as they are. A file
 come or gone is taken so from the nearest world kept with the same walls,
 unless it would lose more than an eighth of its facts.
 
+**The questions asked most are evaluated together, behind the scan.** A model names them,
+`asked_often[fixpointplan](callers, code).`, and the first question of one evaluates the rules of them all, with what
+`rofl ask` says beside each (`NOT KNOWN`, `text:`): no later one is the first of its kind. In `@js`: `callers`, `callees`,
+`uses`, `defined`, `unused_export`, `writes_field`, `passes`, `sends`, `throw_caught`, `throw_out`, `caught_by`,
+`effect_why`, `effect_of`; in `@rust`: `callers`, `callers_unsure`, `callees`, `uses`, `defined`, `needed_by`, `needs`,
+`crosses`. A model of your own says its own; a question of none of them evaluates only what it needs, as before. `rofl scan`
+of JS or Rust into `.rofl/` asks the first one itself, in a process it leaves behind (said on stderr with its number), and a
+run that finds another evaluating its world waits for it (`another run is evaluating this world: its rows are waited for`),
+but for one with a `--budget` by the clock. Over the web client of Actual (977 files, 4 cores): ready 19 s after the scan,
+then each of these kinds 0.04 to 0.3 s the first time, where each took 12 to 25 s; the scan itself still ends in 1.7 s; the
+kept file 1.98 GB for 1.81. Over 3284 files of vscode the evaluation is 91 s for 77, its peak 10.8 GB for 9.4, the kept
+file 13.1 GB for 10.9.
+
 **Where a delta does not take the change, only the layers it reaches are evaluated.** Every relation of a kept world
 carries a hash of what its rows follow from: its rules, its facts, and the hashes of the relations those rules read.
 The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule gone or
@@ -659,7 +672,8 @@ of another list of files only where more of its bytes stay than come and go. Nam
 (`scan_root`, `scan_request`) stays live too: each scan's answer is a file of it, told again when a source it read was
 edited, added or taken away; an edit after which the world asks for other scans, or a scan that fails, is evaluated anew.
 A live world, and a kept one, holds what the questions so far needed; one that needs more takes in the rules it needs and is
-kept with them, so that the next such question evaluates nothing. A relation answered on demand (a rule guarded by
+kept with them, so that the next such question evaluates nothing. The questions asked most come in
+together (next paragraph). A relation answered on demand (a rule guarded by
 `_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations takes an edit so too: what rested on a row gone is found by reading the rules backwards. All of vscode's src,

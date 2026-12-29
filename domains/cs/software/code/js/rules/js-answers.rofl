@@ -118,6 +118,24 @@ lost_at[walk](R, param)     :- is_param[walk](R, _, _).
 lost_at[walk](R, field(K))  :- mem[walk](R, _, K).
 lost_at[walk](R, result(X)) :- callee[walk](R, _), X = R.
 lost_said[walk](R) :- lost_at[walk](R, _).
+-- WHAT AGENTS ASK MOST: a world evaluated for one of these holds them all (src/bin/rofl/unsaid.rs), so that no first
+-- question of its kind waits
+asked_often[fixpointplan](callers, code).
+asked_often[fixpointplan](callees, code).
+asked_often[fixpointplan](uses, code).
+asked_often[fixpointplan](defined, code).
+asked_often[fixpointplan](unused_export, code).
+asked_often[fixpointplan](writes_field, field).
+asked_often[fixpointplan](passes, field).
+asked_often[fixpointplan](sends, field).
+asked_often[fixpointplan](throw_caught, error).
+asked_often[fixpointplan](throw_out, error).
+asked_often[fixpointplan](caught_by, error).
+asked_often[fixpointplan](effect_why, effect).
+asked_often[fixpointplan](effect_of, effect).
+-- (and the names, for the nearest to one misspelt)
+asked_often[fixpointplan](nn_name, code).
+
 -- WHAT MAKES AN ANSWER SHORT is said under it (`short_by[fixpointplan]`, src/bin/rofl/unsaid.rs): an empty answer about a call the
 -- model lost would read as "there is none". `callees_unknown[code]("f", C, Why)`: C is written in f and what it runs is not known, or
 -- is code of the package Why = package(S), which is not in the scan

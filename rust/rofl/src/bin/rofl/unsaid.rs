@@ -13,6 +13,7 @@ const LINES: usize = 12;
 /// A file longer than this holds facts of a scan, not a model's rules.
 const RULES: u64 = 1 << 20;
 const SAYS: &str = "short_by[fixpointplan](";
+const OFTEN: &str = "asked_often[fixpointplan](";
 
 /// A question asked beside an answer, and what its rows are.
 pub struct Unsaid { pub q: String, what: String }
@@ -51,6 +52,23 @@ pub fn beside(q: &str, files: &[String]) -> Vec<Unsaid> {
         }
     }
     out
+}
+
+/// The questions a model says agents ask often, `asked_often[fixpointplan](callers, code).`, where `asked` names one of
+/// them, each with what `rofl ask` asks beside it: a world evaluated for one of them holds them all, so that the first
+/// question of each other kind finds its rows (facts/findings.rofl, f_the_common_questions_are_one_cone).
+pub fn often(asked: &[String], files: &[String]) -> Vec<String> {
+    let mut said: Vec<(String, String)> = Vec::new();
+    for f in files.iter().filter(|f| std::fs::metadata(f).is_ok_and(|m| m.len() < RULES)) {
+        let Ok(t) = std::fs::read_to_string(f) else { continue };
+        said.extend(t.lines().filter_map(|l| l.strip_prefix(OFTEN)).flat_map(|l| l.split(OFTEN)).filter_map(|l| if let [r, b] = &args(l)[..] { Some((r.clone(), b.clone())) } else { None }));
+    }
+    if !said.iter().any(|(r, _)| asked.contains(r)) { return Vec::new(); }
+    let beside = |(r, b): &(String, String)| {
+        let q = format!("{r}[{b}](\"x\", A, B)");
+        beside(&q, files).into_iter().map(|u| u.q).chain(crate::mentions::beside(&q, files)).chain([q]).collect::<Vec<_>>()
+    };
+    said.iter().flat_map(beside).filter_map(|q| q.split(['[', '(']).next().map(String::from)).collect()
 }
 
 /// The rows of `a`, the answer to `u`, under the answer they make short: nothing where there are none.
