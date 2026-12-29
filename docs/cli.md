@@ -2603,7 +2603,8 @@ moves), each `--run` runs in the copy (from `--in SUB`), and what ran is written
 entered which function, what was thrown and where it was caught, which function did what to the host. `check.rofl`, a
 model of its own beside @js, compares. It prints found and missed for calls, functions the engine's own code ran while a
 call lasted, getters, throws and effects; then what @js names at a call that ran and no test saw, which is an upper bound
-of what is false, and `impossible`, which is false whatever the tests did. Every pair with its two lines of code is in
+of what is false (a function of a file no `--src` recorded is `unrecorded` and not in it), and `impossible`, which is
+false whatever the tests did. Every pair with its two lines of code is in
 `OUT/pairs.txt` (OUT is `.cache/js-record/NAME`), and the tests' own output in `OUT/log.txt`: compare its passes with a
 run of the untouched repository, since a test that reads its own source text can fail on an instrumented one.
 

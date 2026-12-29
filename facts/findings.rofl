@@ -18742,3 +18742,9 @@ finding_note(f_js_a_mark_tells_whose_thing_it_is, "ONE TEST NOT READ MADE 313 FA
 addressed_by(f_js_a_mark_tells_whose_thing_it_is, "domains/cs/software/code/js/rules/js-walk.rofl").
 addressed_by(f_js_a_mark_tells_whose_thing_it_is, "domains/cs/software/code/js/rules/js-walk-rows.rofl").
 addressed_by(f_js_a_mark_tells_whose_thing_it_is, "examples/checks/v8/src/marks-and-pairs.js").
+
+finding(f_js_a_run_is_silent_about_what_it_did_not_record, measure).
+recorded(f_js_a_run_is_silent_about_what_it_did_not_record, "2026-12-29").
+finding_note(f_js_a_run_is_silent_about_what_it_did_not_record, "MORE THAN HALF OF THE FALSE NAMES OF UNDICI WERE NOT FALSE. Of 3395 names no test saw, 1812 were functions written in test files, scanned beside the sources and not recorded: they ran and nobody could say so. A name counts against the model only where the run would have shown it: facts.ts says the files it recorded (`taped[ran]`), and a name in another file is `unrecorded`, counted apart. undici with its callers 3395 -> 1583, zod with its callers 443 -> 423, the other records the same. Before a cause of false names is looked for, ask whether the judge could have seen the true ones: here not one of the 1812 targets had ever been seen to run, and a zero over a whole kind says that the instrument is silent.").
+addressed_by(f_js_a_run_is_silent_about_what_it_did_not_record, "domains/cs/software/code/js/record/check.rofl").
+addressed_by(f_js_a_run_is_silent_about_what_it_did_not_record, "domains/cs/software/code/js/record/facts.ts").

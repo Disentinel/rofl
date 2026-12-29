@@ -92,6 +92,11 @@ jobs[walk](val(T), J) :- val_asks[walk](T, J), Kind is functor_of(J), kind_at(va
 jobs[walk](all(A), wait(A)) :- waited[walk](C, A), x_comb[walk](C, _).
 does[walk](X, at(each, all(A))) :- waited[walk](C, A), x_comb[walk](C, K), K != "resolve", arg[walk](C, 0, X).
 does[walk](X, wait(A)) :- waited[walk](C, A), x_comb[walk](C, K), K = "resolve", arg[walk](C, 0, X).
+-- `fill(xs)`, `await Promise.all(xs)`, where `fill(into) { into.push(work()) }`: what lies in xs a function put there that xs was handed to
+waits_all[walk](T, A) :- j_at[walk](T, each, all(A)).
+list_waits[walk](L, A) :- waits_all[walk](T, A), does[walk](L, T), array[value](L).
+pushed_in[walk](F, I, V) :- put_in[walk](X, V), is_param[walk](X, F, I).
+does[walk](V, wait(A)) :- list_waits[walk](L, A), does[walk](L, as(F, I)), pushed_in[walk](F, I, V).
 each_waited[walk](C, A) :- does[walk](C, at(each, all(A))), callee[walk](C, _).
 each_waited[walk](C, A) :- inner[walk](C, _, at(each, all(A))).
 does[walk](X, wait(A)) :- each_waited[walk](C, A), hruns[walk](C, _, H), x_ret[walk](H, X).

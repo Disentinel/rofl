@@ -150,6 +150,7 @@ shape_met(r15a32416, 0, 0, 0).  -- known[walk](M) :- lib_key[walk](M).
 shape_met(r15c02591, 288, 2, 2).  -- lands[walk](E, T) :- map_gives[walk](C, E), does[walk](C, at(each, T)).
 shape_met(r15d82305, 2, 1, 0).  -- need[walk](any(CD), ev(E), tl(C)) :- tells[walk](C, X, E), in_class[walk](X, CD), known[walk](ev(E)).
 shape_met(r160d4b07, 3, 1, 0).  -- el_mem[walk](U, O, el(K)) :- by_key[walk](U), elof[walk](U, X), list_use[walk](X, O, K), own_mem[walk](CD, X, K), rows_kept[walk](CD, K).
+shape_met(r16189b90, 2, 1, 16).  -- list_waits[walk](L, A) :- waits_all[walk](T, A), does[walk](L, T), array[value](L).
 shape_met(r16239ec7, 0, 0, 0).  -- reads_in[walk](rt(F), N) :- owner_jobs[walk](F, U), reads_in[walk](U, N).
 shape_met(r165648e0, 0, 0, 0).  -- value_end[walk](E) :- may_be[flow](E, lit, _).
 shape_met(r1657cc80, 0, 0, 0).  -- called_in_corpus[error](G) :- may_run[code](_, G).
@@ -582,6 +583,7 @@ shape_met(r546666d6, 0, 0, 0).  -- reachable[code](F) :- entry_point[code](F).
 shape_met(r547a892c, 24, 1, 2).  -- form_entry[field](X, Key, V) :- form_new[field](X), node_of[flow](O, X), member_key[flow](N, O, Put), callee_of[code](C, N), form_put(Put), arg_lit[fl
 shape_met(r54b117ec, 0, 0, 0).  -- answers[taint](C, M) :- callee[value](C, M).
 shape_met(r54b1aab9, 349, 1, 14).  -- runs[code](C, F) :- callee[value](C, G), node_of[flow](G, B), bound_with_args[flow](B, F).
+shape_met(r54bbdf5f, 5, 13, 3).  -- does[walk](V, wait(A)) :- list_waits[walk](L, A), does[walk](L, as(F, I)), pushed_in[walk](F, I, V).
 shape_met(r54ce2cdd, 0, 0, 0).  -- tok_place[walk](D) :- default_val[walk](D).
 shape_met(r559579e6, 1, 1, 0).  -- in_names[walk](D, X) :- enumerates[value](_, T, X), edge[tree](T, D), declarator_id[code](D, _).
 shape_met(r559da284, 2, 1, 0).  -- jobs[walk](ea(J), X) :- asks_nth[walk](J, T), jobs_to[walk](T, X).

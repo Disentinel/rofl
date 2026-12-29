@@ -4115,6 +4115,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", tok).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", jobs).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", kind_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", val_asks).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", waits_all).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", list_waits).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", pushed_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", each_waited).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", settler).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", settles).
