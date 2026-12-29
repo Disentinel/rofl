@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 18 | 3 | 15 | 0 | 83 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 262 | 99 | 15 | 80 | 0 | 488 | 51 | 4 | 18 | 0 |
 
-3288 heads without a phrase across these files.
+3293 heads without a phrase across these files.
 
 ## Proposed renames
 
