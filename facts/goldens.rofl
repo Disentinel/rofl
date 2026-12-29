@@ -103,7 +103,7 @@ golden_state("notebook_guard", "477b7479b6f726a5", 796).
 golden_state("notebook_handed", "e96610ccd5c21617", 834).
 golden_state("notebook_imports", "7666a9f726a5ea12", 819).
 golden_state("notebook_keyed", "1abc5d991aa3fa95", 834).
-golden_state("notebook_ledger", "ffcbfb374a838a82", 45997).
+golden_state("notebook_ledger", "d3cdd9df535895e6", 45997).
 golden_state("notebook_mcp", "f37220e744818134", 1143).
 golden_state("notebook_missing", "7666a9f726a5ea12", 819).
 golden_state("notebook_opened", "4f256e1c7955391a", 856).
@@ -211,7 +211,7 @@ golden_state("rules_depends", "d762915688d1c747", 45758).
 golden_state("rules_engine-split", "160ed08f3c9d9839", 869).
 golden_state("rules_eval-cost", "c922b4dded3d3951", 5865).
 golden_state("rules_features", "0f82106eeadec2f6", 1038).
-golden_state("rules_findings", "840401a178918662", 35707).
+golden_state("rules_findings", "d00924e72697905f", 35707).
 golden_state("rules_floor-census", "34df874f6921e826", 2171).
 golden_state("rules_ingest", "3c37fd029d44ab89", 997).
 golden_state("rules_inquiry_epistemic", "1d21d6ca33ab64c7", 998).
@@ -557,7 +557,7 @@ golden_state("agg_narrow_why", "e55b011649b414c7", 1579).
 golden_state("agg_precise_holes", "d1383aa6f6529652", 2747).
 golden_state("agg_precise_oracle", "a8aba93e8de8acbf", 85934).
 golden_state("agg_precise_scale", "c7dec03c1fc9c869", 3175).
-golden_state("agg_proofs", "8069f95c70a1702c", 59052).
+golden_state("agg_proofs", "b99e72489b5554d9", 59052).
 golden_state("agg_prose", "7c1b1b8c81ba8c6b", 1149).
 golden_state("agg_quorum_demo", "55373aa79f2217cd", 3435).
 golden_state("agg_rank_tuple_eval", "5b03a0fb5a7c5e98", 1759).
@@ -685,7 +685,7 @@ golden_state("args_are_terms", "3ddc93ccfc00a9f3", 752).
 golden_state("asks", "8c5b6b5570455502", 623).
 golden_state("asks_asked_cells", "f18d77c596125655", 703).
 golden_state("asks_asked_twice", "9cb4b4acd66cf2e4", 688).
-golden_state("asks_by_book", "1f6ef18d1b45b507", 726).
+golden_state("asks_by_book", "aba57c04f951c352", 728).
 golden_state("asks_cone", "7183ea1999f25735", 638).
 golden_state("asks_demand", "5ac52366d4661156", 703).
 golden_state("asks_derived", "5c04caffbdb5b510", 714).
@@ -2790,7 +2790,7 @@ golden_cost("args_are_terms", 140, 657).
 golden_cost("asks", 16, 584).
 golden_cost("asks_asked_cells", 136, 616).
 golden_cost("asks_asked_twice", 129, 604).
-golden_cost("asks_by_book", 13, 687).
+golden_cost("asks_by_book", 14, 688).
 golden_cost("asks_cone", 12, 602).
 golden_cost("asks_demand", 133, 619).
 golden_cost("asks_derived", 135, 627).
@@ -46158,12 +46158,13 @@ golden_rel("asks_asked_twice", "tw_s[main]", 1).
 golden_rel("asks_asked_twice", "uses_builtin[$kernel]", 3).
 golden_rel("asks_asked_twice", "writes_to[$kernel]", 33).
 golden_rel("asks_by_book", "@other", 1).
-golden_rel("asks_by_book", "@wit", 13).
+golden_rel("asks_by_book", "@wit", 14).
 golden_rel("asks_by_book", "asks[main]", 3).
 golden_rel("asks_by_book", "asserted_by[$kernel]", 26).
 golden_rel("asks_by_book", "authority[main]", 11).
 golden_rel("asks_by_book", "bb_any[main]", 3).
 golden_rel("asks_by_book", "bb_ask[main]", 2).
+golden_rel("asks_by_book", "bb_at[walk]", 1).
 golden_rel("asks_by_book", "bb_comes[walk]", 2).
 golden_rel("asks_by_book", "bb_mark[main]", 1).
 golden_rel("asks_by_book", "bb_src[main]", 2).
@@ -46175,7 +46176,7 @@ golden_rel("asks_by_book", "boot_rank[main]", 10).
 golden_rel("asks_by_book", "concludes[$kernel]", 46).
 golden_rel("asks_by_book", "conclusion_lit[$kernel]", 46).
 golden_rel("asks_by_book", "conclusion_tense[$kernel]", 46).
-golden_rel("asks_by_book", "derived_by[$kernel]", 13).
+golden_rel("asks_by_book", "derived_by[$kernel]", 14).
 golden_rel("asks_by_book", "edb[main]", 45).
 golden_rel("asks_by_book", "has_conclusion[$kernel]", 46).
 golden_rel("asks_by_book", "has_premise[$kernel]", 71).

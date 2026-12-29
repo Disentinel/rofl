@@ -603,6 +603,8 @@ export class Books {
   met(l: Lit): string[] { const v = this.lit(l); return l.persp.k === 'a' || v.includes(l.rel) ? v : [...v, l.rel]; }
   /** Every node of a relation asked by its name alone. */
   all(rel: string): string[] { return [...this.nodes.get(rel) ?? [], rel]; }
+  /** Its nodes a row of `book` may be of, whatever the arity. */
+  ofBook(rel: string, book: string): string[] { return this.all(rel).filter((x) => !x.includes('[') || x.startsWith(`${rel}[${book}]`)); }
   isNode(s: string): boolean { return this.nodeSet.has(s); }
   rounds(round: Map<string, number>): Map<string, number> {
     const out = new Map(round);
@@ -1580,6 +1582,8 @@ export class AggEval {
     const books = this.coneBooks = new Books(kept, (rel) => this.subs.has(rel) || orders.has(rel));
     const cone = new Set([...asked].flatMap((rel) => books.all(rel)));
     const add = (nodes: string[]) => { for (const x of nodes) cone.add(x); };
+    // the plan's site places a lemma for `why` and a node for an answer, whatever is asked
+    for (const f of this.store.relPersp('site', 'fixpointplan')) if (f.args.length === 2 && f.args[0].k === 'a' && f.args[1].k === 'a') add(books.ofBook(f.args[0].name, f.args[1].name));
     add(this.refusalHeads(kept));
     for (let n = -1; n !== cone.size;) {
       n = cone.size;
@@ -1646,11 +1650,11 @@ export class AggEval {
     if (this.cone === undefined) return undefined;
     const rel = l.rel, all = this.coneBooks.all(rel), met = this.coneBooks.met(l);
     // (a book or an arity no rule writes is asked of the whole relation)
-    const reads = met.length === 1 && met[0] === rel ? all : met;
+    const any = met.length === 1 && met[0] === rel, reads = any ? all : met;
     const kernel = [V.agg_cell, V.agg_member, V.agg_member_prem, V.agg_sealed, V.lattice_member, V.lattice_member_prem, V.dominated_by, 'shrug', IFACE.unknown, V.hole, V.derived_by];
     if (!reads.some((x) => this.pruned.has(x)) && !kernel.includes(rel)) return undefined;
     // (the book is said where another of the relation's is in the cone)
-    const said = l.persp.k === 'a' && all.some((x) => x !== rel && !this.pruned.has(x)) ? `${rel}[${l.persp.name}]` : rel;
+    const said = l.persp.k === 'a' && !any && all.some((x) => x !== rel && !this.pruned.has(x)) ? `${rel}[${l.persp.name}]` : rel;
     return `'${said}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '${said}' is not the whole world's; add asks(${rel}) or drop the asks`;
   }
 

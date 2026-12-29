@@ -1856,10 +1856,10 @@ impl Eval {
         }
         // the plan's site places a lemma for `why` and a node for an answer, whatever is asked
         let (site, plan) = (self.h.intern("site"), self.h.intern("fixpointplan"));
-        let mut sites: Vec<Lit> = Vec::new();
+        let mut sites: Vec<(Sym, Sym)> = Vec::new();
         for f in self.store.rel_persp(&self.h, site, plan) {
             if let [rel, book] = self.store.args(f)[..] {
-                sites.extend(rel.as_atom().map(|rel| Lit { rel, persp: book, persp_explicit: true, args: vec![book; 2], temporal: Temporal::Now }));
+                sites.extend(rel.as_atom().zip(book.as_atom()));
             }
         }
         let (req, main) = (self.v.explain_request, self.v.main);
@@ -1894,7 +1894,7 @@ impl Eval {
         let whole = |rel: Sym| self.lat.algebra(rel).sub.is_some() || self.lat.subs().any(|(_, x)| x.reads.contains(&rel));
         self.cone_books = Books::of(kept, &mut self.h, &self.v, &whole);
         let books = &self.cone_books;
-        let mut cone: HashSet<Sym> = cone.into_iter().flat_map(|rel| books.all(rel)).chain(sites.iter().flat_map(|l| books.met(l))).collect();
+        let mut cone: HashSet<Sym> = cone.into_iter().flat_map(|rel| books.all(rel)).chain(sites.iter().flat_map(|&(rel, book)| books.of_book(rel, book, &self.h))).collect();
         cone.extend(self.refusal_heads(kept));
         loop {
             let n = cone.len();

@@ -86,6 +86,12 @@ impl Books {
         self.nodes.get(&rel).into_iter().flatten().copied().chain([rel]).collect()
     }
 
+    /// Its nodes a row of `book` may be of, whatever the arity.
+    pub fn of_book(&self, rel: Sym, book: Sym, h: &Heap) -> Vec<Sym> {
+        let of = format!("{}[{}]", h.name(rel), h.name(book));
+        self.all(rel).into_iter().filter(|&n| !h.name(n).contains('[') || h.name(n).starts_with(&of)).collect()
+    }
+
     /// The relation a node is of.
     pub fn rel(&self, node: Sym) -> Sym {
         self.rel_of.get(&node).copied().unwrap_or(node)
