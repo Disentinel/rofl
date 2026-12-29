@@ -1186,6 +1186,10 @@ fold[code](E, B)     :- fold_two[code](E, Op, V, V), same_op(Op, B, _).
 fold[code](E, B)     :- fold_two[code](E, Op, V, W), same_op(Op, _, B), V != W, T is type_of(V), T is type_of(W), fold_kind(T).
 edb(fold_kind).
 fold_kind(int). fold_kind(string).
+-- `===` between two kinds of value is false whatever they are
+fold[code](E, B)     :- fold_two[code](E, Op, V, W), strict_as(Op, false, B), T is type_of(V), U is type_of(W), T != U, strict_kind(T), strict_kind(U).
+edb(strict_kind).
+strict_kind(int). strict_kind(string). strict_kind(atom).
 
 decided[code](E, false) :- fold[code](E, V), falsy_value(V).
 decided[code](E, true)  :- fold[code](E, V), not falsy_value(V).
@@ -1194,6 +1198,106 @@ decided[code](E, true)  :- fold_ask[code](E), mark[value](E, M), always_true(M).
 decided[code](E, true)  :- fold_ask[code](E), fn_node[code](E).
 edb(always_true).
 always_true(object). always_true(array). always_true(regexp). always_true(class). always_true(construct).
+
+-- WHAT EVERY CALLER HANDS. A parameter of a function whose every call is written in sight is what those calls hand it: a test
+-- that reads it is decided when all of them decide it one way (`trace(x, false)`, a flag nobody ever passes). A function is
+-- in sight when its name is only called, never handed on, exported or stored; an element of `[..].map(..)` handed to the
+-- callback that stands in it is one more caller. A call handing the parameter itself on (`walk(n, deep)` in walk) brings
+-- nothing new
+callers_seen[code](F)  :- fn_by_name[code](F), fn_call[code](F, _), not lent_fn[code](F).
+callers_seen[code](F)  :- called_there[code](W, F), called_by[code](W, C), not spread_args[value](C, _, _), not fn_by_name[code](F), not mention[code](F, _).
+callers_seen[code](F)  :- each_call[code](_, _, F).
+-- ...and a class whose name is only made (`new Wire(false)`) or tested, for its constructor
+callers_seen[code](F)  :- ctor_for[code](K, F), class_said[code](K, E), new_by_name[code](E, _), not lent_class[code](K).
+ctor_for[code](K, F)    :- ctor_method[code](F), has[value](K, F), decl[value](K, class).
+class_said[code](K, E) :- ctor_for[code](K, _), sees_decl[code](E, K), target[value](K, I), E != I.
+new_by_name[code](E, C)      :- callee[value](C, E), construct[value](C).
+lent_class[code](K)    :- class_said[code](K, E), not new_by_name[code](E, _), not tests_class[code](E).
+lent_class[code](K)    :- class_said[code](K, E), new_by_name[code](E, C), spread_args[value](C, _, _).
+lent_class[code](K)    :- ctor_for[code](K, _), not hoisted[value](K, _).
+lent_class[code](K)    :- ctor_for[code](K, _), target[value](K, I), has[value](_, I).
+lent_class[code](K)    :- ctor_for[code](K, _), default_declaration[code](_, K).
+lent_class[code](K)    :- ctor_for[code](K, _), at[tree](K, File, _), remakes[code](File).
+lent_class[code](K)    :- ctor_for[code](K, _), decl_at_top[code](K), named_decl[code](K, Name, File), open_name[code](Name, G), G != File.
+tests_class[code](E)   :- bin_op[code](_, "instanceof", _, E).
+-- `new this(..)`, `new x.constructor(..)`: a class made by no name of its own
+remakes[code](File)    :- construct[value](C), callee[value](C, X), this[value](X), at[tree](C, File, _).
+remakes[code](File)    :- member[value](M, _, "constructor"), at[tree](M, File, _).
+fn_by_name[code](F)    :- fn_node[code](F), hoisted[value](F, _).
+fn_by_name[code](F)    :- binder[code](_, _, F, _), fn_node[code](F).
+lent_fn[code](F)       :- mention[code](F, E), not called_by[code](E, _).
+lent_fn[code](F)       :- mention[code](F, E), called_by[code](E, C), spread_args[value](C, _, _).
+lent_fn[code](F)       :- fn_given_out[code](F).
+lent_fn[code](F)       :- binder[code](D, _, F, _), assign[value](D, I, F), has[value](_, I).
+lent_fn[code](F)       :- binder[code](D, _, F, _), named_elsewhere[code](D).
+lent_fn[code](F)       :- decl_at_top[code](F), named_decl[code](F, Name, File), open_name[code](Name, G), G != File.
+called_by[code](E, C)  :- callee[value](C, E), call_like[code](C).
+fn_call[code](F, C)    :- mention[code](F, E), called_by[code](E, C).
+fn_call[code](F, C)    :- called_there[code](W, F), called_by[code](W, C).
+fn_call[code](F, C)    :- ctor_for[code](K, F), class_said[code](K, E), new_by_name[code](E, C).
+each_call[code](C, O, F) :- callee[value](C, M), member[value](M, O, How), each_way(How), argument_at[code](C, 0, F), fn_node[code](F),
+                            array[value](O), not spread_elems[value](O, _, _), not param[value](F, 2, _), not mention[code](F, _).
+edb(each_way).
+each_way("map"). each_way("forEach"). each_way("filter"). each_way("some"). each_way("every"). each_way("find"). each_way("flatMap").
+
+-- `slot_of(P, F, I, Name)`: P is the parameter at I, a name or a pattern. `arg_here(P, G, X)`: the giver G hands X there;
+-- `arg_none(P, G)`: it hands nothing
+slot_of[code](P, F, I) :- callers_seen[code](F), param_node[flow](F, I, Name, P), not slot_put[code](F, Name), not arguments_written[flow](F).
+slot_of[code](P, F, I) :- callers_seen[code](F), param[value](F, I, P), pattern_prop[value](P, _, _), not arguments_written[flow](F).
+slot_put[code](F, Name) :- param_assigned[flow](F, Name).
+slot_put[code](F, Name) :- param_use[flow](F, Name, U), open_write[code](_, U).
+slot_put[code](F, Name) :- param_use[flow](F, Name, U), taken_apart[code](U), not param_local[code](F, Name, U).
+arg_at_call[code](P, C, I) :- slot_of[code](P, F, I), fn_call[code](F, C), not slot_self[code](P, C).
+slot_self[code](P, C)    :- slot_of[code](P, F, I), param_node[flow](F, I, Name, P), fn_call[code](F, C), argument_at[code](C, I, A), param_use[flow](F, Name, A).
+arg_here[code](P, C, X)  :- arg_at_call[code](P, C, I), argument_at[code](C, I, X).
+arg_here[code](P, X, X)  :- slot_of[code](P, F, 0), each_call[code](_, O, F), nth[tree](O, _, X).
+arg_none[code](P, C)     :- arg_at_call[code](P, C, I), not argument_at[code](C, I, _).
+slot_giver[code](P, G)   :- arg_here[code](P, G, _).
+slot_giver[code](P, G)   :- arg_none[code](P, G).
+slot_givers[code](P, N)  :- slot_giver[code](P, _), N is count(G : slot_giver[code](P, G)).
+-- a read of the parameter, of a name its pattern takes out of it, or of a place of it when nothing else is done with it
+reads_slot[code](E, P, P)   :- fold_ask[code](E), param_use[flow](F, Name, E), param_node[flow](F, _, Name, P), E != P, slot_of[code](P, F, _).
+reads_slot[code](E, T, R)   :- fold_ask[code](E), param_use[flow](F, Name, E), slot_at[code](T, R, _), param_local[code](F, Name, T), E != T,
+                               not slot_put[code](F, Name).
+reads_slot[code](E, E, P)   :- sight_asks[code](E, O, _), reads_slot[code](O, P, P), not slot_lent[code](P).
+slot_at[code](T, R, K)      :- slot_of[code](R, _, _), pattern_prop[value](R, K, T).
+slot_asks[code](T, R, K)    :- reads_slot[code](_, T, R), slot_at[code](T, R, K).
+slot_asks[code](E, P, K)    :- reads_slot[code](E, E, P), sight_asks[code](E, _, K).
+slot_lent[code](P)          :- slot_of[code](P, F, _), param_node[flow](F, _, Name, P), param_use[flow](F, Name, U), U != P, not only_read[code](U).
+only_read[code](U)          :- place_of[code](M, U), not place_put[code](M).
+-- what each giver leaves there; `undefined` left is nothing left, and the default stands in
+slot_else[code](S, X)       :- slot_of[code](S, F, I), param_wrap[code](F, I, W, S), assign[value](W, S, X).
+slot_else[code](T, X)       :- slot_at[code](T, R, _), assign[value](_, T, X), parent[tree](W, T), assign[value](W, T, X).
+slot_src[code](P, G, X)     :- reads_slot[code](_, _, P), arg_here[code](P, G, X).
+slot_src[code](S, G, Y)     :- slot_node[code](S, G, N, K), sight_part[code](N, K, Y).
+slot_node[code](S, G, N, K) :- slot_asks[code](S, P, K), slot_src[code](P, G, X), sight_node[code](X, N, here).
+slot_node[code](S, G, N, K) :- slot_asks[code](S, P, K), slot_back[code](P, G, X), sight_node[code](X, N, here).
+slot_void[code](P, G)       :- reads_slot[code](_, _, P), arg_none[code](P, G).
+slot_void[code](S, G)       :- slot_node[code](S, G, N, K), object[value](N), string is type_of(K), not keys_open[code](N), not sight_key[code](N, K, _),
+                               not sight_key[code](N, "__proto__", _), not lib_instance_member("Object", K), K != "constructor", K != "__proto__".
+slot_void[code](S, G)       :- slot_src[code](S, G, X), fold[code](X, undefined).
+slot_back[code](S, G, X)    :- slot_void[code](S, G), slot_else[code](S, X).
+fold_ask[code](X)           :- slot_src[code](_, _, X).
+fold_ask[code](X)           :- slot_back[code](_, _, X).
+slot_way[code](S, G, true)  :- slot_src[code](S, G, X), decided[code](X, true).
+slot_way[code](S, G, false) :- slot_src[code](S, G, X), decided[code](X, false), not slot_else[code](S, _).
+slot_way[code](S, G, B)     :- slot_back[code](S, G, X), decided[code](X, B).
+slot_way[code](S, G, false) :- slot_lit[code](S, G, V), falsy_value(V).
+slot_lit[code](S, G, V)     :- slot_src[code](S, G, X), fold[code](X, V), V != undefined.
+slot_lit[code](S, G, V)     :- slot_back[code](S, G, X), fold[code](X, V).
+slot_lit[code](S, G, undefined) :- slot_void[code](S, G), not slot_else[code](S, _).
+decided[code](E, B) :- reads_slot[code](E, S, P), slot_givers[code](P, N), slot_way[code](S, _, B), at_least(N, G : slot_way[code](S, G, B)).
+fold[code](E, V)    :- reads_slot[code](E, S, P), slot_givers[code](P, N), slot_lit[code](S, _, V), at_least(N, G : slot_lit[code](S, G, V)).
+-- `mode === 'c'` where the calls hand 'a' and 'b': no one value, and one answer
+slot_test[code](E, P, G, V, W) :- fold_ask[code](E), bin_op[code](E, _, L, R), reads_slot[code](L, S, P), slot_lit[code](S, G, V), fold[code](R, W).
+slot_test[code](E, P, G, V, W) :- fold_ask[code](E), bin_op[code](E, _, L, R), reads_slot[code](R, S, P), slot_lit[code](S, G, V), fold[code](L, W).
+slot_says[code](E, P, G, true)  :- slot_test[code](E, P, G, V, V).
+slot_says[code](E, P, G, false) :- slot_test[code](E, P, G, V, W), V != W, T is type_of(V), T is type_of(W), strict_kind(T).
+slot_says[code](E, P, G, false) :- slot_test[code](E, P, G, V, W), T is type_of(V), U is type_of(W), T != U, strict_kind(T), strict_kind(U).
+fold[code](E, B)    :- slot_says[code](E, P, _, C), bin_op[code](E, Op, _, _), strict_as(Op, C, B), slot_givers[code](P, N),
+                       at_least(N, G : slot_says[code](E, P, G, C)).
+edb(strict_as).
+strict_as("===", true, true). strict_as("===", false, false). strict_as("!==", true, false). strict_as("!==", false, true).
 
 -- WHAT STANDS AFTER A STEP THAT ALWAYS LEAVES never runs; a function declared there is there from the start
 left_for_good[code](B, I) :- completes_abruptly[code](S), seq_at[code](B, I, S), not repeats[value](B, S), not label_escaped[code](S).
@@ -1213,8 +1317,9 @@ mention[code](F, E)     :- sees_decl[code](E, F), decl[value](F, function), fn_n
 mention[code](F, E)     :- sees_binder[code](E, D), binder[code](D, _, F, _), fn_node[code](F),
                            assign[value](D, I, F), E != I.
 live_mention[code](F)   :- mention[code](F, E), not dead_in[code](_, E).
-live_mention[code](F)   :- fn_node[code](F), target[value](F, I), has[value](_, I).
-live_mention[code](F)   :- fn_node[code](F), default_declaration[code](_, F).
+live_mention[code](F)   :- fn_given_out[code](F).
+fn_given_out[code](F)   :- fn_node[code](F), target[value](F, I), has[value](_, I).
+fn_given_out[code](F)   :- fn_node[code](F), default_declaration[code](_, F).
 dead_fn[code](F)        :- mention[code](F, _), not live_mention[code](F).
 dead_site[code](C)      :- dead_fn[code](F), inside[tree](F, C), plain_call[code](C).
 dead_site[code](C)      :- dead_fn[code](F), inside[tree](F, C), construct[value](C).

@@ -120,6 +120,138 @@ mod never {
     pub fn a_set(mut seen: HashSet<u32>) -> bool {
         seen.insert(3)
     }
+
+    pub struct Row {
+        pub name: String,
+        pub args: Vec<u32>,
+    }
+    pub struct Table {
+        pub rows: Vec<Row>,
+        pub used: usize,
+    }
+    impl Table {
+        pub fn one_row(&mut self, r: usize) -> usize {
+            if self.rows.get(r).is_none() {
+                return 0;
+            }
+            if let Some(row) = self.rows.get(r) {
+                self.used += row.args.len();
+                return self.rows[r].name.len() + self.rows[r].args.len();
+            }
+            0
+        }
+        pub fn every_row(&self) -> usize {
+            (0..self.rows.len()).filter(|&r| self.rows[r].args.is_empty()).count()
+        }
+    }
+    pub fn once_there(seen: &mut Vec<u8>, x: usize) -> u8 {
+        let was = seen.get(x).copied();
+        if let Some(y) = seen.get(x) {
+            let y = *y;
+            seen.push(y);
+            seen[x] += 1;
+            return seen[x];
+        }
+        was.unwrap_or(0)
+    }
+    pub fn skips_on(lines: &[&str]) -> usize {
+        let (mut i, mut n) = (0, 0);
+        while i < lines.len() {
+            if lines[i].is_empty() {
+                i += 1;
+                continue;
+            }
+            n += lines[i].len();
+            i += 1;
+        }
+        n
+    }
+    pub fn made_so_long(n: usize) -> usize {
+        let mut start = vec![0usize; n + 1];
+        for i in 0..n {
+            start[i + 1] += start[i] + 1;
+        }
+        start.len()
+    }
+    pub fn by_four(q: &[u8]) -> Vec<[u8; 2]> {
+        q.chunks_exact(4).map(|x| [x[0], x[3]]).collect()
+    }
+    pub fn all_alike(q: &[u8]) -> bool {
+        q.iter().all(|x| *x == q[0])
+    }
+    pub fn head_and_rest(q: &[u8]) -> Option<(u8, Vec<u8>)> {
+        Some((*q.first()?, q[1..].to_vec()))
+    }
+    pub fn all_but(q: &[u8], k: usize) -> usize {
+        if k < q.len() {
+            return q[..q.len() - k].len();
+        }
+        q[..q.len().saturating_sub(1)].len()
+    }
+    fn want(actual: usize, wanted: usize) -> Result<(), String> {
+        if actual == wanted {
+            Ok(())
+        } else {
+            Err(format!("{actual}"))
+        }
+    }
+    fn least(q: &[u8]) -> Result<u8, String> {
+        if q.len() < 3 {
+            return Err("short".into());
+        }
+        Ok(q[2])
+    }
+    pub fn asked_first(q: &[u8]) -> Result<u8, String> {
+        want(q.len(), 2)?;
+        Ok(q[0] ^ q[1])
+    }
+    pub fn asked_whole(q: &[u8]) -> Result<u8, String> {
+        least(q)?;
+        Ok(q[2])
+    }
+    pub fn no_more_than(q: &[u8], k: usize) -> usize {
+        q[..k.min(q.len())].len() + q[q.len().min(k)..].len()
+    }
+    pub fn as_many(q: &[u8]) -> Vec<u8> {
+        let mut to = vec![0u8; q.len()];
+        for i in 0..q.len() {
+            to[i] = q[i];
+        }
+        to
+    }
+    pub fn but_the_last(q: &[u8]) -> usize {
+        if q.is_empty() {
+            return 0;
+        }
+        q[..q.len() - 1].len()
+    }
+    pub fn cuts(q: &[u8], a: usize, b: usize) -> Option<usize> {
+        q.get(4)?;
+        q.get(b)?;
+        let n = q[1..3].len() + q[..0].len() + q[1..2].len();
+        if a > b {
+            return None;
+        }
+        Some(n + q[..b].len())
+    }
+    pub fn both_ends(q: &[u8], b: usize) -> usize {
+        if b >= q.len() {
+            return 0;
+        }
+        q[b..b + 1].len() + q[b..b + 1].len() + (q)[b] as usize
+    }
+    pub fn each_beside(q: &[u8]) -> Vec<u8> {
+        q.iter().enumerate().map(|(i, x)| x ^ q[i]).collect()
+    }
+    pub fn those_of(q: &[u8]) -> Vec<usize> {
+        (0..q.len()).rev().filter(|&i| q[i] > 1).collect()
+    }
+    pub fn in_a_closure(q: &[u8], r: &[u8]) -> Vec<u8> {
+        if q.len() == 2 {
+            return r.iter().map(|x| x ^ q[0] ^ q[1]).collect();
+        }
+        Vec::new()
+    }
 }
 
 #[allow(unused_must_use, clippy::all)]
@@ -209,6 +341,172 @@ mod may {
         }
         0
     }
+
+    pub fn popped(q: &mut Vec<u8>) -> u8 {
+        let a = q[2];
+        q.pop();
+        q[2] + a
+    }
+    pub fn stepped(q: &[u8], mut i: usize) -> u8 {
+        let a = q[i];
+        i += 1;
+        q[i] + a
+    }
+    pub fn round(q: &[u8]) -> u8 {
+        let mut i = 0;
+        let mut n = q[i];
+        for _ in 0..9 {
+            n ^= q[i];
+            i += 1;
+        }
+        n
+    }
+    pub fn on_one_way(q: &[u8], sure: bool) -> u8 {
+        let mut n = 0;
+        if sure {
+            n = q[3];
+        }
+        n + q[3]
+    }
+    pub fn not_asked(q: &[u8], sure: bool) -> u8 {
+        if sure || q[3] == 0 {
+            return q[3];
+        }
+        0
+    }
+    pub fn on_the_other_way(q: &[u8], sure: bool) -> u8 {
+        if sure {
+            q[3]
+        } else {
+            q[3] + 1
+        }
+    }
+    pub fn in_another_arm(q: &[u8], k: u8) -> u8 {
+        match k {
+            0 => q[4],
+            1 => q[4] + 1,
+            _ => 0,
+        }
+    }
+    fn loose(actual: usize, wanted: usize) -> Result<(), String> {
+        if actual == wanted {
+            return Ok(());
+        }
+        if wanted > 9 {
+            Err("no".into())
+        } else {
+            Ok(())
+        }
+    }
+    fn wants(actual: usize, wanted: usize) -> Result<(), String> {
+        if actual != wanted {
+            return Err(format!("{actual}"));
+        }
+        Ok(())
+    }
+    pub fn asked_loosely(q: &[u8]) -> Result<u8, String> {
+        loose(q.len(), 4)?;
+        Ok(q[3])
+    }
+    pub fn asked_of_another(q: &[u8], r: &[u8]) -> Result<u8, String> {
+        wants(r.len(), 1)?;
+        Ok(q[3])
+    }
+    pub fn asked_for_fewer(q: &[u8]) -> Result<u8, String> {
+        wants(q.len(), 3)?;
+        Ok(q[3])
+    }
+    pub fn stepped_inside(q: &[u8], mut i: usize) -> u8 {
+        let mut n = q[i];
+        if n > 0 {
+            i += 1;
+            n += q[i];
+        }
+        n
+    }
+    pub fn turned_round(q: &mut Vec<Vec<u8>>) -> u8 {
+        let a = q[0][2];
+        q.reverse();
+        q[0][2] + a
+    }
+    pub fn emptied_whole(q: &mut Vec<u8>) -> u8 {
+        let a = q[0];
+        *q = Vec::new();
+        q[0] + a
+    }
+    fn takes(q: &mut Vec<u8>) {
+        q.clear();
+    }
+    pub fn handed_out(q: &mut Vec<u8>) -> u8 {
+        let a = q[0];
+        takes(q);
+        q[0] + a
+    }
+    pub struct Bag {
+        pub all: Vec<u8>,
+    }
+    impl Bag {
+        fn empty(&mut self) {
+            self.all.truncate(0);
+        }
+        pub fn by_a_method(&mut self) -> u8 {
+            let a = self.all[0];
+            self.empty();
+            self.all[0] + a
+        }
+    }
+    pub fn a_cut_first(q: &[u8], k: usize) -> u8 {
+        let n = q[..k].len() as u8;
+        q[k] + n
+    }
+    pub fn one_below(q: &[u8], k: usize) -> u8 {
+        let n = q[..k].len() as u8;
+        q[k.wrapping_sub(0) - 1] + n
+    }
+    pub fn out_of_the_loop(q: &[u8]) -> u8 {
+        let mut i = 0;
+        while i < q.len() {
+            loop {
+                if i < 9 {
+                    i += 9;
+                    break;
+                }
+            }
+            return q[i];
+        }
+        0
+    }
+    pub fn a_closure_steps(q: &[u8]) -> Vec<u8> {
+        let mut i = 0;
+        let a = q[i];
+        (0..9).map(|_| {
+            let x = q[i] ^ a;
+            i += 1;
+            x
+        }).collect()
+    }
+    pub fn made_then_cut(n: usize) -> usize {
+        let mut on = vec![0usize; n];
+        on.truncate(1);
+        for i in 0..n {
+            on[i] = i;
+        }
+        on.len()
+    }
+    pub fn other_rows(q: &[u8], r: &[u8]) -> Vec<u8> {
+        (0..q.len()).map(|i| r[i]).collect()
+    }
+    pub fn short_piece(q: &[u8]) -> Vec<u8> {
+        q.chunks(4).map(|x| x[3]).collect()
+    }
+    pub fn got_then_gone(q: &mut Vec<u8>, i: usize) -> u8 {
+        if let Some(x) = q.get(i) {
+            let x = *x;
+            q.retain(|y| *y != x);
+            return q[i];
+        }
+        0
+    }
 }
 
 fn run<T>(f: impl FnOnce() -> T + UnwindSafe) {
@@ -233,6 +531,26 @@ fn main() {
     run(|| never::divided(7, 0));
     run(|| never::a_set(Default::default()));
 
+    for x in 0..5usize {
+        run(move || never::once_there(&mut vec![7; 3], x));
+        run(move || never::made_so_long(x));
+        run(move || never::all_but(&three, x));
+        run(move || (never::asked_first(&long[..x]), never::asked_whole(&long[..x])));
+        run(move || (never::no_more_than(&three, x), never::as_many(&long[..x]), never::but_the_last(&long[..x])));
+        run(move || (never::each_beside(&long[..x]), never::those_of(&long[..x]), never::both_ends(&three, x)));
+        run(move || never::in_a_closure(&three[..x.min(3)], &three));
+        run(move || {
+            let rows = vec![never::Row { name: "a".into(), args: vec![1] }, never::Row { name: "b".into(), args: Vec::new() }];
+            let mut t = never::Table { rows, used: 0 };
+            t.one_row(x) + t.every_row()
+        });
+    }
+    run(move || never::cuts(&long, 1, 4));
+    run(|| never::skips_on(&["a", "", "b"]));
+    run(move || never::by_four(&long));
+    run(move || never::all_alike(&three));
+    run(move || (never::head_and_rest(&three), never::head_and_rest(&[])));
+
     run(|| may::too_big(&[0; 4], 9));
     run(|| may::signed(&[0; 4], -3));
     run(|| may::first(&[]));
@@ -248,4 +566,42 @@ fn main() {
     run(move || may::moved_on(&three, 2));
     run(|| may::by(1, 0));
     run(|| may::least(i32::MIN, -1));
+    run(|| may::popped(&mut vec![1, 2, 3]));
+    run(move || may::stepped(&three, 2));
+    run(move || may::round(&three));
+    run(move || may::on_one_way(&three, false));
+    run(move || may::not_asked(&three, true));
+    run(|| may::emptied_whole(&mut vec![1]));
+    run(|| may::handed_out(&mut vec![1]));
+    run(|| may::Bag { all: vec![1] }.by_a_method());
+    run(move || may::a_cut_first(&three, 3));
+    run(move || may::one_below(&three, 0));
+    run(move || may::out_of_the_loop(&three));
+    run(move || may::a_closure_steps(&three));
+    run(|| may::made_then_cut(3));
+    run(move || may::other_rows(&three, &[1]));
+    run(move || may::short_piece(&three));
+    run(|| may::got_then_gone(&mut vec![1], 0));
+    run(|| may::popped(&mut Vec::new()));
+    run(|| may::stepped(&[], 0));
+    run(|| may::round(&[]));
+    run(|| may::on_one_way(&[], true));
+    run(|| may::not_asked(&[], false));
+    run(|| may::emptied_whole(&mut Vec::new()));
+    run(|| may::handed_out(&mut Vec::new()));
+    run(|| may::Bag { all: Vec::new() }.by_a_method());
+    run(|| may::a_cut_first(&[], 1));
+    run(|| may::one_below(&[], 1));
+    run(|| may::a_closure_steps(&[]));
+    run(move || may::on_the_other_way(&three, true));
+    run(move || may::on_the_other_way(&three, false));
+    run(move || may::in_another_arm(&three, 0));
+    run(move || may::in_another_arm(&three, 1));
+    run(move || may::asked_loosely(&three));
+    run(move || may::asked_of_another(&three, &[1]));
+    run(move || may::asked_for_fewer(&three));
+    run(move || may::stepped_inside(&three, 2));
+    run(move || may::stepped_inside(&three, 3));
+    run(|| may::turned_round(&mut vec![vec![1, 2, 3], vec![1]]));
+    run(|| may::turned_round(&mut vec![vec![1], vec![1]]));
 }

@@ -1,0 +1,29 @@
+-- expected.rofl — a function of src/ does here(Fn, E) on the platform it was scanned for, there(Fn, E) only on another, and nothing
+-- else (std/std-effects.rofl, effect_of and effect_away; cfg.rofl, other_platform).
+crate_name("lib.rs", "plat").
+edb(here). edb(there).
+here("asked_inside", disk_write). there("asked_inside", disk_read).
+there("asked_of_two", disk_read).
+here("by_statement", disk_write). here("by_statement", env_read). there("by_statement", disk_read).
+here("by_arm", disk_write). there("by_arm", disk_read). there("by_arm", env_read).
+here("by_choice", disk_write). there("by_choice", disk_read).
+here("by_macro", disk_write). there("by_macro", disk_read). there("by_macro", env_read).
+here("calls_the_macros", disk_write).
+here("handed", disk_meta).
+here("calls_the_arm", disk_write).
+here("by_processor", disk_write). there("by_processor", disk_read).
+here("calls_the_processor", disk_write).
+here("may_come", disk_read).
+here("touch", disk_write). there("touch", disk_read). there("look", disk_read).
+here("calls_the_module", disk_write).
+there("only_there", disk_read).
+name_of(F, Fn) :- fn_item[rust](F), target[value](F, B), binds[value](B, Fn).
+does_here(Fn, E) :- effect_of[effect](F, E), name_of(F, Fn).
+does_there(Fn, E) :- effect_away[effect](F, E), name_of(F, Fn).
+platform_missed(Fn, E) :- here(Fn, E), not does_here(Fn, E).
+platform_missed(Fn, E) :- there(Fn, E), not does_there(Fn, E).
+platform_wrong(Fn, E) :- does_here(Fn, E), not here(Fn, E).
+platform_wrong(Fn, E) :- does_there(Fn, E), not there(Fn, E).
+-- `free` is said of the functions that do nothing here, and of none that is not here
+platform_wrong(Fn, free) :- effect_free[effect](F), name_of(F, Fn), Fn != "asked_of_two", Fn != "keep".
+alarm(platform_missed). alarm(platform_wrong).

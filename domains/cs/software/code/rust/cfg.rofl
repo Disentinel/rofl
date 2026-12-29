@@ -2,43 +2,76 @@
 --
 --   under_cfg[rust](X, E)   X is only in a build where the condition E holds
 --   cfg_is[rust](E, V)      E is `on` or `off` in the crate's default build: the features its Cargo.toml has by default, not
---                           optimised, no tool's own word. Not said where the text does not decide: `unix`, `test`, or a name the
---                           build script sets
+--                           optimised, no tool's own word, and for the machine that scanned it (`built_for`). Not said where the
+--                           text does not decide: `test`, a name the build script sets
 --   twin_off[rust](X)       X is off there, and another of its name in its place is not: the name means the other
 --   twin_of[rust](X, Y)     and Y is that other: a call that runs Y runs X in the build X is of
+--   other_platform[rust](X) X is a node only a build for another system or processor has, whatever its features: under
+--                           `#[cfg(windows)]`, `#![cfg(..)]`, `if cfg!(..)` or an arm of `cfg_if!`, or a function there
 --
 -- What is off and has no twin is read as any code: who asks about it asks of the build that has it.
 
 under_cfg[rust](X, E) :- decorated[value](A, X), key[value](A, "cfg"), child[ast_rs](A, arg, _, E).
+-- `#![cfg(windows)]` at the head of a file or of a `mod m { }`
+under_cfg[rust](X, E) :- rs_k[ast_rs](I, inner_attribute_item), child[ast_rs](X, _, _, I), child[ast_rs](I, c, 0, A), key[value](A, "cfg"), child[ast_rs](A, arg, _, E).
+-- what a macro called under it writes
+under_cfg[rust](X, E) :- under_cfg[rust](M, E), rs_k[ast_rs](M, macro_invocation), child[ast_rs](M, arg, _, X).
+-- `if cfg!(windows) { .. } else { .. }`
+under_cfg[rust](X, E) :- cfg_if[rust](I, E), child[ast_rs](I, consequence, 0, X).
+cfg_else[rust](X, E)  :- cfg_if[rust](I, E), child[ast_rs](I, alternative, 0, X).
+cfg_if[rust](I, E) :- ref[value](W, "cfg!"), callee[value](M, W), child[ast_rs](I, condition, 0, M), child[ast_rs](M, arg, _, E).
+cfg_node[rust](E) :- cfg_else[rust](_, E).
 cfg_node[rust](E) :- under_cfg[rust](_, E).
 cfg_node[rust](X) :- cfg_part[rust](_, _, X).
 cfg_part[rust](E, I, X) :- cfg_node[rust](E), child[ast_rs](E, arguments, 0, L), child[ast_rs](L, c, I, X).
 cfg_how[rust](E, W) :- cfg_node[rust](E), child[ast_rs](E, function, 0, F), rs_text[ast_rs](F, W).
 cfg_feature[rust](E, Name) :- cfg_node[rust](E), child[ast_rs](E, left, 0, L), rs_text[ast_rs](L, "feature"), child[ast_rs](E, right, 0, R), attr[ast_rs](R, value, Name).
 
-cfg_is[rust](E, on)  :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), feature_on[ast_rs](R, Name).
-cfg_is[rust](E, off) :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), has_manifest[ast_rs](R), not feature_on[ast_rs](R, Name).
+-- by what the crate's own text says, and by the platform alone: `any(windows, feature = "x")` may come on here, `all(..)` not
+cfg_is[rust](E, V) :- cfg_as[rust](crate, E, V).
+cfg_as[rust](crate, E, V)      :- cfg_as[rust](platform, E, V).
+cfg_as[rust](platform, E, on)  :- cfg_says[rust](E, K, V), built_for[ast_rs](K, V).
+cfg_as[rust](platform, E, off) :- cfg_says[rust](E, K, V), built_for[ast_rs](K, _), not built_for[ast_rs](K, V).
+cfg_says[rust](E, K, V) :- cfg_node[rust](E), child[ast_rs](E, left, 0, L), rs_text[ast_rs](L, K), child[ast_rs](E, right, 0, R), attr[ast_rs](R, value, V).
+cfg_says[rust](E, "target_family", W) :- cfg_node[rust](E), rs_text[ast_rs](E, W), rs_cfg_family(W).
+edb(rs_cfg_family). rs_cfg_family("unix"). rs_cfg_family("windows").
+cfg_as[rust](crate, E, on)  :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), feature_on[ast_rs](R, Name).
+cfg_as[rust](crate, E, off) :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), has_manifest[ast_rs](R), not feature_on[ast_rs](R, Name).
 root_of[ast_rs](E, R) :- cfg_node[rust](E), node[ast_rs](E, _, F), file[ast_rs](R, F).
-cfg_is[rust](E, V)   :- cfg_node[rust](E), rs_text[ast_rs](E, W), rs_cfg_word(W, V).
+cfg_as[rust](crate, E, V)   :- cfg_node[rust](E), rs_text[ast_rs](E, W), rs_cfg_word(W, V).
 -- a name of the crate's own, `#[cfg(tokio_unstable)]`, is off where no build script may set it
-cfg_is[rust](E, off) :- cfg_own[rust](E, W, R), has_manifest[ast_rs](R), not may_cfg[ast_rs](R, W), not may_cfg[ast_rs](R, "*").
+cfg_as[rust](crate, E, off) :- cfg_own[rust](E, W, R), has_manifest[ast_rs](R), not may_cfg[ast_rs](R, W), not may_cfg[ast_rs](R, "*").
 -- `rustc_1_75`, set by a build script where the compiler is that or later
-cfg_is[rust](E, on) :- cfg_own[rust](E, W, R), may_cfg[ast_rs](R, W), N is str_segs(W, "rustc_1_"), N = 2.
+cfg_as[rust](crate, E, on) :- cfg_own[rust](E, W, R), may_cfg[ast_rs](R, W), N is str_segs(W, "rustc_1_"), N = 2.
 cfg_own[rust](E, W, R) :- cfg_node[rust](E), rs_k[ast_rs](E, identifier), rs_text[ast_rs](E, W), not rs_cfg_word(W, _), not rs_cfg_set(W), root_of[ast_rs](E, R).
-cfg_is[rust](E, off) :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, on).
-cfg_is[rust](E, on)  :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, off).
-cfg_is[rust](E, off) :- cfg_how[rust](E, "all"), cfg_part[rust](E, _, X), cfg_is[rust](X, off).
-cfg_is[rust](E, on)  :- cfg_how[rust](E, "all"), cfg_to[rust](E, I, on), J is I + 1, not cfg_part[rust](E, J, _).
-cfg_is[rust](E, on)  :- cfg_how[rust](E, "any"), cfg_part[rust](E, _, X), cfg_is[rust](X, on).
-cfg_is[rust](E, off) :- cfg_how[rust](E, "any"), cfg_to[rust](E, I, off), J is I + 1, not cfg_part[rust](E, J, _).
-cfg_to[rust](E, 0, V) :- cfg_part[rust](E, 0, X), cfg_is[rust](X, V).
-cfg_to[rust](E, J, V) :- cfg_to[rust](E, I, V), J is I + 1, cfg_part[rust](E, J, X), cfg_is[rust](X, V).
+cfg_as[rust](W, E, off) :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_as[rust](W, X, on).
+cfg_as[rust](W, E, on)  :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_as[rust](W, X, off).
+cfg_as[rust](W, E, off) :- cfg_how[rust](E, "all"), cfg_part[rust](E, _, X), cfg_as[rust](W, X, off).
+cfg_as[rust](W, E, on)  :- cfg_how[rust](E, "all"), cfg_to[rust](W, E, I, on), J is I + 1, not cfg_part[rust](E, J, _).
+cfg_as[rust](W, E, on)  :- cfg_how[rust](E, "any"), cfg_part[rust](E, _, X), cfg_as[rust](W, X, on).
+cfg_as[rust](W, E, off) :- cfg_how[rust](E, "any"), cfg_to[rust](W, E, I, off), J is I + 1, not cfg_part[rust](E, J, _).
+cfg_to[rust](W, E, 0, V) :- cfg_part[rust](E, 0, X), cfg_as[rust](W, X, V).
+cfg_to[rust](W, E, J, V) :- cfg_to[rust](W, E, I, V), J is I + 1, cfg_part[rust](E, J, X), cfg_as[rust](W, X, V).
 edb(rs_cfg_set). edb(rs_cfg_word).
 rs_cfg_set("test"). rs_cfg_set("unix"). rs_cfg_set("windows"). rs_cfg_set("panic"). rs_cfg_set("proc_macro"). rs_cfg_set("feature").
 rs_cfg_word("debug_assertions", on). rs_cfg_word("docsrs", off). rs_cfg_word("doc", off). rs_cfg_word("doctest", off). rs_cfg_word("miri", off).
 rs_cfg_word("loom", off). rs_cfg_word("fuzzing", off). rs_cfg_word("kani", off). rs_cfg_word("rust_analyzer", off).
 
 cfg_off[rust](X) :- under_cfg[rust](X, E), cfg_is[rust](E, off).
+cfg_off[rust](X) :- cfg_else[rust](X, E), cfg_is[rust](E, on).
+
+cfg_away[rust](X) :- under_cfg[rust](X, E), cfg_as[rust](platform, E, off).
+cfg_away[rust](X) :- cfg_else[rust](X, E), cfg_as[rust](platform, E, on).
+nearest cfg_away_at[rust](X, N) of parent[tree](X, N) where cfg_away[rust](X).
+other_platform[rust](X) :- cfg_away[rust](X).
+other_platform[rust](N) :- cfg_away_at[rust](_, N).
+other_platform[rust](N) :- away_module[rust](M), in_module[rust](M, N).
+-- a file every `mod` of which is there, and what stands in it
+away_module[rust](R) :- mod_file[rust](M, R), away_mod[rust](M), not kept_module[rust](R).
+away_module[rust](C) :- mod_parent[rust](C, P), away_module[rust](P).
+kept_module[rust](R) :- mod_file[rust](M, R), not away_mod[rust](M).
+away_mod[rust](M) :- cfg_away[rust](M).
+away_mod[rust](M) :- cfg_away_at[rust](_, M).
 
 -- two of one name at one place
 twin_off[rust](F) :- twin_of[rust](F, _).
