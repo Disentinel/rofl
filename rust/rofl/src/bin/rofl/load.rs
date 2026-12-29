@@ -73,7 +73,7 @@ fn refuse(s: &mut Session, json: bool, msg: String) -> ! {
 /// opens with a line of its own and closes with why it may be short, so that neither its first rows nor its last read
 /// as the whole answer.
 /// What the text of the code adds to a row (`under`, by a value of the row) is said under it.
-fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>, under: &std::collections::HashMap<String, String>, stacked: bool) -> String {
+fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>, under: &std::collections::HashMap<String, String>, code: bool, stacked: bool) -> String {
     let said = |row: &[String]| {
         if a.vars.is_empty() { return "true".to_string(); }
         let bound = a.vars.iter().zip(row).filter(|(_, x)| !places.contains_key(*x)).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ");
@@ -93,7 +93,7 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
     let mut order: Vec<&String> = rows.iter().collect();
     order.sort_by(|x, y| rofl::term::cmp_js(x, y));
     order.dedup();
-    let wide = !files.is_empty() && order.iter().map(|r| r.len()).sum::<usize>() > WIDE;
+    let wide = code && order.iter().map(|r| r.len()).sum::<usize>() > WIDE;
     rows = if wide { vec![table(&order, &files)] } else { order.into_iter().cloned().collect() };
     if stacked && !wide { rows = crate::around::stack(rows); }
     if rows.is_empty() && a.shrugs.is_empty() { rows.push("(empty)".into()); }
@@ -2096,6 +2096,8 @@ fn answer<'a>(s: &mut Session, q: &Q, (beside, unsaid): (&[Q], &[crate::unsaid::
                     Some(at) => sources.placed(at),
                     None => sources.places(s, &a),
                 };
+                // (a rule has a place too, and is no code asked about)
+                let code = !places.is_empty();
                 crate::place::rules(files, &a, &mut places);
                 let mut asked = Vec::new();
                 let mut short = Vec::new();
@@ -2129,7 +2131,7 @@ fn answer<'a>(s: &mut Session, q: &Q, (beside, unsaid): (&[Q], &[crate::unsaid::
                 let mut text = match drawn {
                     Some(t) if why.is_empty() => t,
                     Some(t) => format!("{PARTIAL_HEAD}\n{t}\n{}", why.iter().map(|w| format!("[partial: {w}]")).collect::<Vec<_>>().join("\n")),
-                    None => ask_text(&a, &why, &places, &under, thrown),
+                    None => ask_text(&a, &why, &places, &under, code, thrown),
                 };
                 text.push_str(&ex.outside_said);
                 if let Some(c) = checked {
