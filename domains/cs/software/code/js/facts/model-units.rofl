@@ -4684,6 +4684,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", from_po
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", next_way).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", on_ring).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", next_pool).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", widest_next).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", to_next).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", into_next).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", from_next).

@@ -1281,7 +1281,9 @@ A node D is asked a job E either:
 
 <a id="on_ring"></a>`on_ring`(T) if [`to_pool`](#to_pool)(T) and [`from_pool`](#from_pool)(T).
 
-<a id="next_pool"></a>`next_pool`(T) if W is the greatest V such that ([`next_way`](#next_way)(something, V)) and [`next_way`](#next_way)(T, W).
+<a id="next_pool"></a>`next_pool`(T) if [`widest_next`](#widest_next)(W) and [`next_way`](#next_way)(T, W).
+
+<a id="widest_next"></a>`widest_next`(W) if W is the greatest V such that ([`next_way`](#next_way)(something, V)).
 
 <a id="to_next"></a>`to_next`(T) either:
 

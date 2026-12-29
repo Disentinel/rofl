@@ -376,7 +376,8 @@ from_pool[walk](T)    :- many_pooled[walk](T).
 from_pool[walk](U)    :- from_pool[walk](T), w_goes[walk](T, U).
 next_way[walk](T, W)  :- one_way[walk](W), w_way[walk](T, W), not on_ring[walk](T).
 on_ring[walk](T)      :- to_pool[walk](T), from_pool[walk](T).
-next_pool[walk](T)    :- W is max(V : next_way[walk](_, V)), next_way[walk](T, W).
+next_pool[walk](T)    :- widest_next[walk](W), next_way[walk](T, W).
+widest_next[walk](W)  :- W is max(V : next_way[walk](_, V)).
 to_next[walk](T)      :- next_pool[walk](T).
 to_next[walk](T)      :- to_next[walk](U), w_goes[walk](T, U).
 into_next[walk](G)    :- born_of[walk](G, w(T)), to_next[walk](T).
