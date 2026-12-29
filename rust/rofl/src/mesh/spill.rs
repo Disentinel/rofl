@@ -246,7 +246,7 @@ pub fn room_for(bytes: usize) -> bool {
     if may <= 0 || MEMORY_USED.load(Relaxed).saturating_add(bytes as i64) < may {
         return true;
     }
-    !off() && disk_free() > bytes as u64 + crate::engine::spill_reserve()
+    !off() && (disk_free() > bytes as u64 + crate::engine::spill_reserve() || crate::engine::way_for(bytes as u64))
 }
 
 /// The free bytes of the disk the spill writes to; 0 where they are not known.
@@ -298,6 +298,10 @@ pub fn report() {
         crate::engine::spill_dir().display(),
         if crate::engine::SPILL_DISK_FULL.load(Relaxed) { "; the disk filled" } else { "" }
     );
+    let worlds = crate::engine::WAY_WORLDS.load(Relaxed);
+    if worlds > 0 {
+        eprintln!("spill: {worlds} kept world{} made way for it on that disk, {}, asked longest ago; a question of one computes it again", if worlds == 1 { "" } else { "s" }, mb(crate::engine::WAY_BYTES.load(Relaxed)));
+    }
     if let Some((r, w)) = device_io() {
         eprintln!("spill: the device read {} and wrote {} for this process (what a file let go before its pages were written back never reaches the disk)", mb(r), mb(w));
     }

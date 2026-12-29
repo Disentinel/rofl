@@ -340,6 +340,8 @@ fn main() {
     #[cfg(unix)]
     let _ = rofl::engine::ON_DISK.set(seed::on_disk);
     #[cfg(unix)]
+    let _ = rofl::engine::MAKE_WAY.set(kept::make_way);
+    #[cfg(unix)]
     seed::init_spill();
     rofl::tmp::sweep();
     let args: Vec<String> = std::env::args().skip(1).collect();

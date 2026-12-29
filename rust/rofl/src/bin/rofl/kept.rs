@@ -456,17 +456,71 @@ fn make_room(dir: &Path, kept: &str, new: &str, bytes: u64, chain: &[rofl::volum
     for (_, len, p) in older {
         if total <= cap || ignored { break; }
         if !p.exists() { continue; }
-        // an overlay is read with its base: a base pushed out takes them
-        for o in overlays_of(dir, &p) {
-            let n = std::fs::metadata(&o).map(|m| m.len()).unwrap_or(0);
-            if std::fs::remove_file(&o).is_ok() { total = total.saturating_sub(n); }
-        }
-        if std::fs::remove_file(&p).is_ok() { total -= len; }
+        total = total.saturating_sub(push_out(dir, &p, len));
     }
     if total > cap && !ignored {
         return Err(format!("with what other processes are writing the cache would hold {}, over the cap of {} (ROFL_CACHE_GB)", size(total), size(cap)));
     }
     Ok(())
+}
+
+/// The kept world at `p`, of `len` bytes, removed, and the overlays read with it; the bytes gone.
+fn push_out(dir: &Path, p: &Path, len: u64) -> u64 {
+    let mut gone = 0;
+    for o in overlays_of(dir, p) {
+        let n = std::fs::metadata(&o).map(|m| m.len()).unwrap_or(0);
+        if std::fs::remove_file(&o).is_ok() { gone += n; }
+    }
+    if std::fs::remove_file(p).is_ok() { gone += len; }
+    gone
+}
+
+/// Whether the cache named the file at `p` itself (`slot`, and what stands beside it): a world it makes again.
+fn own_name(p: &Path) -> bool {
+    p.extension().is_some_and(|x| x == "vol" || x == "mesh")
+        && p.file_name().and_then(|n| n.to_str()).and_then(|n| n.split('.').next()).is_some_and(|k| k.len() == 16 && k.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Whether a world is live from the slot at `p`, or being raised.
+#[cfg(unix)]
+fn is_live(p: &Path) -> bool {
+    [".live", ".live.at"].iter().any(|e| std::os::unix::net::UnixStream::connect(format!("{}{e}", p.display())).is_ok())
+}
+
+/// `want` bytes free on the disk of the spill, for a run whose spill met its floor: where the cache is on that disk its
+/// worlds go, the one asked longest ago first, but for those a process has open; none goes where all of them would not
+/// do. A file a person named is never one of them, wherever it lies. Whether the disk has them now. The allocator calls
+/// it: nothing here may go on disk itself.
+#[cfg(unix)]
+pub fn make_way(want: u64) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    use std::sync::atomic::Ordering::Relaxed;
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    rofl::arena::in_heap(|| {
+        let spill = rofl::engine::spill_dir();
+        let short = || want.saturating_sub(free(spill).unwrap_or(0));
+        if short() == 0 { return true; }
+        let Some(dir) = cache_home().map(|h| h.join("rofl/worlds")) else { return false };
+        let on = |p: &Path| std::fs::metadata(p).map(|m| m.dev()).ok();
+        if on(&dir).is_none() || on(&dir) != on(spill) { return false; }
+        let mut worlds: Vec<(std::time::SystemTime, u64, PathBuf)> = std::fs::read_dir(&dir).into_iter().flatten().flatten()
+            .filter_map(|e| Some((e.path(), e.metadata().ok().filter(|m| m.is_file())?)))
+            .filter(|(p, _)| own_name(p) && !is_live(p) && rofl::tmp::unheld(p))
+            .map(|(p, m)| (m.modified().unwrap_or(std::time::UNIX_EPOCH), m.blocks() * 512, p)).collect();
+        if worlds.iter().map(|w| w.1).sum::<u64>() < short() { return false; }
+        worlds.sort();
+        for (_, len, p) in worlds {
+            if short() == 0 { break; }
+            let gone = push_out(&dir, &p, len);
+            if gone == 0 { continue; }
+            if rofl::engine::WAY_WORLDS.fetch_add(1, Relaxed) == 0 {
+                eprintln!("spill: the disk under {} is at its floor: the kept worlds of {} nobody has open make way, the one asked longest ago first", spill.display(), dir.display());
+            }
+            rofl::engine::WAY_BYTES.fetch_add(gone, Relaxed);
+        }
+        short() == 0
+    })
 }
 
 /// A world half written by a process that is gone (killed while it wrote): `<key>.vol.<pid>.new`, and the `.part`

@@ -23,6 +23,22 @@ pub fn sweep() {
     }
 }
 
+/// A kept world read in place is held while `f` is open: what frees the disk leaves it (`unheld`).
+pub fn hold(f: &std::fs::File) {
+    #[cfg(unix)]
+    // SAFETY: a descriptor of an open file
+    unsafe { libc::flock(std::os::fd::AsRawFd::as_raw_fd(f), libc::LOCK_SH | libc::LOCK_NB) };
+    #[cfg(not(unix))]
+    let _ = f;
+}
+
+/// Whether no process, this one too, holds the file at `p` (`hold`); no where that cannot be told.
+#[cfg(unix)]
+pub fn unheld(p: &std::path::Path) -> bool {
+    // SAFETY: a descriptor of an open file
+    std::fs::File::open(p).is_ok_and(|f| unsafe { libc::flock(std::os::fd::AsRawFd::as_raw_fd(&f), libc::LOCK_EX | libc::LOCK_NB) } == 0)
+}
+
 /// This process's directory taken away where nothing is left in it.
 pub fn leave() {
     let _ = std::fs::remove_dir(std::env::temp_dir().join(format!("rofl-{}", std::process::id())));

@@ -293,6 +293,65 @@ fn a_cluster_spills_each_process_on_its_own() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// A spill that meets its floor takes the disk back from the worlds the cache kept by itself, oldest first, and goes
+/// on; one a process has open, one a person keeps by a name of their own beside them or elsewhere, and one it did not
+/// need stay. With none to take it stops as it did, and takes none where all of them would not do.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_spill_at_its_floor_takes_the_oldest_kept_worlds_nobody_has_open() {
+    const PART: i64 = 256 << 20;
+    let d = dir("way");
+    let file = world(&d);
+    let (spill, cache) = (d.join("spill"), d.join("cache"));
+    let worlds = cache.join("rofl/worlds");
+    std::fs::create_dir_all(&spill).unwrap();
+    std::fs::create_dir_all(&worlds).unwrap();
+    // a file that has its space, last asked `ago` minutes ago
+    let make = |p: PathBuf, ago: u64| {
+        let f = std::fs::File::create(&p).unwrap();
+        // SAFETY: a descriptor of an open file
+        assert_eq!(unsafe { libc::posix_fallocate(std::os::fd::AsRawFd::as_raw_fd(&f), 0, PART) }, 0);
+        f.set_modified(std::time::SystemTime::now() - Duration::from_secs(60 * ago)).unwrap();
+        p
+    };
+    let kept = |n: &str| Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--kept"]).arg(d.join(n)).arg(&file).env("XDG_CACHE_HOME", &cache).output().unwrap();
+    let raised = kept("mine.kept");
+    let named = d.join("mine.kept");
+    assert!(named.exists(), "{}", String::from_utf8_lossy(&raised.stderr));
+    // a world the cache kept, read in place by this process: what the engine opens it holds
+    let open = worlds.join("00000000000000aa.mesh");
+    std::fs::copy(&named, &open).unwrap();
+    std::fs::File::options().append(true).open(&open).unwrap().set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+    let _held = rofl::mesh::image::read(&open.to_string_lossy()).unwrap();
+    let mine = [make(worlds.join("mine.mesh"), 90), make(worlds.join("0123456789abcdef.rofl"), 90), make(d.join("0123456789abcdef.mesh"), 90), named];
+    let old = make(worlds.join("0123456789abcdef.mesh"), 60);
+    let new = make(worlds.join("fedcba9876543210.mesh"), 5);
+    let base = run(&file, &[]);
+    let budgeted = |above_free: i64| {
+        let c = std::ffi::CString::new(spill.to_str().unwrap()).unwrap();
+        // SAFETY: a valid C string and a zeroed statvfs written by the call
+        let free = unsafe {
+            let mut st: libc::statvfs = std::mem::zeroed();
+            assert_eq!(libc::statvfs(c.as_ptr(), &mut st), 0);
+            st.f_bavail as i64 * st.f_frsize as i64
+        };
+        let mut b = budget(&spill);
+        b[2].1 = (free + above_free).to_string();
+        b.push(("XDG_CACHE_HOME", cache.display().to_string()));
+        run(&file, &b)
+    };
+    // half of the old one is what is short: it goes alone
+    let r = budgeted(PART / 2);
+    spilled_whole(&base, &r).unwrap_or_else(|e| panic!("{e}"));
+    assert!(r.err.contains("make way") && r.err.contains("spill: 1 kept world made way"), "not said: {}", r.err);
+    assert!(!old.exists() && new.exists() && open.exists(), "the oldest nobody has open was to go, and it alone: {}", r.err);
+    // more than all of them would give: none goes, and the disk is full as before
+    let r = budgeted(4 * PART);
+    assert!(r.err.contains("is full too") && new.exists(), "{}", r.err);
+    assert!(mine.iter().all(|p| p.exists()), "a file a person kept was taken");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// A process killed while it spills leaves no file, whenever the kill comes: a file never has a name.
 #[test]
 fn a_killed_spill_leaves_no_file() {

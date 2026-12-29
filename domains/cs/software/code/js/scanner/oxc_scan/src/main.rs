@@ -114,7 +114,7 @@ fn main() {
 
     let next = AtomicUsize::new(0);
     let workers = cores();
-    let (tx, rx) = std::sync::mpsc::sync_channel::<(usize, Result<String, String>)>(workers * 4);
+    let (tx, rx) = std::sync::mpsc::sync_channel::<(usize, Result<String, (String, String)>)>(workers * 4);
     let (mut facts, mut refused) = (0usize, Vec::new());
     std::thread::scope(|sc| {
         for _ in 0..workers {
@@ -124,11 +124,12 @@ fn main() {
                 let i = next.fetch_add(1, Ordering::Relaxed);
                 let Some(f) = parsed.get(i) else { break };
                 let r = match std::fs::read_to_string(root.join(f)) {
-                    Ok(src) => scan(&src, f),
-                    Err(e) => Err(format!("parse_error[{P}]({}, {}).\n", q(f), q(&e.to_string()))),
+                    Ok(src) => scan(&src, f).map_err(|t| (t, "refused by oxc".to_string())),
+                    // (a link to nothing, bytes that are no text)
+                    Err(e) => Err((format!("parse_error[{P}]({}, {}).\n", q(f), q(&e.to_string())), format!("refused, it cannot be read: {e}"))),
                 };
                 let r = if same { r.map(|t| twins::of(&t, &TWINS)) } else { r };
-                let r = if columns { r.map(|t| to_columns(&t).expect("the scanner reads its own facts")).map_err(|t| to_columns(&t).expect("the scanner reads its own facts")) } else { r };
+                let r = if columns { r.map(|t| to_columns(&t).expect("the scanner reads its own facts")).map_err(|(t, why)| (to_columns(&t).expect("the scanner reads its own facts"), why)) } else { r };
                 if tx.send((i, r)).is_err() {
                     break;
                 }
@@ -143,8 +144,8 @@ fn main() {
             while let Some(r) = pending.remove(&at) {
                 let text = match r {
                     Ok(t) => t,
-                    Err(t) => {
-                        refused.push(parsed[at].clone());
+                    Err((t, why)) => {
+                        refused.push((parsed[at].clone(), why));
                         t
                     }
                 };
@@ -155,8 +156,8 @@ fn main() {
         }
     });
     w.flush().unwrap();
-    for f in &refused {
-        eprintln!("{f}: refused by oxc");
+    for (f, why) in &refused {
+        eprintln!("{f}: {why}");
     }
     eprintln!("{} files, {facts} facts{}", parsed.len(), out.map(|o| format!(" -> {o}")).unwrap_or_default());
     if left > 0 && args.len() == 1 {
