@@ -13,6 +13,7 @@ import { constants } from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { engine, ROOT } from './platform.ts';
+import { fresh } from './fresh.ts';
 
 const args = process.argv.slice(2);
 // `rofl scan DIR --out F @cs/software/code/graph`: the facts for the model named, tree-sitter's (ts_tree, beside the engine)
@@ -36,6 +37,8 @@ if (graph > 0) {
     console.log(`rofl ${JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version} (${found.bin})`);
     process.exit(0);
   }
+  // (a question after an edit is of the code as it is)
+  fresh(args, fileURLToPath(new URL('../domains/cs/software/code/js/scanner/cli.ts', import.meta.url)));
   const argv0 = path.join(ROOT, 'rofl');
   // nothing here touches process.stdout or stdin: Node would make a pipe behind them non-blocking, and the engine inherit that
   const execve = (process as { execve?: (file: string, args: string[], env: NodeJS.ProcessEnv) => never }).execve;

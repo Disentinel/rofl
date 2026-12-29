@@ -454,7 +454,7 @@ fn normal(ask: &str) -> String {
 pub const UNGROUND: &str = "why needs a ground literal";
 
 /// Whether a question names one fact: no variable in it, nor in its book.
-fn named_whole(want: &str) -> bool {
+pub fn named_whole(want: &str) -> bool {
     use crate::rofl_parse::{self, Book};
     let mut h = crate::term::Heap::default();
     let Ok(cs) = rofl_parse::parse(&mut h, &format!("{want}.")) else { return true };

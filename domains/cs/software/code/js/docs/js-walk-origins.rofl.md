@@ -1,6 +1,6 @@
 ---
 world: js-walk-origins
-books: code, flow, tree, value, walk
+books: code, effect, flow, main, tree, value, walk
 default: walk
 ---
 
@@ -15,13 +15,14 @@ default: walk
 
 Reads:
 
+- from js-api-effects, in the effect: [api_root](js-api-effects.rofl.md#api_root)
 - from js-bundles: [does](js-bundles.rofl.md#does), [literal_obj](js-bundles.rofl.md#literal_obj), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
-- from js-callgraph, in the code: [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
-- from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
+- from js-callgraph, in the code: [fn_node](js-callgraph.rofl.md#fn_node), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
+- from js-callgraph, in the flow: [handed_in](js-callgraph.rofl.md#handed_in), [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-controlflow, in the code: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [dead_site](js-dataflow.rofl.md#dead_site), [destructures_at](js-dataflow.rofl.md#destructures_at), [name_scope](js-dataflow.rofl.md#name_scope), [own_symbol](js-dataflow.rofl.md#own_symbol), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
@@ -50,6 +51,7 @@ Reads:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
   - <a id="binary"></a>`binary`
+  - <a id="construct"></a>`construct`
   - <a id="executes_if"></a>`executes_if`
   - <a id="literal"></a>`literal`
   - <a id="spread_args"></a>`spread_args`
@@ -65,7 +67,6 @@ What this file calls a node, and what each word stands for:
 
 Phrases this file defines in one step, each by the sentence it stands for:
 
-- An invocation calls what is at a node F if [`in_scope`](#in_scope)(it, F).
 - A node reads the key of a node X `keyed` if [`of_map`](#of_map)(it, X).
 
 <a id="from_host"></a>`from_host`(X) either:
@@ -125,6 +126,8 @@ A node E is asked a job N either:
   - C [passes](js-dataflow.rofl.md#arg_at) a node F at 0;
   - unless C [resolves to](js-callgraph.rofl.md#resolves) some function.
 
+An invocation calls what is at a node F if [`in_scope`](#in_scope)(it, F).
+
 An invocation C gets at an index N a node O either:
 
 1. if [`in_scope`](#in_scope)(C, something), C [passes](js-dataflow.rofl.md#arg_at) O at 1, and N is -1;
@@ -133,6 +136,94 @@ An invocation C gets at an index N a node O either:
    - C [passes](js-dataflow.rofl.md#arg_at) O at an index I;
    - I > 1;
    - N is I - 2.
+
+> `storage.run(store, f, a, b)` of Node's AsyncLocalStorage is `f(a, b)`, what it throws and gives back too; so is `storage.exit(f, a, b)`
+
+`store_runs` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "run" | 1 |
+| "exit" | 0 |
+
+<a id="a_store"></a>`a_store`(V) if all of:
+  - [`api_root`](js-api-effects.rofl.md#api_root)(N, "async_hooks", "AsyncLocalStorage");
+  - [`callee`](js-jsx.rofl.md#callee)(V, N) in the value;
+  - [`construct`](#construct)(V).
+
+<a id="in_store"></a>`in_store`(C, I) if all of:
+  - [`a_store`](#a_store)(V);
+  - a node X [holds the node](js-dataflow.rofl.md#node_of) V;
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of X a key K;
+  - [`store_runs`](#store_runs)(K, I).
+
+An invocation
+
+- calls what is at a node F if all of:
+  - [`in_store`](#in_store)(it, I);
+  - it [passes](js-dataflow.rofl.md#arg_at) F at an index I;
+  - unless [`only_passes`](#only_passes)(F).
+- gets at an index J a node X if all of:
+  - [`in_store`](#in_store)(it, I);
+  - it [passes](js-dataflow.rofl.md#arg_at) X at an index N;
+  - N > I;
+  - J is N - I - 1.
+
+Declared as facts:
+
+- <a id="store_runs"></a>`store_runs` — rows in this file
+
+> `(() => f())()`, `const g = () => f(); g()`, `storage.run(store, () => f())` where f is what the function around was handed:
+> the call is `f()`, by each caller its own f. (With a frame for each call of the arrow instead, the whole of Budibase did not end.)
+
+<a id="passes_on"></a>`passes_on`(B, F, N) if all of:
+  - B [returns](js-dataflow.rofl.md#returns) a node K;
+  - [`callee`](js-jsx.rofl.md#callee)(K, N) in the value;
+  - F [uses](js-dataflow.rofl.md#param_use) some name at a node N;
+  - F differs from B;
+  - unless [`has_arg`](#has_arg)(K).
+
+<a id="only_passes"></a>`only_passes`(X) if a node X [holds the node](js-dataflow.rofl.md#node_of) B and [`passes_on`](#passes_on)(B, something, something).
+
+<a id="has_arg"></a>`has_arg`(K) if an invocation K [passes](js-dataflow.rofl.md#arg_at) some node at some index.
+
+An invocation C calls what is at a node N either:
+
+1. if all of:
+   - [`passes_on`](#passes_on)(B, F, N);
+   - a node X [holds the node](js-dataflow.rofl.md#node_of) B;
+   - [`callee`](js-jsx.rofl.md#callee)(C, X) in the value;
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
+2. if all of:
+   - [`in_store`](#in_store)(C, I);
+   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - X [holds the node](js-dataflow.rofl.md#node_of) B;
+   - [`passes_on`](#passes_on)(B, F, N);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C.
+
+> ...and handed on, `doInTenant(id, () => f())` hands f: by each caller its own, where the arrow would mix what all of them hand
+
+An invocation gets at an index I a node N if all of:
+  - it [passes](js-dataflow.rofl.md#arg_at) a node X at I;
+  - X [holds the node](js-dataflow.rofl.md#node_of) B;
+  - [`passes_on`](#passes_on)(B, F, N);
+  - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) it;
+  - unless [`in_store`](#in_store)(it, something).
+
+<a id="handed_as"></a>`handed_as`(B, N) if all of:
+  - [`passes_on`](#passes_on)(B, F, N);
+  - a node X [holds the node](js-dataflow.rofl.md#node_of) B;
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) X at some index;
+  - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C.
+
+> (an arrow in that arrow gives back the same)
+
+`handed_as`(X, M) if all of:
+  - [`handed_in`](js-callgraph.rofl.md#handed_in)(F, B) in the walk;
+  - [`passes_on`](#passes_on)(X, F, M);
+  - [`inside`](#inside)(B, X).
+
+`handed_in`(F, B), in the walk if [`handed_as`](#handed_as)(B, N) and [`passes_on`](#passes_on)(B, F, N).
 
 > WHAT IS PUT IN A MAP AS A KEY: `m.set(client, n)`, and `for (const c of m.keys()) c.close()`, `for (const [c] of m)`,
 > `m.forEach((n, c) => c.close())`. `of_map(U, X)`: U is a key of the Map X

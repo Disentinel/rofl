@@ -12,7 +12,7 @@ output file filled in; paste them there.
     its line. A call over several lines is said `whole`, with what it stands
     `under` in its function (`if`, `case`, a callback, `try` and what its `catch` does): do not open the file for that.
     `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every
-    other line that writes it (imports, strings, docs, files not scanned). So send no grep of the name, with it or after it. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
+    other line that writes it (imports, strings, docs, files not scanned). So send no grep of the name, with it or after it. An edited file is taken in by itself.
     - a throw in f, each `try` that catches it with what its `catch` does / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'; the catch itself and whether it throws on: 'caught_by[error]("f", Throw, Catch, Then)'
     - if f began to throw, who would catch it, call by call: rofl ask 'would_catch[error]("f", Call, Catch, Then)'
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
@@ -36,8 +36,7 @@ output file filled in; paste them there.
     `under` in its function (`if`, `case`, a callback, `try` and what its `catch` does): do not open the file for that.
     Same-named functions are told apart by the receiver's type and the path: a row says which one it runs.
     `callers` and `uses` close with `text:`, git grep of the whole repository for that name less the rows: every other
-    line that writes it (imports, strings, docs, tests not scanned). So send no grep of the name, with it or after it. (After large changes:
-    `rofl scan DIR --out .rofl/code.rofl @rust`.)
+    line that writes it (imports, strings, docs, tests not scanned). So send no grep of the name, with it or after it. An edited file is taken in by itself.
     - who calls f: rofl ask 'callers[rust]("f", Site, Caller)'; one of several: "Type::f" or "module::f";
       `uses` also `map(f)`; `callers_unsure` the calls whose receiver's type is not known
     - what f calls: rofl ask 'callees[rust]("f", Site, Callee)'; where f or a type is, with its text: 'defined[rust]("f", D)'

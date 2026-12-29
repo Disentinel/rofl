@@ -118,9 +118,23 @@ impl Sources {
 
     /// Each value at its place, with the line of the file there; a definition (`[File, Line, Body, End]`) with its
     /// lines: whole up to SHORT lines, else its signature (the lines before its body opens, and that line) and how
-    /// many lines follow.
+    /// many lines follow. An argument (`[File, Line, Name, N]`: argument N of the call of Name on that line) with its own
+    /// text; a module (`[File, Line, module, _]`), which is the user of what no function of it uses, in words.
     pub fn placed(&mut self, at: Vec<(String, Vec<String>)>) -> HashMap<String, Place> {
-        at.into_iter().map(|(v, at)| {
+        at.into_iter().map(|(v, mut at)| {
+            let handed = match &at[..] {
+                [_, _, how, _] if how == "module" => Some((1, "(the module itself, outside every function)".to_string())),
+                [f, l, name, n] if !name.starts_with(|c: char| c.is_ascii_digit()) => (|| {
+                    let (l, n) = (l.parse().ok()?, n.parse().ok()?);
+                    self.text(f, l)?;
+                    crate::around::handed(&self.lines[f].as_ref()?.join("\n"), l, name, n)
+                })(),
+                _ => None,
+            };
+            if at.len() == 4 && !at[2].starts_with(|c: char| c.is_ascii_digit()) { at.truncate(2); }
+            if let Some((l, said)) = handed {
+                return (v, Place { at: vec![self.here(&at[0]), l.to_string()], text: Some(said), end: None });
+            }
             let (text, end) = match &at[..] {
                 [f, l] => (l.parse().ok().and_then(|l| self.text(f, l)), None),
                 [f, l, b, e] => match (l.parse::<usize>(), b.parse::<usize>(), e.parse::<usize>()) {

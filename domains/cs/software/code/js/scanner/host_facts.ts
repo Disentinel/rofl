@@ -52,6 +52,15 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
   }
   // a path a manifest names, and the source it is built from
   const both = (p: string) => [p, ...built.filter(([to]) => p.startsWith(`${to}/`)).map(([to, from]) => under(from, p.slice(to.length + 1)))];
+  // ...and where no tsconfig says so and the built file is not in the scan (`dist/index.js` of a package esbuild bundles, an
+  // `outDir` that a tsconfig.build.json holds), the source of the same path under the package's `src`, or under the package,
+  // where there is one
+  const stem = (p: string) => p.replace(/(\.d)?\.[mc]?[jt]sx?$/, ''), stems = new Set(files.flatMap((f) => [stem(f), stem(f).replace(/\/index$/, '')]));
+  const there = (p: string) => (p.includes('*') ? files.some((f) => f.startsWith(p.slice(0, p.indexOf('*')))) : stems.has(stem(p)));
+  const source = (dir: string, p: string) => {
+    const own = dir === '.' ? p : p.startsWith(`${dir}/`) ? p.slice(dir.length + 1) : '', cut = own.indexOf('/');
+    return cut < 0 ? undefined : [`src/${own.slice(cut + 1)}`, own.slice(cut + 1)].map((t) => joined(dir, t)).find(there);
+  };
   for (const m of manifests) {
     // `real` is where the manifest stands, `dir` the directory of the scan it speaks for
     const real = dirOf(m), dir = real.startsWith('..') ? '.' : real, base = m.slice(m.lastIndexOf('/') + 1);
@@ -72,8 +81,14 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
       if (!pkg || typeof pkg.name !== 'string') continue;
       out.push(`pkg_name[fs](${q(dir)}, ${q(pkg.name)}).`);
       let rank = 0;
+      const target = (sub: string, p: string) => out.push(`pkg_target[fs](${q(dir)}, ${q(sub.slice(1))}, ${rank++}, ${q(p)}).`);
+      let entry: boolean | undefined;
       const leaves = (v: unknown, sub: string) => {
-        if (typeof v === 'string') for (const p of both(under(real, v))) out.push(`pkg_target[fs](${q(dir)}, ${q(sub.slice(1))}, ${rank++}, ${q(p)}).`);
+        if (typeof v === 'string') {
+          const ps = both(under(real, v)), src = ps.some(there) ? undefined : source(dir, ps[0]);
+          for (const p of src ? [...ps, src] : ps) target(sub, p);
+          if (sub === '.') entry ||= src !== undefined || ps.some(there);
+        }
         else if (Array.isArray(v)) for (const x of v) leaves(x, sub);
         else if (v && typeof v === 'object') for (const x of Object.values(v)) leaves(x, sub);
       };
@@ -86,6 +101,8 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
         leaves('index', '.');
         leaves('*', './*');
       }
+      // (a bundle of another name, `dist/bundle.mjs`: the package is entered at the index of its source)
+      if (entry === false && there(joined(dir, 'src/index'))) target('.', joined(dir, 'src/index'));
     } else {
       // a tsconfig's own paths, else the ones it extends, each against the baseUrl of the file that wrote it
       let paths: Record<string, string[]> | undefined, base: string | undefined, at = m;
