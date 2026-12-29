@@ -22,7 +22,7 @@ Reads:
 - from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
 - from js-concurrency, in the task: [outside](js-concurrency.rofl.md#outside), [own_run](js-concurrency.rofl.md#own_run)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [guarded](js-controlflow.rofl.md#guarded), [only_written](js-controlflow.rofl.md#only_written)
-- from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name)
+- from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [symbol_key](js-dataflow.rofl.md#symbol_key)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [ctor_of](js-dataflow.rofl.md#ctor_of), [lands](js-dataflow.rofl.md#lands), [lit_of](js-dataflow.rofl.md#lit_of), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [node_of](js-dataflow.rofl.md#node_of), [param_member](js-dataflow.rofl.md#param_member), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects_c](js-dataflow.rofl.md#selects_c), [super_of](js-dataflow.rofl.md#super_of)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
@@ -49,7 +49,8 @@ Reads:
 - from js-walk-origins: [of_step](js-walk-origins.rofl.md#of_step), [over_call](js-walk-origins.rofl.md#over_call)
 - from js-walk-paths: [at_path](js-walk-paths.rofl.md#at_path)
 - from js-walk-promises: [of_promise](js-walk-promises.rofl.md#of_promise), [on_promise](js-walk-promises.rofl.md#on_promise)
-- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_full](js-walk-questions.rofl.md#does_full), [jobs_few](js-walk-questions.rofl.md#jobs_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_full](js-walk-questions.rofl.md#does_full), [doors_in](js-walk-questions.rofl.md#doors_in), [jobs_few](js-walk-questions.rofl.md#jobs_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-rows: [told_was](js-walk-rows.rofl.md#told_was)
 - from js-walk-sources: [back_door](js-walk-sources.rofl.md#back_door), [from_call](js-walk-sources.rofl.md#from_call), [host_ret](js-walk-sources.rofl.md#host_ret), [inner](js-walk-sources.rofl.md#inner), [tail](js-walk-sources.rofl.md#tail)
 - from js-walk-tables: [off_its_test](js-walk-tables.rofl.md#off_its_test)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [sets](js-walk-throws.rofl.md#sets), [settler](js-walk-throws.rofl.md#settler)
@@ -71,6 +72,7 @@ Reads:
   - <a id="extends"></a>`extends`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
+  - <a id="mark"></a>`mark`
   - <a id="target"></a>`target`
   - <a id="unary"></a>`unary`
 
@@ -555,9 +557,30 @@ A node is no object if all of:
 1. if [`by_fn_kind`](js-walk-literals.rofl.md#by_fn_kind)(U);
 2. if [`else_itself`](js-walk-arms.rofl.md#else_itself)(U, something).
 
+> `if (x[SIGNAL]) use(x)`, SIGNAL a symbol the program made: a mark it puts on things of its own, so at such a read x is one of
+> those that hold the mark, and nothing else that comes to x
+
+<a id="mark_test"></a>`mark_test`(G, O, K) if a node G [reads the key](js-bundles.rofl.md#mem) of a node O a key K and [`own_mark`](#own_mark)(K).
+
+`mark_test`(G, X, K) if [`mark_test`](#mark_test)(G, O, K) and [`passes`](js-fields.rofl.md#passes)(O, X) in the value.
+
+<a id="own_mark"></a>`own_mark`(K) if [`symbol_key`](js-dataflow.rofl.md#symbol_key)(something, K).
+
+`guard`(U, `truthy`, marked(K)), in the walk if all of:
+  - [`tested_at`](#tested_at)(N, G, `truthy`);
+  - [`mark_test`](#mark_test)(G, O, K);
+  - [`test_ref`](#test_ref)(O, B, P, File);
+  - [`ref_within`](#ref_within)(U, N, B, P, File);
+  - unless [`set_within`](#set_within)(N, B, P, File).
+
+<a id="marks"></a>`marks`(U, K) if [`guard`](js-concurrency.rofl.md#guard)(U, `truthy`, marked(K)) in the walk.
+
 > what is tested, by how it is written: `x`, `x.k`, `this.k`
 
-<a id="kind_of"></a>`kind_of`(O) if [`kind_test`](#kind_test)(something, O, something).
+<a id="kind_of"></a>`kind_of`(O) either:
+
+1. if [`kind_test`](#kind_test)(something, O, something);
+2. if [`mark_test`](#mark_test)(something, O, something).
 
 <a id="test_ref"></a>`test_ref`(O, Name, N, File) either:
 
@@ -606,10 +629,16 @@ A node is no object if all of:
    - [`name_tested`](#name_tested)("this", File);
    - Name is "this".
 
-<a id="tests_ref"></a>`tests_ref`(N, B, K, File) if all of:
-  - [`tested_at`](#tested_at)(N, G, something);
-  - [`kind_test`](#kind_test)(G, O, something);
-  - [`test_ref`](#test_ref)(O, B, K, File).
+<a id="tests_ref"></a>`tests_ref`(N, B, K, File) either:
+
+1. if all of:
+   - [`tested_at`](#tested_at)(N, G, something);
+   - [`kind_test`](#kind_test)(G, O, something);
+   - [`test_ref`](#test_ref)(O, B, K, File);
+2. if all of:
+   - [`tested_at`](#tested_at)(N, G, `truthy`);
+   - [`mark_test`](#mark_test)(G, O, something);
+   - [`test_ref`](#test_ref)(O, B, K, File).
 
 <a id="ref_within"></a>`ref_within`(U, N, B, K, File) if all of:
   - [`tests_ref`](#tests_ref)(N, B, K, File);
@@ -727,6 +756,19 @@ A job N hands on a job E either:
 
 <a id="host_door"></a>`host_door`(U) if [`guard`](js-concurrency.rofl.md#guard)(U, `truthy`, host(something)) in the walk.
 
+Declared as facts:
+
+- <a id="of_all"></a>`of_all` — rows in this file
+
+> (`if (res instanceof Promise) res.then(use)`: an `async` function gives back a promise of what it returns, so that goes through)
+
+Rt(F) hands on gu(a node U) if all of:
+  - rt(F) [holds the door](js-walk-questions.rofl.md#doors_in) U;
+  - [`promise_door`](#promise_door)(U);
+  - [`mark`](#mark)(F, `async`).
+
+<a id="promise_door"></a>`promise_door`(U) if [`guard`](js-concurrency.rofl.md#guard)(U, `truthy`, host("Promise")) in the walk.
+
 <a id="not_host"></a>`not_host`(U, Name) if [`guard`](js-concurrency.rofl.md#guard)(U, `falsy`, host(Name)) in the walk.
 
 <a id="host_class"></a>`host_class`(CD) if all of:
@@ -782,10 +824,12 @@ A node X is asked a job N either:
    - N is as(F, I);
    - unless F [is kept](js-walk-objects.rofl.md#kept_fn);
    - unless [`at_path`](js-walk-paths.rofl.md#at_path)(X, F, I);
+   - unless [`told_was`](js-walk-rows.rofl.md#told_was)(F, I);
 2. if all of:
    - [`passes`](js-fields.rofl.md#passes)(F, I, N) in the walk;
    - [`runs_plain`](js-jsx.rofl.md#runs_plain)(C, F);
-   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I X.
+   - an invocation C [gets](js-jsx.rofl.md#arg) at an index I X;
+   - unless [`told_was`](js-walk-rows.rofl.md#told_was)(F, I).
 
 `passes`(F, I, run(C)), in the walk if all of:
   - F [is asked of its argument](js-walk-arms.rofl.md#socket) at an index I run(C);
@@ -809,7 +853,6 @@ A node X is asked a job N either:
 
 Declared as facts:
 
-- <a id="of_all"></a>`of_all` — rows in this file
 - <a id="has_methods"></a>`has_methods` — rows in this file
 
 > A FUNCTION IS ASKED ONCE. All that is asked of its result is one job, `rt(F)`; of its parameter I, `as(F, I)`.

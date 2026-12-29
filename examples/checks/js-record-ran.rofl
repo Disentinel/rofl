@@ -79,4 +79,9 @@ site[ran](n69226c210e8cb035_lccm50pgu3vo5, 1).
 site[ran](n69226c210e8cb035_ojqh9iam3pqnf, 1).
 site[ran](n69226c210e8cb035_q29mpbfgo8qe5, 1).
 site[ran](n69226c210e8cb035_vngsuojpra6ef, 1).
+taped[ran]("src/auth.js").
+taped[ran]("src/auth.test.js").
+taped[ran]("src/channel.ts").
+taped[ran]("src/left-open.js").
+taped[ran]("src/window.ts").
 thrown[ran](n69226c210e8cb035_9bg7ia84tev4e, 1).

@@ -930,6 +930,21 @@ saw[v8]("maps.js", "template", "oa").
 saw[v8]("maps.js", "values", "av").
 saw[v8]("maps.js", "weak", "wv").
 saw[v8]("maps.js", "weakOther", undefined).
+saw[v8]("marks-and-pairs.js", "a box", "boxed").
+saw[v8]("marks-and-pairs.js", "a function", "on a function").
+saw[v8]("marks-and-pairs.js", "a literal", "laid").
+saw[v8]("marks-and-pairs.js", "f", "made at first").
+saw[v8]("marks-and-pairs.js", "f", "set later").
+saw[v8]("marks-and-pairs.js", "k", "k").
+saw[v8]("marks-and-pairs.js", "n", 2).
+saw[v8]("marks-and-pairs.js", "n", 8).
+saw[v8]("marks-and-pairs.js", "no mark", "closed").
+saw[v8]("marks-and-pairs.js", "not put", "none").
+saw[v8]("marks-and-pairs.js", "o", "the object").
+saw[v8]("marks-and-pairs.js", "put later", "put later").
+saw[v8]("marks-and-pairs.js", "s", "object").
+saw[v8]("marks-and-pairs.js", "was", 1).
+saw[v8]("marks-and-pairs.js", "was", 7).
 saw[v8]("numbers.js", "abs", 4).
 saw[v8]("numbers.js", "andF", 0).
 saw[v8]("numbers.js", "andT", "x").

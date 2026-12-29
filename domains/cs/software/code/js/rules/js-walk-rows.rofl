@@ -155,3 +155,63 @@ takes[walk](X, V)            :- turn_part[walk](X, L, D, N), turn_val[walk](L, D
 -- (`(next) => { kept[i][0] = next }`: put there by whoever calls that function, later)
 turn_later[walk](L, D, N)    :- turn_part[walk](X, L, D, N), assign[value](_, X, _), turn_no[walk](D, F), nearest_v[flow](G, X), F != G.
 takes[walk](S, W)            :- turn_at[walk](S, L, D), turn_put[walk](L, D, W).
+
+-- A PAIR GIVEN BACK IS OF ITS CALL. `const [v, set] = useState(0)`, where useState ends in `return (kept[i] ||= [init, (next) => { .. kept[i][0] = next }])`:
+-- what `v` is, and what `f` of `set(f)` is handed, is what this very call was handed or what this very `set` was, and no other call's.
+--   hook_laid[walk](F, W)      W is a pair that F gives back
+--   hook_seen[walk](F, G, V)   V comes to its first place in G: F itself, or the function G laid beside it
+--   hook_own[walk](D, C, F)    D takes apart what the call C of F gives, and its `set` is only called
+--   hook_gets[walk](D, A)      A was handed to C, or to `set`: it, or what it gives when run, is `v`
+hook_back[walk](F, W, W)   :- returns[flow](F, W), array[value](W).
+hook_back[walk](F, W, E)   :- returns[flow](F, E), turn_is[walk](E, L, D), turn_put[walk](L, D, W), array[value](W).
+hook_laid[walk](F, W)      :- hook_back[walk](F, W, _), array_elem[flow](W, 1, B), node_of[flow](B, G), fn_value[flow](G).
+hook_sets[walk](F, G)      :- hook_laid[walk](F, W), array_elem[flow](W, 1, B), node_of[flow](B, G), fn_value[flow](G).
+hook_odd[walk](F)          :- hook_laid[walk](F, _), returns[flow](F, E), not hook_fits[walk](F, E).
+hook_fits[walk](F, E)      :- hook_back[walk](F, W, E), hook_laid[walk](F, W).
+hook_row[walk](F, L, D)    :- hook_laid[walk](F, _), returns[flow](F, E), turn_is[walk](E, L, D).
+hook_seen[walk](F, F, V)   :- hook_laid[walk](F, W), array_elem[flow](W, 0, V).
+hook_seen[walk](F, G, V)   :- hook_write[walk](F, G, V).
+hook_write[walk](F, G, V)  :- hook_row[walk](F, L, D), turn_part[walk](X, L, D, 0), assign[value](_, X, V), nearest_v[flow](G, X).
+hook_odd[walk](F)          :- hook_write[walk](F, G, _), G != F, not hook_sets[walk](F, G).
+-- (`init`, `init()`, `typeof init === 'function' ? init() : init`, `next = next(old)`, and a helper of F's own that gives such a thing)
+hook_seen[walk](F, G, X)   :- hook_seen[walk](F, G, V), passes[value](V, X).
+hook_seen[walk](F, G, X)   :- hook_seen[walk](F, G, V), gives[value](V, X).
+hook_seen[walk](F, G, X)   :- hook_seen[walk](F, G, V), callee[value](V, X), hook_bare[walk](G, X).
+hook_bare[walk](G, X)      :- hook_seen[walk](_, G, V), callee[value](V, X), param_use[flow](G, _, X).
+hook_bare[walk](G, X)      :- hook_seen[walk](_, G, V), callee[value](V, X), passes[value](X, Y), param_use[flow](G, _, Y).
+hook_bare[walk](G, X)      :- hook_seen[walk](_, G, V), callee[value](V, X), passes[value](X, Y), passes[value](Y, Z), param_use[flow](G, _, Z).
+hook_seen[walk](F, G, X)   :- hook_seen[walk](F, G, V), resolves[code](V, H), nearest_v[flow](F, H), not param_of[flow](H, _, _), returns[flow](H, X).
+hook_seen[walk](F, G, X)   :- hook_seen[walk](F, G, V), param_use[flow](G, P, V), param_use[flow](G, P, L), assign[value](_, L, X).
+hook_hands[walk](F, G, I)  :- hook_seen[walk](F, G, V), param_use[flow](G, P, V), param_of[flow](G, I, P).
+hook_on[walk](V)           :- hook_seen[walk](_, G, V), param_use[flow](G, _, V).
+hook_on[walk](V)           :- hook_seen[walk](F, _, V), hook_seen[walk](F, _, X), passes[value](V, X).
+hook_on[walk](V)           :- hook_seen[walk](F, _, V), hook_seen[walk](F, _, X), gives[value](V, X).
+hook_on[walk](V)           :- hook_seen[walk](F, G, V), callee[value](V, X), hook_bare[walk](G, X).
+hook_bare[walk](G, X)      :- hook_seen[walk](_, G, V), callee[value](V, X), param_use[flow](G, _, X).
+hook_bare[walk](G, X)      :- hook_seen[walk](_, G, V), callee[value](V, X), passes[value](X, Y), param_use[flow](G, _, Y).
+hook_bare[walk](G, X)      :- hook_seen[walk](_, G, V), callee[value](V, X), passes[value](X, Y), passes[value](Y, Z), param_use[flow](G, _, Z).
+hook_on[walk](V)           :- hook_seen[walk](F, _, V), resolves[code](V, H), nearest_v[flow](F, H).
+hook_call[walk](D, C, F)   :- apart[walk](D, C), resolves[code](C, F), hook_laid[walk](F, _), not hook_odd[walk](F), nearest_v[flow](_, C), not spread_args[value](C, _, _).
+hook_set[walk](D, U)       :- hook_call[walk](D, _, _), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U), not inside[tree](D, U).
+hook_strays[walk](D)       :- hook_set[walk](D, U), not callee[value](_, U).
+hook_strays[walk](D)       :- hook_call[walk](D, C, _), resolves[code](C, F), not hook_laid[walk](F, _).
+hook_strays[walk](D)       :- hook_call[walk](D, C, _), resolves[code](C, F), hook_odd[walk](F).
+hook_own[walk](D, C, F)    :- hook_call[walk](D, C, F), not hook_strays[walk](D).
+hook_gets[walk](D, A)      :- hook_own[walk](D, C, F), hook_hands[walk](F, F, I), arg_at[flow](C, I, A).
+hook_gets[walk](D, A)      :- hook_own[walk](D, _, F), hook_set[walk](D, U), callee[value](S, U), hook_hands[walk](F, G, I), G != F, arg_at[flow](S, I, A).
+hook_reads[walk](D, U)     :- hook_own[walk](D, _, _), destructures_at[code](D, L, 0, File), binder_read[code](D, L, File, U).
+by_path[walk](U)           :- hook_reads[walk](_, U).
+few_e[walk](U)             :- hook_reads[walk](_, U).
+hook_asked[walk](D, J)     :- hook_reads[walk](D, U), does_few[walk](U, J).
+tok_b[walk](hk(D))         :- hook_own[walk](D, _, _).
+jobs[walk](hk(D), J)       :- hook_asked[walk](D, J).
+does[walk](A, hk(D))       :- hook_gets[walk](D, A).
+does[walk](A, back(hk(D))) :- hook_gets[walk](D, A).
+does[walk](V, hk(D))       :- hook_own[walk](D, _, F), hook_seen[walk](F, _, V), not hook_on[walk](V).
+-- `set((was) => was + 1)`: `was` is what `v` is
+hook_was[walk](H, D)       :- hook_own[walk](D, _, F), hook_set[walk](D, U), callee[value](S, U), hook_hands[walk](F, G, 0), G != F, arg_at[flow](S, 0, H), fn_value[flow](H),
+                              hook_old[walk](F, G).
+hook_old[walk](F, G)       :- hook_seen[walk](F, G, V), G != F, callee[value](V, N), hook_bare[walk](G, N), arg_at[flow](V, 0, X), hook_row[walk](F, L, D), turn_part[walk](X, L, D, 0).
+told_was[walk](H, 0)       :- hook_was[walk](H, _).
+jobs[walk](hk(D), as(H, 0)) :- hook_was[walk](H, D), tok[walk](as(H, 0)).
+jobs[walk](hk(D), J)       :- hook_was[walk](H, D), passes[walk](H, 0, J).
