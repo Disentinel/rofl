@@ -33,6 +33,8 @@ default: task
 >   stuck_flag[task](W, C, A) W raises a flag only the timer C takes down, and the turn of A drops the timer and leaves it up
 >   port_let_go[task](R, C)   R uses behind the close C the port the server listened on: anybody may hold it by then
 >   reads_unfilled[task](R, W) R reads at the end of one stream what W puts there from another the first feeds
+>   used_after_gone[task](R, A, W)  behind the wait A the use R finds nothing: another turn emptied the place at W
+>   made_after_gone[task](W, A, C)  behind the wait A the write W makes a thing where C has already let the old one go
 >   loop_wait[task](A, L)     the await A waits on every turn of the loop L, and no turn needs what the last gave:
 >                             the turns could run together
 >   serial[task](A, B)        the await B comes right after the await A and uses nothing A's step gave: the two
@@ -44,8 +46,8 @@ default: task
 > 
 > A value is shared when it lives outside the function that touches it (a module's `let`, a closure's): the
 > function's own bindings are new on every call. The order of a read, an await and a write is their lines, and a
-> write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: the
-> fields of `this` across an await (across a callback they are) and of other objects, a sync helper that touches shared
+> write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: a
+> field of `this` asked and filled across an await (across a callback it is, and what another turn lets go is, across both), the fields of other objects, a sync helper that touches shared
 > state for the task that calls it, the order in which events come beyond the shapes above, and what a package not in the scan keeps.
 
 Reads:
@@ -55,7 +57,7 @@ Reads:
 - from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
 - from js-bundles, in the walk: [gives_name](js-bundles.rofl.md#gives_name)
 - from js-callgraph, in the code: [call_site](js-callgraph.rofl.md#call_site), [call_spreads](js-callgraph.rofl.md#call_spreads), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves)
-- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [sync_body](js-controlflow.rofl.md#sync_body)
+- from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [sync_body](js-controlflow.rofl.md#sync_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [bin_op](js-dataflow.rofl.md#bin_op), [cw_binder](js-dataflow.rofl.md#cw_binder), [dead_site](js-dataflow.rofl.md#dead_site), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [sees_binder](js-dataflow.rofl.md#sees_binder), [un_op](js-dataflow.rofl.md#un_op), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [member_key](js-dataflow.rofl.md#member_key), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
@@ -89,6 +91,7 @@ Reads:
   - <a id="key"></a>`key`
   - <a id="literal"></a>`literal`
   - <a id="pattern_prop"></a>`pattern_prop`
+  - <a id="private"></a>`private`
   - <a id="ref"></a>`ref`
   - <a id="repeats"></a>`repeats`
   - <a id="rest_params"></a>`rest_params`
@@ -838,7 +841,7 @@ In the task:
 1. if [`exits`](#exits)(N, H) and [`quit_how`](#quit_how)(H);
 2. if all of:
    - [`executes_if`](#executes_if)(N, something, something);
-   - [`parent`](#parent)(J, N);
+   - [`parent`](#parent)(N, J);
    - [`exits`](#exits)(J, H);
    - [`quit_how`](#quit_how)(H).
 
@@ -874,6 +877,32 @@ Declared as facts:
   - LT <= LW;
   - LW <= LC.
 
+> ..or right after, in the same turn
+
+`taken`(P, C) if all of:
+  - [`asked`](#asked)(P, T, C);
+  - a node C [stands in the function](js-dataflow.rofl.md#home_of) F;
+  - [`put`](#put)(W, P, F);
+  - [`at`](#at)(C, something, LC);
+  - [`at`](#at)(W, something, LW);
+  - LC < LW;
+  - unless [`waits_after`](#waits_after)(C, F);
+  - unless [`in_an_arm`](#in_an_arm)(W, C).
+
+<a id="in_an_arm"></a>`in_an_arm`(W, C) if all of:
+  - [`asked`](#asked)(P, something, C);
+  - a node C [stands in the function](js-dataflow.rofl.md#home_of) F;
+  - [`put`](#put)(W, P, F);
+  - [`executes_if`](#executes_if)(N, something, something);
+  - [`inside`](#inside)(N, W);
+  - unless [`inside`](#inside)(N, C).
+
+<a id="waits_after"></a>`waits_after`(C, F) if all of:
+  - [`puts_off_in`](#puts_off_in)(C, F);
+  - [`waits_in`](#waits_in)(something, F, LA);
+  - [`at`](#at)(C, something, LC);
+  - LC <= LA.
+
 <a id="asked_anew"></a>`asked_anew`(P, C) if all of:
   - [`asked`](#asked)(P, something, C);
   - [`behind`](#behind)(C, H);
@@ -884,7 +913,27 @@ Declared as facts:
   - [`behind`](#behind)(C, H);
   - [`put`](#put)(W, P, H);
   - unless [`taken`](#taken)(P, C);
-  - unless [`asked_anew`](#asked_anew)(P, C).
+  - unless [`asked_anew`](#asked_anew)(P, C);
+  - unless [`lowers_it`](#lowers_it)(W).
+
+> (`busy = false`, `this.sock = null` give the place back and take nothing from anybody, unless another function filled it meanwhile)
+
+<a id="lowers_it"></a>`lowers_it`(W) if [`lowering`](#lowering)(W, P, H), unless [`refilled`](#refilled)(P, H).
+
+<a id="lowering"></a>`lowering`(W, P, H) either:
+
+1. if [`puts_out`](#puts_out)(W, P, H);
+2. if all of:
+   - [`assign`](#assign)(W, something, V);
+   - [`literal`](#literal)(V, `false`);
+   - [`put`](#put)(W, P, H).
+
+<a id="refilled"></a>`refilled`(P, H) if all of:
+  - [`lowering`](#lowering)(something, P, H);
+  - [`put`](#put)(W, P, G);
+  - G differs from H;
+  - unless [`makes_it`](#makes_it)(G);
+  - unless [`lowering`](#lowering)(W, P, G).
 
 In the race:
 
@@ -910,10 +959,22 @@ In the task:
 
 <a id="put_apart"></a>`put_apart`(P, C) if all of:
   - [`asked`](#asked)(P, something, C);
-  - [`put`](#put)(something, P, G);
+  - [`empties`](#empties)(P, G);
   - unless [`behind`](#behind)(C, G);
-  - unless a node C [stands in the function](js-dataflow.rofl.md#home_of) G;
-  - unless [`makes_it`](#makes_it)(G).
+  - unless a node C [stands in the function](js-dataflow.rofl.md#home_of) G.
+
+> (`batch = queue.shift()` may leave nothing there, or another one)
+
+<a id="empties"></a>`empties`(P, G) either:
+
+1. if [`puts_out`](#puts_out)(something, P, G);
+2. if all of:
+   - [`put`](#put)(W, P, G);
+   - [`assign`](#assign)(W, something, V);
+   - [the callee](js-callgraph.rofl.md#callee_of) of a call V [selects](js-dataflow.rofl.md#selects) K;
+   - [`one_of_list`](#one_of_list)(K).
+
+<a id="one_of_list"></a>`one_of_list` includes "shift", "pop".
 
 <a id="makes_it"></a>`makes_it`(G) either:
 
@@ -1178,6 +1239,507 @@ Declared as facts:
 2. if [`drop_step`](#drop_step)(something, G, something), unless [`run_by_ours`](#run_by_ours)(G).
 
 <a id="run_by_ours"></a>`run_by_ours`(G) if [`drop_step`](#drop_step)(something, G, something) and some invocation [may run](js-answers.rofl.md#may_run) G.
+
+> LET GO WHILE ANOTHER TURN WAITED. F waits at A; meanwhile G, a function of another turn, empties the place P (`this.sock = null`) or
+> lets go what lies in it (`if (this.sock) this.sock.destroy()`, `clearTimeout(this.t)`). F wakes and goes on as if nothing happened:
+>   used_after_gone[task](R, A, W)  R uses what W took away: `await this.load(); this.sock.write(x)` breaks on null
+>   made_after_gone[task](W, A, C)  W puts a new thing where C has already let go of the old one, and nobody will let go of this one:
+>                                   `await poll(); this.t = setTimeout(..)` behind `stop() { clearTimeout(this.t) }`
+> Not said where the woken turn looks first, at P or at any other place G writes (`if (this.closed) return`), and not where G drops
+> the wait itself (the timer the turn hangs on)
+
+<a id="wakes_at"></a>`wakes_at`(X, F, L) either:
+
+1. if [`waits_in`](#waits_in)(X, F, L);
+2. if all of:
+   - [`behind`](#behind)(X, F);
+   - [`at`](#at)(F, something, L);
+   - unless [`runs_it_now`](#runs_it_now)(X).
+
+> (`keys(o).forEach(f)`: a method every list has runs f before it returns, whoever wrote it)
+
+<a id="runs_it_now"></a>`runs_it_now`(C) if [the callee](js-callgraph.rofl.md#callee_of) of a call C [selects](js-dataflow.rofl.md#selects) K and [`list_walk`](#list_walk)(K).
+
+<a id="list_walk"></a>`list_walk`(K) if [`task_drops`](#task_drops)(K).
+
+`list_walk` includes "map", "reduce", "flatMap", "reduceRight", "each".
+
+<a id="void_put"></a>`void_put`(V) either:
+
+1. if [`literal`](#literal)(V, `null`);
+2. if [`ref`](#ref)(V, "undefined");
+3. if [`unary`](#unary)(V, "void", something).
+
+<a id="puts_out"></a>`puts_out`(W, P, G) either:
+
+1. if all of:
+   - [`assign`](#assign)(W, something, V);
+   - [`void_put`](#void_put)(V);
+   - [`put`](#put)(W, P, G);
+   - unless [`makes_it`](#makes_it)(G);
+2. if [`unary`](#unary)(W, "delete", something) and [`put`](#put)(W, P, G).
+
+`lets_go_by` includes "close", "destroy", "end", "abort", "unsubscribe", "dispose", "stop", "cancel", "kill", "terminate", "disconnect", "quit".
+
+Declared as facts:
+
+- <a id="lets_go_by"></a>`lets_go_by` — rows in this file
+
+> C, in G, lets go what lies in P, and copes where nothing does: it is a cleared timer, or P is asked first
+
+<a id="freed_at"></a>`freed_at`(C, P, G) either:
+
+1. if all of:
+   - [`timer_cleared`](#timer_cleared)(O);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node O at 0;
+   - [`seen`](#seen)(O, P, G);
+2. if all of:
+   - [`freed_call`](#freed_call)(C, P, G);
+   - [`asks_if_any`](#asks_if_any)(P, G, something, N);
+   - [`covers_too`](#covers_too)(N, C);
+3. if all of:
+   - [`freed_call`](#freed_call)(C, P, G);
+   - [`asks_if_any`](#asks_if_any)(P, G, T, N);
+   - [`quits`](#quits)(N);
+   - [`at`](#at)(T, something, LT);
+   - [`at`](#at)(C, something, LC);
+   - LT <= LC.
+
+<a id="asks_if_any"></a>`asks_if_any`(P, G, T, N) either:
+
+1. if all of:
+   - [`freed_call`](#freed_call)(something, P, G);
+   - [`seen`](#seen)(R, P, G);
+   - [`executes_if`](#executes_if)(N, T, something);
+   - [`inside`](#inside)(T, R);
+   - unless some node [reads a key of](js-structure.rofl.md#object_of) a node R;
+2. if all of:
+   - [`freed_call`](#freed_call)(something, P, G);
+   - [`seen`](#seen)(T, P, G);
+   - [`executes_if`](#executes_if)(N, T, something).
+
+<a id="freed_call"></a>`freed_call`(C, P, G) if all of:
+  - [the callee](js-callgraph.rofl.md#callee_of) of a call C is a node M;
+  - [`lets_go_by`](#lets_go_by)(K);
+  - [`member_key`](js-dataflow.rofl.md#member_key)(M, O, K);
+  - [`seen`](#seen)(O, P, G).
+
+<a id="covers_too"></a>`covers_too`(N, X) either:
+
+1. if [`asks_of`](#asks_of)(something, something, something, N) and [`inside`](#inside)(N, X);
+2. if [`asks_of`](#asks_of)(something, something, something, N) and X is N;
+3. if [`stop_asked`](#stop_asked)(N) and [`inside`](#inside)(N, X).
+
+<a id="stop_asked"></a>`stop_asked`(N) if all of:
+  - [`told_to_stop`](#told_to_stop)(K);
+  - [`member_key`](js-dataflow.rofl.md#member_key)(X, something, K);
+  - [`covers_test`](#covers_test)(T, X);
+  - [`executes_if`](#executes_if)(N, T, something).
+
+> the uses and the makings of such a place behind a wait: E is one, and G the function that let go
+
+<a id="woken_use"></a>`woken_use`(R, X, F, P) if all of:
+  - [`puts_out`](#puts_out)(something, P, something);
+  - [`seen`](#seen)(R, P, F);
+  - some node [reads a key of](js-structure.rofl.md#object_of) a node R;
+  - [`last_wait`](#last_wait)(X, F, R).
+
+<a id="woken_make"></a>`woken_make`(W, X, F, P) if all of:
+  - [`freed_at`](#freed_at)(something, P, something);
+  - [`put`](#put)(W, P, F);
+  - [`assign`](#assign)(W, something, V);
+  - [`new_thing`](#new_thing)(V);
+  - [`last_wait`](#last_wait)(X, F, W).
+
+<a id="new_thing"></a>`new_thing`(V) either:
+
+1. if all of:
+   - [`freed_at`](#freed_at)(something, P, something);
+   - [`put`](#put)(W, P, something);
+   - [`assign`](#assign)(W, something, V);
+   - a call V [is a call site](js-callgraph.rofl.md#call_site) in some file;
+2. if all of:
+   - [`freed_at`](#freed_at)(something, P, something);
+   - [`put`](#put)(W, P, something);
+   - [`assign`](#assign)(W, something, V);
+   - [`construct`](#construct)(V);
+3. if all of:
+   - [`freed_at`](#freed_at)(something, P, something);
+   - [`put`](#put)(W, P, something);
+   - [`assign`](#assign)(W, something, V);
+   - [`awaits`](#awaits)(V, something).
+
+> the wait nearest above E: a look behind an earlier one is as old as this one is long
+
+<a id="woken_at"></a>`woken_at`(E, F) either:
+
+1. if all of:
+   - [`puts_out`](#puts_out)(something, P, something);
+   - [`seen`](#seen)(E, P, F);
+   - some node [reads a key of](js-structure.rofl.md#object_of) a node E;
+2. if [`freed_at`](#freed_at)(something, P, something) and [`put`](#put)(E, P, F).
+
+<a id="wait_above"></a>`wait_above`(X, F, E, LA) if all of:
+  - [`woken_at`](#woken_at)(E, F);
+  - [`wakes_at`](#wakes_at)(X, F, LA);
+  - [`at`](#at)(E, something, LE);
+  - LA <= LE;
+  - unless [`in_wait`](#in_wait)(E, X);
+  - unless [`said_before`](#said_before)(E, X);
+  - unless [`arms_apart`](#arms_apart)(X, E).
+
+> (`await this.job.done()` reads this.job before it waits)
+
+<a id="in_wait"></a>`in_wait`(E, X) if all of:
+  - [`woken_at`](#woken_at)(E, F);
+  - [`waits_in`](#waits_in)(X, F, something);
+  - [`inside`](#inside)(X, E).
+
+> (on one line: `this.job.on && await f()`)
+
+<a id="said_before"></a>`said_before`(E, X) if all of:
+  - [`wait_arm`](#wait_arm)(X, E, something, T);
+  - [`inside`](#inside)(T, E);
+  - [`at`](#at)(X, something, L);
+  - [`at`](#at)(E, something, L).
+
+<a id="last_wait"></a>`last_wait`(X, F, E) if [`wait_above`](#wait_above)(X, F, E, LA), unless [`wait_between`](#wait_between)(F, E, LA).
+
+<a id="wait_between"></a>`wait_between`(F, E, LA) if all of:
+  - [`wait_above`](#wait_above)(something, F, E, LA);
+  - [`wait_above`](#wait_above)(something, F, E, LB);
+  - LA < LB.
+
+> the wait stands in an arm that E is not in, and which leaves, or whose other arm holds E
+
+<a id="arms_apart"></a>`arms_apart`(X, E) either:
+
+1. if [`wait_arm`](#wait_arm)(X, E, N, something) and a node N [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
+2. if all of:
+   - [`wait_arm`](#wait_arm)(X, E, N, T);
+   - [`executes_if`](#executes_if)(N2, T, something);
+   - N2 differs from N;
+   - [`inside`](#inside)(N2, E);
+3. if all of:
+   - [`wait_arm`](#wait_arm)(X, E, N, T);
+   - [`executes_if`](#executes_if)(E, T, something);
+   - N differs from E.
+
+<a id="wait_arm"></a>`wait_arm`(X, E, N, T) either:
+
+1. if all of:
+   - [`woken_at`](#woken_at)(E, F);
+   - [`wakes_at`](#wakes_at)(X, F, something);
+   - [`executes_if`](#executes_if)(N, T, something);
+   - [`inside`](#inside)(N, X);
+   - a node N [stands in the function](js-dataflow.rofl.md#home_of) F;
+   - unless [`inside`](#inside)(N, E);
+2. if all of:
+   - [`woken_at`](#woken_at)(E, F);
+   - [`wakes_at`](#wakes_at)(X, F, something);
+   - [`executes_if`](#executes_if)(X, T, something);
+   - N is X;
+   - unless [`inside`](#inside)(X, E).
+
+<a id="gone_by"></a>`gone_by`(E, X, F, G, P) either:
+
+1. if all of:
+   - [`woken_use`](#woken_use)(E, X, F, P);
+   - [`void_now`](#void_now)(something, P, G);
+   - [`other_turn`](#other_turn)(G, X, F);
+2. if all of:
+   - [`woken_make`](#woken_make)(E, X, F, P);
+   - [`freed_now`](#freed_now)(something, P, G);
+   - [`other_turn`](#other_turn)(G, X, F).
+
+> a closer that waits before it closes may be waiting for F to end (`await this.lock.acquire(); .. this.sock = null`): not judged
+
+<a id="void_now"></a>`void_now`(W, P, G) if [`puts_out`](#puts_out)(W, P, G), unless [`held_up`](#held_up)(W, G).
+
+<a id="freed_now"></a>`freed_now`(C, P, G) if [`freed_at`](#freed_at)(C, P, G), unless [`held_up`](#held_up)(C, G).
+
+<a id="held_up"></a>`held_up`(W, G) either:
+
+1. if all of:
+   - [`puts_out`](#puts_out)(W, something, G);
+   - [`waits_in`](#waits_in)(something, G, LA);
+   - [`at`](#at)(W, something, LW);
+   - LA < LW;
+2. if all of:
+   - [`freed_at`](#freed_at)(W, something, G);
+   - [`waits_in`](#waits_in)(something, G, LA);
+   - [`at`](#at)(W, something, LC);
+   - LA < LC.
+
+<a id="other_turn"></a>`other_turn`(G, X, F) if all of:
+  - [`wakes_at`](#wakes_at)(X, F, something);
+  - [`touches_in`](#touches_in)(F, P);
+  - [`lets_go_in`](#lets_go_in)(G, P);
+  - G differs from F;
+  - unless [`behind`](#behind)(X, G);
+  - unless a node X [stands in the function](js-dataflow.rofl.md#home_of) G;
+  - unless [`drops_turn`](#drops_turn)(G, X);
+  - unless [`made_behind`](#made_behind)(G, X);
+  - unless [`keeps_step`](#keeps_step)(F, G).
+
+> G is written in F behind the wait: nobody holds it before F wakes
+
+<a id="made_behind"></a>`made_behind`(G, X) if all of:
+  - [`touches_in`](#touches_in)(F, P);
+  - [`lets_go_in`](#lets_go_in)(G, P);
+  - [`inside`](#inside)(F, G);
+  - [`wakes_at`](#wakes_at)(X, F, LA);
+  - [`at`](#at)(G, something, LG);
+  - LA < LG.
+
+> G runs F, and may wait for it; or only F runs G
+
+<a id="keeps_step"></a>`keeps_step`(F, G) either:
+
+1. if all of:
+   - [`touches_in`](#touches_in)(F, P);
+   - [`lets_go_in`](#lets_go_in)(G, P);
+   - an invocation C [may run](js-answers.rofl.md#may_run) F;
+   - C [stands in the function](js-dataflow.rofl.md#home_of) G;
+2. if all of:
+   - [`touches_in`](#touches_in)(F, P);
+   - [`lets_go_in`](#lets_go_in)(G, P);
+   - an invocation C [may run](js-answers.rofl.md#may_run) G;
+   - C [stands in the function](js-dataflow.rofl.md#home_of) F;
+   - unless [`run_elsewhere`](#run_elsewhere)(F, G).
+
+> (`let x; try { await run(async () => { x = await open(); }); } finally { x?.dispose(); }`: G closes its own name behind the work it gave out)
+
+`keeps_step`(F, G) if all of:
+  - [`touches_in`](#touches_in)(F, P);
+  - [`lets_go_in`](#lets_go_in)(G, P);
+  - [`bhome`](js-dataflow.rofl.md#bhome)(P, G);
+  - [`inside`](#inside)(G, F).
+
+<a id="run_elsewhere"></a>`run_elsewhere`(F, G) either:
+
+1. if all of:
+   - [`lets_go_in`](#lets_go_in)(G, P);
+   - [`touches_in`](#touches_in)(F, P);
+   - an invocation C [may run](js-answers.rofl.md#may_run) G;
+   - C [stands in the function](js-dataflow.rofl.md#home_of) H;
+   - H differs from F;
+2. if all of:
+   - [`lets_go_in`](#lets_go_in)(G, P);
+   - [`touches_in`](#touches_in)(F, P);
+   - [`out_of_hand`](#out_of_hand)(G).
+
+<a id="out_of_hand"></a>`out_of_hand`(G) either:
+
+1. if [`lets_go_in`](#lets_go_in)(G, something) and some invocation [passes](js-dataflow.rofl.md#arg_at) a node G at some index;
+2. if [`lets_go_in`](#lets_go_in)(G, something) and some function [returns](js-dataflow.rofl.md#returns) a node G.
+
+> (a method, unless it is said or named to be the class's own: `private end()`, `_end()`)
+
+`out_of_hand`(G) if all of:
+  - [`lets_go_in`](#lets_go_in)(G, something);
+  - [`key`](#key)(G, K);
+  - unless [`private`](#private)(G);
+  - unless [`hid_name`](#hid_name)(K).
+
+<a id="hid_name"></a>`hid_name`(K) if [`lets_go_in`](#lets_go_in)(G, something), [`key`](#key)(G, K), and "_" is the character 0 of K.
+
+<a id="lets_go_in"></a>`lets_go_in`(G, P) either:
+
+1. if [`puts_out`](#puts_out)(something, P, G);
+2. if [`freed_at`](#freed_at)(something, P, G).
+
+<a id="touches_in"></a>`touches_in`(F, P) either:
+
+1. if [`woken_use`](#woken_use)(something, something, F, P);
+2. if [`woken_make`](#woken_make)(something, something, F, P).
+
+<a id="drops_turn"></a>`drops_turn`(G, C) if all of:
+  - [`timer_place`](#timer_place)(C, D);
+  - [`timer_cleared`](#timer_cleared)(O);
+  - [`seen`](#seen)(O, D, G).
+
+> (`this.job = startIt(); await this.job` beside `this.job.cancel()`)
+
+`drops_turn`(G, Y) if all of:
+  - [`wakes_at`](#wakes_at)(Y, something, something);
+  - [`awaits`](#awaits)(Y, X);
+  - [`seen`](#seen)(X, D, something);
+  - [`freed_call`](#freed_call)(something, D, G).
+
+<a id="timer_chain"></a>`timer_chain`(C, N) either:
+
+1. if [`timer_set`](#timer_set)(C, something) and N is C;
+2. if all of:
+   - [`timer_chain`](#timer_chain)(Y, N);
+   - a node M [reads a key of](js-structure.rofl.md#object_of) a node Y;
+   - [the callee](js-callgraph.rofl.md#callee_of) of C is M.
+
+<a id="timer_place"></a>`timer_place`(C, D) either:
+
+1. if [`timer_chain`](#timer_chain)(X, C) and D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
+2. if all of:
+   - [`timer_chain`](#timer_chain)(X, C);
+   - [`assign`](#assign)(W, something, X);
+   - [`put`](#put)(W, D, something).
+
+> the woken turn looks, or puts P anew itself, before E. It looks where a test behind the wait asks anything that is not F's own, a place or
+> a service (`if (this.closed) return`, `if (!config.get('on')) return`), or whether it was told to stop (`token.isCancellationRequested`);
+> who has made a new thing may look after it, too, and let it go
+
+<a id="wakes_and_looks"></a>`wakes_and_looks`(E, X) either:
+
+1. if all of:
+   - [`gone_by`](#gone_by)(E, X, F, something, something);
+   - [`look_at`](#look_at)(F, T);
+   - [`executes_if`](#executes_if)(N, T, something);
+   - [`covers_too`](#covers_too)(N, E);
+   - [`looks_past`](#looks_past)(X, F, T);
+   - unless [`in_look`](#in_look)(E, T);
+2. if all of:
+   - [`gone_by`](#gone_by)(E, X, F, something, something);
+   - [`look_at`](#look_at)(F, T);
+   - [`executes_if`](#executes_if)(N, T, something);
+   - [`quits`](#quits)(N);
+   - [`looks_past`](#looks_past)(X, F, T);
+   - [`at`](#at)(T, something, LT);
+   - [`at`](#at)(E, something, LE);
+   - LT <= LE;
+   - unless [`in_look`](#in_look)(E, T).
+
+> (`if (client.sync()) ..` uses the place before it knows)
+
+<a id="in_look"></a>`in_look`(E, T) if all of:
+  - [`gone_by`](#gone_by)(E, something, F, something, something);
+  - [`look_at`](#look_at)(F, T);
+  - [`inside`](#inside)(T, E).
+
+`wakes_and_looks`(E, X) if all of:
+  - [`gone_by`](#gone_by)(E, X, F, something, P);
+  - [`woken_make`](#woken_make)(E, X, F, P);
+  - [`look_at`](#look_at)(F, T);
+  - [`looks_past`](#looks_past)(X, F, T);
+  - [`at`](#at)(T, something, LT);
+  - [`at`](#at)(E, something, LE);
+  - LT > LE.
+
+<a id="look_at"></a>`look_at`(F, T) either:
+
+1. if all of:
+   - [`touches_in`](#touches_in)(F, something);
+   - [`asks_of`](#asks_of)(F, Q, T, something);
+   - unless [`bhome`](js-dataflow.rofl.md#bhome)(Q, F);
+2. if all of:
+   - [`touches_in`](#touches_in)(F, something);
+   - [`told_to_stop`](#told_to_stop)(K);
+   - [`member_key`](js-dataflow.rofl.md#member_key)(X, something, K);
+   - a node X [stands in the function](js-dataflow.rofl.md#home_of) F;
+   - [`executes_if`](#executes_if)(something, T, something);
+   - [`covers_test`](#covers_test)(T, X).
+
+<a id="covers_test"></a>`covers_test`(X, N) either:
+
+1. if all of:
+   - [`told_to_stop`](#told_to_stop)(K);
+   - [`member_key`](js-dataflow.rofl.md#member_key)(X, something, K);
+   - N is X;
+2. if all of:
+   - [`told_to_stop`](#told_to_stop)(K);
+   - [`member_key`](js-dataflow.rofl.md#member_key)(N, something, K);
+   - [`executes_if`](#executes_if)(something, X, something);
+   - [`inside`](#inside)(X, N).
+
+`told_to_stop` includes "isCancellationRequested", "aborted", "cancelled", "canceled".
+
+Declared as facts:
+
+- <a id="told_to_stop"></a>`told_to_stop` — rows in this file
+
+> (`this.check()`, which throws once closed)
+
+`wakes_and_looks`(E, Y) if all of:
+  - [`word_of_turn`](#word_of_turn)(E, Y, F, Q);
+  - [`checks_by`](#checks_by)(X, F, Q);
+  - [`looks_past`](#looks_past)(Y, F, X);
+  - [`at`](#at)(X, something, LX);
+  - [`at`](#at)(E, something, LE);
+  - LX <= LE.
+
+<a id="word_of_turn"></a>`word_of_turn`(E, X, F, Q) if [`gone_by`](#gone_by)(E, X, F, G, something) and [`put`](#put)(something, Q, G).
+
+<a id="checks_by"></a>`checks_by`(X, F, Q) if all of:
+  - [`word_of_turn`](#word_of_turn)(something, something, F, Q);
+  - [`throws_if`](#throws_if)(H, Q);
+  - an invocation X [may run](js-answers.rofl.md#may_run) H;
+  - X [stands in the function](js-dataflow.rofl.md#home_of) F.
+
+<a id="throws_if"></a>`throws_if`(H, Q) if all of:
+  - [`word_of_turn`](#word_of_turn)(something, something, something, Q);
+  - [`asks_of`](#asks_of)(H, Q, something, N);
+  - [`throws_here`](#throws_here)(N).
+
+<a id="throws_here"></a>`throws_here`(N) either:
+
+1. if [`exits`](#exits)(N, `throw`);
+2. if all of:
+   - [`executes_if`](#executes_if)(N, something, something);
+   - [`parent`](#parent)(N, J);
+   - [`exits`](#exits)(J, `throw`).
+
+<a id="looks_past"></a>`looks_past`(Y, F, T) either:
+
+1. if all of:
+   - [`look_at`](#look_at)(F, T);
+   - [`wakes_at`](#wakes_at)(Y, F, LA);
+   - [`at`](#at)(T, something, LT);
+   - LA <= LT;
+2. if all of:
+   - [`word_of_turn`](#word_of_turn)(something, Y, F, Q);
+   - [`checks_by`](#checks_by)(T, F, Q);
+   - [`wakes_at`](#wakes_at)(Y, F, LA);
+   - [`at`](#at)(T, something, LX);
+   - LA <= LX.
+
+`wakes_and_looks`(E, X) either:
+
+1. if all of:
+   - [`woken_use`](#woken_use)(E, X, F, P);
+   - [`put`](#put)(W, P, F);
+   - [`wakes_at`](#wakes_at)(X, F, LA);
+   - [`at`](#at)(W, something, LW);
+   - LA <= LW;
+   - [`at`](#at)(E, something, LE);
+   - LW < LE;
+   - unless [`puts_out`](#puts_out)(W, P, F);
+2. if all of:
+   - [`woken_use`](#woken_use)(E, X, F, P);
+   - [`put`](#put)(W, P, F);
+   - [`inside`](#inside)(W, X);
+   - unless [`puts_out`](#puts_out)(W, P, F);
+   - unless [`inside`](#inside)(W, E).
+
+<a id="left_gone"></a>`left_gone`(E, X, F, G, P) if [`gone_by`](#gone_by)(E, X, F, G, P), unless [`wakes_and_looks`](#wakes_and_looks)(E, X).
+
+<a id="made_after_gone"></a>`made_after_gone`(W, X, C) if all of:
+  - [`left_gone`](#left_gone)(W, X, something, G, P);
+  - [`woken_make`](#woken_make)(W, X, something, P);
+  - [`freed_now`](#freed_now)(C, P, G).
+
+> the first use of the place behind the wait stands for those after it
+
+<a id="used_after_gone"></a>`used_after_gone`(R, X, W) if all of:
+  - [`left_gone`](#left_gone)(R, X, F, G, P);
+  - [`woken_use`](#woken_use)(R, X, F, P);
+  - [`void_now`](#void_now)(W, P, G);
+  - [`at`](#at)(R, something, L);
+  - unless [`used_sooner`](#used_sooner)(F, P, L).
+
+<a id="gone_line"></a>`gone_line`(F, P, L) if all of:
+  - [`left_gone`](#left_gone)(R, X, F, something, P);
+  - [`woken_use`](#woken_use)(R, X, F, P);
+  - [`at`](#at)(R, something, L).
+
+<a id="used_sooner"></a>`used_sooner`(F, P, L) if [`gone_line`](#gone_line)(F, P, L), [`gone_line`](#gone_line)(F, P, L2), and L2 < L.
 
 > A PORT ASKED FOR AND LET GO. `s.listen(0, () => { const { port } = s.address(); s.close(() => give(port)) })`: behind the close
 > anybody may take the port. `port_let_go(R, C)`: R uses the port behind the close C
