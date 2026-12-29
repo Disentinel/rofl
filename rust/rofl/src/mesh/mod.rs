@@ -35,7 +35,7 @@ pub(crate) mod val;
 pub mod warm;
 mod wfs;
 pub(crate) mod why;
-pub use why::UNGROUND;
+pub use why::{named_whole, UNGROUND};
 mod text_order;
 mod whynot;
 pub(crate) mod wn;

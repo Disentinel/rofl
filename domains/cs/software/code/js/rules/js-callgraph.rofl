@@ -351,6 +351,12 @@ uses[code](B, N, R)    :- value_use[code](B, N), not enclosed_use[code](N), at[t
 defined[code](Name, D) :- fn_name[code](D, Name).
 defined[code](Name, D) :- type_decl[code](D, Name, _).
 whole[fixpointplan](defined, code, span, tree).
+-- (code at the top of a file is in no function: its module is said to be the user, not the first line of the file)
+module_at[code](R, File, 1, module, 1) :- program[tree](R, File).
+whole[fixpointplan](callers, code, module_at, code).
+whole[fixpointplan](uses, code, module_at, code).
+whole[fixpointplan](callers_unsure, code, module_at, code).
+whole[fixpointplan](callers_all, code, module_at, code).
 
 passes_function[code](C, I, F, Name) :- arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F),
                                         ref[value](A, Name).

@@ -163,8 +163,10 @@ asked_often[fixpointplan](sends, field).
 asked_often[fixpointplan](throw_caught, error).
 asked_often[fixpointplan](throw_out, error).
 asked_often[fixpointplan](caught_by, error).
+asked_often[fixpointplan](would_catch, error).
 asked_often[fixpointplan](effect_why, effect).
 asked_often[fixpointplan](effect_of, effect).
+asked_often[fixpointplan](config_use, taint).
 -- (and the names, for the nearest to one misspelt)
 asked_often[fixpointplan](near_name, code).
 asked_often[fixpointplan](does, search).

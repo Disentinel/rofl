@@ -277,14 +277,20 @@ pub fn turn(p: &str, seen: Option<std::time::SystemTime>) -> bool {
     let made = || {
         let dir = cache_home()?.join("rofl/turns");
         std::fs::create_dir_all(&dir).ok()?;
-        std::fs::File::create(dir.join(Path::new(p).file_name()?)).ok()
+        let at = dir.join(Path::new(p).file_name()?);
+        *TURN_AT.lock().unwrap() = Some(at.clone());
+        // (what stands in it is how far the run that holds the turn is)
+        std::fs::File::options().write(true).create(true).truncate(false).open(at).ok()
     };
     let Some(f) = made() else { return false };
     if matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)) {
         if rofl::mesh::CLOCK.load(std::sync::atomic::Ordering::Relaxed) > 0 { return false; }
-        eprintln!("another run is evaluating this world: its rows are waited for");
+        eprintln!("another run (`rofl scan` starts one behind it) is evaluating this world: this question waits for it and evaluates nothing itself");
+        crate::progress::doing(crate::progress::WAITING);
         if f.lock().is_err() { return false; }
+        crate::progress::doing("reading the kept world");
     }
+    let _ = f.set_len(0);
     *TURN.lock().unwrap() = Some(f);
     written(p) != seen
 }
@@ -292,6 +298,24 @@ pub fn turn(p: &str, seen: Option<std::time::SystemTime>) -> bool {
 #[cfg(not(unix))]
 pub fn turn(_: &str, _: Option<std::time::SystemTime>) -> bool {
     false
+}
+
+/// The file of this world's turn.
+static TURN_AT: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+/// How far this run is, said to those that wait for its turn to end.
+pub fn say_turn(how: &str) {
+    use std::io::{Seek, Write};
+    if let Some(f) = TURN.lock().unwrap().as_mut() { let _ = f.rewind().and_then(|()| f.write_all(format!("{how}\n").as_bytes())); }
+}
+
+/// How far the run is that holds the turn waited for.
+pub fn turn_said() -> Option<String> {
+    let at = TURN_AT.lock().unwrap().clone()?;
+    let t = std::fs::read_to_string(&at).ok()?;
+    // (it says so every 5 s while it evaluates; what is left then is to write the world)
+    let done = written(at.to_str()?)?.elapsed().is_ok_and(|e| e.as_secs() > 8);
+    t.lines().next().filter(|l| !l.is_empty()).map(|l| format!("{l}{}", if done { ", and now writes it to disk" } else { "" }))
 }
 
 /// The turn given up: what this run asks of other runs may need it.

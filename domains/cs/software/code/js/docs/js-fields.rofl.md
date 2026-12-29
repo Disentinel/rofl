@@ -1,6 +1,6 @@
 ---
 world: js-fields
-books: code, effect, execution, field, flow, main, value
+books: code, effect, execution, field, fixpointplan, flow, main, tree, value
 default: field
 ---
 
@@ -48,6 +48,8 @@ Reads:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
   - <a id="effect"></a>`effect`
+- from outside these files, in the tree:
+  - <a id="at"></a>`at`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="ref"></a>`ref`
@@ -235,6 +237,20 @@ In the field:
    - a node Y [reads a key of](js-structure.rofl.md#object_of) a node X;
    - X [holds the node](js-dataflow.rofl.md#node_of) L;
    - unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Y).
+
+> (such an argument is said by its own text, not by the line of its call)
+
+<a id="handed_at"></a>`handed_at`(X, File, Line, Name, I) if all of:
+  - [`passes_at`](#passes_at)(Name, something, C, X);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - [`at`](#at)(C, File, Line);
+  - unless [`has_lit`](js-dataflow.rofl.md#has_lit)(X).
+
+`whole` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 |
+|---|---|---|---|
+| `passes` | `field` | `handed_at` | `field` |
 
 > A WRITE: a property of an object literal, and an assignment to a member
 

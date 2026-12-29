@@ -530,8 +530,10 @@ In the walk:
 | `throw_caught` | `error` |
 | `throw_out` | `error` |
 | `caught_by` | `error` |
+| `would_catch` | `error` |
 | `effect_why` | `effect` |
 | `effect_of` | `effect` |
+| `config_use` | `taint` |
 
 > (and the names, for the nearest to one misspelt)
 

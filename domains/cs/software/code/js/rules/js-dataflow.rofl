@@ -2820,6 +2820,13 @@ member_ob[flow](N, D) :- object_of[code](N, E), default_object[flow](E, D), memb
 may_be[flow](E, open, open) :- default_object[flow](E, _).
 default_import[flow](E, X) :- imports_default[code](Local, D, File), module_target[code](D, Target),
                               default_value[code](X, Target), top_read[code](E, Local, File).
+-- `export { default as env } from './environment'`: the name of a barrel is the other module's default, through barrels of barrels
+default_import[flow](E, X) :- imports_name[code](Local, Name, D, File), module_target[code](D, Target),
+                              default_named[code](X, Name, Target), top_read[code](E, Local, File).
+default_named[code](X, Ext, File)  :- reexport_offers[code](File, Ext, T, "default"), default_value[code](X, T).
+default_named[code](X, Ext, File)  :- reexport_offers[code](File, Ext, T, Int), default_named[code](X, Int, T).
+default_named[code](X, Name, File) :- reexport_site[code](E, reexport_all), at[tree](E, File, _),
+                                      module_target[code](E, T), default_named[code](X, Name, T).
 may_be[flow](E, open, open) :- imports_name[code](Local, Name, D, File), module_target[code](D, Target),
                             exports_value[code](X, Name, Target), may_be[flow](X, open, _), top_read[code](E, Local, File).
 
