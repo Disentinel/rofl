@@ -186,6 +186,7 @@ check[checks]("rust/rofl/tests/kept.rs", "js_sources_edited_go_by_delta", test).
 check[checks]("rust/rofl/tests/kept.rs", "js_sources_imports_come_and_go_by_delta", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_dead_link_is_refused_and_the_rest_scanned", test).
 check[checks]("rust/rofl/tests/kept.rs", "every_scanner_names_what_it_cannot_read_and_scans_the_rest", test).
+check[checks]("rust/rofl/tests/kept.rs", "a_file_refused_is_refused_by_a_kept_world_too", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_string_edited_goes_by_delta", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_renamed_local_keeps_its_ids", test).
 check[checks]("rust/rofl/tests/kept.rs", "a_kept_world_answers_and_refuses_as_docs_cli_says", test).

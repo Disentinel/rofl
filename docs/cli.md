@@ -721,7 +721,7 @@ what moved of the cells is a second change, told by the facts the edit moved: 2 
 of the world and at 100 000. The first edit reads all the cells once, about 9 ms for each 1 000 facts, and so does each edit
 of a world with a declared tree, an open relation, a `union`, `hull` or `bitor` lattice, or an `at_least` whose number is no
 constant. Not so where a cell rests on the cells, a lattice reads itself, a relation has a
-dominance, a rule concludes `@next`, or the world is `sealed(provenance)` or holds an unknown: there each edit is evaluated by the run that asks. A rule edited under a live world ends it, and one is raised in its place from
+dominance, a rule concludes `@next`, or the world is `sealed(provenance)` or holds an unknown: there each edit is evaluated by the run that asks. A file edited into one the engine refuses is refused as it is with nothing kept: exit 2, the file and why, no row. A rule edited under a live world ends it, and one is raised in its place from
 the kept file, which takes every edit since; a file come or gone where no world beside is live is taken on from the kept
 state, the world read and written whole again (9 to 11 s at vscode 250, where the files take 26 s). Facts come in number are taken so only while it is the cheaper way: more
 than 100 000 of them, and more than a quarter of what the world holds, and it is evaluated anew.

@@ -5876,8 +5876,10 @@ work(w_a_rule_that_reads_shrugs_takes_no_delta,
   "WHAT STILL EVALUATES A WORLD WITH AN UNKNOWN WHOLE AFTER AN EDIT (2026-12-28, scripts/mesh_hold.ts). 19 worlds with a rule that reads `shrug`, all of them checks of the engine; and a threshold, a walked closure, a fold shared between rules, `unknown(A)` read as a fact, a cell read as a fact. Next, for the first: the shrugs are walked at the end from the edges of the whole world and given to a round of their own; a change would walk them again and give the difference as a change of no other fact, as the cells left holes are (mesh/mod.rs, holds_next). Worth it once a model reads `shrug`.").
 work_state(w_a_rule_that_reads_shrugs_takes_no_delta, open).
 work(w_a_kept_world_answers_over_a_refused_rule,
-  "A KEPT WORLD ANSWERS WHERE ITS FILES ARE REFUSED (2026-12-28). `rofl ask 'e(X, Y)'` after an edit adds a rule that is not safe, outside what `e` needs: the kept world answers, exit 0, and the same files with nothing kept are refused, exit 2, with the rule named. The rows are right; the file at fault is not said. Next: the front end's refusals of an edited file told before the kept world is asked.").
-work_state(w_a_kept_world_answers_over_a_refused_rule, open).
+  "A KEPT WORLD ANSWERS WHERE ITS FILES ARE REFUSED (2026-12-28). `rofl ask 'e(X, Y)'` after an edit adds a rule that is not safe, outside what `e` needs: the kept world answers, exit 0, and the same files with nothing kept are refused, exit 2, with the rule named. The rows are right; the file at fault is not said. DONE 2026-12-29: refused as with nothing kept (f_a_live_world_left_a_refused_file_out).").
+work_state(w_a_kept_world_answers_over_a_refused_rule, done).
+work_closed_by(w_a_kept_world_answers_over_a_refused_rule, "rust/rofl/src/bin/rofl/load.rs").
+work_closed_by(w_a_kept_world_answers_over_a_refused_rule, "rust/rofl/tests/kept.rs").
 work(w_an_unknown_brings_several_processes_to_one,
   "A WORLD WITH AN UNKNOWN IS EVALUATED TWICE ON SEVERAL PROCESSES (2026-12-27). Two processes answer as one now: where the world they evaluated together holds an unknown the first evaluates it again alone, says so on stderr, and the others end. Right, and no help for a world larger than one machine: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process. Next: the unknown rows travel as the known ones do.").
 work_state(w_an_unknown_brings_several_processes_to_one, open).

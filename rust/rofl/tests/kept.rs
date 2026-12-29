@@ -1167,6 +1167,40 @@ fn every_scanner_names_what_it_cannot_read_and_scans_the_rest() {
     }
 }
 
+/// A file edited into one the engine refuses is refused as it is with nothing kept: the exit 2, the file and why, in the
+/// same words, and no row; where the world was kept, where it is live, and for a question of what the file does not touch.
+#[test]
+fn a_file_refused_is_refused_by_a_kept_world_too() {
+    let was = [("f.rofl", "e(a, b).\ne(b, c).\nlattice lt(K, min V).\nlt(X, 1) :- e(X, Y).\np(X, Y) :- e(X, Y).\n"), ("r.rofl", "p(Y, X) :- e(X, Y).\n"), ("d.rofl", "e(k, l).\n")];
+    let bad = [("q(X) :- e(X, Y), not e(Z, X).\n", "Z appears nowhere but inside"), ("q(X :- e(X, Y).\n", "line "), ("e(X, b).\n", "refused"), ("q(X) :- not q(X), e(X, Y).\n", "can be settled first"), ("lt(a, 3).\n", "is a lattice")];
+    let d = Dir::new("refused-kept");
+    let said = |r: &Ran| (r.code, r.out.clone(), r.err.lines().skip_while(|l| !l.contains("refused:")).map(str::to_string).collect::<Vec<_>>());
+    for (n, (text, why)) in bad.iter().enumerate() {
+        for f in ["r.rofl", "d.rofl"] {
+            for live in [false, true] {
+                was.iter().for_each(|(f, t)| d.write(f, t));
+                let cache = d.0.join(format!("c-{n}-{f}-{live}"));
+                let ask = |q: &str| rofl_in(BIN, &d, &cache, None, &["ask", q, "f.rofl", "r.rofl", "d.rofl"]);
+                assert!(ask("p(X, Y)").code == 0 && ask("e(X, Y)").code == 0);
+                if live {
+                    d.write("d.rofl", "e(k, l).\ne(m, n).\n");
+                    assert!(ask("e(X, Y)").out.contains("X = m"));
+                }
+                let good = std::fs::read_to_string(d.0.join(f)).unwrap();
+                d.write(f, &format!("{good}{text}"));
+                for q in ["e(X, Y)", "p(X, Y)"] {
+                    let (got, want) = (ask(q), fresh(&d, None, &["ask", q, "f.rofl", "r.rofl", "d.rofl"]));
+                    assert!(want.code == 2 && want.err.contains(why), "{text}: {} {}", want.code, want.err);
+                    assert!(said(&got) == said(&want), "{text} in {f}, live {live}, {q}: {} {} {}", got.code, got.out, got.err);
+                }
+                d.write(f, &good);
+                assert!(ask("e(X, Y)").code == 0, "{text} taken out of {f}");
+                rofl_in(BIN, &d, &cache, None, &["down"]);
+            }
+        }
+    }
+}
+
 /// A STRING EDITED GOES BY DELTA (w_au_string_edit_by_delta): a JS corpus scanned by domains/cs/software/code/js/scanner/cli.ts
 /// and kept; an import's specifier and a plain string edited are each a fact of that file alone, so the
 /// edit is taken by delta, and the answers are those of the world whole. The control: a fact naming no file, such as

@@ -462,6 +462,10 @@ impl Live {
     /// Requests on stdin, or with `socket` on a Unix socket, one connection after another, until none comes for
     /// `idle` seconds; an edit the world cannot take ends it, since it no longer follows its files.
     pub fn serve(mut self, socket: Option<&str>, idle: u64) {
+        // (`--door` was for the raise: an edit that has a file refused is answered so, and asked no more)
+        for flag in [&world::DOOR, &world::REFUSED] {
+            flag.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
         let mut temps: Vec<std::path::PathBuf> = Vec::new();
         match socket {
             None => {
@@ -659,6 +663,10 @@ impl Live {
                     Ok(w) => w,
                     Err(e) => return serde_json::json!({ "ok": false, "error": e.to_string() }),
                 };
+                // (what is left without a file refused is another world)
+                if world::REFUSED.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                    return serde_json::json!({ "ok": false, "error": "the edit has a file refused" });
+                }
                 if !after.rules.iter().map(|r| &r.text).eq(self.rules.iter()) {
                     return serde_json::json!({ "ok": false, "error": "the edit changes the rules: not by delta" });
                 }

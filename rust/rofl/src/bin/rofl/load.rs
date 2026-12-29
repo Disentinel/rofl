@@ -1496,7 +1496,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
             if lock.lock().is_err() { return false }
             if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) { break 'up c }
-            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), rofl::engine::cores().to_string(), "--world".into(), "--asked".into(), "scan_failed".into()];
+            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), rofl::engine::cores().to_string(), "--world".into(), "--door".into(), "--asked".into(), "scan_failed".into()];
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
@@ -1528,7 +1528,10 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                     raised = true;
                     break c;
                 }
-                if !matches!(child.try_wait(), Ok(None)) {
+                let ended = child.try_wait();
+                if !matches!(ended, Ok(None)) {
+                    // (refused, as the evaluation this question goes to says with its file and line)
+                    if ended.ok().flatten().is_some_and(|c| c.code() == Some(FILE_REFUSED)) { return false }
                     eprintln!("it ended before it was up, {sock}.err says why: the question goes to the world as it was kept");
                     return false;
                 }
