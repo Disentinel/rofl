@@ -5489,7 +5489,8 @@ work_closed_by(w_js_jsx_two_runtimes, "domains/cs/software/code/js/rules/js-walk
 work_closed_by(w_js_jsx_two_runtimes, "examples/checks/js-way-of-a-test-check.rofl").
 work(w_js_a_component_met_by_the_way_of_its_test,
   "OF THE CALLS THAT DRAW A COMPONENT IN hono SOME 600 NAMES ARE STILL FALSE (2026-12-28): src/jsx/dom/render.ts:355 keeps 347 of 508, base.ts:402 145 of 373. The way of a test (js-walk-tables.rofl, ran_in) is as good as the calls it goes by, and a few false ones lead it astray: `count + 1`, where the state of every component is one value and one of them holds an element, comes into the renderer of text; `memo` of jsx/dom (index.ts:80) and `useState(() => ..)` (hooks/index.ts:186) are named to run the arrow of render.ts:355. Next: the state of a hook told apart by the call (w_js_a_pair_given_back_is_of_each_call); with the `+ 1` conversions left out by hand 210 more names go and none is lost.").
-work_state(w_js_a_component_met_by_the_way_of_its_test, open).
+work_state(w_js_a_component_met_by_the_way_of_its_test, done).
+work_closed_by(w_js_a_component_met_by_the_way_of_its_test, "domains/cs/software/code/js/rules/js-walk.rofl").
 
 work(w_a_kept_why_reads_the_model_again,
   "a why or a whynot over a kept world of 619 files answers in 2.7 s, of which the walk is 0.14: the rest reads the JS model again (the kernel's policy 1.0 s, the rules 0.8 s, the program 0.7 s), all of it the same as when the world was kept. Keep the program loaded beside the state, or the session as an image, so that the question is answered in about a second (the goal, CLAUDE.md)").
@@ -6147,7 +6148,14 @@ work(w_js_a_setter_of_a_component_shown_as_text,
 work_state(w_js_a_setter_of_a_component_shown_as_text, open).
 work(w_js_a_pair_given_back_is_of_each_call,
   "THE PARTS OF A PAIR A FUNCTION GIVES BACK ARE NOT TOLD APART BY CALL (2026-12-28). `const pair = (init) => [init, (next) => ..]; const [a] = pair(f); const [b] = pair(g)`: a is said to be f or g. In hono what is left of it is some ten names; the little program examples/checks/v8/src/slots-of-a-hook.js shows it (`state of one` is also what `two` began with). Next: the part N of what a call gives, where it is a parameter, is the argument of that call.").
-work_state(w_js_a_pair_given_back_is_of_each_call, open).
+work_state(w_js_a_pair_given_back_is_of_each_call, done).
+work_closed_by(w_js_a_pair_given_back_is_of_each_call, "examples/checks/v8/src/marks-and-pairs.js").
+work(w_js_a_promise_put_into_a_list_handed_on,
+  "A REJECTION IS LOST WHERE ITS PROMISE GOES INTO A LIST THE FUNCTION WAS HANDED (2026-12-29). hono: `buffer.unshift('', result.then(..))` in base.ts:409, where `buffer` is a parameter; `await Promise.all(buffer)` waits for it in another function, so what the component threw (dom/server.test.tsx:173) comes to the `try` of streaming.ts:169. What is put into a list by a parameter is not said of the list. It was named by a false road until the marks and pairs were told apart; 172 of 186 throws of hono are led to their `try`. Next: `x.push(v)` on a parameter as something laid in the list each call hands, asked only for waits, and src/vs counted.").
+work_state(w_js_a_promise_put_into_a_list_handed_on, open).
+work(w_js_a_setter_of_a_pair_handed_out,
+  "WHAT A SETTER HANDED TO ANOTHER FUNCTION LAYS IS NOT SAID (2026-12-29). `const [k, setK] = useState('k'); props.give(setK)`, then `given('other')`: V8 shows `other` in k, the model names what else goes that way and not `other`, and does not say it is open. So a pair whose setter is not only called keeps the common road (js-walk-rows.rofl, hook_strays): 43 of 195 pairs of hono. Next: follow the setter as any function handed on, each call of it laying its argument in the pair it was made with.").
+work_state(w_js_a_setter_of_a_pair_handed_out, open).
 work(w_js_a_promise_kept_and_given_back,
   "A PROMISE KEPT IN A FIELD, A Map OR AN OUTER NAME AND GIVEN BACK BY A FUNCTION IS NOT KNOWN AS ONE (2026-12-28): `wait() { return this.#p; }`, `return cache.get(a)`, `let ready = load(); const f = () => ready`. 87 of the 1401 promises left alone in 400 random programs, and `fastify.ready()`, which gives back a field holding Promise.withResolvers().promise. On the tests of avvio, pino, async and fastify 121 of 300 are not named: 108 are `fastify.close()`, a promise of the package avvio (with its code in the scan 107 of them are named), six of async come through awaitify over a list of tasks. Next: holds_promise[task] through does[walk] of a member read; a kept promise is often waited for by its keeper, so the judge (js-measure/promises of the project files) must be asked for false ones first.").
 work_state(w_js_a_promise_kept_and_given_back, open).
