@@ -1,7 +1,7 @@
 // Where the oxc scanner is: this tree's build (made when it is missing), else the one beside the installed engine.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { engine } from '../../../../../../npm/platform.ts';
 
@@ -21,6 +21,18 @@ function scannerBin(home: string, name: string): string | { error: string } {
   const exe = `${name}${process.platform === 'win32' ? '.exe' : ''}`, e = engine();
   const beside = [path.join(ROOT, 'bin', exe), ...('bin' in e ? [path.join(path.dirname(e.bin), exe)] : [])].find((f) => fs.existsSync(f));
   return beside ?? { error: `no ${name}: build it with cargo build --release --manifest-path ${home}/${name}/Cargo.toml, or install the engine of this platform (@grafema/rofl-<os>-<cpu>)` };
+}
+
+/** The project's world asked its first question behind the scan: the questions asked most are evaluated together
+ * (`asked_often[fixpointplan]`), so the first an agent asks finds its rows, or waits for this run and evaluates nothing. */
+export function askBehind(world: string, question: string): void {
+  const e = engine(), here = path.join(ROOT, 'rust/target/release/rofl');
+  const bin = 'bin' in e ? e.bin : fs.existsSync(here) ? here : undefined;
+  if (!bin) return;
+  const child = spawn(bin, ['ask', question], { argv0: 'bin' in e ? path.join(ROOT, 'rofl') : bin, cwd: path.dirname(path.dirname(world)), detached: true, stdio: 'ignore' });
+  child.on('error', () => {});
+  child.unref();
+  console.error(`the model is evaluated behind this scan (process ${child.pid}): the first question answers from it, and waits for it while it runs`);
 }
 
 /** a node id in a fact's text; group 1 is its file's hash */

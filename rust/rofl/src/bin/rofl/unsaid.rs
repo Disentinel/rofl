@@ -57,6 +57,36 @@ pub fn beside(q: &str, files: &[String]) -> Vec<Unsaid> {
     out
 }
 
+/// What the lines of the model's files that begin with `begin`, a fact written out, say: the file, and its arguments.
+fn facts<'a>(begin: &'a str, files: &'a [String]) -> impl Iterator<Item = (&'a String, Vec<String>)> {
+    files.iter().filter(|f| std::fs::metadata(f).is_ok_and(|m| m.len() < RULES)).filter_map(|f| Some((f, std::fs::read_to_string(f).ok()?)))
+        .flat_map(move |(f, t)| t.lines().filter_map(|l| l.strip_prefix(begin)).flat_map(|l| l.split(begin)).map(|l| (f, args(l))).collect::<Vec<_>>())
+}
+
+/// What `q` is answered over where a model says it, `asked_over[fixpointplan](does, search, "sr_key[search](S, J, M, C)").`:
+/// the file that says so, whose rules answer it, and the questions whose rows they read. Its world holds those rows and
+/// the fact the question is asked by, and nothing of the code is evaluated for it.
+pub fn over(q: &str, files: &[String]) -> Option<(String, Vec<String>)> {
+    let (rel, book) = q.trim().split_once('(')?.0.split_once('[').and_then(|(r, b)| Some((r, b.strip_suffix(']')?)))?;
+    let said: Vec<(&String, String)> = facts("asked_over[fixpointplan](", files).filter_map(|(f, a)| if let [r, b, q] = &a[..] { (r == rel && b == book).then(|| (f, q.trim_matches('"').to_string())) } else { None }).collect();
+    Some((said.first()?.0.clone(), said.into_iter().map(|(_, q)| q).collect()))
+}
+
+/// The questions a model says agents ask often, `asked_often[fixpointplan](callers, code).`, where `asked` names one of
+/// them, each with what `rofl ask` asks beside it, or with what it is answered over: a world evaluated for one of them
+/// holds them all, so that the first question of each other kind finds its rows (facts/findings.rofl,
+/// f_the_common_questions_are_one_cone).
+pub fn often(asked: &[String], files: &[String]) -> Vec<String> {
+    let beside = |(r, b): (String, String)| {
+        let q = format!("{r}[{b}](\"x\", A, B)");
+        if let Some((_, qs)) = over(&q, files) { return qs; }
+        beside(&q, files).into_iter().map(|u| u.q).chain(crate::mentions::beside(&q, files)).chain([q]).collect::<Vec<_>>()
+    };
+    let said = facts("asked_often[fixpointplan](", files).filter_map(|(_, a)| if let [r, b] = &a[..] { Some((r.clone(), b.clone())) } else { None });
+    let rels: Vec<String> = said.flat_map(beside).filter_map(|q| q.split(['[', '(']).next().map(String::from)).collect();
+    if rels.iter().any(|r| asked.contains(r)) { rels } else { Vec::new() }
+}
+
 /// The rows of `a`, the answer to `u`, under the answer they make short: nothing where there are none.
 pub fn said(u: &Unsaid, a: &Answer, places: &HashMap<String, Place>) -> Option<String> {
     if a.rows.is_empty() { return None; }

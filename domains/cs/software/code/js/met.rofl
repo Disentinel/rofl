@@ -615,6 +615,7 @@ shape_met(r57e9ff7a, 0, 0, 1).  -- fn_tok[walk](T) :- j_run_on[walk](T, _, _).
 shape_met(r5816d279, 1, 2, 0).  -- list_here[walk](G, I, N) :- list_wanted[walk](G, I), resolves[code](C, G), arg_at[flow](C, I, A), list_len[walk](A, N).
 shape_met(r5818635a, 1805, 1, 0).  -- slot_k[flow](C, I, D, K) :- concat_level(D), D > 0, slot_n[flow](C, I, N), ncomp[flow](C, I, M), M != 1, K is N + M.
 shape_met(r58527901, 3, 1, 2).  -- reads_key[walk](F, J, X) :- src[walk](ret(F), E), under_param[walk](E, F, J), elof[walk](E, X), not walks_down[walk](F).
+shape_met(r585ebb64, 0, 0, 0).  -- sr_src[search](S) :- sr_code[search](yes), sr_text[search](_, S, _), string is type_of(S), L is str_len(S), L < 100.
 shape_met(r58aa465e, 0, 0, 0).  -- key_name[code](M, N) :- key[value](M, N), not private[value](M), not key_index[code](N, _).
 shape_met(r58ec00b2, 1, 1, 0).  -- puts[walk](O, el(K), V) :- list_call[walk](C, "concat", O, K), arg_at[flow](C, _, V).
 shape_met(r594ca51d, 0, 0, 0).  -- whole[walk](X) :- modm[walk](X, _, _).

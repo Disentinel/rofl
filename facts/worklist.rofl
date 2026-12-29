@@ -4723,7 +4723,13 @@ work(w_parallel_asks_start_a_live_world_each,
 work_state(w_parallel_asks_start_a_live_world_each, done).
 work(w_first_question_of_a_kind_costs_seconds,
   "THE SECONDS ROFL LOSES TO CODEGRAPH ARE IN QUESTIONS OF A NEW KIND (2026-12-22). The held-out calls replayed: warm, ROFL's tool time is 12 s against 25 s; cold, 78 s against 27 s, 6 first-of-a-kind questions (4-21 s each) holding most of it. Cheapest cut: have the common kinds evaluated before the first question (at scan, or by the live world when it starts), so no agent waits for one; on Actual that holds 5-7 GB.").
-work_state(w_first_question_of_a_kind_costs_seconds, open).
+work_state(w_first_question_of_a_kind_costs_seconds, done).
+work(w_first_search_by_words_keeps_a_world_of_its_own,
+  "THE FIRST does[search] WAITED 10-30 s AFTER THE COMMON KINDS NO LONGER DID (2026-12-29). Its question is a fact, so each project had a second world beside the common one: 13.7 s, 1.9 GB of disk and a live world of 3.2 GB on Actual (977 files), 30 s and 4.5 GB on excalidraw (845). Done when the first after a scan takes the time of a repeated one, with the same functions at the same places.").
+work_state(w_first_search_by_words_keeps_a_world_of_its_own, done).
+work(w_engine_ask_outside_a_worlds_own_asks_is_empty,
+  "ROFL ASK SAYS (empty), EXIT 0, FOR WHAT THE WORLD'S OWN asks(R) LEFT OUT (2026-12-29). A file of `edb(e). asks(p). p(X) :- e(X). q(X) :- e(X). e(1).`: `rofl ask 'q(X)'` and `rofl load --ask 'q(X)'` answer (empty), exit 0, where q(1) holds; docs/demand-cones.md says such a question is refused. With @js and asks(callees) in .rofl/world.rofl the NOT KNOWN under an answer goes the same way. Either the question joins what the world asks, as a verb's question does where the world asks nothing, or it is refused with the words of Eval::outside_cone.").
+work_state(w_engine_ask_outside_a_worlds_own_asks_is_empty, open).
 work(w_answers_carry_node_ids,
   "AN AGENT PAYS FOR NODE IDS IT CAN NOT USE (bench of 2026-12-22). Each row of `rofl ask` opens with `S = n0748a94b412be726_fa05vis5coii6, C = ...` and says File:Line under it; all 8 agents asked rofl first and spent 631K tokens against 559K of the run where 3 of 8 did. Next: measure how much of an answer is ids, and say the row by its places where every node has one.").
 work_state(w_answers_carry_node_ids, done).

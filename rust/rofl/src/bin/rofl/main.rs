@@ -143,13 +143,17 @@ fn name_asked(q: &str) -> Option<&str> {
 }
 
 /// The questions whose first word the rules take as a fact: the answer, and the fact it is asked by.
-const ASKED_BY_FACT: [(&str, &str); 3] =
-    [("near_name[code]", "near[search]"), ("does[search]", "seek[search]"), ("would_catch[error]", "began_to_throw[error]")];
+const ASKED_BY_FACT: [(&str, &str); 4] =
+    [("near_name[code]", "near[search]"), ("does[search]", "seek[search]"), ("word_in[search]", "seek[search]"), ("would_catch[error]", "began_to_throw[error]")];
 
-/// `near_name[code]("x", ..)` is asked with `x` said as a fact, in a file beside the project's world.
-fn near_file(q: &str, files: &[String]) -> Option<String> {
+/// The fact a question of `ASKED_BY_FACT` is asked by: `near[search]("x").` for `near_name[code]("x", ..)`.
+fn fact_of(q: &str) -> Option<String> {
     let (fact, rest) = ASKED_BY_FACT.iter().find_map(|(r, f)| Some((f, q.trim().strip_prefix(r)?.strip_prefix("(\"")?)))?;
-    let name = rest.split('"').next()?;
+    Some(format!("{fact}({:?}).", rest.split('"').next()?))
+}
+
+/// That fact in a file beside the project's world.
+fn near_file(fact: &str, files: &[String]) -> Option<String> {
     let dir = match project_world() {
         Some(w) => std::path::Path::new(&w).parent()?.to_path_buf(),
         None => {
@@ -160,7 +164,7 @@ fn near_file(q: &str, files: &[String]) -> Option<String> {
         }
     };
     let file = dir.join("near.rofl");
-    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("{fact}({name:?}).\n")));
+    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("{fact}\n")));
     written.map_err(|e| eprintln!("{}: {e}", file.display())).ok()?;
     Some(file.to_string_lossy().into_owned())
 }
@@ -228,8 +232,11 @@ fn run(mut args: Vec<String>) {
             }
             args[0] = place::Sources::of(&args[1..], &[]).in_words_of_the_scan(&args[0]);
             if cmd == "ask" {
-                if let Some(f) = near_file(&args[0], &args[1..]) {
-                    if !args.contains(&f) { args.push(f); }
+                if let Some(fact) = fact_of(&args[0]) {
+                    if let Some(over) = unsaid::over(&args[0], &args[1..]) { load::over(&args[0], &fact, over, &args[1..]) }
+                    if let Some(f) = near_file(&fact, &args[1..]) {
+                        if !args.contains(&f) { args.push(f); }
+                    }
                 }
             }
             let flag = if all { format!("--{cmd}-all") } else { format!("--{cmd}") };
