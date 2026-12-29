@@ -123,7 +123,7 @@ mod large {
         }
         let mut st: libc::statvfs = std::mem::zeroed();
         let free = if libc::fstatvfs(fd, &mut st) == 0 { st.f_bavail as u64 * st.f_frsize as u64 } else { u64::MAX };
-        if free < len as u64 + rofl::engine::spill_reserve() || brk_disk_full() {
+        if (free < len as u64 + rofl::engine::spill_reserve() && !rofl::engine::way_for(len as u64)) || brk_disk_full() {
             libc::close(fd);
             return full();
         }
@@ -238,27 +238,33 @@ mod large {
     /// Every column's large block of the heap written to a file and the file mapped where it lay: the bytes that left
     /// the heap.
     pub fn to_disk() -> usize {
-        let mut b = blocks();
-        let mut moved = 0;
-        for (&p, e) in b.iter_mut().filter(|(_, e)| !e.1 && e.2) {
+        let (mut moved, mut from) = (0, 0);
+        loop {
+            // (the file is had with the blocks let go: making way for it allocates and frees)
+            let next = blocks().range(from..).find(|(_, e)| !e.1 && e.2).map(|(&p, e)| (p, e.0));
+            let Some((p, len)) = next else { break };
+            from = p + 1;
+            // SAFETY: a descriptor closed below
+            let Some(fd) = (unsafe { file(len) }) else { continue };
+            let mut b = blocks();
+            let e = b.get_mut(&p).filter(|e| **e == (len, false, true));
             // SAFETY: the block is this allocator's, `len` bytes mapped at `p`; the file gets its bytes before it is
             // mapped over them, at the same address, so a reader sees the same values throughout.
             unsafe {
-                let Some(fd) = file(e.0) else { continue };
-                let mut at = 0;
-                while at < e.0 {
-                    let w = libc::pwrite(fd, (p + at) as *const libc::c_void, e.0 - at, at as libc::off_t);
+                let mut at = if e.is_some() { 0 } else { usize::MAX };
+                while at < len {
+                    let w = libc::pwrite(fd, (p + at) as *const libc::c_void, len - at, at as libc::off_t);
                     if w <= 0 {
                         break;
                     }
                     at += w as usize;
                 }
-                let q = if at == e.0 { libc::mmap(p as *mut libc::c_void, e.0, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED | libc::MAP_FIXED, fd, 0) } else { libc::MAP_FAILED };
+                let q = if at == len { libc::mmap(p as *mut libc::c_void, len, libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED | libc::MAP_FIXED, fd, 0) } else { libc::MAP_FAILED };
                 libc::close(fd);
-                if q != libc::MAP_FAILED {
+                if let Some(e) = e.filter(|_| q != libc::MAP_FAILED) {
                     e.1 = true;
-                    moved += e.0;
-                    spilled(e.0);
+                    moved += len;
+                    spilled(len);
                 }
             }
         }

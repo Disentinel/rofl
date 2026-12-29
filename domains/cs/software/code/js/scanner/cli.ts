@@ -26,9 +26,11 @@ import { columnFacts } from '../../../../../../src/parser.ts';
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
 const NOT_CODE = /\.d\.[mc]?ts$|\.min\.js$/;
 
-/** Minified in all but name: most of its text stands on lines past 500 characters, and is code, not one long string. */
+/** Minified in all but name: most of its text stands on lines past 500 characters, and is code, not one long string. A
+ * file that cannot be read (a link to nothing) is not: oxc_scan names it among the refused. */
 function minified(file: string): boolean {
-  const text = fs.readFileSync(file, 'utf8');
+  let text: string;
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return false; }
   if (text.length < 1000) return false;
   const long = text.split('\n').filter((l) => l.length > 500).join('');
   return long.length * 2 > text.length && (long.match(/[;(){}]/g)?.length ?? 0) * 50 > long.length;
@@ -52,7 +54,7 @@ function ownPackages(root: string): Set<string> {
 /** How many packages stand in a `node_modules`, a scope counted by what is in it. */
 function packages(dir: string): number {
   const there = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !e.name.startsWith('.') && !e.isFile());
-  return there.reduce((n, e) => n + (e.name.startsWith('@') ? packages(path.join(dir, e.name)) : 1), 0);
+  return there.reduce((n, e) => n + (e.name.startsWith('@') && fs.existsSync(path.join(dir, e.name)) ? packages(path.join(dir, e.name)) : 1), 0);
 }
 
 let tracked: Set<string> | undefined;
