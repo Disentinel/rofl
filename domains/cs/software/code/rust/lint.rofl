@@ -91,7 +91,7 @@ lint_inside(T, "placed/1.1", X) :- cs_part(T), T = placed(X).
 
 -- what a scan says and no rule does: the scanner rs_tree leaves a row out where the crate has none of it
 edb(rs_told).
-rs_told(expanded). rs_told(far_alias). rs_told(far_fn). rs_told(far_hands). rs_told(far_hands_part). rs_told(far_part). rs_told(far_trait). rs_told(feature_on). rs_told(has_manifest). rs_told(may_cfg).
+rs_told(expanded). rs_told(far_alias). rs_told(far_fn). rs_told(far_hands). rs_told(far_hands_part). rs_told(far_part). rs_told(far_trait). rs_told(feature_on). rs_told(has_manifest). rs_told(may_cfg). rs_told(built_for).
 lint_given(P, ast_rs, "the scanner rs_tree writes it") :- rs_told(P).
 lint_given(call_effect, effect, "the effects of the standard library, said by @rust_std where it is loaded") :- not cl_head(_, call_effect, effect).
 

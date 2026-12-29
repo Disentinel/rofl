@@ -827,9 +827,11 @@ pub fn deep<'m>(ts: Vec<T>, named: &dyn Fn(&str, At) -> Option<&'m Macro>, fuel:
         let got = deep(got, named, fuel, depth + 1)?;
         let first = out.last().is_none_or(|t| is(t, ";") || is(t, END) || matches!(t, T::Group('{', ..)));
         let last = ts.get(i).is_none_or(|t| is(t, ";")) || *o == '{';
+        // `#[cfg(unix)] m! { .. }`: the attribute is on all it writes
+        let under = matches!(out.last(), Some(T::Group('[', ..))) && out.iter().nth_back(1).is_some_and(|t| is(t, "#"));
         if first && last || got.len() < 2 {
             out.extend(got);
-        } else if got.iter().any(|t| is(t, ";")) {
+        } else if under || got.iter().any(|t| is(t, ";")) {
             out.push(T::Group('{', got.into(), *a, *z));
         } else if got.iter().any(joins) {
             out.push(T::Group(' ', got.into(), *a, *z));
