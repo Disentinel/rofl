@@ -423,12 +423,28 @@ fn literal(row: &str) -> Option<String> {
     Some(format!("{rel}({rest}"))
 }
 
+/// A proof without the rules a whynot passes over by their heads, and without the numbers of its fresh variables.
+fn of_the_books_held(t: &str) -> String {
+    let mut out = String::new();
+    for l in t.lines().filter(|l| !(l.trim_start().starts_with("rule ") && l.ends_with(": head does not unify"))) {
+        let mut parts = l.split('#');
+        out.push_str(parts.next().unwrap_or(""));
+        for p in parts {
+            out.push('#');
+            out.push_str(p.trim_start_matches(|c: char| c.is_ascii_digit()));
+        }
+        out.push('\n');
+    }
+    out
+}
+
 /// THE SWEEP, EVERY DERIVED RELATION ASKED (up to ASKS_SWEEP_N per world, 12 by default), walled worlds included under their
 /// walls: a world refused without asks is refused with any ask, and with the same words, unless the ask's cone leaves out a
 /// promise and says so (f_a_promise_outside_the_cone_is_not_judged); a world answered without asks is
 /// answered with each, the rows of every relation in the cone equal, and, where neither run met its wall, `why` and `whynot`
 /// of its first rows equal and no hole the whole world lacks; a question about a relation outside the cone is refused, never
-/// answered. ASKS_SHARD=i/n runs every n-th world from the i-th.
+/// answered. Where the cone left out one book of a relation it holds, a whynot of the other book has no rule of it to
+/// pass over: those lines, and the numbers of fresh variables that count them, are not compared. ASKS_SHARD=i/n runs every n-th world from the i-th.
 #[test]
 fn every_derived_relation_asked_answers_as_the_whole_world_or_refuses() {
     let n: usize = std::env::var("ASKS_SWEEP_N").ok().and_then(|v| v.parse().ok()).unwrap_or(12);
@@ -504,11 +520,13 @@ fn every_derived_relation_asked_answers_as_the_whole_world_or_refuses() {
             if let Some(h) = rows(&asked.state, "hole").difference(&hf).next() {
                 failures.push(format!("{w}: asks({rel}): a hole the whole world does not have: {h}"));
             }
+            let split = asked.s.eval.left_out().iter().any(|n| n.contains('/'));
+            let told = |t: &str| if split { of_the_books_held(t) } else { t.to_string() };
             for q in rows(&full.state, rel).into_iter().filter(|l| l.contains(" drv ")).take(2).filter_map(literal) {
-                if full.s.why(&q) != asked.s.why(&q) {
+                if full.s.why(&q).map(|t| told(&t)) != asked.s.why(&q).map(|t| told(&t)) {
                     failures.push(format!("{w}: asks({rel}): why {q} reads differently"));
                 }
-                if full.s.whynot(&q, &bounds) != asked.s.whynot(&q, &bounds) {
+                if full.s.whynot(&q, &bounds).map(|(h, t)| (h, told(&t))) != asked.s.whynot(&q, &bounds).map(|(h, t)| (h, told(&t))) {
                     failures.push(format!("{w}: asks({rel}): whynot {q} reads differently"));
                 }
             }
@@ -543,4 +561,22 @@ fn an_explain_request_asserted_on_a_cone_world_is_answered() {
     };
     let (cone, whole) = (answered("asks(ex_x).\n"), answered(""));
     assert!(!whole.is_empty() && cone == whole, "cone {cone:?}, whole {whole:?}");
+}
+
+/// A relation written in two books is two of them to the cone: a premise brings its own book's rules, and a question
+/// about the other is refused, its book said, never answered empty.
+#[test]
+fn a_premise_brings_its_book_and_the_other_is_refused() {
+    let src = std::fs::read_to_string(root().join("examples/checks/asks-by-book.rofl")).unwrap();
+    let mut s = Session::fresh(BUDGET);
+    s.load(&src, None).unwrap();
+    s.evaluate().unwrap();
+    for (q, n) in [("bb_ask(X)", 2), ("bb_comes[walk](X, Y)", 2), ("bb_any(X)", 3), ("bb_two[taint](X)", 2), ("bb_low[walk](X)", 0)] {
+        assert_eq!(s.ask(q).map(|a| a.rows.len()), Ok(n), "{q}");
+    }
+    for (q, said) in [("bb_comes[taint](X, Y)", "'bb_comes[taint]'"), ("bb_low[taint](X)", "'bb_low[taint]'"), ("bb_taints[taint](X, Y)", "'bb_taints'")] {
+        let e = s.ask(q).map(|a| a.rows).unwrap_err();
+        assert!(e.starts_with(&format!("{said} is outside the asked cone")), "{q}: {e}");
+    }
+    assert!(s.why("bb_comes[taint](a,b)").is_err_and(|e| e.contains("outside the asked cone")));
 }

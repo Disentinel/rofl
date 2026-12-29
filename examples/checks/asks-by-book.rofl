@@ -1,0 +1,35 @@
+-- examples/checks/asks-by-book.rofl — A CONE BRINGS THE BOOK A PREMISE READS, NOT EVERY BOOK OF ITS RELATION.
+-- `bb_ask` reads `bb_comes[walk]` alone. `bb_comes[taint]` is concluded from `bb_taints[taint]`, a closure nobody asked
+-- for: neither runs, and a question about either is refused with its book said where the relation has another one in
+-- the cone. A premise whose book is a variable (`bb_any`) reads every book, and `asks(bb_two)` asks both of bb_two's.
+-- The place of an answer the plan names (`site[fixpointplan]`) is asked in the book it names.
+asks(bb_ask). asks(bb_any). asks(bb_two).
+edb(bb_src). edb(bb_mark).
+bb_src(a, b). bb_src(b, c). bb_mark(m).
+bb_comes[walk](X, Y) :- bb_src(X, Y).
+bb_taints[taint](X, Y) :- bb_src(X, Y).
+bb_taints[taint](X, Z) :- bb_taints[taint](X, Y), bb_src(Y, Z).
+bb_comes[taint](X, Y) :- bb_taints[taint](X, Y).
+bb_ask(X) :- bb_comes[walk](X, _), not bb_low[walk](X).
+bb_low[walk](X) :- bb_src(_, X), bb_mark(X).
+bb_low[taint](X) :- bb_comes[taint](_, X).
+bb_var[walk](X) :- bb_mark(X).
+bb_var[taint](X) :- bb_src(X, _).
+bb_any(X) :- bb_var[B](X).
+site[fixpointplan](bb_at, walk).
+bb_at[walk](X, one, 1) :- bb_mark(X).
+bb_at[taint](X, one, 2) :- bb_src(X, _).
+bb_two[walk](X) :- bb_mark(X).
+bb_two[taint](X) :- bb_src(X, _).
+-- expect-row: bb_ask[main](a)
+-- expect-row: bb_ask[main](b)
+-- expect-row: bb_comes[walk](a,b)
+-- expect-no-row: bb_comes[taint](a,b)
+-- expect-no-row: bb_taints[taint](a,b)
+-- expect-no-row: bb_low[taint](b)
+-- expect-row: bb_any[main](a)
+-- expect-row: bb_any[main](m)
+-- expect-row: bb_two[walk](m)
+-- expect-row: bb_two[taint](a)
+-- expect-row: bb_at[walk](m,one,1)
+-- expect-no-row: bb_at[taint](a,one,2)

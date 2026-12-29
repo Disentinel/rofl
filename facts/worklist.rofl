@@ -4728,8 +4728,10 @@ work(w_first_search_by_words_keeps_a_world_of_its_own,
   "THE FIRST does[search] WAITED 10-30 s AFTER THE COMMON KINDS NO LONGER DID (2026-12-29). Its question is a fact, so each project had a second world beside the common one: 13.7 s, 1.9 GB of disk and a live world of 3.2 GB on Actual (977 files), 30 s and 4.5 GB on excalidraw (845). Done when the first after a scan takes the time of a repeated one, with the same functions at the same places.").
 work_state(w_first_search_by_words_keeps_a_world_of_its_own, done).
 work(w_engine_ask_outside_a_worlds_own_asks_is_empty,
-  "ROFL ASK SAYS (empty), EXIT 0, FOR WHAT THE WORLD'S OWN asks(R) LEFT OUT (2026-12-29). A file of `edb(e). asks(p). p(X) :- e(X). q(X) :- e(X). e(1).`: `rofl ask 'q(X)'` and `rofl load --ask 'q(X)'` answer (empty), exit 0, where q(1) holds; docs/demand-cones.md says such a question is refused. With @js and asks(callees) in .rofl/world.rofl the NOT KNOWN under an answer goes the same way. Either the question joins what the world asks, as a verb's question does where the world asks nothing, or it is refused with the words of Eval::outside_cone.").
-work_state(w_engine_ask_outside_a_worlds_own_asks_is_empty, open).
+  "ROFL ASK SAYS (empty), EXIT 0, FOR WHAT THE WORLD'S OWN asks(R) LEFT OUT (2026-12-29). A file of `edb(e). asks(p). p(X) :- e(X). q(X) :- e(X). e(1).`: `rofl ask 'q(X)'` and `rofl load --ask 'q(X)'` answer (empty), exit 0, where q(1) holds; docs/demand-cones.md says such a question is refused. With @js and asks(callees) in .rofl/world.rofl the NOT KNOWN under an answer goes the same way. Either the question joins what the world asks, as a verb's question does where the world asks nothing, or it is refused with the words of Eval::outside_cone. DONE 2026-12-29: refused (f_ask_said_empty_for_what_the_asks_left_out).").
+work_state(w_engine_ask_outside_a_worlds_own_asks_is_empty, done).
+work_closed_by(w_engine_ask_outside_a_worlds_own_asks_is_empty, "rust/rofl/src/mesh/ask.rs").
+work_closed_by(w_engine_ask_outside_a_worlds_own_asks_is_empty, "rust/rofl/tests/kept.rs").
 work(w_answers_carry_node_ids,
   "AN AGENT PAYS FOR NODE IDS IT CAN NOT USE (bench of 2026-12-22). Each row of `rofl ask` opens with `S = n0748a94b412be726_fa05vis5coii6, C = ...` and says File:Line under it; all 8 agents asked rofl first and spent 631K tokens against 559K of the run where 3 of 8 did. Next: measure how much of an answer is ids, and say the row by its places where every node has one.").
 work_state(w_answers_carry_node_ids, done).
@@ -5815,8 +5817,11 @@ work(w_js_one_set_for_a_ring_of_reads,
   "EVERY READ OF A RING HOLDS ITS OWN COPY OF NEARLY ONE SET (2026-12-29, from w_js_rules_that_read_much_for_little). A question that is read on its way (`rd(T, K)`) gathers what stands behind it (`rd_at`, `rd_un`, `reader`), and where many reads go round into one another each holds nearly the same rows and hands them to whoever asks. 25 rules of js/lint.rofl are owed to this, `does(E, at(K, J))` off `ends_at` the widest (111 602 asks by 13 rows at one key in one repository, 8 per cent of the steps of a small world, 0.1 per cent over 2405 files of vscode); together some 27 M of 2.59 G steps there. It is worth doing for a world where such a ring is large, not for vscode. Next: the reads of one ring found by the engine's closure, and the set kept once for the ring. Done when `rd_at` has a row for a ring and not for each read of it.").
 work_state(w_js_one_set_for_a_ring_of_reads, open).
 work(w_engine_asks_cone_by_book,
-  "`asks(R)` CUTS THE WORLD BY THE NAME OF A RELATION AND NOT BY ITS BOOK (2026-12-28). `comes[walk]` is asked, so `comes[taint]` runs too, and with it all of taint: of 565 M steps of a question about calls over the whole of src/vs 73 M were of rules it does not need, and 1300 of its 8552 rules. `Eval::asks_cone` keeps names (engine.rs), the TypeScript engine the same (aggeval.ts); the peel already tells the books apart (engine/books.rs). `rofl ask` hands mesh its question and is cut there, by relation and book: this is for a world that writes `asks` itself. The refusal of a question outside the cone (`outside_cone`) has to be told by book as well.").
-work_state(w_engine_asks_cone_by_book, open).
+  "`asks(R)` CUTS THE WORLD BY THE NAME OF A RELATION AND NOT BY ITS BOOK (2026-12-28). `comes[walk]` is asked, so `comes[taint]` runs too, and with it all of taint: of 565 M steps of a question about calls over the whole of src/vs 73 M were of rules it does not need, and 1300 of its 8552 rules. `Eval::asks_cone` keeps names (engine.rs), the TypeScript engine the same (aggeval.ts); the peel already tells the books apart (engine/books.rs). `rofl ask` hands mesh its question and is cut there, by relation and book: this is for a world that writes `asks` itself. The refusal of a question outside the cone (`outside_cone`) has to be told by book as well. DONE 2026-12-29 (f_a_plan_named_a_relation_without_its_book).").
+work_state(w_engine_asks_cone_by_book, done).
+work_closed_by(w_engine_asks_cone_by_book, "rust/rofl/src/engine.rs").
+work_closed_by(w_engine_asks_cone_by_book, "src/aggeval.ts").
+work_closed_by(w_engine_asks_cone_by_book, "rust/rofl/tests/asks_cone.rs").
 work(w_one_harness_for_every_door,
   "ONE WORLD BY EVERY DOOR IS ASKED BY TEN SCRIPTS OUTSIDE THE TREE (2026-12-27). 840 random worlds by load, one and four workers, serve after changes, kept worlds edited, a budget, a kill, ticks, excise: no fact differed; in 7 of 300 the holes of the two engines did, and two processes refuse a world with unknowns. The scripts are the owner's files, not the tree's; what is left open is found at scale or by a bound question over a negation, which they do not ask.").
 work_state(w_one_harness_for_every_door, done).
@@ -5876,8 +5881,10 @@ work(w_a_rule_that_reads_shrugs_takes_no_delta,
   "WHAT STILL EVALUATES A WORLD WITH AN UNKNOWN WHOLE AFTER AN EDIT (2026-12-28, scripts/mesh_hold.ts). 19 worlds with a rule that reads `shrug`, all of them checks of the engine; and a threshold, a walked closure, a fold shared between rules, `unknown(A)` read as a fact, a cell read as a fact. Next, for the first: the shrugs are walked at the end from the edges of the whole world and given to a round of their own; a change would walk them again and give the difference as a change of no other fact, as the cells left holes are (mesh/mod.rs, holds_next). Worth it once a model reads `shrug`.").
 work_state(w_a_rule_that_reads_shrugs_takes_no_delta, open).
 work(w_a_kept_world_answers_over_a_refused_rule,
-  "A KEPT WORLD ANSWERS WHERE ITS FILES ARE REFUSED (2026-12-28). `rofl ask 'e(X, Y)'` after an edit adds a rule that is not safe, outside what `e` needs: the kept world answers, exit 0, and the same files with nothing kept are refused, exit 2, with the rule named. The rows are right; the file at fault is not said. Next: the front end's refusals of an edited file told before the kept world is asked.").
-work_state(w_a_kept_world_answers_over_a_refused_rule, open).
+  "A KEPT WORLD ANSWERS WHERE ITS FILES ARE REFUSED (2026-12-28). `rofl ask 'e(X, Y)'` after an edit adds a rule that is not safe, outside what `e` needs: the kept world answers, exit 0, and the same files with nothing kept are refused, exit 2, with the rule named. The rows are right; the file at fault is not said. DONE 2026-12-29: refused as with nothing kept (f_a_live_world_left_a_refused_file_out).").
+work_state(w_a_kept_world_answers_over_a_refused_rule, done).
+work_closed_by(w_a_kept_world_answers_over_a_refused_rule, "rust/rofl/src/bin/rofl/load.rs").
+work_closed_by(w_a_kept_world_answers_over_a_refused_rule, "rust/rofl/tests/kept.rs").
 work(w_an_unknown_brings_several_processes_to_one,
   "A WORLD WITH AN UNKNOWN IS EVALUATED TWICE ON SEVERAL PROCESSES (2026-12-27). Two processes answer as one now: where the world they evaluated together holds an unknown the first evaluates it again alone, says so on stderr, and the others end. Right, and no help for a world larger than one machine: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process. Next: the unknown rows travel as the known ones do.").
 work_state(w_an_unknown_brings_several_processes_to_one, open).
@@ -6191,8 +6198,10 @@ work(w_engine_any_fault_of_the_workers_is_said_as_memory,
 work_state(w_engine_any_fault_of_the_workers_is_said_as_memory, done).
 work_closed_by(w_engine_any_fault_of_the_workers_is_said_as_memory, "rust/rofl/tests/mesh_cluster.rs").
 work(w_engine_scale_measures_fewer_files_in_silence,
-  "`rofl explain --scale` MEASURES FEWER FILES THAN IT SAYS WHERE A COPY FAILS (2026-12-28, found by lost_outside, by reading): `let _ = std::fs::copy(..)`, rust/rofl/src/bin/rofl/scale.rs:244 and :200. Next: hand the error on.").
-work_state(w_engine_scale_measures_fewer_files_in_silence, open).
+  "`rofl explain --scale` MEASURES FEWER FILES THAN IT SAYS WHERE A COPY FAILS (2026-12-28, found by lost_outside, by reading): `let _ = std::fs::copy(..)`, rust/rofl/src/bin/rofl/scale.rs:244 and :200. DONE 2026-12-29: the walk stops, exit 2, and names the file.").
+work_state(w_engine_scale_measures_fewer_files_in_silence, done).
+work_closed_by(w_engine_scale_measures_fewer_files_in_silence, "rust/rofl/src/bin/rofl/scale.rs").
+work_closed_by(w_engine_scale_measures_fewer_files_in_silence, "rust/rofl/tests/kept.rs").
 work(w_engine_code_that_promises_and_never_does,
   "CODE OF THE ENGINE THAT CANNOT DO WHAT IT SAYS (2026-12-28, found by @rust on the engine; the first list confirmed by clippy's unnecessary_wraps). Promise an error or a None and never give one: src/bin/rofl/delta.rs:183 read and :235 plan_gone, src/mesh/plan.rs read and atom, src/mesh/wfs.rs:424 shrug_round (so the Err arm at src/mesh/mod.rs:1829 is dead), src/program.rs:136 to_lit, src/md/reader.rs:1156 read_agg, src/session.rs:2213 answer_explain_requests. The trait Facts (src/wn.rs:34-100) has thirteen default bodies, and its one impl (src/mesh/wn.rs:490) writes each anew. `impl Src for &A` (src/arena.rs:318) has no user. Used by tests alone: volume.rs:230 check, adapter.rs:482 collect, session.rs:609 swap_delta, :1653 run and :1763 replay, engine.rs:1215 answers_on_demand and :3112 staged_text, store.rs:3520 eval_of, journal.rs:104 tick_at: a public word of the library may wait for its user, so ask before any goes.").
 work_state(w_engine_code_that_promises_and_never_does, open).

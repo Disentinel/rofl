@@ -979,7 +979,7 @@ export class Rofl {
       throw e;
     }
     const ev = this.standing(budget);
-    const outside = ev.outsideCone(lit.rel);
+    const outside = ev.outsideCone(lit);
     if (outside !== undefined) return { rows: [], partial: false, error: outside };
     const vars = [...varsOf(lit.persp, varsOf(mkf('$t', lit.args)))].sort();
     let ms: { s: Subst }[] = [];
@@ -1067,7 +1067,7 @@ export class Rofl {
       throw e;
     }
     const ev = this.standing(budget);
-    const outside = ev.outsideCone(lit.rel);
+    const outside = ev.outsideCone(lit);
     if (outside !== undefined) return { ok: false, text: outside };
     ev.dag = !opts.tree;
     try { return { ok: true, text: ev.questioned(budget, () => ev.whyText(lit, opts.all ? Infinity : undefined, typeof text === 'string' ? text : undefined)) }; } catch (e) { return { ok: false, text: (e as Error).message }; } finally { ev.dag = true; }
@@ -1079,7 +1079,7 @@ export class Rofl {
     const budget = opts.budget ?? DEFAULT_BUDGET;
     this.ensure(budget, mka('$adhoc'));
     const ev = this.standing(budget), lit = this.asked(text);
-    const outside = ev.outsideCone(lit.rel);
+    const outside = ev.outsideCone(lit);
     if (outside !== undefined) throw new Error(outside);
     try {
       return ev.questioned(budget, () => ev.whynotFiles(lit, { maxDepth: opts.depth ?? DEFAULT_WHYNOT_DEPTH, maxNodes: opts.nodes ?? DEFAULT_WHYNOT_NODES, all: opts.all }, vols));
@@ -1102,7 +1102,7 @@ export class Rofl {
       if (ev.plain) throw e;
       return { holds: false, text: (e as Error).message };
     }
-    const outside = ev.outsideCone(lit.rel);
+    const outside = ev.outsideCone(lit);
     if (outside !== undefined) throw new Error(outside);
     // A WALL MET WHILE DEMONSTRATING IS THE ANSWER: a demand that unfolds without end has no demonstration, and the wall
     // that stopped it is named (rust/rofl `Session::whynot`). Any other halt is the aggregate evaluator's to answer; a plain
@@ -1215,7 +1215,7 @@ export class Rofl {
       else {
         const lit: Lit = { rel: atom.name, persp: mka(MAIN), perspExplicit: false, args: atom.k === 'f' ? atom.args : [], temporal: 'now' };
         const k = kind.k === 'a' ? kind.name : '';
-        const outside = ev.outsideCone(lit.rel);
+        const outside = ev.outsideCone(lit);
         if (outside !== undefined) { text = outside; ok = false; } else try {
           if (k === 'why') text = ev.questioned(budget, () => ev.whyText(lit));
           else if (k === 'why_all') text = ev.questioned(budget, () => ev.whyText(lit, Infinity));

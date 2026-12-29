@@ -5,7 +5,7 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 12 | 0 |
-| [js-answers](js-answers.rofl.md) | 146 | 61 | 8 | 50 | 2 | 250 | 32 | 4 | 7 | 0 |
+| [js-answers](js-answers.rofl.md) | 147 | 61 | 8 | 50 | 2 | 250 | 32 | 4 | 7 | 0 |
 | [js-api-effects](js-api-effects.rofl.md) | 275 | 83 | 5 | 66 | 2 | 426 | 36 | 7 | 21 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |

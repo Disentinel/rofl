@@ -1187,7 +1187,8 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
     }
     // mesh's own cone where it cut one; else the front end's, which left out what the asks do not reach
     if let Some(c) = cone {
-        s.eval.cone = Some(c.iter().map(|n| h.intern(n)).collect());
+        // (a relation a book of which the front end left out is not in the cone whole, as one mesh left a book of is not)
+        s.eval.cone = Some(c.iter().map(|n| h.intern(n)).filter(|r| !s.eval.left_out_of(*r)).collect());
     }
     s.eval.h = h;
     (s.eval.mesh_ticks, s.eval.mesh_tick_at) = (ticks, at as u32);
@@ -1405,6 +1406,7 @@ pub fn main(args: Vec<String>) {
     // what a world that takes its changes itself says its cells sealed at
     let mut rounds: Option<warm::Rounds> = None;
     let mut called: std::collections::HashSet<String> = Default::default();
+    let mut left_out: std::collections::HashSet<String> = Default::default();
     let mut view_turns: std::collections::HashSet<String> = Default::default();
     let mut files = Vec::new();
     let mut args = argv();
@@ -1564,7 +1566,7 @@ pub fn main(args: Vec<String>) {
     *files::KEPT.lock().unwrap() = kept_files.clone();
     let mut by_file: Option<files::Files> = None;
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
-        *world::ASKED.lock().unwrap() = asks_given.clone();
+        *world::ASKED.lock().unwrap() = asks_given.iter().map(|r| r.split('[').next().unwrap_or(r).to_string()).collect();
         let mut w = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|w| match w.not_given.first() {
             Some((said, ..)) if below.is_empty() => Err(format!("retract {said}")),
             _ => Ok(w),
@@ -1580,6 +1582,9 @@ pub fn main(args: Vec<String>) {
             called.extend(sealed.iter().map(|r| w.session.eval.h.name(*r).to_string()));
             // (nor of what is written of the evaluation only where something reads it: the session writes it to be asked)
             called.extend(LEDGERS.map(|l| l.0.to_string()));
+            // (nor of what the world's own asks left out: the session refuses it)
+            left_out = w.session.eval.left_out();
+            called.extend(left_out.iter().filter(|n| !n.contains('/')).cloned());
         }
         world::SKIM.store(false, std::sync::atomic::Ordering::Relaxed);
         if eval::trace() {
@@ -1950,7 +1955,7 @@ pub fn main(args: Vec<String>) {
             ask.clear();
         }
         // a relation the kernel writes of every rule's evaluation is asked: every rule is kept
-        if ask.iter().any(|a| ["hole", "derived_by", "shrug", "unknown", "stratum", "unstratified", "edb", "dominated_by", "agg_cell", "agg_member", "agg_member_prem", "agg_sealed", "lattice_member", "lattice_member_prem"].contains(&a.as_str())) {
+        if ask.iter().any(|a| ["hole", "derived_by", "shrug", "unknown", "stratum", "unstratified", "edb", "dominated_by", "agg_cell", "agg_member", "agg_member_prem", "agg_sealed", "lattice_member", "lattice_member_prem"].contains(&a.split('[').next().unwrap_or(a))) {
             ask.clear();
         }
         // a relation `why` or `whynot` is asked of is in the cone, and so is a rule that asks one
@@ -1987,13 +1992,13 @@ pub fn main(args: Vec<String>) {
             for (n, a, rows) in &facts {
                 if n == "site[fixpointplan]" && *a == 2 {
                     // (and the site itself, which a volume of the answer carries beside the rows that place it)
-                    ask.push("site".to_string());
-                    ask.extend(rows.chunks(2).filter_map(|r| d.text(r[0])));
+                    ask.push(n.clone());
+                    ask.extend(rows.chunks(2).filter_map(|r| Some(brk!("asks_by_name" => d.text(r[0])?; format!("{}[{}]", d.text(r[0])?, d.text(r[1])?)))));
                 }
                 // (and the lines a definition is answered whole by)
                 if n == "whole[fixpointplan]" && *a == 4 {
-                    ask.push("whole".to_string());
-                    ask.extend(rows.chunks(4).filter_map(|r| d.text(r[2])));
+                    ask.push(n.clone());
+                    ask.extend(rows.chunks(4).filter_map(|r| Some(format!("{}[{}]", d.text(r[2])?, d.text(r[3])?))));
                 }
             }
             for (n, a, rows) in &facts {
@@ -2157,6 +2162,7 @@ pub fn main(args: Vec<String>) {
             p.wild_at = (0..p.rels.len()).map(|_| Default::default()).collect();
             p.faulted_at = (0..p.rules.len()).map(|_| Default::default()).collect();
             p.called = std::mem::take(&mut called);
+            p.left_out = std::mem::take(&mut left_out);
             p.unfolds = std::mem::take(&mut unfolds);
             p.view_turns = std::mem::take(&mut view_turns);
             p
