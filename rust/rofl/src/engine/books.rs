@@ -72,6 +72,20 @@ impl Books {
         }
     }
 
+    /// The nodes a literal may meet: `lit`'s, and for a variable book also the one of a book only `@next` rules write.
+    pub fn met(&self, l: &Lit) -> Vec<Sym> {
+        let mut v = self.lit(l);
+        if l.persp.as_atom().is_none() && !v.contains(&l.rel) {
+            v.push(l.rel);
+        }
+        v
+    }
+
+    /// Every node of a relation asked by its name alone.
+    pub fn all(&self, rel: Sym) -> Vec<Sym> {
+        self.nodes.get(&rel).into_iter().flatten().copied().chain([rel]).collect()
+    }
+
     /// The relation a node is of.
     pub fn rel(&self, node: Sym) -> Sym {
         self.rel_of.get(&node).copied().unwrap_or(node)

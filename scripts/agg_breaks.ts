@@ -557,6 +557,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "asks_by_name",
+  "what": "the cone takes the relation the plan names as a place in every book: the rules of the others run",
+  "expect": {
+   "asks_by_book": "bb_at"
+  }
+ },
+ {
   "id": "asks_aggregate_cut",
   "what": "the cone of an asked relation does not follow the premises inside an aggregate: the relation it counts is never derived",
   "expect": {
@@ -660,8 +667,8 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "src/aggeval.ts",
-    "if (f.args.length === 2 && (f.args[1].k === 'a' || f.args[1].k === 'f')) cone.add(f.args[1].name);",
-    "if (false) cone.add(f.args[1].name);"
+    "if (f.args.length === 2 && (f.args[1].k === 'a' || f.args[1].k === 'f')) asked.add(f.args[1].name);",
+    "if (false) asked.add(f.args[1].name);"
    ]
   ],
   "expect": {
@@ -680,6 +687,20 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "asks_dominance": "ad_best"
+  }
+ },
+ {
+  "id": "ts_asks_by_name",
+  "what": "the TypeScript engine keeps every book of a relation one of whose books a premise reads",
+  "edits": [
+   [
+    "src/aggeval.ts",
+    "new Books(kept, (rel) => this.subs.has(rel) || orders.has(rel))",
+    "new Books(kept, (rel) => orders.has(rel) || true)"
+   ]
+  ],
+  "expect": {
+   "asks_by_book": "bb_taints"
   }
  },
  {
@@ -730,7 +751,7 @@ export const BREAKS: Break[] = [
   "edits": [
    [
     "src/aggeval.ts",
-    "    for (const rel of this.refusalHeads(kept)) cone.add(rel);",
+    "    add(this.refusalHeads(kept));",
     "    void this.refusalHeads;"
    ]
   ],

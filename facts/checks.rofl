@@ -3792,6 +3792,9 @@ check_opt("asks_refused", together, 1).
 check_world("asks_outside").
 check_file("asks_outside", "examples/checks/asks-outside.rofl").
 check_opt("asks_outside", together, 1).
+check_world("asks_by_book").
+check_file("asks_by_book", "examples/checks/asks-by-book.rofl").
+check_opt("asks_by_book", together, 1).
 
 check_world("asks_asked_twice").
 check_file("asks_asked_twice", "examples/checks/asks-asked-twice.rofl").

@@ -182,6 +182,8 @@ brk("want_shows_read"). brk_kind("want_shows_read", switch).
 brk_expects("want_shows_read", "want_shows_read").
 brk("asks_negation_cut"). brk_kind("asks_negation_cut", switch).
 brk_expects("asks_negation_cut", "asks_cone").
+brk("asks_by_name"). brk_kind("asks_by_name", switch).
+brk_expects("asks_by_name", "asks_by_book").
 brk("asks_aggregate_cut"). brk_kind("asks_aggregate_cut", switch).
 brk_expects("asks_aggregate_cut", "asks_cone").
 brk("asks_derived_by_plain"). brk_kind("asks_derived_by_plain", switch).
@@ -208,6 +210,8 @@ brk("ts_asks_explain_unasked"). brk_kind("ts_asks_explain_unasked", ts).
 brk_expects("ts_asks_explain_unasked", "asks_explained").
 brk("ts_asks_dominance_reads"). brk_kind("ts_asks_dominance_reads", ts).
 brk_expects("ts_asks_dominance_reads", "asks_dominance").
+brk("ts_asks_by_name"). brk_kind("ts_asks_by_name", ts).
+brk_expects("ts_asks_by_name", "asks_by_book").
 brk("asks_kernel_heads_cut"). brk_kind("asks_kernel_heads_cut", switch).
 brk_expects("asks_kernel_heads_cut", "asks_kernel_reads").
 brk("asks_refusals_cut"). brk_kind("asks_refusals_cut", switch).
@@ -1398,6 +1402,7 @@ switch_site("arith_wraps", "rust/rofl/src/mesh/eval.rs").
 switch_site("asked_twice_apart", "rust/rofl/src/mesh/wn.rs").
 switch_site("asks_aggregate_cut", "rust/rofl/src/engine.rs").
 switch_site("asks_blind_reflection", "rust/rofl/src/engine.rs").
+switch_site("asks_by_name", "rust/rofl/src/mesh/mod.rs").
 switch_site("asks_demand_asked", "rust/rofl/src/engine.rs").
 switch_site("asks_derived_by_plain", "rust/rofl/src/engine.rs").
 switch_site("asks_derived_by_unnamed", "rust/rofl/src/engine.rs").

@@ -599,6 +599,10 @@ export class Books {
     return l.persp.k === 'a' ? [this.head(l)] : this.read.get(this.key(l.rel, '', l.args.length)) ?? [l.rel];
   }
   head(l: Lit): string { return l.persp.k === 'a' ? this.node.get(this.key(l.rel, l.persp.name, l.args.length)) ?? l.rel : this.read.get(this.key(l.rel, '', l.args.length))?.[0] ?? l.rel; }
+  /** The nodes a literal may meet: `lit`'s, and for a variable book also the one of a book only `@next` rules write. */
+  met(l: Lit): string[] { const v = this.lit(l); return l.persp.k === 'a' || v.includes(l.rel) ? v : [...v, l.rel]; }
+  /** Every node of a relation asked by its name alone. */
+  all(rel: string): string[] { return [...this.nodes.get(rel) ?? [], rel]; }
   isNode(s: string): boolean { return this.nodeSet.has(s); }
   rounds(round: Map<string, number>): Map<string, number> {
     const out = new Map(round);
@@ -914,10 +918,11 @@ export class AggEval {
   latticeImprovements = 0;
   holeId: Term = HOLE_ID_DEFAULT;
   demandRels: [string, ERule[]][] = [];
-  /** The relations `asks` reaches, when it prunes (`asksCone`); undefined evaluates every rule. */
+  /** The relations `asks` reaches, when it prunes (`asksCone`), each book of one its own (`coneBooks`); undefined evaluates every rule. */
   cone: Set<string> | undefined = undefined;
-  /** The relations whose rules the cone left out: a question about one is refused (`outsideCone`). */
+  /** The relations whose rules the cone left out, by book too: a question about one is refused (`outsideCone`). */
   pruned = new Set<string>();
+  private coneBooks = new Books();
   private active: ERule[] = [];
   staged = new Map<string, StagedFact>();
   /** The other firings of a staged fact, by signature. */
@@ -1327,8 +1332,8 @@ export class AggEval {
     this.cone = cone;
     this.pruned = new Set();
     if (cone) {
-      const kernel = this.kernelHeads(), runs = (r: ERule) => cone.has(r.clause.head.rel) || kernel.includes(r.clause.head.rel);
-      this.pruned = new Set(kept.filter((r) => !runs(r)).map((r) => r.clause.head.rel));
+      const kernel = this.kernelHeads(), runs = (r: ERule) => kernel.includes(r.clause.head.rel) || this.coneBooks.met(r.clause.head).some((x) => cone.has(x));
+      this.pruned = new Set(kept.filter((r) => !runs(r)).flatMap((r) => this.coneBooks.met(r.clause.head)));
       kept.splice(0, kept.length, ...kept.filter(runs));
     }
     this.nextRules = new Set(kept.filter((r) => r.clause.head.temporal === 'next').map((r) => r.id));
@@ -1539,17 +1544,17 @@ export class AggEval {
   }
 
   /** THE RELATION CONE OF `asks(Rel)`: only the rules whose heads reach an asked relation are activated, backwards through every premise
-   *  (positive, negated, inside an aggregate) and through what a subsumptive relation's dominance bodies read; no asks means every rule. The cone is
-   *  closed under what a rule can see of other relations without naming them as a premise, or an answer in it would differ from the whole world's:
+   *  (positive, negated, inside an aggregate) and through what a subsumptive relation's dominance bodies read; no asks means every rule. `asks(Rel)` asks Rel in
+   *  every book, and a premise reads its own: `comes[walk]` brings no rule of `comes[taint]`. The cone is closed under what a rule can see of other relations without naming them as a premise, or an answer in it would differ from the whole world's:
    *  a relation an `explain_request` names is asked, and so is the rule that makes one; a rule that reads `derived_by` of a named relation reads
    *  that relation; a rule that reads the rows of `derived_by` with its fact unbound, or the cells, members, lattice members or dominations the
    *  kernel writes, sees every relation's, and the cone is the whole world (said in the diagnostics). Two kinds of rule run whatever is asked: one
    *  concluding a relation the kernel reads of every evaluation (`kernelHeads`), and one that can make the whole world refuse (`refusalHeads`):
    *  a cone never answers a world that is refused (rust/rofl `Eval::asks_cone`). */
   private asksCone(kept: ERule[]): Set<string> | undefined {
-    const cone = new Set<string>();
-    for (const f of this.store.relAll(IFACE.asks)) if (f.args.length === ARITY.asks && f.args[0].k === 'a') cone.add(f.args[0].name);
-    if (!cone.size) return undefined;
+    const asked = new Set<string>();
+    for (const f of this.store.relAll(IFACE.asks)) if (f.args.length === ARITY.asks && f.args[0].k === 'a') asked.add(f.args[0].name);
+    if (!asked.size) return undefined;
     const derived = kept.find((r) => r.clause.head.rel === IFACE.asks);
     if (derived) {
       this.diags.push(`asks: rule ${derived.id} concludes asks, and what a world asks is read before its rules run, so every rule is kept`);
@@ -1559,34 +1564,38 @@ export class AggEval {
       this.diags.push('asks: the stock evaluator orders every rule by its stratum table, so every rule is kept');
       return undefined;
     }
-    for (const f of this.store.relPersp('explain_request', MAIN)) if (f.args.length === 2 && (f.args[1].k === 'a' || f.args[1].k === 'f')) cone.add(f.args[1].name);
+    for (const f of this.store.relPersp('explain_request', MAIN)) if (f.args.length === 2 && (f.args[1].k === 'a' || f.args[1].k === 'f')) asked.add(f.args[1].name);
     const blind = new Set<string>([V.agg_cell, V.agg_member, V.agg_member_prem, V.agg_sealed, V.lattice_member, V.lattice_member_prem, V.dominated_by, 'shrug', IFACE.unknown, IFACE.stratum, IFACE.unstratified, V.edb]);
     const whole = (r: ERule, rel: string) => {
       this.diags.push(`asks: rule ${r.id} reads '${rel}' without naming a relation, which shows every relation's rows, so every rule is kept`);
       return undefined;
     };
-    const hits = [...cone].filter((rel) => blind.has(rel) || rel === V.derived_by || rel === V.hole || this.answer.demandRels.includes(rel)).sort(cmpStr);
+    const hits = [...asked].filter((rel) => blind.has(rel) || rel === V.derived_by || rel === V.hole || this.answer.demandRels.includes(rel)).sort(cmpStr);
     if (hits.length) {
       this.diags.push(`asks: '${hits[0]}' is asked, and what it holds is what every rule asked of it or showed of every relation, so every rule is kept`);
       return undefined;
     }
     const kernel = this.kernelHeads();
-    for (const rel of this.refusalHeads(kept)) cone.add(rel);
+    const orders = new Set([...this.subs.values()].flatMap((x) => x.reads));
+    const books = this.coneBooks = new Books(kept, (rel) => this.subs.has(rel) || orders.has(rel));
+    const cone = new Set([...asked].flatMap((rel) => books.all(rel)));
+    const add = (nodes: string[]) => { for (const x of nodes) cone.add(x); };
+    add(this.refusalHeads(kept));
     for (let n = -1; n !== cone.size;) {
       n = cone.size;
       for (const r of kept) {
         const head = r.clause.head.rel;
-        if (!cone.has(head) && !kernel.includes(head)) continue;
+        if (!kernel.includes(head) && !books.met(r.clause.head).some((x) => cone.has(x))) continue;
         if (head === 'explain_request') {
           const t = r.clause.head.args[1];
-          if (t?.k === 'a' || t?.k === 'f') cone.add(t.name);
+          if (t?.k === 'a' || t?.k === 'f') add(books.all(t.name));
           else return whole(r, 'explain_request');
         }
         for (const l of r.clause.body.flatMap(litsOf)) {
-          cone.add(l.rel);
+          add(books.met(l));
           if (l.rel === V.derived_by) {
             const t = l.args[0];
-            if (t?.k === 'f' && t.name === '$fact' && t.args[0]?.k === 'a') cone.add(t.args[0].name);
+            if (t?.k === 'f' && t.name === '$fact' && t.args[0]?.k === 'a') add(books.all(t.args[0].name));
             else return whole(r, V.derived_by);
           } else if (blind.has(l.rel) || l.rel === V.hole) return whole(r, l.rel);
         }
@@ -1594,7 +1603,7 @@ export class AggEval {
       for (const [rel, sub] of this.subs) if (cone.has(rel)) for (const x of sub.reads) cone.add(x);
     }
     // a promise no rule of the cone reads is not judged (owner, 2026-10-30)
-    const unjudged = [...new Set([...readFunctions(this.store).map((f) => f.rel), ...readTrees(this.store).map((t) => t.rel)])].filter((r) => !cone.has(r) && kept.some((k) => k.clause.head.rel === r)).sort(cmpStr);
+    const unjudged = [...new Set([...readFunctions(this.store).map((f) => f.rel), ...readTrees(this.store).map((t) => t.rel)])].filter((r) => !books.all(r).some((x) => cone.has(x)) && kept.some((k) => k.clause.head.rel === r)).sort(cmpStr);
     if (unjudged.length) this.diags.push(`asks: the promises of ${unjudged.join(', ')} are not judged, as no rule of the cone reads them`);
     return cone;
   }
@@ -1617,15 +1626,15 @@ export class AggEval {
       const hasAgg = r.clause.body.some((b) => b.t === 'agg');
       if (lits.some((l) => l.rel === IFACE.unknown || l.rel === 'shrug' || this.subs.has(l.rel)) || this.subs.has(head) || this.tags.byRel.has(head)
         || (demand.includes(head) && (hasAgg || lits.some((l) => this.lattices.has(l.rel))))
-        || (this.wellFounded && (hasAgg || demand.includes(head)))) out.push(head);
+        || (this.wellFounded && (hasAgg || demand.includes(head)))) out.push(...this.coneBooks.met(r.clause.head));
     }
     if (this.mode === 'rounds') {
       const domEdges: [string, string][] = [...this.subs].flatMap(([p, x]) => x.reads.map((b): [string, string] => [p, b]));
       this.books = this.booksOf(kept);
       const peel = peelRounds(kept, [...this.lattices.keys()], domEdges, new Set(), this.books);
       if (peel.stalled) {
-        const heads = new Set(kept.map((r) => r.clause.head.rel));
-        out.push(...peel.stuck.filter((s) => heads.has(s)));
+        const heads = new Set(kept.flatMap((r) => this.coneBooks.met(r.clause.head)));
+        out.push(...peel.stuck.flatMap((s) => this.coneBooks.all(s)).filter((s) => heads.has(s)));
       }
     }
     return out;
@@ -1633,11 +1642,16 @@ export class AggEval {
 
   /** THE REFUSAL OF A QUESTION THE CONE CANNOT ANSWER: a relation whose rules it left out, or one the kernel writes of every rule's
    *  evaluation, holds in a world with asks only what the cone's rules made of it (rust/rofl `Eval::outside_cone`). */
-  outsideCone(rel: string): string | undefined {
+  outsideCone(l: Lit): string | undefined {
     if (this.cone === undefined) return undefined;
+    const rel = l.rel, all = this.coneBooks.all(rel), met = this.coneBooks.met(l);
+    // (a book or an arity no rule writes is asked of the whole relation)
+    const reads = met.length === 1 && met[0] === rel ? all : met;
     const kernel = [V.agg_cell, V.agg_member, V.agg_member_prem, V.agg_sealed, V.lattice_member, V.lattice_member_prem, V.dominated_by, 'shrug', IFACE.unknown, V.hole, V.derived_by];
-    if (!this.pruned.has(rel) && !kernel.includes(rel)) return undefined;
-    return `'${rel}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '${rel}' is not the whole world's; add asks(${rel}) or drop the asks`;
+    if (!reads.some((x) => this.pruned.has(x)) && !kernel.includes(rel)) return undefined;
+    // (the book is said where another of the relation's is in the cone)
+    const said = l.persp.k === 'a' && all.some((x) => x !== rel && !this.pruned.has(x)) ? `${rel}[${l.persp.name}]` : rel;
+    return `'${said}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '${said}' is not the whole world's; add asks(${rel}) or drop the asks`;
   }
 
   private planOf(c: Clause, latClose: string | null, call: ReadonlyMap<string, boolean[]>): BodyElem[] {

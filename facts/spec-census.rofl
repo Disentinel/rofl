@@ -31,6 +31,7 @@ check[checks]("rust/rofl/tests/asks_cone.rs", "an_ask_asserted_or_retracted_on_a
 check[checks]("rust/rofl/tests/asks_cone.rs", "growing_one_cone_never_changes_the_answers_of_another", test).
 check[checks]("rust/rofl/tests/asks_cone.rs", "every_derived_relation_asked_answers_as_the_whole_world_or_refuses", test).
 check[checks]("rust/rofl/tests/asks_cone.rs", "an_explain_request_asserted_on_a_cone_world_is_answered", test).
+check[checks]("rust/rofl/tests/asks_cone.rs", "a_premise_brings_its_book_and_the_other_is_refused", test).
 check[checks]("rust/rofl/tests/bugreport.rs", "a_report_keeps_the_trace_and_hides_what_the_person_wrote", test).
 check[checks]("rust/rofl/tests/cannot.rs", "a_question_that_names_nothing_is_refused_and_says_why", test).
 check[checks]("rust/rofl/tests/cannot.rs", "an_empty_answer_that_could_have_been_another_is_empty", test).
@@ -1184,6 +1185,7 @@ check[checks]("facts/goldens.rofl", "args_are_terms", world).
 check[checks]("facts/goldens.rofl", "asks", world).
 check[checks]("facts/goldens.rofl", "asks_asked_cells", world).
 check[checks]("facts/goldens.rofl", "asks_asked_twice", world).
+check[checks]("facts/goldens.rofl", "asks_by_book", world).
 check[checks]("facts/goldens.rofl", "asks_cone", world).
 check[checks]("facts/goldens.rofl", "asks_demand", world).
 check[checks]("facts/goldens.rofl", "asks_derived", world).

@@ -326,7 +326,8 @@ are not native yet: it says so on stderr and exits 2.
 `npm run nbcheck` holds it to the TypeScript kernel byte for byte over every notebook in its slice.
 `npm run nb` evaluates only the cone of what a notebook's lines ask (docs/demand-cones.md); it has no setting.
 `rofl ask`, `rofl why` and `rofl whynot` do the same: the world asks the relations
-their question names (`asks(R)`), so only the rules those reach run; asked later
+their question names, each in the book it is asked in (`comes[walk](X, Y)` runs no rule of
+`comes[taint]`; a world's own `asks(R)` asks R in every book), so only the rules those reach run; asked later
 about a relation outside what its kept world asked, that world grows its cone by
 delta; a world that dropped what is below a plan's cut (`cut[fixpointplan]`) proves
 the lemmas the grown cone needs again from its files, by their lower stage alone,

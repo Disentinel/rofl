@@ -544,3 +544,21 @@ fn an_explain_request_asserted_on_a_cone_world_is_answered() {
     let (cone, whole) = (answered("asks(ex_x).\n"), answered(""));
     assert!(!whole.is_empty() && cone == whole, "cone {cone:?}, whole {whole:?}");
 }
+
+/// A relation written in two books is two of them to the cone: a premise brings its own book's rules, and a question
+/// about the other is refused, its book said, never answered empty.
+#[test]
+fn a_premise_brings_its_book_and_the_other_is_refused() {
+    let src = std::fs::read_to_string(root().join("examples/checks/asks-by-book.rofl")).unwrap();
+    let mut s = Session::fresh(BUDGET);
+    s.load(&src, None).unwrap();
+    s.evaluate().unwrap();
+    for (q, n) in [("bb_ask(X)", 2), ("bb_comes[walk](X, Y)", 2), ("bb_any(X)", 3), ("bb_two[taint](X)", 2), ("bb_low[walk](X)", 0)] {
+        assert_eq!(s.ask(q).map(|a| a.rows.len()), Ok(n), "{q}");
+    }
+    for (q, said) in [("bb_comes[taint](X, Y)", "'bb_comes[taint]'"), ("bb_low[taint](X)", "'bb_low[taint]'"), ("bb_taints[taint](X, Y)", "'bb_taints'")] {
+        let e = s.ask(q).map(|a| a.rows).unwrap_err();
+        assert!(e.starts_with(&format!("{said} is outside the asked cone")), "{q}: {e}");
+    }
+    assert!(s.why("bb_comes[taint](a,b)").is_err_and(|e| e.contains("outside the asked cone")));
+}

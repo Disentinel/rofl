@@ -1000,7 +1000,7 @@ fn question_rels(o: &Opts) -> Option<Vec<String>> {
     let mut rels: Vec<String> = ["scan_request", "want_of", "permit"].map(String::from).to_vec();
     for q in &o.qs {
         match q {
-            Q::Ask(l) | Q::Why(l) | Q::WhyAll(l) | Q::Whynot(l) | Q::WhynotAll(l) => rels.extend(heads_of(l)),
+            Q::Ask(l) | Q::Why(l) | Q::WhyAll(l) | Q::Whynot(l) | Q::WhynotAll(l) => rels.extend(heads(l).into_iter().map(|(n, b)| b.map_or(n.clone(), |b| format!("{n}[{b}]")))),
             Q::Excise(_) => return None,
         }
     }
@@ -1013,6 +1013,11 @@ fn question_rels(o: &Opts) -> Option<Vec<String>> {
 
 /// The relation names of a question's literals: each name outside parentheses that a `(` or `[` follows.
 fn heads_of(l: &str) -> Vec<String> {
+    heads(l).into_iter().map(|x| x.0).collect()
+}
+
+/// The same, each with the book it is asked in, where that is named.
+fn heads(l: &str) -> Vec<(String, Option<String>)> {
     let (b, mut out, mut depth, mut i) = (l.as_bytes(), Vec::new(), 0i32, 0);
     while i < b.len() {
         match b[i] {
@@ -1022,7 +1027,9 @@ fn heads_of(l: &str) -> Vec<String> {
             c if depth == 0 && c.is_ascii_lowercase() && (i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_' || b[i - 1] == b'$')) => {
                 let at = i;
                 while i + 1 < b.len() && (b[i + 1].is_ascii_alphanumeric() || b[i + 1] == b'_') { i += 1; }
-                if matches!(b.get(i + 1), Some(b'(' | b'[')) { out.push(l[at..=i].to_string()); }
+                let book = l[i + 1..].strip_prefix('[').and_then(|r| r.split_once(']')).map(|(k, _)| k.trim())
+                    .filter(|k| k.starts_with(|c: char| c.is_ascii_lowercase()) && k.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_'));
+                if matches!(b.get(i + 1), Some(b'(' | b'[')) { out.push((l[at..=i].to_string(), book.map(str::to_string))); }
             }
             _ => {}
         }
@@ -1032,7 +1039,9 @@ fn heads_of(l: &str) -> Vec<String> {
 }
 
 fn asks_text(rels: &[String]) -> String {
-    rels.iter().map(|r| format!("asks({r}).\n")).collect()
+    let mut names: Vec<&str> = rels.iter().map(|r| r.split('[').next().unwrap_or(r)).collect();
+    names.dedup();
+    names.iter().map(|r| format!("asks({r}).\n")).collect()
 }
 
 /// The relations a world asks.
@@ -1047,7 +1056,7 @@ fn asked(s: &mut Session) -> Vec<String> {
 fn grow_cone(o: &Opts, s: &mut Session) -> bool {
     let Some(rels) = question_rels(o) else { return false };
     let had = asked(s);
-    let more: Vec<String> = rels.into_iter().filter(|r| !had.contains(r)).collect();
+    let more: Vec<String> = rels.into_iter().filter(|r| !had.iter().any(|h| Some(h.as_str()) == r.split('[').next())).collect();
     if had.is_empty() || more.is_empty() { return false; }
     let asks = asks_text(&more);
     if let Err(e) = s.assert_delta(&asks) { fail(o.json, USAGE, &e); }
@@ -2167,11 +2176,7 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     let (mut args, clock) = world_args(o, &[if o.json { "--door-json" } else { "--door" }, "--profile-hand"]);
     // (after the world's files: boot.rofl is refused where any comes before it)
     args.extend(o.files.iter().cloned());
-    if let Some(rels) = question_rels(o) {
-        let f = rofl::tmp::at("explain-asks.rofl");
-        std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
-        args.push(f.to_string_lossy().into_owned());
-    }
+    args.extend(question_rels(o).into_iter().flatten().flat_map(|r| ["--asks".to_string(), r]));
     if o.qs.is_empty() { rofl::mesh::spill::keep_half(); }
     rofl::mesh::COSTS_ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
