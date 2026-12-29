@@ -1167,6 +1167,40 @@ fn every_scanner_names_what_it_cannot_read_and_scans_the_rest() {
     }
 }
 
+/// A file edited into one the engine refuses is refused as it is with nothing kept: the exit 2, the file and why, in the
+/// same words, and no row; where the world was kept, where it is live, and for a question of what the file does not touch.
+#[test]
+fn a_file_refused_is_refused_by_a_kept_world_too() {
+    let was = [("f.rofl", "e(a, b).\ne(b, c).\nlattice lt(K, min V).\nlt(X, 1) :- e(X, Y).\np(X, Y) :- e(X, Y).\n"), ("r.rofl", "p(Y, X) :- e(X, Y).\n"), ("d.rofl", "e(k, l).\n")];
+    let bad = [("q(X) :- e(X, Y), not e(Z, X).\n", "Z appears nowhere but inside"), ("q(X :- e(X, Y).\n", "line "), ("e(X, b).\n", "refused"), ("q(X) :- not q(X), e(X, Y).\n", "can be settled first"), ("lt(a, 3).\n", "is a lattice")];
+    let d = Dir::new("refused-kept");
+    let said = |r: &Ran| (r.code, r.out.clone(), r.err.lines().skip_while(|l| !l.contains("refused:")).map(str::to_string).collect::<Vec<_>>());
+    for (n, (text, why)) in bad.iter().enumerate() {
+        for f in ["r.rofl", "d.rofl"] {
+            for live in [false, true] {
+                was.iter().for_each(|(f, t)| d.write(f, t));
+                let cache = d.0.join(format!("c-{n}-{f}-{live}"));
+                let ask = |q: &str| rofl_in(BIN, &d, &cache, None, &["ask", q, "f.rofl", "r.rofl", "d.rofl"]);
+                assert!(ask("p(X, Y)").code == 0 && ask("e(X, Y)").code == 0);
+                if live {
+                    d.write("d.rofl", "e(k, l).\ne(m, n).\n");
+                    assert!(ask("e(X, Y)").out.contains("X = m"));
+                }
+                let good = std::fs::read_to_string(d.0.join(f)).unwrap();
+                d.write(f, &format!("{good}{text}"));
+                for q in ["e(X, Y)", "p(X, Y)"] {
+                    let (got, want) = (ask(q), fresh(&d, None, &["ask", q, "f.rofl", "r.rofl", "d.rofl"]));
+                    assert!(want.code == 2 && want.err.contains(why), "{text}: {} {}", want.code, want.err);
+                    assert!(said(&got) == said(&want), "{text} in {f}, live {live}, {q}: {} {} {}", got.code, got.out, got.err);
+                }
+                d.write(f, &good);
+                assert!(ask("e(X, Y)").code == 0, "{text} taken out of {f}");
+                rofl_in(BIN, &d, &cache, None, &["down"]);
+            }
+        }
+    }
+}
+
 /// A STRING EDITED GOES BY DELTA (w_au_string_edit_by_delta): a JS corpus scanned by domains/cs/software/code/js/scanner/cli.ts
 /// and kept; an import's specifier and a plain string edited are each a fact of that file alone, so the
 /// edit is taken by delta, and the answers are those of the world whole. The control: a fact naming no file, such as
@@ -1259,4 +1293,43 @@ fn a_kept_world_answers_and_refuses_as_docs_cli_says() {
 /// What a repeat answers on stderr: nothing, or the one line that says it came from the kept world.
 fn said_kept(err: &str) -> bool {
     err.lines().all(|l| l.starts_with("answered from the kept world")) && err.lines().count() <= 1
+}
+
+/// A question about what the asks of the world's own files leave out is refused by every world: one evaluated, one
+/// kept, one left live; the ones they hold are answered (f_ask_said_empty_for_what_the_asks_left_out).
+#[test]
+fn a_question_outside_a_worlds_own_asks_is_refused() {
+    let d = Dir::new("own-asks");
+    d.write("w.rofl", "asks(p).\nedb(e).\ne(1).\nc[walk](X) :- e(X).\nc[taint](X) :- q(X).\np(X) :- c[walk](X).\nq(X) :- e(X).\n");
+    let ask = |q: &str| rofl(&d, None, &["ask", q, "boot.rofl", "w.rofl"]);
+    let check = |how: &str| {
+        for (q, said) in [("q(X)", "'q'"), ("q(7)", "'q'"), ("c[taint](X)", "'c[taint]'"), ("c(X)", "'c'")] {
+            let r = ask(q);
+            assert!(r.code == 4 && r.out.starts_with(&format!("error: {said} is outside the asked cone")), "{how}, {q}: {} {:?} {:?}", r.code, r.out, r.err);
+        }
+        for q in ["p(X)", "e(X)", "c[walk](X)"] {
+            let r = ask(q);
+            assert!(r.code == 0 && r.out.trim() == "X = 1", "{how}, {q}: {} {:?} {:?}", r.code, r.out, r.err);
+        }
+    };
+    check("evaluated");
+    check("kept");
+    d.write("w.rofl", &(std::fs::read_to_string(d.0.join("w.rofl")).unwrap() + "e(1).\n-- read again\n"));
+    check("edited");
+}
+
+/// A point of `rofl explain --scale` holds every file it counts: one that can not be copied stops the walk by name.
+#[test]
+fn a_file_the_scale_walk_can_not_copy_stops_it() {
+    let d = Dir::new("scale-copy");
+    std::fs::create_dir_all(d.0.join("src")).unwrap();
+    d.write("src/a.js", "export function f(x) { return x }\n");
+    d.write("afile", "");
+    let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
+    d.write("my.world.rofl", &format!("edb(scan_root).\nedb(scanner).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {}\").\nscan_root(js, \"src\").\nimports(main, ast_oxc).\nfn(N) :- node[ast_oxc](N, function, _).\n", cli.display()));
+    let walk = |tmp: &str| rofl_env(BIN, &d, &d.0.join("cache"), &[("TMPDIR", d.p(tmp))], None, &["explain", "--scale", "boot.rofl", "my.world.rofl"]);
+    let whole = walk("");
+    assert!(whole.code == 0 && whole.out.contains("1 files:"), "{} {} {}", whole.code, whole.out, whole.err);
+    let r = walk("afile");
+    assert!(r.code == 2 && r.err.contains("a.js is not copied") && !r.out.contains("1 files:"), "{} {} {}", r.code, r.out, r.err);
 }

@@ -743,10 +743,12 @@ pub struct Eval {
     /// The rules that conclude `@next`: a cell one seals is reflected in the
     /// tick its conclusion arrives in, not the one it is sealed in.
     next_rules: HashSet<Sym>,
-    /// The relations `asks` reaches, when it prunes (`asks_cone`); `None` evaluates every rule.
+    /// The relations `asks` reaches, when it prunes (`asks_cone`), each book of one its own (`cone_books`); `None`
+    /// evaluates every rule.
     pub cone: Option<HashSet<Sym>>,
-    /// The relations whose rules the cone left out: a question about one is refused (`outside_cone`).
+    /// The relations whose rules the cone left out, by book too: a question about one is refused (`outside_cone`).
     pub pruned: HashSet<Sym>,
+    cone_books: Books,
     /// A rule the cone left out reads `hole`: the world's holes are those of a world whose rules read them.
     pub pruned_reads_hole: bool,
     pub cells: CellState,
@@ -1546,6 +1548,11 @@ fn staged_twice(h: &Heap, rules: &[DRule]) -> bool {
         })
 }
 
+/// How a question about `said`, the relation `rel` or a book of it that the asks leave out, is refused.
+pub fn outside_said(said: &str, rel: &str) -> String {
+    format!("'{said}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '{said}' is not the whole world's; add asks({rel}) or drop the asks")
+}
+
 impl Eval {
     pub fn new(h: Heap, store: Store, budget: i64, mode: Mode, bootstrap: bool) -> Eval {
         Eval::with_answer(h, store, budget, mode, bootstrap, None)
@@ -1620,6 +1627,7 @@ impl Eval {
             next_rules: HashSet::new(),
             cone: None,
             pruned: HashSet::new(),
+            cone_books: Books::default(),
             pruned_reads_hole: false,
             wall: WallState::default(),
             cells: CellState::default(),
@@ -1815,7 +1823,8 @@ impl Eval {
 
     /// THE RELATION CONE OF `asks(Rel)`: only the rules whose heads reach an asked relation are activated,
     /// backwards through every premise (positive, negated, inside an aggregate) and through what a
-    /// subsumptive relation's dominance bodies read; no asks means every rule. The cone is closed under
+    /// subsumptive relation's dominance bodies read; no asks means every rule. `asks(Rel)` asks Rel in every book, and
+    /// a premise reads its own: `comes[walk]` brings no rule of `comes[taint]`. The cone is closed under
     /// what a rule can SEE of other relations without naming them as a premise, or an answer in it would
     /// differ from the whole world's: a relation an `explain_request` names is asked, and so is the rule
     /// that makes one; a rule that reads `derived_by` of a named relation reads that relation; a rule that
@@ -1847,9 +1856,10 @@ impl Eval {
         }
         // the plan's site places a lemma for `why` and a node for an answer, whatever is asked
         let (site, plan) = (self.h.intern("site"), self.h.intern("fixpointplan"));
+        let mut sites: Vec<(Sym, Sym)> = Vec::new();
         for f in self.store.rel_persp(&self.h, site, plan) {
-            if let Some(rel) = self.store.args(f).first().and_then(|t| t.as_atom()) {
-                cone.insert(rel);
+            if let [rel, book] = self.store.args(f)[..] {
+                sites.extend(rel.as_atom().zip(book.as_atom()));
             }
         }
         let (req, main) = (self.v.explain_request, self.v.main);
@@ -1881,21 +1891,25 @@ impl Eval {
         let kernel = self.kernel_heads();
         let whole = |rel: Sym| self.lat.is_cell(rel) || self.lat.algebra(rel).sub.is_some() || self.lat.subs().any(|(_, x)| x.reads.contains(&rel));
         self.books = Books::of(kept, &mut self.h, &self.v, &whole);
+        let whole = |rel: Sym| self.lat.algebra(rel).sub.is_some() || self.lat.subs().any(|(_, x)| x.reads.contains(&rel));
+        self.cone_books = Books::of(kept, &mut self.h, &self.v, &whole);
+        let books = &self.cone_books;
+        let mut cone: HashSet<Sym> = cone.into_iter().flat_map(|rel| books.all(rel)).chain(sites.iter().flat_map(|&(rel, book)| brk!("asks_by_name" => books.all(rel); books.of_book(rel, book, &self.h)))).collect();
         cone.extend(self.refusal_heads(kept));
         loop {
             let n = cone.len();
             for r in kept {
                 let head = r.clause.head.rel;
-                if !cone.contains(&head) && !kernel.contains(&head) {
+                if !kernel.contains(&head) && !books.met(&r.clause.head).iter().any(|n| cone.contains(n)) {
                     continue;
                 }
                 if head == self.v.explain_request {
                     match r.clause.head.args.get(1).map(|t| t.kind()) {
                         Some(TermK::Atom(rel)) => {
-                            cone.insert(rel);
+                            cone.extend(books.all(rel));
                         }
                         Some(TermK::Func(i)) => {
-                            cone.insert(self.h.fname(i));
+                            cone.extend(books.all(self.h.fname(i)));
                         }
                         _ => return self.whole_world(r.id, self.v.explain_request),
                     }
@@ -1904,7 +1918,7 @@ impl Eval {
                     brk!("asks_negation_cut" => !matches!(_b, BodyElem::Neg(_)); true) && brk!("asks_aggregate_cut" => !matches!(_b, BodyElem::Agg(_)); true)
                 });
                 for l in reads.flat_map(|b| b.lits_deep()) {
-                    cone.insert(l.rel);
+                    cone.extend(books.met(l));
                     if l.rel == self.v.derived_by && brk!("asks_derived_by_plain" => false; true) {
                         let named = match l.args.first().map(|t| t.kind()) {
                             Some(TermK::Func(i)) if self.h.fname(i) == self.v.s_fact => self.h.fargs(i).first().and_then(|t| t.as_atom()),
@@ -1912,7 +1926,7 @@ impl Eval {
                         };
                         match named {
                             Some(rel) => {
-                                cone.insert(rel);
+                                cone.extend(books.all(rel));
                             }
                             None if brk!("asks_derived_by_unnamed" => false; true) => return self.whole_world(r.id, self.v.derived_by),
                             None => {}
@@ -1938,7 +1952,7 @@ impl Eval {
     /// the cone that rules conclude, said in the diagnostics, as those rules do not run.
     fn unjudged_outside(&mut self, cone: &HashSet<Sym>, kept: &[ERule]) {
         let mut out: Vec<&str> = self.ds.functions.iter().map(|f| f.rel).chain(self.ds.trees.iter().map(|t| t.rel))
-            .filter(|r| !cone.contains(r) && kept.iter().any(|k| k.clause.head.rel == *r)).map(|r| self.h.name(r)).collect();
+            .filter(|r| !self.cone_books.all(*r).iter().any(|n| cone.contains(n)) && kept.iter().any(|k| k.clause.head.rel == *r)).map(|r| self.h.name(r)).collect();
         if out.is_empty() {
             return;
         }
@@ -1986,15 +2000,15 @@ impl Eval {
                 || (demand.contains(&head) && (has_agg || lits.iter().any(|l| self.lat.is_cell(l.rel))))
                 || (self.well_founded && (has_agg || demand.contains(&head)));
             if refusable {
-                out.push(head);
+                out.extend(self.cone_books.met(&r.clause.head));
             }
         }
         if self.mode == Mode::Rounds {
             let (lats, dom_edges) = self.lattice_edges();
             let peel = peel_rounds(kept, v, &self.books, &lats, &dom_edges, &HashSet::new());
             if peel.stalled {
-                let heads: HashSet<Sym> = kept.iter().map(|r| r.clause.head.rel).collect();
-                out.extend(peel.stuck.iter().map(|s| self.books.rel(*s)).filter(|s| heads.contains(s)));
+                let heads: HashSet<Sym> = kept.iter().flat_map(|r| self.cone_books.met(&r.clause.head)).collect();
+                out.extend(peel.stuck.iter().flat_map(|s| self.cone_books.all(*s)).filter(|s| heads.contains(s)));
             }
         }
         out
@@ -2005,17 +2019,44 @@ impl Eval {
         (self.lat.cell_rels().collect(), self.lat.subs().flat_map(|(p, x)| x.reads.iter().map(move |b| (p, *b))).collect())
     }
 
+    /// What the cone left out the rules of: a relation by its name, or `rel/book` of one whose other books it holds.
+    pub fn left_out(&self) -> HashSet<String> {
+        self.pruned.iter().map(|n| {
+            let rel = self.cone_books.rel(*n);
+            let whole = self.cone_books.all(rel).iter().all(|n| *n == rel || self.pruned.contains(n));
+            if whole { self.h.name(rel).to_string() } else { self.h.name(*n).replace('[', "/").replace(']', "") }
+        }).collect()
+    }
+
+    /// Whether the cone left out the rules of a book of `rel`.
+    pub fn left_out_of(&self, rel: Sym) -> bool {
+        self.cone_books.all(rel).iter().any(|n| self.pruned.contains(n))
+    }
+
     /// THE REFUSAL OF A QUESTION THE CONE CANNOT ANSWER: a relation whose rules it left out, or one the kernel writes
     /// of every rule's evaluation, holds in a world with asks only what the cone's rules made of it.
-    pub fn outside_cone(&self, rel: Sym) -> Option<String> {
+    pub fn outside_cone(&self, rel: Sym, persp: Term, arity: usize) -> Option<String> {
         self.cone.as_ref()?;
         let v = &self.v;
+        let lit = Lit { rel, persp, persp_explicit: true, args: vec![persp; arity], temporal: Temporal::Now };
+        let out = |n: &Sym| self.pruned.contains(n);
+        let all = self.cone_books.all(rel);
+        // (a book or an arity no rule writes is asked of the whole relation)
+        let (met, any) = match self.cone_books.met(&lit) {
+            m if m == [rel] => (all.clone(), true),
+            m => (m, false),
+        };
         let kernel = [v.agg_cell, v.agg_member, v.agg_member_prem, v.agg_sealed, v.lattice_member, v.lattice_member_prem, v.dominated_by, v.shrug, v.unknown, v.hole, v.derived_by];
-        if !self.pruned.contains(&rel) && !kernel.contains(&rel) {
+        if !met.iter().any(out) && !kernel.contains(&rel) {
             return None;
         }
         let n = self.h.name(rel);
-        Some(format!("'{n}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '{n}' is not the whole world's; add asks({n}) or drop the asks"))
+        // (the book is said where another of the relation's is in the cone)
+        let said = match persp.as_atom().filter(|_| !any && all.iter().any(|n| *n != rel && !out(n))) {
+            Some(b) => format!("{n}[{}]", self.h.name(b)),
+            None => n.to_string(),
+        };
+        Some(outside_said(&said, n))
     }
 
     fn whole_world(&mut self, rule: Sym, rel: Sym) -> Option<HashSet<Sym>> {
@@ -2280,8 +2321,9 @@ impl Eval {
         }
         if let Some(cone) = &self.cone {
             let kernel = self.kernel_heads();
-            let (runs, out): (Vec<ERule>, Vec<ERule>) = kept.into_iter().partition(|r| cone.contains(&r.clause.head.rel) || kernel.contains(&r.clause.head.rel));
-            self.pruned = out.iter().map(|r| r.clause.head.rel).collect();
+            let books = &self.cone_books;
+            let (runs, out): (Vec<ERule>, Vec<ERule>) = kept.into_iter().partition(|r| kernel.contains(&r.clause.head.rel) || books.met(&r.clause.head).iter().any(|n| cone.contains(n)));
+            self.pruned = out.iter().flat_map(|r| books.met(&r.clause.head)).collect();
             let hole = self.v.hole;
             self.pruned_reads_hole = out.iter().any(|r| r.clause.body.iter().any(|b| matches!(b, BodyElem::Pos(l) | BodyElem::Neg(l) if l.rel == hole)));
             kept = runs;

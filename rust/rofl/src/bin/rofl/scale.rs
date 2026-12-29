@@ -175,6 +175,12 @@ impl Drop for Live {
     }
 }
 
+/// `f` copied to `to`, its folder made.
+fn copy(f: &Path, to: &Path) -> std::io::Result<()> {
+    to.parent().map_or(Ok(()), std::fs::create_dir_all)?;
+    std::fs::copy(f, to).map(|_| ())
+}
+
 /// Each source file scanned alone, the configuration beside it, into a file of facts of its own: in a folder kept
 /// by the scanned folder's path, so that the scanner's storeroom answers a file not changed since.
 fn scan_alone(scans: &[(String, String, PathBuf)], config: &[(usize, PathBuf)], code: &[(usize, PathBuf)]) -> Option<Vec<PathBuf>> {
@@ -192,13 +198,14 @@ fn scan_alone(scans: &[(String, String, PathBuf)], config: &[(usize, PathBuf)], 
                 let mut h = std::collections::hash_map::DefaultHasher::new();
                 std::hash::Hash::hash(&(root, rel), &mut h);
                 let at = dir.join(format!("{:016x}", std::hash::Hasher::finish(&h)));
-                for c in config.iter().filter(|c| c.0 == *k).map(|c| &c.1).chain([f]) {
+                // (a file not copied is no scan of it: the point is then explained afresh, which says why)
+                let copied = config.iter().filter(|c| c.0 == *k).map(|c| &c.1).chain([f]).all(|c| {
                     let to = at.join(c.strip_prefix(root).unwrap_or(c));
-                    let _ = std::fs::create_dir_all(to.parent().unwrap_or(&at));
                     // (a copy the same as the file keeps its time, and the storeroom's stamp holds)
-                    if std::fs::read(&to).ok() != std::fs::read(c).ok() {
-                        let _ = std::fs::copy(c, &to);
-                    }
+                    std::fs::read(c).is_ok_and(|t| std::fs::read(&to).is_ok_and(|was| was == t)) || copy(c, &to).is_ok()
+                });
+                if !copied {
+                    continue;
                 }
                 let facts = at.with_extension("rofl");
                 if let Ok(text) = rofl::session::scan_text(cmd, &at) {
@@ -240,8 +247,11 @@ impl Slicer<'_> {
         let roots: Vec<(String, PathBuf)> = self.scans.iter().enumerate().map(|(k, s)| (s.0.clone(), dir.join(k.to_string()))).collect();
         for (k, f) in files.iter().chain(self.config) {
             let to = roots[*k].1.join(f.strip_prefix(&self.scans[*k].2).unwrap_or(f));
-            let _ = std::fs::create_dir_all(to.parent().unwrap_or(&dir));
-            let _ = std::fs::copy(f, &to);
+            if let Err(e) = copy(f, &to) {
+                let _ = std::fs::remove_dir_all(&self.tmp);
+                eprintln!("rofl explain --scale: {} is not copied, and a point without it would measure fewer files than it says: {e}", f.display());
+                std::process::exit(load::FILE_REFUSED);
+            }
         }
         for (_, r) in &roots {
             let _ = std::fs::create_dir_all(r);
