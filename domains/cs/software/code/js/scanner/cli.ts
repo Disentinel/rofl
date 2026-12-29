@@ -61,7 +61,10 @@ let tracked: Set<string> | undefined;
 const taken: string[] = [], leftOut: string[] = [];
 function walk(root: string, dir: string, out: string[], skip: ((rel: string, name: string) => boolean)[], manifests: string[] = [], own?: Set<string>): void {
   if (own) taken.push(dir);
-  for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+  let there: fs.Dirent[];
+  // (a folder that cannot be read: oxc_scan names it among the refused)
+  try { there = fs.readdirSync(path.join(root, dir), { withFileTypes: true }); } catch (e) { if (dir) return; console.error(`rofl scan: ${(e as Error).message}`); process.exit(1); }
+  for (const e of there.sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const rel = dir ? `${dir}/${e.name}` : e.name;
     if (skip.some((g) => g(rel, e.name))) continue;
     if (e.isDirectory()) {
@@ -120,7 +123,7 @@ if (rust >= 0) {
   const from = path.relative(process.cwd(), path.resolve(argv[0])).replaceAll(path.sep, '/');
   if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
   const ran = spawnSync(tree, [argv[0], argv[1] ?? (from ? `${from}/` : ''), ...(out ? ['--out', out] : [])], { stdio: 'inherit' });
-  if (out && ran.status === 0) {
+  if (out && (ran.status === 0 || ran.status === 2)) {
     const text = fs.readFileSync(out, 'utf8');
     console.error(`${text.match(/^file\[ast_rs\]/gm)?.length ?? 0} files, ${text.split('\n').length - 1} facts -> ${out}`);
     askFirst(out, projectWorld(out, 'rust'), argv[0], 'rust');
@@ -194,8 +197,10 @@ await put(toColumns(host));
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);
-const world = out && code === 0 ? projectWorld(out, 'js') : undefined;
-if (out && code === 0) askFirst(out, world, root, 'js');
+// (2: what was refused is named, the rest is there)
+const whole = code === 0 || code === 2;
+const world = out && whole ? projectWorld(out, 'js') : undefined;
+if (out && whole) askFirst(out, world, root, 'js');
 process.exitCode = code;
 
 /** Facts written into a folder named `.rofl` are the project's world: `.rofl/world.rofl` loads them with @js, and

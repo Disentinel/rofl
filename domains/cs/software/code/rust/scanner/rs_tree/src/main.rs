@@ -7,6 +7,9 @@
 //   rs_tree DIR --skip GLOB   without the paths the glob names (`skipped`, ../../../graph/scanner/skip.rs)
 //   rs_tree DIR PREFIX        the files are named PREFIX + their path under DIR (`rust/rofl/` for the engine)
 //
+// A file or a folder that cannot be read is named on stderr and in a line `-- refused: PATH: why` of the output, the rest is
+// scanned, and the exit code is 2.
+//
 //   node[ast_rs](Id, Kind, File)                 one per named node of the grammar; comments are left out
 //   line[ast_rs](Id, Line)                       the line it starts on
 //   last[ast_rs](Id, Line)                       the line it ends on, when that is another line
@@ -414,7 +417,7 @@ impl Sources {
         let Some(dir) = self.packages[p].dir.clone().filter(|_| !self.read.contains(&p)) else { return };
         let texts = self.unread.remove(&p).unwrap_or_else(|| {
             let mut files = Vec::new();
-            walk(&dir, "", &[], &mut files, &mut Vec::new());
+            walk(&dir, "", &[], &mut files, &mut Vec::new(), &mut Vec::new());
             let text = |f: String| Some((std::fs::read_to_string(dir.join(&f)).ok().filter(|t| t.contains("macro_rules!"))?, f));
             files.into_iter().filter_map(text).collect()
         });
@@ -1081,12 +1084,13 @@ fn around(n: Node) -> Option<(usize, usize)> {
     std::iter::successors(n.parent(), Node::parent).find(|p| p.kind() == "block").map(|p| (p.start_byte(), p.end_byte()))
 }
 
-fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>) {
+/// `refused`: the folders that cannot be read, each with why.
+fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>, refused: &mut Vec<(String, String)>) {
     dirs.push(rel.to_string());
-    let mut es: Vec<_> = std::fs::read_dir(dir.join(rel)).unwrap_or_else(|e| {
-        eprintln!("rs_tree: {}: {e}", dir.join(rel).display());
-        std::process::exit(2);
-    }).filter_map(|e| e.ok()).collect();
+    let mut es: Vec<_> = match std::fs::read_dir(dir.join(rel)) {
+        Ok(es) => es.filter_map(|e| e.ok()).collect(),
+        Err(e) => return refused.push((rel.to_string(), e.to_string())),
+    };
     es.sort_by_key(|e| e.file_name());
     for e in es {
         let name = e.file_name().to_string_lossy().to_string();
@@ -1096,7 +1100,7 @@ fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<String>, dirs: &
         }
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if name != "target" && !name.starts_with('.') {
-                walk(dir, &r, skip, files, dirs);
+                walk(dir, &r, skip, files, dirs, refused);
             }
         } else if name.ends_with(".rs") {
             files.push(r);
@@ -1191,8 +1195,25 @@ fn scan() {
     }
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
-    let (mut files, mut dirs) = (Vec::new(), Vec::new());
-    walk(dir, "", &skip, &mut files, &mut dirs);
+    let (mut files, mut dirs, mut refused) = (Vec::new(), Vec::new(), Vec::new());
+    walk(dir, "", &skip, &mut files, &mut dirs, &mut refused);
+    if let Some((_, why)) = refused.iter().find(|r| r.0.is_empty()) {
+        eprintln!("rs_tree: {}: {why}", dir.display());
+        std::process::exit(1);
+    }
+    // (a link to nothing, bytes that are no text)
+    let texts = each(files.len(), |i| std::fs::read_to_string(dir.join(&files[i])));
+    let (mut read, mut kept) = (Vec::new(), Vec::new());
+    for (f, text) in files.into_iter().zip(texts) {
+        match text {
+            Ok(t) => {
+                read.push(t);
+                kept.push(f);
+            }
+            Err(e) => refused.push((f, e.to_string())),
+        }
+    }
+    let files = kept;
     let manifests = packages::manifests(dir, &dirs);
     let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let mut all = String::new();
@@ -1227,17 +1248,9 @@ fn scan() {
         }
     }
     let mut sources = Sources { files: Vec::new(), macros: HashMap::new(), exported: HashSet::new(), declared: HashMap::new(), packages: packages::locked(dir), links: HashMap::new(), read: HashSet::new(), unread: HashMap::new() };
-    let read = each(files.len(), |i| {
-        let f = &files[i];
-        let text = std::fs::read_to_string(dir.join(f)).unwrap_or_else(|e| {
-            eprintln!("rs_tree: {f}: {e}");
-            std::process::exit(2);
-        });
-        let tree = parser().parse(&text, None).unwrap();
-        (text, tree)
-    });
+    let parsed = each(read.len(), |i| parser().parse(&read[i], None).unwrap());
     let mut trees = Vec::new();
-    for (i, (text, tree)) in read.into_iter().enumerate() {
+    for (i, (text, tree)) in read.into_iter().zip(parsed).enumerate() {
         let mut file = Source::new(format!("{prefix}{}", files[i]), 0, text);
         file.lib = built[i].as_ref().and_then(|(toml, _)| packages::of_library(&abs.join(&files[i]), toml, &libs));
         sources.files.push(file);
@@ -1332,9 +1345,16 @@ fn scan() {
     for w in workspaces {
         writeln!(reads, "-- reads: {}", w.display()).unwrap();
     }
+    for (f, why) in &refused {
+        writeln!(reads, "-- reads: {}\n-- refused: {prefix}{f}: {why}", abs.join(f).display()).unwrap();
+        eprintln!("{prefix}{f}: refused, it cannot be read: {why}");
+    }
     let all = reads + &all + &crates;
     match out {
         Some(o) => std::fs::write(o, all).unwrap(),
         None => print!("{all}"),
+    }
+    if !refused.is_empty() {
+        std::process::exit(2);
     }
 }
