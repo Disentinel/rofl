@@ -1108,6 +1108,65 @@ fn a_dead_link_is_refused_and_the_rest_scanned() {
     assert!(said_kept(&again.err), "{}", again.err);
 }
 
+/// Every scanner of a person's code goes on past what it cannot read: a link to nothing, a folder shut (where the user
+/// is held to it), and bytes that are no text where it needs text. Each is named on stderr and in the output, the exit is 2,
+/// and the facts are those of the folder without them; a world that scans it has them too, and says what it lacks
+/// each time it is asked.
+#[cfg(unix)]
+#[test]
+fn every_scanner_names_what_it_cannot_read_and_scans_the_rest() {
+    use std::os::unix::fs::PermissionsExt;
+    let at = root().join("domains/cs/software/code");
+    for (scanner, lib, ext, text, file) in [
+        ("js/scanner/oxc_scan", "js", "js", true, "file[ast_oxc](R, F)"),
+        ("rust/scanner/rs_tree", "rust", "rs", true, "file[ast_rs](R, F)"),
+        ("graph/scanner/ts_tree", "graph", "py", false, "file[ast_ts](R, F, L)"),
+    ] {
+        let bin = at.join(scanner).join("target/release").join(scanner.rsplit('/').next().unwrap());
+        // (as it is written now: a binary left from before would be tried in its stead)
+        let built = Command::new("cargo").args(["build", "--release", "--quiet"]).current_dir(at.join(scanner)).env_remove("CARGO_TARGET_DIR").output().unwrap();
+        assert!(built.status.success(), "{scanner}: {}", String::from_utf8_lossy(&built.stderr));
+        let d = Dir::new(&format!("unread-{lib}"));
+        let src = d.0.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        d.write(&format!("src/a.{ext}"), if ext == "py" { "def f(): pass\n" } else if ext == "rs" { "fn f() {}\n" } else { "function f() {}\n" });
+        let scan = || {
+            let o = Command::new(&bin).arg("src").current_dir(&d.0).output().unwrap();
+            let out = String::from_utf8_lossy(&o.stdout).into_owned();
+            let facts: Vec<String> = out.lines().filter(|l| !l.starts_with("-- ") && !l.starts_with("parse_error")).map(str::to_string).collect();
+            (o.status.code(), facts, out, String::from_utf8_lossy(&o.stderr).into_owned())
+        };
+        let whole = scan();
+        assert!(whole.0 == Some(0) && !whole.1.is_empty() && !whole.2.contains("-- refused: "), "{scanner}: {whole:?}");
+        std::os::unix::fs::symlink("nowhere", src.join(format!("dead.{ext}"))).unwrap();
+        let mut names = vec![format!("dead.{ext}")];
+        if text {
+            std::fs::write(src.join(format!("bytes.{ext}")), b"//\xff\n").unwrap();
+            names.push(format!("bytes.{ext}"));
+        }
+        let shut = src.join("shut");
+        std::fs::create_dir(&shut).unwrap();
+        std::fs::set_permissions(&shut, std::fs::Permissions::from_mode(0o000)).unwrap();
+        // (root reads it all the same)
+        if std::fs::read_dir(&shut).is_err() {
+            names.push("shut".into());
+        }
+        let part = scan();
+        assert!(part.0 == Some(2) && part.1 == whole.1, "{scanner}: {part:?}, wanted {whole:?}");
+        for n in &names {
+            assert!(part.3.contains(&format!("{n}: refused, it cannot be read")) && part.2.contains(&format!("-- refused: {n}: ")), "{scanner} does not name {n}: {part:?}");
+        }
+        // the world that runs the scanner itself: its facts, not a scan failed; said again from the kept world
+        d.write("w.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner({lib}, \"{}\").\nscan_request({lib}, \"src\").\n", bin.display()));
+        for time in ["computed", "kept"] {
+            let r = rofl(&d, None, &["ask", file, "boot.rofl", "w.rofl"]);
+            assert!(r.code == 0 && r.out.contains(&format!("a.{ext}")) && names.iter().all(|n| r.err.contains(&format!("{n}: "))) && r.err.contains("not scanned under"), "{scanner}, {time}: {} {} {}", r.code, r.out, r.err);
+            assert!(r.err.contains("answered from the kept world") == (time == "kept"), "{scanner}, {time}: {}", r.err);
+        }
+        std::fs::set_permissions(&shut, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
 /// A STRING EDITED GOES BY DELTA (w_au_string_edit_by_delta): a JS corpus scanned by domains/cs/software/code/js/scanner/cli.ts
 /// and kept; an import's specifier and a plain string edited are each a fact of that file alone, so the
 /// edit is taken by delta, and the answers are those of the world whole. The control: a fact naming no file, such as

@@ -2612,7 +2612,9 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
     if let Some(f) = feed {
         let _ = f.join();
     }
-    if !o.status.success() {
+    // (a scanner that could not read a part of what it was asked names it and gives the rest)
+    let given = o.status.success() || o.status.code() == Some(2) && !refused(&String::from_utf8_lossy(&o.stdout)).is_empty();
+    if !given {
         let err = String::from_utf8_lossy(&o.stderr);
         let how = o.status.code().map_or_else(|| "was killed".to_string(), |c| format!("exited {c}"));
         return Err(format!("{cmd} {how}: {}", err.lines().last().unwrap_or("")));
@@ -2624,12 +2626,28 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
     Ok(out)
 }
 
+/// The line by which a scanner names a file or a folder it left out, with why.
+const REFUSED: &str = "-- refused: ";
+
+/// What the scan that wrote `out` left out, each with why.
+pub fn refused(out: &str) -> Vec<String> {
+    out.lines().filter_map(|l| l.strip_prefix(REFUSED)).map(str::to_string).collect()
+}
+
+/// What a scan of `path` left out, said on stderr.
+pub fn say_refused(path: &str, refused: &[String]) {
+    if !refused.is_empty() {
+        eprintln!("not scanned under {path}, so the answers know nothing of it: {}", few(refused, "; "));
+    }
+}
+
 /// What one scan brings, its `scan_done` or `scan_failed` row last, and what it read.
 fn scan_rec(kind: &str, path: &str, text: &str, cmd: Option<String>, ran: Result<String, String>) -> crate::engine::ScanRec {
     let q = |s: &str| format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""));
     let read = ran.as_ref().map_or(Vec::new(), |out| out.lines().filter_map(|l| l.strip_prefix("-- reads: ")).map(scan_path).collect());
     let unit = match ran {
         Ok(out) => {
+            say_refused(path, &refused(&out));
             let n = crate::rofl_parse::scanned_facts(&out);
             format!("{out}\nscan_done({kind}, {path}, {n}).\n")
         }
