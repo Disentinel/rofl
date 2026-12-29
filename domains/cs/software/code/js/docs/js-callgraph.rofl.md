@@ -759,6 +759,19 @@ In the code:
 |---|---|---|---|
 | `defined` | `code` | `span` | `tree` |
 
+> (code at the top of a file is in no function: its module is said to be the user, not the first line of the file)
+
+<a id="module_at"></a>`module_at`(R, File, 1, `module`, 1) if [`program`](#program)(R, File).
+
+`whole` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 |
+|---|---|---|---|
+| `callers` | `code` | `module_at` | `code` |
+| `uses` | `code` | `module_at` | `code` |
+| `callers_unsure` | `code` | `module_at` | `code` |
+| `callers_all` | `code` | `module_at` | `code` |
+
 <a id="passes_function"></a>A call passes the function F named Name at an index I if all of:
   - it [passes](js-dataflow.rofl.md#arg_at) a node X at I;
   - X [holds the node](js-dataflow.rofl.md#node_of) F;

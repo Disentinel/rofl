@@ -7297,6 +7297,28 @@ A node may be as `open` `open` if [`default_object`](#default_object)(it, someth
   - [`default_value`](#default_value)(X, Target);
   - a node E [is read at the top of](#top_read) Local and File.
 
+> `export { default as env } from './environment'`: the name of a barrel is the other module's default, through barrels of barrels
+
+`default_import`(E, X) if all of:
+  - Local [imports](#imports_name) Name at a site D in File;
+  - D [means the file](js-modules.rofl.md#module_target) Target;
+  - [`default_named`](#default_named)(X, Name, Target);
+  - a node E [is read at the top of](#top_read) Local and File.
+
+In the code:
+
+<a id="default_named"></a>`default_named`(X, Ext, File) either:
+
+1. if File [reexports](js-modules.rofl.md#reexport_offers) "default" of a file T as Ext and [`default_value`](#default_value)(X, T);
+2. if File [reexports](js-modules.rofl.md#reexport_offers) Int of a file T as Ext and [`default_named`](#default_named)(X, Int, T);
+3. if all of:
+   - a node E [is a reexport site](js-modules.rofl.md#reexport_site) of `reexport_all`;
+   - [`at`](#at)(E, File, something);
+   - E [means the file](js-modules.rofl.md#module_target) T;
+   - [`default_named`](#default_named)(X, Ext, T).
+
+In the flow:
+
 A node may be as `open` `open` if all of:
   - Local [imports](#imports_name) Name at a site D in File;
   - D [means the file](js-modules.rofl.md#module_target) Target;

@@ -18,6 +18,7 @@ import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hostFacts, manifestFacts } from './host_facts.ts';
+import { gitIgnores } from './git_ignores.ts';
 import { oxcScan, rsTree, askBehind } from './oxc_bin.ts';
 import { inherit } from './oxc_inherit.ts';
 import { COLUMNS, toColumns, countRows, blocks, blockOf, fileOf } from './columns.ts';
@@ -25,6 +26,8 @@ import { columnFacts } from '../../../../../../src/parser.ts';
 
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
 const NOT_CODE = /\.d\.[mc]?ts$|\.min\.js$/;
+/** Code that is a component's: its script stands inside a markup oxc does not read. */
+const COMPONENT = /\.(svelte|vue|astro)$/;
 
 /** Minified in all but name: most of its text stands on lines past 500 characters, and is code, not one long string. A
  * file that cannot be read (a link to nothing) is not: oxc_scan names it among the refused. */
@@ -57,23 +60,34 @@ function packages(dir: string): number {
   return there.reduce((n, e) => n + (e.name.startsWith('@') && fs.existsSync(path.join(dir, e.name)) ? packages(path.join(dir, e.name)) : 1), 0);
 }
 
-let tracked: Set<string> | undefined;
-const taken: string[] = [], leftOut: string[] = [];
+/** The files of code under a folder git ignores. */
+function codeUnder(dir: string): number {
+  let there: fs.Dirent[];
+  try { there = fs.readdirSync(dir, { withFileTypes: true }); } catch { return 0; }
+  return there.reduce((n, e) => n + (e.isDirectory() ? (e.name === 'node_modules' || e.name.startsWith('.') ? 0 : codeUnder(path.join(dir, e.name))) : Number(CODE.test(e.name) && !NOT_CODE.test(e.name))), 0);
+}
+
+let tracked: Set<string> | undefined, unread: Set<string> = new Set();
+const dirs: string[] = [], taken: string[] = [], leftOut: string[] = [], refused: [string, string][] = [], ignored: [string, number][] = [];
+const others = new Map<string, number>();
+const other = (what: string) => { others.set(what, (others.get(what) ?? 0) + 1); };
 function walk(root: string, dir: string, out: string[], skip: ((rel: string, name: string) => boolean)[], manifests: string[] = [], own?: Set<string>): void {
   if (own) taken.push(dir);
   let there: fs.Dirent[];
-  // (a folder that cannot be read: oxc_scan names it among the refused)
-  try { there = fs.readdirSync(path.join(root, dir), { withFileTypes: true }); } catch (e) { if (dir) return; console.error(`rofl scan: ${(e as Error).message}`); process.exit(1); }
+  dirs.push(dir);
+  try { there = fs.readdirSync(path.join(root, dir), { withFileTypes: true }); } catch (e) { if (dir) { refused.push([dir, `refused, it cannot be read: ${(e as Error).message}`]); return; } console.error(`rofl scan: ${(e as Error).message}`); process.exit(1); }
   for (const e of there.sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const rel = dir ? `${dir}/${e.name}` : e.name;
     if (skip.some((g) => g(rel, e.name))) continue;
     if (e.isDirectory()) {
       if (e.name.startsWith('.')) continue;
+      if (e.name !== 'node_modules' && unread.has(`${rel}/`)) { const n = codeUnder(path.join(root, rel)); if (n > 0) ignored.push([rel, n]); continue; }
       if (e.name !== 'node_modules' || own) { if (!own || [...own].some((f) => f.startsWith(`${rel}/`))) walk(root, rel, out, skip, manifests, own); continue; }
       const mine = new Set([...(tracked ??= ownPackages(root))].filter((f) => f.startsWith(`${rel}/`)));
       if (mine.size > 0) walk(root, rel, out, skip, manifests, mine); else leftOut.push(rel);
     } else if (own && !own.has(rel)) continue;
-    else if (CODE.test(e.name) && !NOT_CODE.test(e.name)) out.push(rel);
+    else if (CODE.test(e.name)) { if (NOT_CODE.test(e.name)) other(e.name.endsWith('.js') ? '.min.js' : '.d.ts'); else if (unread.has(rel)) ignored.push([rel, 1]); else out.push(rel); }
+    else if (COMPONENT.test(e.name)) { if (!unread.has(rel)) other(path.extname(e.name)); }
     else if (MANIFEST.test(e.name)) manifests.push(rel);
   }
 }
@@ -95,7 +109,7 @@ function scanner(): string {
 
 const argv = process.argv.slice(2);
 const USAGE = `usage: rofl scan DIR [FILE] [--out OUT] [--skip GLOB]...
-  the facts of the JS/TS files under DIR (dot-directories, .d.ts, minified files and a node_modules git does not track left out) for @js;
+  the facts of the JS/TS files under DIR (dot-directories, .d.ts, minified files, a node_modules git does not track and what git ignores left out) for @js;
   then \`rofl ask 'calls[code](A, B)' @js OUT\`. FILE, a path under DIR: only it is parsed; --skip GLOB leaves the files it matches out (tests, generated code).
 usage: rofl scan DIR --out OUT @rust
   the facts of the .rs files under DIR (target/ left out) for @rust; then \`rofl ask 'callers[rust]("f", Site, Caller)' @rust OUT\`.
@@ -122,18 +136,25 @@ if (rust >= 0) {
   if (skips.length) { console.error('rofl scan ... @rust reads every .rs file under DIR but target/: it takes no --skip'); process.exit(1); }
   const from = path.relative(process.cwd(), path.resolve(argv[0])).replaceAll(path.sep, '/');
   if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
+  const began = new Date();
   const ran = spawnSync(tree, [argv[0], argv[1] ?? (from ? `${from}/` : ''), ...(out ? ['--out', out] : [])], { stdio: 'inherit' });
   if (out && (ran.status === 0 || ran.status === 2)) {
     const text = fs.readFileSync(out, 'utf8');
     console.error(`${text.match(/^file\[ast_rs\]/gm)?.length ?? 0} files, ${text.split('\n').length - 1} facts -> ${out}`);
-    const world = projectWorld(out, 'rust');
-    askFirst(out, world, argv[0], 'rust');
-    if (world) askBehind(world, 'callers[rust]("", Site, Caller)');
+    const world = projectWorld(out, 'rust'), again = process.env.ROFL_SCAN_STALE !== undefined;
+    if (argv[1] === undefined) {
+      const top = fs.realpathSync(argv[0]), first = text.indexOf('\n') + 1;
+      fs.writeFileSync(out, `${text.slice(0, first)}-- scan: ${JSON.stringify({ root: top, cwd: process.cwd(), args: [top, '@rust'] })}\n${text.slice(first)}`);
+      fs.utimesSync(out, began, began);
+    }
+    if (!again) askFirst(out, world, argv[0], 'rust');
+    if (world && !again) askBehind(world, 'callers[rust]("", Site, Caller)', text.split('\n').length);
   }
   process.exit(ran.status ?? 1);
 }
 const [root, one] = argv;
 const listed: string[] = [], manifests: string[] = [];
+if (fs.existsSync(root)) unread = gitIgnores(root);
 walk(root, '', listed, skips.map(glob), manifests);
 const packed = new Set(one === undefined ? listed.filter((f) => minified(path.join(root, f))) : []);
 const files = listed.filter((f) => !packed.has(f));
@@ -142,6 +163,10 @@ if (one === undefined && leftOut.length > 0) {
   const n = leftOut.map((d) => packages(path.join(root, d)));
   console.error(`${n.reduce((a, b) => a + b, 0)} installed packages left out, git tracks none of them: ${leftOut.slice(0, 5).map((d, i) => `${d} (${n[i]})`).join(', ')}${leftOut.length > 5 ? ', …' : ''}`);
 }
+if (one === undefined && ignored.length > 0) {
+  console.error(`${ignored.reduce((n, [, k]) => n + k, 0)} files of code left out, git ignores them: ${ignored.slice(0, 5).map(([d, n]) => (n > 1 ? `${d} (${n})` : d)).join(', ')}${ignored.length > 5 ? ', …' : ''} (\`rofl scan\` of such a folder by its name reads it)`);
+}
+if (one === undefined && others.size > 0) console.error(`not read, so no answer but the text \`callers\` closes with knows of them: ${[...others].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ')}`);
 if (packed.size > 0) console.error(`${packed.size} files left out as minified, as .min.js is (their source is asked instead): ${[...packed].slice(0, 5).join(', ')}${packed.size > 5 ? `, … (\`rofl scan DIR FILE\` reads one)` : ''}`);
 // a directory inside a package (`rofl scan src`) is resolved by that package: the nearest manifest of each kind above it
 for (const names of [['package.json'], ['tsconfig.json', 'jsconfig.json']]) {
@@ -154,15 +179,20 @@ for (const names of [['package.json'], ['tsconfig.json', 'jsconfig.json']]) {
 }
 const bin = scanner();
 if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
-const sink = out ? fs.createWriteStream(out) : process.stdout;
+// (written beside and put in place whole: a question asked meanwhile reads the scan before; its time is the one this scan
+// began at, so that a file saved while it ran is newer than it, npm/fresh.ts)
+const began = new Date(), part = `${out}.${process.pid}.part`;
+const sink = out ? fs.createWriteStream(part) : process.stdout;
 const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.write(text)) done(); else sink.once('drain', () => done()); });
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
 // scanner's own code, so that a scanner changed is a scan stale
 await put(`${COLUMNS}\n`);
 // (the directory the files are named from: the engine says a place by the path from where the question is asked)
 await put(`-- root: ${fs.realpathSync(root)}\n`);
+// (how it was run, for the question asked after an edit)
+if (one === undefined) await put(`-- scan: ${JSON.stringify({ root: fs.realpathSync(root), cwd: process.cwd(), args: [fs.realpathSync(root), ...skips.flatMap((g) => ['--skip', g])] })}\n`);
 const own = [bin, ...sources(fileURLToPath(import.meta.url))];
-await put([...own, ...manifests.map((m) => path.resolve(root, m)), ...taken.map((d) => path.join(fs.realpathSync(root), d))].map((f) => `-- reads: ${f}\n`).join(''));
+await put([...own, ...manifests.map((m) => path.resolve(root, m)), ...dirs.map((d) => path.join(fs.realpathSync(root), d))].map((f) => `-- reads: ${f}\n`).join(''));
 
 // the column form (docs/cli.md, Model libraries); a file whose facts are not those of the previous scan takes its ids
 const prev = process.env.ROFL_SCAN_PREVIOUS;
@@ -176,13 +206,13 @@ const stale = process.env.ROFL_SCAN_STALE === undefined ? undefined : new Set(pr
 const at0 = fs.realpathSync(root);
 const holds = (f: string) => told.has(f) && !stale!.has(path.join(at0, f));
 const kept = one === undefined && stale && !own.some((f) => stale.has(f)) ? files.filter(holds) : [];
-const parse = one !== undefined ? [one] : kept.length === 0 ? (packed.size === 0 && taken.length === 0 ? [] : files) : files.filter((f) => !holds(f));
-// (named no file, oxc_scan parses them all)
-if (kept.length > 0 && parse.length === 0) parse.push(kept.pop()!);
+const parse = one !== undefined ? [one] : kept.length === 0 ? files : files.filter((f) => !holds(f));
 let facts = 0;
 const count = countRows((n) => { facts += n; });
 await put(kept.map((f) => `-- reads: ${path.join(at0, f)}\n`).join(''));
-const child = spawn(bin, ['--no-start', '--columns', ...(files.length === 0 ? [...skips, '*'] : skips).flatMap((g) => ['--skip', g]), root, ...parse], { stdio: ['ignore', 'pipe', 'inherit'] });
+await put(refused.map(([d, why]) => `-- refused: ${d}: ${why}\n`).join(''));
+const child = spawn(bin, ['--no-start', '--columns', root, '-'], { stdio: ['pipe', 'pipe', 'inherit'] });
+child.stdin.on('error', () => {}).end(parse.join('\0'));
 const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
 const found = blocks(async (b) => {
   const old = was.get(blockOf(b));
@@ -197,23 +227,28 @@ const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p),
 const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files, (up) => path.relative(path.resolve(root, up), path.resolve(root)).replaceAll(path.sep, '/'))];
 await put(toColumns(host));
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
-const code = await exited;
+for (const [d, why] of refused) console.error(`${d}: ${why}`);
+const read = await exited, code = read === 0 && refused.length > 0 ? 2 : read, whole = code === 0 || code === 2;
+if (out && whole) { fs.utimesSync(part, began, began); fs.renameSync(part, out); } else if (out) fs.rmSync(part);
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);
 // (2: what was refused is named, the rest is there)
-const whole = code === 0 || code === 2;
 const world = out && whole ? projectWorld(out, 'js') : undefined;
-if (out && whole) askFirst(out, world, root, 'js');
-if (world) askBehind(world, 'callers[code]("", Site, Caller)');
+// (a scan made again for a question is followed by that question)
+if (out && whole && !stale) askFirst(out, world, root, 'js');
+if (world && !stale) askBehind(world, 'callers[code]("", Site, Caller)', facts + host.length);
 process.exitCode = code;
 
 /** Facts written into a folder named `.rofl` are the project's world: `.rofl/world.rofl` loads them with @js, and
+ * (with @js_checks, evaluated with the rest: 0.4 GB more of Budibase's 8.3 and no time to be seen, where asked by itself it took 83 s) and
  * `rofl ask L` with no file finds it from that folder's parent and every folder under it (docs/cli.md, *A world file*). */
 function projectWorld(file: string, lib: string): string | undefined {
   const dir = path.dirname(path.resolve(file));
   if (path.basename(dir) !== '.rofl') return undefined;
   const world = path.join(dir, 'world.rofl'), line = `loads(${JSON.stringify(path.basename(file))}).`;
   const text = fs.existsSync(world) ? fs.readFileSync(world, 'utf8') : '';
-  const uses = text.includes(`uses(${lib}).`) ? '' : `uses(${lib}).\n`;
+  // (a world an older scan wrote, with nothing of the person's own in it, gets the checks too)
+  const ours = process.env.ROFL_SCAN_STALE === undefined && text.split('\n').every((l) => /^(uses\(\w+\)\.|loads\(".*"\)\.)?$/.test(l));
+  const uses = [lib, ...(lib === 'js' && ours ? ['js_checks'] : [])].filter((l) => !text.includes(`uses(${l}).`)).map((l) => `uses(${l}).\n`).join('');
   if (uses || !text.includes(line)) fs.writeFileSync(world, `${uses}${text}${text.includes(line) ? '' : `${line}\n`}`);
   // facts are made again by a scan: git is told to leave the folder's files alone, but the world a person may write in
   const ignore = path.join(dir, '.gitignore');
@@ -231,7 +266,8 @@ function askFirst(file: string, world: string | undefined, root: string, lib: st
   const text = fs.readFileSync(guide, 'utf8'), at = text.indexOf(lib === 'rust' ? '## Paste this into a Rust' : '## Paste this into');
   const block = text.slice(at, text.indexOf('\n## ', at + 1)).split('\n').filter((l) => l.startsWith('    ')).map((l) => l.slice(4));
   const rel = path.relative(process.cwd(), path.resolve(file)) || file;
-  // a world found by itself needs no path; facts kept anywhere else are named on every question
-  const lines = block.map((l) => (world ? l : l.replace(/(rofl ask '[^']*')/, `$1 @${lib} ${rel}`)));
-  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}${skips.map((g) => ` --skip '${g}'`).join('')}`)}\n`);
+  // a world found by itself needs no path and takes an edit itself; facts kept anywhere else are named on every question
+  const again = `(After an edit: \`rofl scan DIR --out ${rel}${lib === 'rust' ? ' @rust' : ''}\`.)`;
+  const lines = block.map((l) => (world ? l : l.replace('An edited file is taken in by itself.', again).replace(/(rofl ask '[^']*')/, `$1 @${lib} ${rel}`)));
+  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}${skips.map((g) => ` --skip '${g}'`).join('')}`)}\n`);
 }

@@ -1,0 +1,33 @@
+-- js-would-catch.rofl — WHO WOULD CATCH AN ERROR A FUNCTION BEGAN TO THROW. A part of the errors (js-errors.rofl), in a file of its
+-- own: it reads only what is concluded of the code already, so `rofl ask` answers it over those rows alone
+-- (`asked_over[fixpointplan]`, below) and the kept world stays as it is, for this question and for the next.
+
+imports(error, code). imports(error, walk). imports(error, main).
+
+-- IF A FUNCTION BEGAN TO THROW: the question is a fact the asker writes, `began_to_throw[error]("f").`; each call of f (or
+-- the `await` its rejection comes out of), the handler the throw would come to from there, and what that does; `gets out`
+-- at the entry nothing above catches it in
+edb(began_to_throw).
+would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), x_try[walk](C, N).
+would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), not tried[walk](C), x_fn[walk](C, N).
+would_go[error](Fn, A, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](A, F), lands_at[walk](A, N).
+would_go[error](Fn, A, N) :- would_wait[error](Fn, T), jobs[walk](T, wait(A)), lands_at[walk](A, N).
+would_wait[error](Fn, T) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](w(T), F).
+would_wait[error](Fn, U) :- would_wait[error](Fn, T), up[walk](w(U), w(T)).
+would_go[error](Fn, C, N) :- would_go[error](Fn, C, M), up[walk](N, M).
+would_catch[error](Fn, C, H, Then) :- would_go[error](Fn, C, T), handler_at[error](T, H), goes_on[error](T, Then).
+would_catch[error](Fn, C, G, "gets out") :- would_go[error](Fn, C, G), lets_out[error](G).
+
+-- WHAT IT IS ANSWERED OVER (bin/rofl/unsaid.rs, `over`): the rows of the code the rules above read
+asked_over[fixpointplan](would_catch, error, "fn_name[code](F, Name)").
+asked_over[fixpointplan](would_catch, error, "comes[walk](C, F)").
+asked_over[fixpointplan](would_catch, error, "x_try[walk](C, N)").
+asked_over[fixpointplan](would_catch, error, "x_fn[walk](C, N)").
+asked_over[fixpointplan](would_catch, error, "tried[walk](C)").
+asked_over[fixpointplan](would_catch, error, "rejects[walk](A, F)").
+asked_over[fixpointplan](would_catch, error, "lands_at[walk](A, N)").
+asked_over[fixpointplan](would_catch, error, "jobs[walk](T, wait(A))").
+asked_over[fixpointplan](would_catch, error, "up[walk](N, M)").
+asked_over[fixpointplan](would_catch, error, "handler_at[error](T, H)").
+asked_over[fixpointplan](would_catch, error, "goes_on[error](T, Then)").
+asked_over[fixpointplan](would_catch, error, "lets_out[error](G)").

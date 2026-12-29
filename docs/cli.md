@@ -128,6 +128,9 @@ error: typo can hold nothing over these files:
     read by typo(F, A) :- resolvez(C, F), callee(C, A).  (my.rofl)
 ```
 
+What the files alone refuse is refused before the world is evaluated, and so is a `why` of a literal with a variable left
+open, with the `rofl ask --json` that gives its rows.
+
 `(empty)` then means the relation is there and holds no such row. A table your facts may leave out is declared,
 `edb(NAME).`. It is not said where a scan or an adapter of the world may bring the relation, and it does not see two
 arguments put in each other's place (src/bin/rofl/cannot.rs).
@@ -135,7 +138,8 @@ arguments put in each other's place (src/bin/rofl/cannot.rs).
 **An answer names the place of each node.** A value of a row that the world's
 plan places (`site[fixpointplan](at, tree)`: `at[tree](N, File, Line)` in the JS
 and Rust models, the one a lemma is placed by) is said by its place in the stead of its id, `V: File:Line  text`,
-under the row's other bindings; `--json` and `rofl serve` carry the id, which the next question may name:
+under the row's other bindings (a value handed to a call, in `passes`, by its own text and not its line; code outside every
+function, as `the module itself`); `--json` and `rofl serve` carry the id, which the next question may name:
 
 ```
 F = fs_mutation
@@ -268,12 +272,16 @@ embedding: what is not written in the code is not found (a comment is not yet in
 constant of the asked literal because an aggregate cannot be unfolded at a call site; `rofl ask 'does[search]("hash
 string", Rank, F)'` says the fact by itself, and `word_in[search]("hash string", Word, F, From)` which words each holds.
 
+**An answer too long to read** (over 40 000 letters of rows about code) is said by its folders: how many rows, how many of
+them in tests, the twelve folders with most, the first rows with code before tests, and `CUT` with how many are left; `--json`
+has every row (src/bin/rofl/load.rs, `table`).
+
 **A question answered over rows of the kept world.** The rules that weigh a new question against every function would
 need a world of their own, evaluated for the question's fact. A model says instead what they read of the code,
 `asked_over[fixpointplan](does, search, "sr_key[search](S, I, N, C)").`, a line for each relation: `rofl ask` writes those
 rows out of the kept world, whichever question it was evaluated for, and evaluates the file that says so alone, over them
 and the fact. Nothing of the code is evaluated, and no second world is kept. Named `asked_often` as well, its rows are ready
-behind the scan. The first search over Actual's 977 files takes 0.5 s, where it took 13.7 and kept 1.9 GB more; over
+behind the scan. `would_catch` is answered so too. The first search over Actual's 977 files takes 0.5 s, where it took 13.7 and kept 1.9 GB more; over
 excalidraw's 845 0.6 s for 30; every further one 0.3 to 0.7 s. The rows cost the common world 1.2 s of evaluation, 60 MB at
 the peak and 93 MB on disk (excalidraw: nothing measurable, 130 MB, 127 MB).
 
@@ -595,7 +603,8 @@ edge of the memory watcher says it too.
 **A long question says it is moving.** Every 15 s a question verb (`ask`, `why`,
 `whynot`, `excise`) prints on stderr `progress: 30 s, 22.9 M steps, 14.7 M in
 the last 15 s, memory 3.3 GB of the 10.0 GB it may use`: steps that still rise
-are a slow run, not a stuck one. `rofl load` and `rofl serve`, the harnesses'
+are a slow run, not a stuck one. A run that evaluates nothing itself says what it does instead: `progress: 30 s, waiting for the
+run that evaluates this world, which has run 30 s, 60.3 M steps`. `rofl scan` says beforehand how long the first answer takes. `rofl load` and `rofl serve`, the harnesses'
 entries, print none.
 
 `--kept F` with any verb names the kept world yourself, under the owner's
@@ -658,10 +667,10 @@ unless it would lose more than an eighth of its facts.
 `asked_often[fixpointplan](callers, code).`, and the first question of one evaluates the rules of them all, with what
 `rofl ask` says beside each (`NOT KNOWN`, `text:`): no later one is the first of its kind. In `@js`: `callers`, `callees`,
 `uses`, `defined`, `unused_export`, `writes_field`, `passes`, `sends`, `throw_caught`, `throw_out`, `caught_by`,
-`effect_why`, `effect_of`, `does`; in `@rust`: `callers`, `callers_unsure`, `callees`, `uses`, `defined`, `needed_by`, `needs`,
+`effect_why`, `effect_of`, `does`, `would_catch`, `config_use`; in `@rust`: `callers`, `callers_unsure`, `callees`, `uses`, `defined`, `needed_by`, `needs`,
 `crosses`. A model of your own says its own; a question of none of them evaluates only what it needs, as before. `rofl scan`
 of JS or Rust into `.rofl/` asks the first one itself, in a process it leaves behind (said on stderr with its number), and a
-run that finds another evaluating its world waits for it (`another run is evaluating this world: its rows are waited for`),
+run that finds another evaluating its world waits for it (`another run is evaluating this world: this question waits for it`, and every 15 s how far that one is),
 but for one with a `--budget` by the clock. Over the web client of Actual (977 files, 4 cores): ready 19 s after the scan,
 then each of these kinds 0.04 to 0.3 s the first time, where each took 12 to 25 s; the scan itself still ends in 1.7 s; the
 kept file 1.98 GB for 1.81. Over 3284 files of vscode the evaluation is 91 s for 77, its peak 10.8 GB for 9.4, the kept
@@ -1092,7 +1101,7 @@ leaves what it did up to then. A run's end is a line of `~/.cache/rofl/runs/runs
 nothing (`npm test` evaluates some 1 500 such worlds). A world written behind an answer is a line there too, where the
 run said `peak:` (*What a run held and took, by phase*).
 
-A layer whose news stop falling is said on stderr while it runs, once it has run 10 seconds and again each time its
+A layer whose news stop falling is said on stderr while it runs, once it has run 30 seconds and again each time its
 time doubles: the news of its last 4 rounds are no fewer than of the 4 before. What it holds is `N MB resident`, and
 once it spills `N MB in memory and N MB on disk`: the pages of the spilled files are resident too, but the system takes
 them back, so they do not count against the wall (`peak_rss_mb` and the series' `rss_mb` hold them).
@@ -2475,9 +2484,9 @@ its own input names it as its scanner: `scanner(js, "rofl scan path/to/src")`.
 
 | stage | runs on | reads | writes |
 |---|---|---|---|
-| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, a `node_modules` git does not track (how many packages, and where, is said on stderr; one it tracks, as node-red's own packages, is read), dot directories, `.d.ts`, `.min.js` and what is minified under any other name (half of the text on lines past 500 characters, and code; how many and which is said on stderr, `rofl scan DIR FILE` reads one) left out, a file that cannot be read (a link to nothing) named on stderr as refused, exit 2, and the rest scanned, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
+| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, a `node_modules` git does not track (how many packages, and where, is said on stderr; one it tracks, as node-red's own packages, is read), dot directories, `.d.ts`, `.min.js` and what is minified under any other name (half of the text on lines past 500 characters, and code; how many and which is said on stderr, `rofl scan DIR FILE` reads one) and what git ignores (`dist/` of a package built, by `git ls-files`; how many and where is said on stderr, and a folder git ignores that is named as DIR is read) left out, `.svelte`, `.vue` and `.astro` files counted on stderr as not read, a file that cannot be read (a link to nothing) named on stderr as refused, exit 2, and the rest scanned, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
 | the scanner | `domains/cs/software/code/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/js/scanner/oxc_scan/src/main.rs` |
-| the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta ; and what the manifests under the directory say about a bare specifier: `pkg_name[fs](Dir, Name)` and `pkg_target[fs](Dir, Subpath, Rank, Path)` of each `package.json` (its `exports` under every condition, else `source`, `module`, `main`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)` of each `tsconfig.json` or `jsconfig.json` (`paths` and `baseUrl`, `extends` followed), and `built_dir[fs](Dir, Name, Source)` where it builds into an `outDir` (a path into a folder that was not scanned is read in the source it is built from), so that `import x from "@acme/core"` in a monorepo, or `"@/lib/x"` by a tsconfig pattern, names the file of the corpus it means (`bare_file[code](File, Spec, Target)`, js-modules.rofl section 3c; world js_workspace) and not an outside package |
+| the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta ; and what the manifests under the directory say about a bare specifier: `pkg_name[fs](Dir, Name)` and `pkg_target[fs](Dir, Subpath, Rank, Path)` of each `package.json` (its `exports` under every condition, else `source`, `module`, `main`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)` of each `tsconfig.json` or `jsconfig.json` (`paths` and `baseUrl`, `extends` followed), and `built_dir[fs](Dir, Name, Source)` where it builds into an `outDir` (a path into a folder that was not scanned is read in the source it is built from), a package not built yet, whose targets name no file there is, is read in the file of the same path under its `src` (or in the index of its `src`, for a bundle of another name), so that `import x from "@acme/core"` in a monorepo, or `"@/lib/x"` by a tsconfig pattern, names the file of the corpus it means (`bare_file[code](File, Spec, Target)`, js-modules.rofl section 3c; world js_workspace) and not an outside package |
 | the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/js/docs/` renders each file of it in sentences). `domains/cs/software/code/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |
 
 `npm run scan` prints the facts to stdout without `--out`, names every file no
@@ -2517,7 +2526,7 @@ One question names the places where a program loses data or stands still and no 
 other end of it. A second gives what is true too and most often harmless or meant, with why it is not said first:
 
 ```
-rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl
+rofl ask 'check[check](What, At, With)' @js_checks .rofl/ts.rofl    # in a project scanned into .rofl/ no file is named: the answer is ready with the first question
 rofl ask 'check[check](What, At, With)' @rust_checks code.rofl crate.rofl
 rofl ask 'aside[check](What, At, With, Why)' @js_checks .rofl/ts.rofl
 ```
@@ -2868,10 +2877,16 @@ edit scans it whole again; a request a file is to come.
 **The project's world, found by itself.** A question that names no library and no world file (`rofl ask L`, or
 `rofl ask L mine.rofl` with rules of one's own) is asked of `.rofl/world.rofl` in the current folder or the nearest
 above it, as git finds `.git`; with none and no file named it is refused (exit 1). `rofl scan DIR --out .rofl/F`
-writes that world file (`uses(js).`, or `uses(rust).` with `@rust`, and `loads("F").`), or adds `loads("F").` to it, and a
+writes that world file (`uses(js).` and `uses(js_checks).`, or `uses(rust).` with `@rust`, and `loads("F").`), or adds `loads("F").` to it, and a
 `.gitignore` that leaves the folder's facts out of git but world.rofl, so the lines an agent is given
 name no path: a world in a dot-folder was hidden from an agent's file listing and three of eight agents said it did
 not exist (held-out bench, 2026-12-19).
+
+An edit needs no scan by hand. The scan writes at the head of its facts how it was run (`-- scan: {..}`), and a question
+verb of the npm package first looks at the times of the files and folders it read (npm/fresh.ts): where one was edited,
+came or went, those files alone are scanned and one line says so on stderr (`1 file moved since the scan
+(src/a.ts): taken in, 0.1 s`; 1.1 s over 3000 files). JS, TypeScript and Rust alike. Facts written outside `.rofl/` are a
+file of your own: that they are behind is said, with the command that scans them again.
 
 **Fewer sources: `skip(NAME, GLOB)`.** Each `skip` hands the scanner of `scan_root(NAME, ..)` the words `--skip GLOB`,
 and the scanner leaves out every path under the folder the glob names, as `.gitignore` reads one: `*` and `?` within a

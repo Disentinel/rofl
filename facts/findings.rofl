@@ -18800,3 +18800,41 @@ finding_note(f_a_set_repeats_the_rows_its_stores_hold, "A THIRD OF THE PEAK WAS 
 addressed_by(f_a_set_repeats_the_rows_its_stores_hold, "rust/rofl/src/mesh/store.rs").
 addressed_by(f_a_set_repeats_the_rows_its_stores_hold, "rust/rofl/src/mesh/eval.rs").
 addressed_by(f_a_set_repeats_the_rows_its_stores_hold, "rust/rofl/src/mesh/spill.rs").
+finding(f_an_edit_was_answered_from_the_old_text, defect).
+recorded(f_an_edit_was_answered_from_the_old_text, "2026-12-29").
+finding_note(f_an_edit_was_answered_from_the_old_text, "AFTER AN EDIT `rofl ask` OF A SCANNED PROJECT ANSWERED OF THE TEXT BEFORE IT AND PRINTED THE LINES OF THE TEXT AFTER. `rofl scan` writes .rofl/code.rofl once and the world loads it; three lines put at the top of a file of Budibase, and `callers` said `objectStore.ts:806  { followRedirects = true }: {..`, a place that calls nothing, with no word of it; a new caller was missing from the rows. The block for CLAUDE.md said to scan again `after large changes`. Now the scan writes how it was run and its file bears the time it began at, and a question first looks at the times of what was read (npm/fresh.ts): where something moved, came or went it scans those files alone, 0.1 s on a small project and 1.1 s over 3000 files, and says so in one line. Facts kept outside .rofl are a file of the person's own: they are said to be behind, with the command.").
+addressed_by(f_an_edit_was_answered_from_the_old_text, "npm/fresh.ts").
+addressed_by(f_an_edit_was_answered_from_the_old_text, "scripts/npm_check.ts").
+
+finding(f_git_grep_of_many_names_tries_each, defect).
+recorded(f_git_grep_of_many_names_tries_each, "2026-12-29").
+finding_note(f_git_grep_of_many_names_tries_each, "`unused_export`, THE QUESTION ABOUT DEAD CODE, DID NOT ANSWER IN NINE MINUTES OVER 3016 FILES. The rows were there in a second; what the text says of each name was asked of `git grep -w -F -f -` with 2000 names, which tries each name at each line (three cores for nine minutes, stopped by hand). One pass over the files git lists that looks each word up in the set of names: the whole question 1.2 s.").
+addressed_by(f_git_grep_of_many_names_tries_each, "rust/rofl/src/bin/rofl/mentions.rs").
+
+finding(f_a_settings_object_exported_as_default_was_lost, defect).
+recorded(f_a_settings_object_exported_as_default_was_lost, "2026-12-29").
+finding_note(f_a_settings_object_exported_as_default_was_lost, "`config_use` DID NOT SAY WHERE A SETTING GOES IN THE COMMONEST FORM THERE IS: `const environment = { KEY: process.env.KEY }; export default environment`, then `env.KEY` in another file. An importer reads a default object at its members alone (f_a_default_object_is_read_at_its_members), and taint asked for the object itself. In Budibase the answer about ENCRYPTION_KEY was seven lines of a loop over the object and not the one that takes the key to encrypt. Taint reads the members of a default object now, and `export { default as env } from './environment'` carries it through an index and an index of indexes. config_use and would_catch, both lines of the block for CLAUDE.md, are among the kinds asked together: 38 s -> 0.3 s for the first question about a setting.").
+addressed_by(f_a_settings_object_exported_as_default_was_lost, "domains/cs/software/code/js/rules/js-taint.rofl").
+addressed_by(f_a_settings_object_exported_as_default_was_lost, "domains/cs/software/code/js/rules/js-dataflow.rofl").
+addressed_by(f_a_settings_object_exported_as_default_was_lost, "scripts/npm_check.ts").
+
+finding(f_a_package_not_built_was_a_package_not_found, defect).
+recorded(f_a_package_not_built_was_a_package_not_found, "2026-12-29").
+finding_note(f_a_package_not_built_was_a_package_not_found, "AN IMPORT OF A PACKAGE OF THE SAME REPOSITORY WAS LOST WHERE ITS dist/ IS NOT BUILT. Its package.json names `dist/index.js`; the scan led that to the source only where the tsconfig.json beside it says `outDir` itself, and not where tsconfig.build.json says it, or a bundler builds the package. In Budibase the package pro imports backend-core so, and no import of it was followed. Where no target of a package names a file of the scan, the file of the same path under its src, or under the package, is taken, and for a bundle of another name the index of its src: only a file that is there.").
+addressed_by(f_a_package_not_built_was_a_package_not_found, "domains/cs/software/code/js/scanner/host_facts.ts").
+addressed_by(f_a_package_not_built_was_a_package_not_found, "scripts/npm_check.ts").
+
+finding(f_a_question_that_could_not_be_answered_was_computed_first, defect).
+recorded(f_a_question_that_could_not_be_answered_was_computed_first, "2026-12-29").
+finding_note(f_a_question_that_could_not_be_answered_was_computed_first, "A QUESTION THE FILES ALONE REFUSE WAS EVALUATED FIRST, AND OVER 3016 FILES THE REFUSAL NEVER CAME. `callers[code](\"doWithLock\", S)`, an argument short, took 2 min 24 s and ended at the memory limit without a word of the argument; `config_use` with one too many was killed at 163 s. Refusing before the evaluation (src/bin/rofl/cannot.rs) had two holes: the questions `rofl ask` adds beside a person's own (`NOT KNOWN`) had to be unanswerable too, and a relation the kept world holds by name was taken as known with any number of arguments. Both are asked of the person's question and of its arguments now: 0.4 s. `rofl why` of a literal with a variable was refused after 65 s and is refused at once, with the `rofl ask --json` that gives the rows.").
+addressed_by(f_a_question_that_could_not_be_answered_was_computed_first, "rust/rofl/src/bin/rofl/load.rs").
+addressed_by(f_a_question_that_could_not_be_answered_was_computed_first, "scripts/npm_check.ts").
+finding(f_a_helper_that_passes_its_function_on_mixed_every_caller, observation).
+recorded(f_a_helper_that_passes_its_function_on_mixed_every_caller, "2026-12-29").
+finding_note(f_a_helper_that_passes_its_function_on_mixed_every_caller, "AN ARROW THAT ONLY CALLS WHAT ITS FUNCTION WAS HANDED IS THAT FUNCTION, AND A MODEL THAT KEEPS THE ARROW MIXES ALL CALLERS. `storage.run(ctx, () => func())` of AsyncLocalStorage was made to run its argument, three rules; right on examples, on Budibase (2999 files) the kept world went from 8.1 to 10.8 GB: 600 test bodies handed to one `doInContext` each got the 1064 uses of all of them, by the arrow asked from everywhere. A frame of the arrow for each caller was worse: no end in 300 s. Said of the instance, `passes_on[walk](B, F, N)`: the call of the arrow, and the hand-over of it, is the call or the hand-over of f itself, and the arrow asks nothing (js-walk-origins.rofl, js-walk-closures.rofl): 8.3 GB, the time as before, and a caller whose own function cannot throw is no longer named. Small examples showed neither: a rule about functions handed on is judged on a repository with a helper of hundreds of callers.").
+addressed_by(f_a_helper_that_passes_its_function_on_mixed_every_caller, "domains/cs/software/code/js/rules/js-walk-origins.rofl").
+finding(f_the_checks_cost_nothing_beside_the_model, observation).
+recorded(f_the_checks_cost_nothing_beside_the_model, "2026-12-29").
+finding_note(f_the_checks_cost_nothing_beside_the_model, "THE CHECKS OF CODE ASKED BY THEMSELVES COST 83 s OVER BUDIBASE, AND EVALUATED WITH THE COMMON QUESTIONS 0.25 GB AND NO TIME TO BE SEEN. They read what the model has concluded already; alone they had to open the 8 GB world and keep another. So `rofl scan` names @js_checks in the project's world and the library says `asked_often[fixpointplan](check, check).`: the answer is there in 0.5 s. `would_catch` was the other way of the same cost, a fact written into the world: its rules in a file of their own, answered over twelve relations written out of the kept world (`asked_over`), 4.2 s for 10.7, and the question after it 0.2 s for 26.").
+addressed_by(f_the_checks_cost_nothing_beside_the_model, "domains/cs/software/code/js/checks/checks.rofl").
+addressed_by(f_the_checks_cost_nothing_beside_the_model, "domains/cs/software/code/js/rules/js-would-catch.rofl").

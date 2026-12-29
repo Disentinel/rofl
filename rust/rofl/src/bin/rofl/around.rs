@@ -17,6 +17,11 @@ struct Pair { open: usize, close: usize, brace: bool }
 /// The pairs of brackets of `src`, from `from` on until one closes that opened before it; strings, comments, regular
 /// expressions and the letters of Rust are passed over.
 fn pairs(src: &[u8], from: usize, rust: bool) -> Vec<Pair> {
+    parted(src, from, rust, &mut Vec::new())
+}
+
+/// `pairs`, and the commas that stand between the parts of the outermost of them.
+fn parted(src: &[u8], from: usize, rust: bool, commas: &mut Vec<usize>) -> Vec<Pair> {
     let mut out: Vec<Pair> = Vec::new();
     // (the pairs open now; a template's `${` is one that goes back into the template when it closes)
     let mut open: Vec<(usize, bool)> = Vec::new();
@@ -73,6 +78,7 @@ fn pairs(src: &[u8], from: usize, rust: bool) -> Vec<Pair> {
                     if inside { open.push((out.len(), true)); out.push(Pair { open: i, close: usize::MAX, brace: false }); }
                 }
             }
+            b',' if open.len() == 1 => commas.push(i),
             _ => {}
         }
         if let Some(c) = src.get(i).filter(|c| !c.is_ascii_whitespace()) { last = *c; }
@@ -87,6 +93,27 @@ fn raw(s: &[u8]) -> Option<usize> {
     if s.get(n + 1) != Some(&b'"') { return None; }
     let end = [&b"\""[..], &b"#".repeat(n)].concat();
     s[n + 2..].windows(end.len()).position(|w| w == end).map(|p| n + 1 + p + end.len())
+}
+
+/// The line and the text of argument `n` (from 0) of the call of `name` that starts on line `line`; None where two calls
+/// of the name could be meant.
+pub fn handed(text: &str, line: usize, name: &str, n: usize) -> Option<(usize, String)> {
+    let from = if line < 2 { 0 } else { text.match_indices('\n').nth(line - 2)?.0 + 1 };
+    let part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '$');
+    let calls = |t: &str| t.match_indices(name).filter(|(i, _)| !part(t[..*i].chars().next_back()) && t[i + name.len()..].starts_with(['(', '<'])).map(|x| x.0).collect::<Vec<_>>();
+    let at = from + *calls(&text[from..]).first()?;
+    let start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+    if calls(text[start..].lines().next()?).len() > 1 { return None; }
+    let after = at + name.len();
+    // (the types a generic call names stand before its brackets)
+    let open = if text.as_bytes()[after] == b'(' { after } else { after + text[after..].find(">(")? + 1 };
+    let mut commas = Vec::new();
+    let close = parted(text.as_bytes(), open, false, &mut commas).first()?.close;
+    let ends: Vec<usize> = std::iter::once(open).chain(commas.into_iter().filter(|c| *c < close)).chain([close]).collect();
+    let (a, b) = (ends.get(n)? + 1, *ends.get(n + 1)?);
+    let part = text.get(a..b)?;
+    let first = a + part.len() - part.trim_start().len();
+    Some((text[..first].matches('\n').count() + 1, flat(part, LONG))).filter(|p| !p.1.is_empty())
 }
 
 /// On one line, its spaces single, cut past `most` letters.
@@ -286,7 +313,16 @@ pub fn stack(rows: Vec<String>) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{around, stack};
+    use super::{around, handed, stack};
+
+    #[test]
+    fn an_argument_is_said_by_its_own_text() {
+        let t = "const r = await utils.get(url, { headers, f: (a, b) => [a, b] })\nget<T>(\n  \"a,b\",\n  x\n)\nget(get(1))\n";
+        assert_eq!(handed(t, 1, "get", 1), Some((1, "{ headers, f: (a, b) => [a, b] }".into())));
+        assert_eq!(handed(t, 2, "get", 1), Some((4, "x".into())));
+        assert_eq!(handed(t, 2, "get", 0), Some((3, "\"a,b\"".into())));
+        assert_eq!(handed(t, 7, "get", 0), None);
+    }
 
     #[test]
     fn throws_that_come_to_the_same_places_stand_one_under_another() {

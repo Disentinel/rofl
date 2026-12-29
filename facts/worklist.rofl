@@ -6236,3 +6236,53 @@ work(w_a_large_world_in_less_memory,
   "THE MEMORY AND THE DISK OF A LARGE WORLD (2026-12-29, f_a_set_repeats_the_rows_its_stores_hold). The aim: the whole of vscode src/vs evaluated in 13.4 GB (a wall at 10.0) with nothing on disk. Done: the sets' copy of the rows, and writing to disk only while the memory is short; 15.5 GB on disk at most became 6.5, 680 s became 521. WHAT IS LEFT AT THE PEAK, 13.6 GB asked for of the allocator: the sorted copies in the stores 7.1 (3.7 of relations done, 3.4 of the running layer; `at[tree]` alone lies in three orders, 0.7), names of rows 2.0, dictionary 1.7, indexes and filters 0.9, rows still in sets 0.7 (relations walked as a tree), and 1.1 not traced to a table; beside it about 1 GB freed and held by the allocator. Not to be tried again: rows by numbers of values, a third slower.").
 work_state(w_a_large_world_in_less_memory, open).
 work_spawned(w_a_large_world_in_less_memory, f_a_set_repeats_the_rows_its_stores_hold).
+
+work(w_the_first_day_on_a_monorepo,
+  "THE FIRST DAY OF A PERSON WITH ROFL ON CODE IT NEVER SAW (2026-12-29). Budibase at dc31f56: 3016 files of JS and TypeScript in 13 packages, paths in 7 tsconfigs, 1187 Svelte files; the npm package built by `npm run dist`, the lines `rofl scan` prints and docs/cli.md, nothing else read; 4 cores, 15 GB. 24 things a person does: callers, definitions, where a value and a setting go, effects, errors, search by words, dead code, a why, the checks, an edit and the same question. 16 stumbles; six mended, each of which left the person without an answer or with a wrong one, the rest are the items below it that name it.").
+work_state(w_the_first_day_on_a_monorepo, done).
+work_closed_by(w_the_first_day_on_a_monorepo, "npm/fresh.ts").
+work_closed_by(w_the_first_day_on_a_monorepo, "scripts/npm_check.ts").
+work(w_scan_reads_what_git_ignores,
+  "`rofl scan` READS A FOLDER GIT IGNORES (2026-12-29, w_the_first_day_on_a_monorepo). A file put in packages/bbui/dist, which .gitignore names, came into the facts. A repository a person works in is built: every package then stands there twice, its source and its dist/, and each caller and definition is said twice. node_modules is left out where git does not track it; what git ignores is to be left out the same way, by `git ls-files`, and said in one line with its count. A person who scans generated code on purpose names the folder.").
+work_state(w_scan_reads_what_git_ignores, done).
+work_closed_by(w_scan_reads_what_git_ignores, "domains/cs/software/code/js/scanner/git_ignores.ts").
+work_closed_by(w_scan_reads_what_git_ignores, "scripts/npm_check.ts").
+work(w_scan_is_silent_of_code_it_does_not_read,
+  "`rofl scan` DOES NOT SAY THAT IT LEFT OUT 1187 FILES OF CODE (2026-12-29, w_the_first_day_on_a_monorepo). `2999 files` is all it says over a repository with 1187 .svelte files; the same holds of .vue and .astro. `callers` tells the calls in them by the text, `called, in files the scan left out`; `effect_of`, `throw_out`, `callers_all` and `passes` say nothing of them. Next: the scan says what code of other kinds it met and did not read, by extension and count; then the script of a component read as the module it is.").
+work_state(w_scan_is_silent_of_code_it_does_not_read, done).
+work_closed_by(w_scan_is_silent_of_code_it_does_not_read, "domains/cs/software/code/js/scanner/cli.ts").
+work_closed_by(w_scan_is_silent_of_code_it_does_not_read, "scripts/npm_check.ts").
+work(w_a_wide_answer_floods_the_asker,
+  "AN ANSWER OF THOUSANDS OF ROWS IS PRINTED WHOLE (2026-12-29, w_the_first_day_on_a_monorepo). `effect_of[effect](F, net_request)`, a line of the block for CLAUDE.md, gives 4884 rows, 567 KB, over Budibase, tests among them; `unused_export` 2003 rows, 876 KB. That is more than an agent can read, and no count is said. Next: past some hundred rows `rofl ask` on a terminal says how many there are and in which folders, code before tests, the first of them, and that `--json` has all, as `callers_all` does with CUT and an open whynot with its table of files.").
+work_state(w_a_wide_answer_floods_the_asker, done).
+work_closed_by(w_a_wide_answer_floods_the_asker, "rust/rofl/src/bin/rofl/load.rs").
+work_closed_by(w_a_wide_answer_floods_the_asker, "scripts/npm_check.ts").
+work(w_js_would_catch_makes_the_world_anew,
+  "`would_catch` IS A QUESTION OF 10 s AND THE NEXT ONE OF 26 s (2026-12-29, w_the_first_day_on_a_monorepo). The name asked is written into the world as a fact, `began_to_throw[error](\"f\")`, so the kept world is taken by delta, answers, and is kept again behind the answer, and the next question of any kind waits for that. It was 44 s and 19 s while would_catch was not among the kinds asked together. Next: ask it over the rows it needs, as `does[search]` is (`asked_over[fixpointplan]`), the world left as it is.").
+work_state(w_js_would_catch_makes_the_world_anew, done).
+work_closed_by(w_js_would_catch_makes_the_world_anew, "domains/cs/software/code/js/rules/js-would-catch.rofl").
+work(w_js_what_async_local_storage_runs_throws_out,
+  "A THROW DOES NOT COME OUT OF `storage.run(context, fn)` (2026-12-29, w_the_first_day_on_a_monorepo). AsyncLocalStorage of node runs fn at once and gives back what it gives back; the model knows that it runs, and `callers_all` goes through it, but neither the throw nor the promise comes to the caller. Budibase puts every request through it (doInWorkspaceContext, doInTenant): `throw_out[error](\"externalTrigger\", T, Out)` leaves out the webhook controller, and `caught_by` a catch above such a call. With `return func()` in its place the same six lines are answered whole.").
+work_state(w_js_what_async_local_storage_runs_throws_out, done).
+work_closed_by(w_js_what_async_local_storage_runs_throws_out, "domains/cs/software/code/js/rules/js-walk-origins.rofl").
+work_closed_by(w_js_what_async_local_storage_runs_throws_out, "examples/checks/throws/src/stored.ts").
+work(w_a_value_is_said_by_the_line_of_its_call,
+  "`passes` SAYS THE LINE OF THE CALL TWICE AND NOT THE VALUE (2026-12-29, w_the_first_day_on_a_monorepo). `passes[field](\"fetchWithBlacklist\", Param, Call, Value)`: Call and Value are both `github.ts:28  const response = await coreUtils.fetchWithBlacklist(url, { headers })`; the value is `{ headers }`, and where a call hands two parameters the rows differ in Param alone. A node that begins inside a line is to be said by its own text beside its place. Likewise the user of a call at the top of a file is said by the file's first line, `objectStore.spec.ts:1  import ...`, which reads as if the import called; it is the module.").
+work_state(w_a_value_is_said_by_the_line_of_its_call, done).
+work_closed_by(w_a_value_is_said_by_the_line_of_its_call, "rust/rofl/src/bin/rofl/place.rs").
+work_closed_by(w_a_value_is_said_by_the_line_of_its_call, "rust/rofl/src/bin/rofl/around.rs").
+work(w_the_first_wait_is_not_what_was_said,
+  "THE FIRST ANSWER IS PROMISED IN 30 s AND COMES IN 82 (2026-12-29, w_the_first_day_on_a_monorepo). `rofl --help` says `the first ask ~30 s`; over 3016 files on 4 cores it was 82 s. While it waits for the run behind the scan it says every 15 s `0 steps, 0 in the last 15 s`, which reads as a run that stands still: it is the waiting process that takes no steps. Other words on stderr are for the engine's author and not for its user: `growing: layer 147 has run 11 s and 126 rounds`, `wrote /tmp/rofl-over-18745/rows.rofl: 611989 rows`. Next: say what the other run does and how far it is, the time by the number of files, and keep the rest for --json and `rofl bugreport`.").
+work_state(w_the_first_wait_is_not_what_was_said, done).
+work_closed_by(w_the_first_wait_is_not_what_was_said, "rust/rofl/src/bin/rofl/progress.rs").
+work_closed_by(w_the_first_wait_is_not_what_was_said, "domains/cs/software/code/js/scanner/oxc_bin.ts").
+work(w_js_checks_make_the_world_anew,
+  "THE CHECKS ARE A QUESTION OF 40 TO 80 s OVER A WORLD ALREADY KEPT (2026-12-29, w_the_first_day_on_a_monorepo). `rofl ask 'check[check](What, At, With)' @js_checks .rofl/code.rofl` is a line of `rofl --help`; over Budibase it took 42 s beside a kept world and 83 s after an edit, for thirteen lines of answer: the checks bring rules, and their world is evaluated from the kept state and kept beside it. Next: the checks asked over the rows they read, as `does[search]` is (`asked_over[fixpointplan]`), or evaluated behind the scan with the kinds asked together, if the price of it is small.").
+work_state(w_js_checks_make_the_world_anew, done).
+work_closed_by(w_js_checks_make_the_world_anew, "domains/cs/software/code/js/checks/checks.rofl").
+work(w_scan_reads_the_script_of_a_component,
+  "THE SCRIPT OF A `.svelte`, `.vue` OR `.astro` FILE IS NOT READ (2026-12-29, from w_scan_is_silent_of_code_it_does_not_read, which made the scan say it: 1187 .svelte on Budibase). No small fix: the script read as the module it is, with its imports, would leave out what the markup uses (`on:click={save}`, `{total(x)}`, `<Row {row} />`), and `unused_export`, `callers` and `throw_out` would call dead or unhandled what the markup runs. So the scanner has to read the markup's expressions too, by the grammar of each of the three, and the model has to draw a component where its tag stands, as js-jsx.rofl does for JSX. Until then the text `callers` closes with names the lines, and `unused_export` says apart what such a file writes.").
+work_state(w_scan_reads_the_script_of_a_component, open).
+work(w_js_a_throw_on_the_spot_goes_to_every_caller,
+  "A THROW GOES TO EVERY CALLER OF THE HELPER THAT RAN IT, AND NOT OUT OF AN ENTRY THAT RETURNS THE PROMISE (2026-12-29, met while closing w_js_what_async_local_storage_runs_throws_out). `function w(f) { return f() }`, `try { w(bad) } catch {}` in one function and `return w(() => 1)` in another: `throw_out[error](\"bad\", T, Out)` names the second, for the way up a throw takes (`up[walk]`, js-walk-throws.rofl) is one for all who called w, where the way of a promise is told apart by the caller. And `export async function r() { return g() }`, g async and throwing, is in neither `throw_out` nor `throw_caught`; with `await` it is said. The rule must speak of the call and not of the helper; the price is to be measured on a large repository, for a frame for each caller of `Context.run` alone did not end on Budibase (f_a_helper_that_passes_its_function_on_mixed_every_caller).").
+work_state(w_js_a_throw_on_the_spot_goes_to_every_caller, open).

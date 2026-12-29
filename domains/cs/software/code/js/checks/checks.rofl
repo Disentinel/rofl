@@ -27,6 +27,9 @@
 imports(check, value). imports(check, code). imports(check, flow). imports(check, tree). imports(check, effect). imports(check, error).
 imports(check, type). imports(check, typed). imports(check, execution). imports(check, ast_oxc). imports(check, main). imports(main, check).
 
+-- evaluated with the questions asked most (js-answers.rofl): a project's world that names this library has the answer ready
+asked_often[fixpointplan](check, check).
+
 -- 1. READ AS EMPTY, THEN WRITTEN OVER
 edb(reads_file). edb(writes_file).
 reads_file("readFile"). reads_file("readFileSync"). reads_file("readJson"). reads_file("readJsonSync"). reads_file("readJSON"). reads_file("readJSONSync").

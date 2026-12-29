@@ -21,6 +21,7 @@ Reads:
 - from js-controlflow, in the code: [after_abrupt](js-controlflow.rofl.md#after_abrupt), [after_exit](js-controlflow.rofl.md#after_exit), [guard_arm](js-controlflow.rofl.md#guard_arm)
 - from js-dataflow, in the code: [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_in](js-dataflow.rofl.md#pat_in)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
+- from js-fields, in the field: [handed_at](js-fields.rofl.md#handed_at)
 - from js-guards, in the gate: [may](js-guards.rofl.md#may)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [jsx_value](js-jsx.rofl.md#jsx_value), [new](js-jsx.rofl.md#new), [own_call](js-jsx.rofl.md#own_call), [props_of](js-jsx.rofl.md#props_of), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
@@ -31,7 +32,6 @@ Reads:
 - from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed), [made_with](js-taint.rofl.md#made_with)
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
-- from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [super_call](js-walk-language.rofl.md#super_call)
@@ -308,7 +308,7 @@ A key K is asked for either:
 2. if all of:
    - [`default_slot`](#default_slot)(D, M, I, K);
    - [`could_enter`](js-named-calls.rofl.md#could_enter)(X, M);
-   - [`handed_at`](js-walk-closures.rofl.md#handed_at)(X, I, O);
+   - [`handed_at`](js-fields.rofl.md#handed_at)(X, I, O) in the walk;
    - [`has`](js-jsx.rofl.md#has)(O, K, V);
    - [`own_thing`](#own_thing)(V);
    - [`does_it`](#does_it)(X, F).
@@ -800,17 +800,17 @@ A node D is asked a job E either:
 1. if [`x_cb`](js-libraries.rofl.md#x_cb)(X, I, `at_once` or `at_once_caught`);
 2. if [`x_then`](js-text.rofl.md#x_then)(X, something, something) and X [gets](js-jsx.rofl.md#arg) at I some node.
 
-`handed_at`(X, I, G) either:
+`handed_at`(X, I, G), in the walk either:
 
 1. if an invocation X [gets](js-jsx.rofl.md#arg) at an index I a node G;
-2. if [`handed_at`](js-walk-closures.rofl.md#handed_at)(X, I, E) and a node E [is the value of](js-bundles.rofl.md#takes) a node G;
-3. if [`handed_at`](js-walk-closures.rofl.md#handed_at)(X, I, E) and [`imp`](js-text.rofl.md#imp)(E, G).
+2. if [`handed_at`](js-fields.rofl.md#handed_at)(X, I, E) in the walk and a node E [is the value of](js-bundles.rofl.md#takes) a node G;
+3. if [`handed_at`](js-fields.rofl.md#handed_at)(X, I, E) in the walk and [`imp`](js-text.rofl.md#imp)(E, G).
 
 `handed_fn`(X, I, G), in the walk either:
 
-1. if [`handed_at`](js-walk-closures.rofl.md#handed_at)(X, I, G) and G [is a function](js-text.rofl.md#is_fn);
+1. if [`handed_at`](js-fields.rofl.md#handed_at)(X, I, G) in the walk and G [is a function](js-text.rofl.md#is_fn);
 2. if all of:
-   - [`handed_at`](js-walk-closures.rofl.md#handed_at)(X, I, O);
+   - [`handed_at`](js-fields.rofl.md#handed_at)(X, I, O) in the walk;
    - [`has`](js-jsx.rofl.md#has)(O, something, G);
    - G [is a function](js-text.rofl.md#is_fn).
 
@@ -1417,7 +1417,7 @@ A key K is asked for if some node [reads the key](js-bundles.rofl.md#mem) of som
 
 `pkg_of`(U, S) if all of:
   - [`pkg_of`](#pkg_of)(C, S);
-  - [`handed_at`](js-walk-closures.rofl.md#handed_at)(C, something, F);
+  - [`handed_at`](js-fields.rofl.md#handed_at)(C, something, F) in the walk;
   - [`param`](js-named-calls.rofl.md#param)(U, F, something).
 
 `pkg`(E, S) if [`pkg_of`](#pkg_of)(E, S) and [`asked_of`](#asked_of)(E, something).
