@@ -1894,7 +1894,7 @@ impl Eval {
         let whole = |rel: Sym| self.lat.algebra(rel).sub.is_some() || self.lat.subs().any(|(_, x)| x.reads.contains(&rel));
         self.cone_books = Books::of(kept, &mut self.h, &self.v, &whole);
         let books = &self.cone_books;
-        let mut cone: HashSet<Sym> = cone.into_iter().flat_map(|rel| books.all(rel)).chain(sites.iter().flat_map(|&(rel, book)| books.of_book(rel, book, &self.h))).collect();
+        let mut cone: HashSet<Sym> = cone.into_iter().flat_map(|rel| books.all(rel)).chain(sites.iter().flat_map(|&(rel, book)| brk!("asks_by_name" => books.all(rel); books.of_book(rel, book, &self.h)))).collect();
         cone.extend(self.refusal_heads(kept));
         loop {
             let n = cone.len();

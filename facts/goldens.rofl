@@ -365,7 +365,7 @@ golden_state("lint_web_rust", "08294676f6fa5ee0", 1755148).
 golden_state("lib_mgmt", "273697516c60ced5", 2748).
 golden_state("lib_control", "3cfe9883793d1d6d", 689).
 golden_state("boot_only", "0c3d12b3adf2a150", 665).
-golden_state("agg_breaks_census", "bf63509c99188746", 8182).
+golden_state("agg_breaks_census", "505f437c38a67503", 8184).
 golden_state("agg_carry_budget", "2e848611d6aecd7b", 768).
 golden_state("agg_carry_plain_budget", "3daf89f6d0340b6b", 770).
 golden_state("agg_carry_plain_budget_ts", "7853565556471bdf", 770).
@@ -1001,27 +1001,27 @@ golden_state("why_height", "a05acfc1d45438a0", 861).
 golden_state("whynot_near", "f803e0e749fe3281", 1202).
 golden_state("whynot_unloaded", "34df15ccb0a0e2b0", 707).
 
-golden_host("aka", "bb88034378901ed3", 0, 339).
-golden_host("blam", "51964b9f755a690d", 0, 224).
-golden_host("bleep", "5044d3ec35bb9ea8", 0, 183).
-golden_host("cram", "c7a60ab386649573", 0, 212).
-golden_host("ditto", "27ee80f3290f5bee", 0, 243).
-golden_host("drip", "b68a25b7bb158157", 0, 304).
-golden_host("goof", "987a9b0ef86fc340", 0, 302).
-golden_host("heck", "ea6f6f09b829784e", 0, 217).
-golden_host("huh", "8984290442322369", 0, 119).
-golden_host("iffy", "19d6bb14471edec9", 0, 251).
 golden_host("jopa", "11ea2f7dae8638bf", 0, 305).
-golden_host("loot", "928f065d5413a9cf", 0, 454).
-golden_host("moot", "e42c577273d58630", 1, 361).
+golden_host("iffy", "19d6bb14471edec9", 0, 251).
+golden_host("ditto", "27ee80f3290f5bee", 0, 243).
 golden_host("nope", "2c0360167b30c8d3", 0, 175).
-golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
 golden_host("reach", "4efe2126d4fbf26d", 0, 37).
-golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
+golden_host("bleep", "5044d3ec35bb9ea8", 0, 183).
+golden_host("blam", "51964b9f755a690d", 0, 224).
 golden_host("rip", "6903bc7c5d4eee86", 0, 377).
-golden_host("sus", "cd127342c23739e5", 0, 332).
+golden_host("huh", "8984290442322369", 0, 119).
+golden_host("loot", "928f065d5413a9cf", 0, 454).
+golden_host("goof", "987a9b0ef86fc340", 0, 302).
+golden_host("drip", "b68a25b7bb158157", 0, 304).
+golden_host("aka", "bb88034378901ed3", 0, 339).
 golden_host("wtf", "c1f84af4d4526872", 0, 465).
+golden_host("cram", "c7a60ab386649573", 0, 212).
+golden_host("sus", "cd127342c23739e5", 0, 332).
+golden_host("oops", "dc9aff5ac91bbfd1", 0, 208).
+golden_host("ring1", "e3b0c44298fc1c14", 0, 1).
 golden_host("yak", "e4b3d822090ded0c", 0, 209).
+golden_host("heck", "ea6f6f09b829784e", 0, 217).
+golden_host("moot", "e42c577273d58630", 1, 361).
 
 golden_unknowns("interval", both, "61418bf29c0ec875").
 golden_unknown("interval", both, "hole support_withdrawn", 14).
@@ -2471,7 +2471,7 @@ golden_cost("lint_web_rust", 2645086, 1889196).
 golden_cost("lib_mgmt", 490, 2761).
 golden_cost("lib_control", 147, 702).
 golden_cost("boot_only", 126, 587).
-golden_cost("agg_breaks_census", 2114, 4403).
+golden_cost("agg_breaks_census", 2115, 4404).
 golden_cost("agg_carry_budget", 27132, 650).
 golden_cost("agg_carry_plain_budget", 27123, 635).
 golden_cost("agg_carry_space", 27132, 650).
@@ -28734,7 +28734,7 @@ golden_rel("boot_only", "writes_to[$kernel]", 32).
 golden_rel("agg_breaks_census", "@other", 1).
 golden_rel("agg_breaks_census", "@wit", 1298).
 golden_rel("agg_breaks_census", "alarm[main]", 6).
-golden_rel("agg_breaks_census", "asserted_by[$kernel]", 2487).
+golden_rel("agg_breaks_census", "asserted_by[$kernel]", 2488).
 golden_rel("agg_breaks_census", "authority[main]", 5).
 golden_rel("agg_breaks_census", "boot_rank[main]", 10).
 golden_rel("agg_breaks_census", "brk[main]", 548).
@@ -28766,7 +28766,7 @@ golden_rel("agg_breaks_census", "rule[$kernel]", 41).
 golden_rel("agg_breaks_census", "rule_known[main]", 41).
 golden_rel("agg_breaks_census", "sees[main]", 6).
 golden_rel("agg_breaks_census", "stratum[main]", 10).
-golden_rel("agg_breaks_census", "switch_site[main]", 303).
+golden_rel("agg_breaks_census", "switch_site[main]", 304).
 golden_rel("agg_breaks_census", "uses_builtin[$kernel]", 4).
 golden_rel("agg_breaks_census", "writes_to[$kernel]", 41).
 golden_rel("agg_carry_budget", "@cell", 1).
