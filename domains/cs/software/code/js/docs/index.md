@@ -5,7 +5,7 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1166 | 3 | 0 | 0 | 0 | 0 | 0 | 35 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 12 | 0 |
-| [js-answers](js-answers.rofl.md) | 107 | 52 | 8 | 43 | 1 | 208 | 26 | 1 | 6 | 0 |
+| [js-answers](js-answers.rofl.md) | 131 | 60 | 8 | 50 | 2 | 250 | 32 | 2 | 7 | 0 |
 | [js-api-effects](js-api-effects.rofl.md) | 259 | 73 | 4 | 57 | 2 | 389 | 30 | 7 | 20 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 18 | 3 | 15 | 0 | 83 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 262 | 99 | 15 | 80 | 0 | 488 | 51 | 4 | 18 | 0 |
 
-3407 heads without a phrase across these files.
+3413 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2186,6 +2186,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `any_value` in the flow and in the typed
 - `arg_at` in the flow and in the main
 - `if_test` in the taint and in the walk
+- `stands_in` in the code and in the walk
 - `fallen_into` in the gate and in the walk
 - `stands` in the taint and in the walk
 - `guard` in the race and in the walk

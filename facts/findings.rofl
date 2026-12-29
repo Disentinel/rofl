@@ -18725,3 +18725,10 @@ finding_note(f_rust_a_world_is_of_the_machine_that_scanned_it, "A cfg OF THE PLA
 addressed_by(f_rust_a_world_is_of_the_machine_that_scanned_it, "domains/cs/software/code/rust/cfg.rofl").
 addressed_by(f_rust_a_world_is_of_the_machine_that_scanned_it, "domains/cs/software/code/rust/scanner/rs_tree/build.rs").
 addressed_by(f_rust_a_world_is_of_the_machine_that_scanned_it, "examples/rust/platforms/src/lib.rs").
+
+finding(f_a_climb_goes_on_from_its_last_round, measure).
+recorded(f_a_climb_goes_on_from_its_last_round, "2026-12-29").
+finding_note(f_a_climb_goes_on_from_its_last_round, "A RELATION ANSWERED ON DEMAND THAT ASKS ITSELF WAS SOLVED FROM NOTHING AGAIN EVERY ROUND, as many rounds as the climb is deep: everybody above a function of vscode (2405 files) took 40 s of answer after the evaluation and 20 s each time it was asked again. Where each rule of the call asks it at most once, the round goes on from the answers the last one added (src/wn.rs, find): on the release build the first question now takes 84 s, 2.6 s of it the answer, and the next ones 3.0 s, all of it raising the kept world; a chain of 600 edges 0.84 s to 0.05 s. WHAT THE CLIMB GOES THROUGH DECIDES WHETHER THE TREE SAYS ANYTHING: through a call that runs whatever it was handed (a factory's `new ctor(...args)`, an emitter's `listener(e)`) 16 931 functions stood above nearly every function; with such a call said and the climb going on from the one who handed the function over, 42 stand above basenameOrAuthority. A TRAP: a relation answered on demand is known to the walk by its name alone, whatever its book, so a helper called `above[code]` met `above[walk]` and the world was refused as a lattice: give such a helper a name no book has.").
+addressed_by(f_a_climb_goes_on_from_its_last_round, "rust/rofl/src/wn.rs").
+addressed_by(f_a_climb_goes_on_from_its_last_round, "rust/rofl/tests/climb.rs").
+addressed_by(f_a_climb_goes_on_from_its_last_round, "domains/cs/software/code/js/rules/js-answers.rofl").

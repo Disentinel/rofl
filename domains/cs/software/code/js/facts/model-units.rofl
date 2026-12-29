@@ -5218,6 +5218,14 @@ unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", given_run).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", given_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", callees).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", defined).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", callers_all).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", led_from).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", led_up).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", step_up).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", any_run).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", stands_in).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", callers_all_unsure).
+unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", tree_of).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", nn_name).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", may_run).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", runs_here).

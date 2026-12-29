@@ -200,7 +200,8 @@ src/unify.ts:398  export function fromJson(text: string): any {
 The tree is cut at 12 calls of one function and 120 lines, the nearest steps kept. It says so: `… 4 more above it` where a branch was cut,
 and under the tree `CUT: 120 of 1962 branches are said`, with the functions nothing calls (the tops) and how to go on, by a place.
 `--json` has every row. Calls that may run one of these by the type of their receiver alone are under NOT KNOWN
-(`callers_all_unsure[code]`). A model declares such a tree of its own relation, `tree_of[fixpointplan](callers_all, code, 1, 4, runs,
+(`callers_all_unsure[code]`). Over 2405 files of vscode the first question takes 84 s, the evaluation of the world, and the next ones, of any
+function, 3 s from the kept world. A model declares such a tree of its own relation, `tree_of[fixpointplan](callers_all, code, 1, 4, runs,
 one_of_many, "led_from[code]($1, F)").`: the relation, its book, the columns (from 0) a branch grows from and leads to, the value that goes unsaid,
 the one the climb stops at, and the question that names the roots.
 
