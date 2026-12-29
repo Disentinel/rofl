@@ -1,6 +1,6 @@
 ---
 world: js-walk-throws
-books: main, walk
+books: main, value, walk
 default: walk
 ---
 
@@ -16,11 +16,11 @@ Reads:
 
 - from js-bundles: [does](js-bundles.rofl.md#does), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
-- from js-dataflow, in the flow: [tried](js-dataflow.rofl.md#tried)
+- from js-dataflow, in the flow: [is_param](js-dataflow.rofl.md#is_param), [tried](js-dataflow.rofl.md#tried)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [pkg_draws](js-jsx.rofl.md#pkg_draws)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
-- from js-named-calls: [param](js-named-calls.rofl.md#param)
+- from js-named-calls: [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class)
 - from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
 - from js-taint-checks, in the taint: [says](js-taint-checks.rofl.md#says), [settles](js-taint-checks.rofl.md#settles)
@@ -32,6 +32,8 @@ Reads:
 - from js-walk-objects: [out](js-walk-objects.rofl.md#out)
 - from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_tok](js-walk-questions.rofl.md#does_tok), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own)
+- from outside these files, in the value:
+  - <a id="array"></a>`array`
 
 ## Words
 
@@ -335,6 +337,22 @@ A node X is asked a job N either:
    - K is "resolve";
    - an invocation C [gets](js-jsx.rofl.md#arg) at 0 X;
    - N is wait(Y).
+
+> `fill(xs)`, `await Promise.all(xs)`, where `fill(into) { into.push(work()) }`: what lies in xs a function put there that xs was handed to
+
+<a id="waits_all"></a>`waits_all`(T, X) if a job T [asks the key](js-walk-questions.rofl.md#j_at) `each` and all(X).
+
+<a id="list_waits"></a>`list_waits`(L, X) if all of:
+  - [`waits_all`](#waits_all)(T, X);
+  - a node L [is asked](js-bundles.rofl.md#does) a job T;
+  - [`array`](#array)(L).
+
+<a id="pushed_in"></a>`pushed_in`(F, I, V) if [`put_in`](js-named-calls.rofl.md#put_in)(X, V) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.
+
+A node is asked wait(X) if all of:
+  - [`list_waits`](#list_waits)(L, X);
+  - a node L [is asked](js-bundles.rofl.md#does) as(F, I);
+  - [`pushed_in`](#pushed_in)(F, I, it).
 
 <a id="each_waited"></a>`each_waited`(C, X) either:
 

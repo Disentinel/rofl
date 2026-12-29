@@ -54,7 +54,8 @@ also_put[walk](G, V)    :- on_world[walk](K, V), put_often[walk](K), not global_
 -- it holds under the key what that call hands, not what any call does
 ret_lit[walk](F, E) :- ret[walk](F, E).
 ret_lit[walk](F, X) :- ret_lit[walk](F, E), takes[walk](E, X).
-keeps_param[walk](O, K, F, I) :- ret_lit[walk](F, O), has[walk](O, K, V), is_param[walk](V, F, I).
+-- (not past a test of what p is, `if (p[MARK]) return { g: p }`: there p goes through the door of the test)
+keeps_param[walk](O, K, F, I) :- ret_lit[walk](F, O), has[walk](O, K, V), is_param[walk](V, F, I), not of_a_kind[walk](V).
 keeps_param[walk](O, K, F, I) :- ret_lit[walk](F, O), literal_obj[walk](O), filled_with[walk](O, K, V), is_param[walk](V, F, I).
 made_with[walk](F, I, K) :- keeps_param[walk](_, K, F, I).
 made_with[walk](F, I, K) :- src[walk](ret(F), E), runs[walk](E, G), made_with[walk](G, L, K), arg[walk](E, L, X), is_param[walk](X, F, I).

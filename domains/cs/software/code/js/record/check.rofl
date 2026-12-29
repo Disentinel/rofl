@@ -21,8 +21,12 @@ reads[seen](G, F) :- shape[ran](F, accessor), runs_now[code](N, F), nearest_v[fl
 reads[seen](G, F) :- shape[ran](F, accessor), child[ast_oxc](P, value, _, F), runs_now[code](N, P), nearest_v[flow](G, N).
 
 -- WHAT THE MODEL NAMES AND THE RUN DID NOT SEE, at a call that ran. `strange`: the function did run in the tests, from
--- elsewhere; `untried`: it never ran at all, so the tests say nothing of it.
-unseen[seen](C, F)       :- site[ran](C, _), runs_now[code](C, F), not any[seen](C, F).
+-- elsewhere; `untried`: it never ran at all, so the tests say nothing of it. `unrecorded`: a function of a file the run did
+-- not record (a test beside the sources that were), which could run a thousand times and be seen by nobody.
+just_named[seen](C, F)   :- site[ran](C, _), runs_now[code](C, F), not any[seen](C, F).
+unseen[seen](C, F)       :- just_named[seen](C, F), taped_fn[seen](F).
+taped_fn[seen](F)        :- just_named[seen](_, F), node[ast_oxc](F, _, P), taped[ran](P).
+shown[seen](unrecorded, C, F)   :- just_named[seen](C, F), not taped_fn[seen](F).
 shown[seen](strange, C, F)      :- unseen[seen](C, F), entered[ran](F, _).
 shown[seen](untried, C, F)      :- unseen[seen](C, F), not entered[ran](F, _).
 -- the call entered a function of the sources, and the model names only others

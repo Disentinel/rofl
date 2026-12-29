@@ -15,6 +15,9 @@ then_first[walk](U)         :- then_does[walk](_, _, F), param[walk](U, F, 0).
 stands_here[walk](U)        :- then_first[walk](U), object_of[code](_, U).
 stands_here[walk](U)        :- then_first[walk](U), callee[value](_, U).
 stands_here[walk](U)        :- then_first[walk](U), returns[flow](_, U).
+stands_here[walk](U)        :- then_first[walk](U), put_in_a_list[walk](U).
+put_in_a_list[walk](U)      :- array[value](L), nth[tree](L, _, U).
+put_in_a_list[walk](U)      :- put_in_a_list[walk](E), passes[value](E, U).
 queued[walk](M)             :- assign[value](_, L, M), object_of[code](L, _).
 then_does[walk](M, X, F)    :- x_then[walk](M, X, "then"), arg_node[flow](M, 0, F), fn_value[flow](F).
 has[walk](C, rejected, V)   :- x_refuse[walk](C), arg_at[flow](C, 0, V).

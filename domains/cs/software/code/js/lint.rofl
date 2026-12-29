@@ -156,6 +156,7 @@ lint_inside(T, "rd/2.1", X) :- cs_part(T), T = rd(X, _).
 lint_inside(T, "rd/2.2", X) :- cs_part(T), T = rd(_, X).
 lint_inside(T, "lo/1.1", X) :- cs_part(T), T = lo(X).
 lint_inside(T, "gd/1.1", X) :- cs_part(T), T = gd(X).
+lint_inside(T, "hk/1.1", X) :- cs_part(T), T = hk(X).
 lint_inside(T, "gu/1.1", X) :- cs_part(T), T = gu(X).
 lint_inside(T, "ea/1.1", X) :- cs_part(T), T = ea(X).
 lint_inside(T, "of_p/1.1", X) :- cs_part(T), T = of_p(X).
