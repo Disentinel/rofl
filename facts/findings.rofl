@@ -18778,3 +18778,10 @@ finding_note(f_a_plan_named_a_relation_without_its_book, "ALL OF TAINT RAN FOR A
 addressed_by(f_a_plan_named_a_relation_without_its_book, "rust/rofl/src/engine.rs").
 addressed_by(f_a_plan_named_a_relation_without_its_book, "rust/rofl/src/mesh/mod.rs").
 addressed_by(f_a_plan_named_a_relation_without_its_book, "examples/checks/asks-by-book.rofl").
+
+finding(f_ask_said_empty_for_what_the_asks_left_out, defect).
+recorded(f_ask_said_empty_for_what_the_asks_left_out, "2026-12-29").
+finding_note(f_ask_said_empty_for_what_the_asks_left_out, "`rofl ask 'q(X)'` SAID (empty), EXIT 0, WHERE q(1) HOLDS AND THE WORLD'S FILES SAY asks(p). The front end drops the rules its asks do not reach before the evaluation sees them, so to mesh q was a name the world has nowhere, and that holds no row; `why` and `whynot` of the same fact were refused all along. What the asks left out goes with the program now (Eval::left_out, Program::left_out), and the question is refused in the same words by a world evaluated, kept or live, exit 4; a question that says no book is refused where one book of its relation was left out (its rows were half the answer); the question asked beside an answer, NOT KNOWN, says on stderr that it was not asked. A live world refuses and stays up: it had ended and been raised again at each such question, 2 s on a JS file of three lines.").
+addressed_by(f_ask_said_empty_for_what_the_asks_left_out, "rust/rofl/src/mesh/ask.rs").
+addressed_by(f_ask_said_empty_for_what_the_asks_left_out, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_ask_said_empty_for_what_the_asks_left_out, "rust/rofl/tests/kept.rs").

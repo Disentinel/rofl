@@ -72,9 +72,10 @@ pub fn gathered(prog: &Program, q: &str, held: impl Fn(usize) -> (usize, Vec<u64
     results
 }
 
-/// The relations answered at a call that the program has no relation of, as no rule calls them: by name, no book said.
+/// The relations answered at a call that the program has no relation of, as no rule calls them: by name, no book said;
+/// and `rel/book` for a book the asks left out, which a question of every book of `rel` can not be answered without.
 pub fn unheld_calls(prog: &Program) -> impl Iterator<Item = &str> {
-    prog.called.iter().map(String::as_str).filter(|c| !prog.rels.iter().any(|r| r.name.split('[').next() == Some(c)))
+    prog.called.iter().filter(|c| !prog.rels.iter().any(|r| r.name.split('[').next() == Some(c))).chain(prog.left_out.iter().filter(|n| n.contains('/'))).map(String::as_str)
 }
 use crate::rofl_parse::{self, Book};
 use crate::session::Answer;
@@ -114,7 +115,8 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
         .filter(|r| r.arity == arity && r.name.split_once('[').is_some_and(|(n, b)| n == name && book.as_deref().is_none_or(|k| b.strip_suffix(']') == Some(k))))
         .collect();
     // (a relation the world does not know holds nothing, but under a cone it may be one the cone left out)
-    if (asked.is_empty() && coned) || asked.iter().any(|r| !r.plain) || rels.iter().any(|r| !r.plain && r.name == name) {
+    let part = |r: &Rows| book.is_none() && r.name.split_once('/').is_some_and(|(n, _)| n == name);
+    if (asked.is_empty() && coned) || rels.iter().any(part) || asked.iter().any(|r| !r.plain) || rels.iter().any(|r| !r.plain && r.name == name) {
         return None;
     }
     let d = val::dict();

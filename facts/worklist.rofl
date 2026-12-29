@@ -6196,8 +6196,10 @@ work(w_engine_any_fault_of_the_workers_is_said_as_memory,
 work_state(w_engine_any_fault_of_the_workers_is_said_as_memory, done).
 work_closed_by(w_engine_any_fault_of_the_workers_is_said_as_memory, "rust/rofl/tests/mesh_cluster.rs").
 work(w_engine_scale_measures_fewer_files_in_silence,
-  "`rofl explain --scale` MEASURES FEWER FILES THAN IT SAYS WHERE A COPY FAILS (2026-12-28, found by lost_outside, by reading): `let _ = std::fs::copy(..)`, rust/rofl/src/bin/rofl/scale.rs:244 and :200. Next: hand the error on.").
-work_state(w_engine_scale_measures_fewer_files_in_silence, open).
+  "`rofl explain --scale` MEASURES FEWER FILES THAN IT SAYS WHERE A COPY FAILS (2026-12-28, found by lost_outside, by reading): `let _ = std::fs::copy(..)`, rust/rofl/src/bin/rofl/scale.rs:244 and :200. DONE 2026-12-29: the walk stops, exit 2, and names the file.").
+work_state(w_engine_scale_measures_fewer_files_in_silence, done).
+work_closed_by(w_engine_scale_measures_fewer_files_in_silence, "rust/rofl/src/bin/rofl/scale.rs").
+work_closed_by(w_engine_scale_measures_fewer_files_in_silence, "rust/rofl/tests/kept.rs").
 work(w_engine_code_that_promises_and_never_does,
   "CODE OF THE ENGINE THAT CANNOT DO WHAT IT SAYS (2026-12-28, found by @rust on the engine; the first list confirmed by clippy's unnecessary_wraps). Promise an error or a None and never give one: src/bin/rofl/delta.rs:183 read and :235 plan_gone, src/mesh/plan.rs read and atom, src/mesh/wfs.rs:424 shrug_round (so the Err arm at src/mesh/mod.rs:1829 is dead), src/program.rs:136 to_lit, src/md/reader.rs:1156 read_agg, src/session.rs:2213 answer_explain_requests. The trait Facts (src/wn.rs:34-100) has thirteen default bodies, and its one impl (src/mesh/wn.rs:490) writes each anew. `impl Src for &A` (src/arena.rs:318) has no user. Used by tests alone: volume.rs:230 check, adapter.rs:482 collect, session.rs:609 swap_delta, :1653 run and :1763 replay, engine.rs:1215 answers_on_demand and :3112 staged_text, store.rs:3520 eval_of, journal.rs:104 tick_at: a public word of the library may wait for its user, so ask before any goes.").
 work_state(w_engine_code_that_promises_and_never_does, open).

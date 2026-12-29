@@ -1406,6 +1406,7 @@ pub fn main(args: Vec<String>) {
     // what a world that takes its changes itself says its cells sealed at
     let mut rounds: Option<warm::Rounds> = None;
     let mut called: std::collections::HashSet<String> = Default::default();
+    let mut left_out: std::collections::HashSet<String> = Default::default();
     let mut view_turns: std::collections::HashSet<String> = Default::default();
     let mut files = Vec::new();
     let mut args = argv();
@@ -1581,6 +1582,9 @@ pub fn main(args: Vec<String>) {
             called.extend(sealed.iter().map(|r| w.session.eval.h.name(*r).to_string()));
             // (nor of what is written of the evaluation only where something reads it: the session writes it to be asked)
             called.extend(LEDGERS.map(|l| l.0.to_string()));
+            // (nor of what the world's own asks left out: the session refuses it)
+            left_out = w.session.eval.left_out();
+            called.extend(left_out.iter().filter(|n| !n.contains('/')).cloned());
         }
         world::SKIM.store(false, std::sync::atomic::Ordering::Relaxed);
         if eval::trace() {
@@ -2158,6 +2162,7 @@ pub fn main(args: Vec<String>) {
             p.wild_at = (0..p.rels.len()).map(|_| Default::default()).collect();
             p.faulted_at = (0..p.rules.len()).map(|_| Default::default()).collect();
             p.called = std::mem::take(&mut called);
+            p.left_out = std::mem::take(&mut left_out);
             p.unfolds = std::mem::take(&mut unfolds);
             p.view_turns = std::mem::take(&mut view_turns);
             p

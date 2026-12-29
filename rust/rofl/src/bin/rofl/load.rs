@@ -1610,6 +1610,10 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             }
             return false;
         };
+        if let Some(m) = a["outside"].as_str() {
+            OUTSIDE.lock().unwrap().push((l.to_string(), m.to_string()));
+            continue;
+        }
         let answer = rofl::session::Answer {
             vars: strs(&a["vars"]),
             rows: a["rows"].as_array().map(|rs| rs.iter().map(&strs).collect()).unwrap_or_default(),
@@ -2030,7 +2034,7 @@ fn answer<'a>(s: &mut Session, q: &Q, (beside, unsaid): (&[Q], &[crate::unsaid::
     let (mut refused, mut partial) = (false, false);
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
-        Q::Ask(l) => match told_ask(l).map_or_else(|| s.ask(l).map(|a| (a, None)), |(a, at)| Ok((a, Some(at)))) {
+        Q::Ask(l) => match asked_of(s, l) {
             Ok((mut a, at)) => {
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
@@ -2045,9 +2049,11 @@ fn answer<'a>(s: &mut Session, q: &Q, (beside, unsaid): (&[Q], &[crate::unsaid::
                 let mut short = Vec::new();
                 for (i, b) in beside.iter().enumerate() {
                     let Q::Ask(b) = b else { continue };
-                    let got = match told_ask(b) {
-                        Some((b, at)) => (b, sources.placed(at)),
-                        None => match s.ask(b) { Ok(b) => { let at = sources.places(s, &b); (b, at) } Err(_) => continue },
+                    let got = match asked_of(s, b) {
+                        Ok((b, Some(at))) => (b, sources.placed(at)),
+                        Ok((b, None)) => { let at = sources.places(s, &b); (b, at) }
+                        // (what the answer lacks is not known then, and that is said)
+                        Err(e) => { if e.contains("outside the asked cone") { eprintln!("not asked beside the answer: {e}"); } continue }
                     };
                     match (i + unsaid.len()).checked_sub(beside.len()) {
                         Some(u) => short.push((&unsaid[u], got)),
@@ -2123,6 +2129,16 @@ fn answer<'a>(s: &mut Session, q: &Q, (beside, unsaid): (&[Q], &[crate::unsaid::
         },
     };
     (text, js, refused, partial)
+}
+
+/// The questions a live world refused, as the asks of its files leave them out, each with why.
+static OUTSIDE: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+
+/// A question answered: by what the evaluation or the live world handed on, else by the session.
+fn asked_of(s: &mut Session, l: &str) -> Result<(rofl::session::Answer, Option<Vec<(String, Vec<String>)>>), String> {
+    if let Some((a, at)) = told_ask(l) { return Ok((a, Some(at))); }
+    if let Some((_, m)) = OUTSIDE.lock().unwrap().iter().find(|x| x.0 == l) { return Err(m.clone()); }
+    s.ask(l).map(|a| (a, None))
 }
 
 /// An answer mesh gave of the world it evaluated in this run, and where its values are placed.

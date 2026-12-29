@@ -1548,6 +1548,11 @@ fn staged_twice(h: &Heap, rules: &[DRule]) -> bool {
         })
 }
 
+/// How a question about `said`, the relation `rel` or a book of it that the asks leave out, is refused.
+pub fn outside_said(said: &str, rel: &str) -> String {
+    format!("'{said}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '{said}' is not the whole world's; add asks({rel}) or drop the asks")
+}
+
 impl Eval {
     pub fn new(h: Heap, store: Store, budget: i64, mode: Mode, bootstrap: bool) -> Eval {
         Eval::with_answer(h, store, budget, mode, bootstrap, None)
@@ -2014,6 +2019,15 @@ impl Eval {
         (self.lat.cell_rels().collect(), self.lat.subs().flat_map(|(p, x)| x.reads.iter().map(move |b| (p, *b))).collect())
     }
 
+    /// What the cone left out the rules of: a relation by its name, or `rel/book` of one whose other books it holds.
+    pub fn left_out(&self) -> HashSet<String> {
+        self.pruned.iter().map(|n| {
+            let rel = self.cone_books.rel(*n);
+            let whole = self.cone_books.all(rel).iter().all(|n| *n == rel || self.pruned.contains(n));
+            if whole { self.h.name(rel).to_string() } else { self.h.name(*n).replace('[', "/").replace(']', "") }
+        }).collect()
+    }
+
     /// Whether the cone left out the rules of a book of `rel`.
     pub fn left_out_of(&self, rel: Sym) -> bool {
         self.cone_books.all(rel).iter().any(|n| self.pruned.contains(n))
@@ -2028,9 +2042,9 @@ impl Eval {
         let out = |n: &Sym| self.pruned.contains(n);
         let all = self.cone_books.all(rel);
         // (a book or an arity no rule writes is asked of the whole relation)
-        let met = match self.cone_books.met(&lit) {
-            m if m == [rel] => all.clone(),
-            m => m,
+        let (met, any) = match self.cone_books.met(&lit) {
+            m if m == [rel] => (all.clone(), true),
+            m => (m, false),
         };
         let kernel = [v.agg_cell, v.agg_member, v.agg_member_prem, v.agg_sealed, v.lattice_member, v.lattice_member_prem, v.dominated_by, v.shrug, v.unknown, v.hole, v.derived_by];
         if !met.iter().any(out) && !kernel.contains(&rel) {
@@ -2038,11 +2052,11 @@ impl Eval {
         }
         let n = self.h.name(rel);
         // (the book is said where another of the relation's is in the cone)
-        let said = match persp.as_atom().filter(|_| all.iter().any(|n| *n != rel && !out(n))) {
+        let said = match persp.as_atom().filter(|_| !any && all.iter().any(|n| *n != rel && !out(n))) {
             Some(b) => format!("{n}[{}]", self.h.name(b)),
             None => n.to_string(),
         };
-        Some(format!("'{said}' is outside the asked cone: the world runs only the rules its asks reach, so what it holds of '{said}' is not the whole world's; add asks({n}) or drop the asks"))
+        Some(outside_said(&said, n))
     }
 
     fn whole_world(&mut self, rule: Sym, rel: Sym) -> Option<HashSet<Sym>> {
