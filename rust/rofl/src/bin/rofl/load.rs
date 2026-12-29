@@ -931,7 +931,7 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
         return false;
     }
     let asked = to_read(o);
-    let rels = if o.out.is_some() || o.state { img.rows() } else { img.rows_for(&asked) };
+    let rels = if o.state { img.rows() } else { img.rows_for(&asked) };
     if let Some(f) = &o.out {
         // (a relation another question's cone left out, or cut to what its rules read, is evaluated for this one)
         let names: Vec<String> = asked.iter().skip(1).flat_map(|l| heads_of(l)).collect();
