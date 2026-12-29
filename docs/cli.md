@@ -543,7 +543,7 @@ put on disk, no cooling, 815 s against 1 100 s with two, the same 338 515 lines.
 
 **The mesh engine spills past the wall and goes on** (owner, 2026-12-06: a world that needs 128 GB finishes on 16 GB,
 slower). `rofl mesh` and every verb that evaluates on it do not stop at the memory wall while there is disk
-(mesh/spill.rs): from the first wall on, every column a worker makes (a relation's rows and derivations, a
+(mesh/spill.rs): from the wall on, until a quarter of the memory is free again, every column a worker makes (a relation's rows and derivations, a
 sealed batch and its sorted rows, a round's inserts and the messages waiting for their round) is a file of the
 temporary directory (`TMPDIR`; `/var/tmp` where that is in memory) mapped shared and unlinked at once; the columns
 made before are moved by their own worker at its next seal; a relation's dedup table and the dictionary's values go
@@ -554,9 +554,10 @@ made way for it on that disk` on stderr; one a process has open, or a file you k
 (`memory_exhausted`), and the sentence of the wall then names the disk: `THE DISK RAN OUT, THEN THE MEMORY: past 10.0 GB
 of memory the run goes on in /tmp, where 7.0 GB of it lay at most, and it leaves 5.0 GB there free; free more of that disk
 and ask again, ...`. The whole of vscode's src/vs under `@js` (6352 files, `sealed(provenance)`, a container of 13.4 GB,
-2026-12-28) holds 10.2 GB of memory at most and puts 15 GB on disk; with 12 GB of disk it gives the same answers, with 7 it
-stops in its largest layer, so have 17 GB free, the kept worlds counted as free: with 12.4 GB free beside 12 GB of them it
-took 9 GB of the worlds and answered whole.
+2026-12-29) holds 10.2 GB of memory at most and puts 6.6 GB on disk, so have 12 GB free, the kept worlds counted as free
+(before 2026-12-29 it put 16 GB there: with 12.4 GB free beside 12 GB of kept worlds it took 9 GB of them and answered
+whole, with 7 it stopped in its largest layer). Under `sealed(provenance)` a relation's rows lie in its stores alone, each
+by its key; the set beside them holds a name of 96 bits for each row once it was read as new (`Worker::by_name`).
 stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fast build, 4 workers,
 vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
 for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
