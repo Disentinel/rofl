@@ -11,7 +11,7 @@
 | [js-bundles](js-bundles.rofl.md) | 55 | 31 | 3 | 28 | 4 | 132 | 12 | 0 | 2 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 632 | 217 | 104 | 100 | 28 | 954 | 97 | 9 | 60 | 0 |
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 1 | 52 | 0 | 312 | 24 | 7 | 10 | 0 |
-| [js-concurrency](js-concurrency.rofl.md) | 316 | 147 | 3 | 131 | 2 | 624 | 56 | 2 | 22 | 0 |
+| [js-concurrency](js-concurrency.rofl.md) | 547 | 259 | 3 | 235 | 2 | 1105 | 112 | 2 | 25 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 277 | 104 | 69 | 23 | 11 | 336 | 31 | 5 | 30 | 0 |
 | [js-dataflow](js-dataflow.rofl.md) | 1595 | 631 | 154 | 446 | 47 | 2806 | 277 | 19 | 75 | 0 |
 | [js-declared-host](js-declared-host.rofl.md) | 8 | 6 | 1 | 5 | 0 | 19 | 2 | 0 | 1 | 0 |
@@ -67,7 +67,7 @@
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 18 | 3 | 15 | 0 | 83 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 271 | 103 | 15 | 84 | 0 | 508 | 53 | 4 | 19 | 0 |
 
-3381 heads without a phrase across these files.
+3485 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2157,6 +2157,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `asks_at` in the gate and in the walk
 - `hands_on` in the gate and in the walk
 - `member_at` in the flow and in the walk
+- `by_key` in the main and in the walk
 - `tells` in the gate and in the walk
 - `new_fn` in the flow and in the walk
 - `stands_for` in the gate and in the walk
