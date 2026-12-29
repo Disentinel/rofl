@@ -17,6 +17,10 @@ brk("held_cell_keeps_its_value"). brk_kind("held_cell_keeps_its_value", switch).
 brk_expects("held_cell_keeps_its_value", "unknown_cell").
 brk("cell_held_no_more_lost"). brk_kind("cell_held_no_more_lost", switch).
 brk_expects("cell_held_no_more_lost", "unknown_cell").
+brk("kept_keeps_what_went"). brk_kind("kept_keeps_what_went", switch).
+brk_expects("kept_keeps_what_went", "kept_grows").
+brk("rule_come_holds_what_a_fact_blocks"). brk_kind("rule_come_holds_what_a_fact_blocks", switch).
+brk_expects("rule_come_holds_what_a_fact_blocks", "kept_rule_and_fact").
 brk("hole_gone_unread"). brk_kind("hole_gone_unread", switch).
 brk_expects("hole_gone_unread", "unknown_asked").
 brk("negated_unknown_by_key"). brk_kind("negated_unknown_by_key", switch).
@@ -1501,6 +1505,7 @@ switch_site("join_whynot_below", "rust/rofl/src/wn.rs").
 switch_site("journal_closed_late", "rust/rofl/src/journal.rs").
 switch_site("kept_blind_scans", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_cap_ignored", "rust/rofl/src/bin/rofl/kept.rs").
+switch_site("kept_keeps_what_went", "rust/rofl/src/mesh/store.rs").
 switch_site("kept_key_ignores_walls", "rust/rofl/src/bin/rofl/kept.rs").
 switch_site("kept_load_reads_cache", "rust/rofl/src/bin/rofl/load.rs").
 switch_site("kept_md_unread", "rust/rofl/src/bin/rofl/kept.rs").
@@ -1608,6 +1613,7 @@ switch_site("retract_keeps_edb", "rust/rofl/src/session.rs").
 switch_site("ring_fault_lost", "rust/rofl/src/mesh/mod.rs").
 switch_site("round_without_below", "rust/rofl/src/mesh/wfs.rs").
 switch_site("rounds_budget_each", "rust/rofl/src/session.rs").
+switch_site("rule_come_holds_what_a_fact_blocks", "rust/rofl/src/mesh/eval.rs").
 switch_site("rule_named_as_written_only", "rust/rofl/src/program.rs").
 switch_site("rule_out_unprepared", "rust/rofl/src/bin/rofl/serve.rs").
 switch_site("rule_row_out_alone", "rust/rofl/src/session.rs").

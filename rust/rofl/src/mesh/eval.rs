@@ -2463,9 +2463,10 @@ impl Cx {
         out
     }
 
-    /// How the solution at hand derived `fact`: what its rule's form keeps (mesh/form.rs). In a change it is whole.
+    /// How the solution at hand derived `fact`: what its rule's form keeps (mesh/form.rs). Whole where a change
+    /// looks for what it takes out: that is told by the ids of the premises.
     fn witness(&self, prog: &Program, rule: usize, cur: u64, fact: &[Val], out: &mut Vec<u64>) {
-        let form = prog.forms[rule].as_ref().filter(|_| epoch_of(cur) == 0 && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed));
+        let form = prog.forms[rule].as_ref().filter(|_| phase(cur) >= ADD && !crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed));
         let Some(form) = form else { return self.premises(prog, rule, out) };
         let of = |i: usize| match self.prem[i] {
             Prem::Row(_, _, rel) => Some((false, rel as usize)),
@@ -5959,8 +5960,10 @@ impl Worker {
             self.starts[si].as_ref().unwrap().1.of(&row, !unknown && !prog.rels[rel].open, &mut cand);
             for &p in &cand {
                 let plan = &prog.plans[p];
-                // (a rule come has read the layers below as they stand now, what this change brought them with it)
-                if !unknown && !reseed && prog.rels[rel].stratum < prog.rules[plan.rule].stratum && self.cx.fresh_plans.iter().any(|&f| prog.plans[f].rule == plan.rule) {
+                // (a rule come has read the layers below as they stand now, what this change brought them with it; but what
+                // no longer lets it say a row is told, where no derivations are kept and `hold` asks it for that row)
+                let told = !prog.wit && phase(r) < ADD && brk!("rule_come_holds_what_a_fact_blocks" => false; true);
+                if !told && !unknown && !reseed && prog.rels[rel].stratum < prog.rules[plan.rule].stratum && self.cx.fresh_plans.iter().any(|&f| prog.plans[f].rule == plan.rule) {
                     continue;
                 }
                 if unknown && phase(r) == UNK {
