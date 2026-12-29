@@ -8,8 +8,8 @@
 //! - every relation's rows and its derivations, written at their end and read in place.
 //!
 //! The heap keeps what is written anywhere: the dedup table of each relation, the dictionary, the round's buffers.
-//! From the first wall met on, every column a worker makes is a file from the start (`DATA_ON_DISK`); the columns it
-//! made before are moved by the worker itself, under its own shard's write lock, at its next seal (`due`), never
+//! From the wall met on, every column a worker makes is a file from the start (`DATA_ON_DISK`), until a quarter of the
+//! memory is free again (`due`); the columns it made before are moved by the worker itself, under its own shard's write lock, at its next seal (`due`), never
 //! from another thread under a writer's feet. While the wall stays met the workers are asked to move again, at most
 //! every few looks of the watcher. Only a full disk (`SPILL_DISK_FULL`: no spill file could be had, or not without
 //! eating the reserve) lets the wall stop the world as before, its hole `memory_exhausted`.
@@ -60,6 +60,7 @@ pub fn press() -> bool {
         }
         return true;
     }
+    DATA_ON_DISK.store(true, Relaxed);
     let at = ASKED_AT.load(Relaxed);
     if now >= at + 5 * crate::engine::watch_every_ms() && ASKED_AT.compare_exchange(at, now, Relaxed, Relaxed).is_ok() {
         EPOCH.fetch_add(1, Relaxed);
@@ -67,10 +68,15 @@ pub fn press() -> bool {
     true
 }
 
-/// Whether this worker has columns to move since it last looked (`seen`: the last ask it answered).
+/// Whether this worker has columns to move since it last looked (`seen`: the last ask it answered). Where what was moved
+/// left a quarter of the memory free, the columns made from here on stay in the heap until the wall is met again.
 #[inline]
 pub fn due(seen: &mut u64) -> bool {
+    use crate::engine::{DATA_ON_DISK, MEMORY_LIMIT, MEMORY_USED};
     let e = EPOCH.load(Relaxed);
+    if e == *seen && STARTED.load(Relaxed) && DATA_ON_DISK.load(Relaxed) && MEMORY_USED.load(Relaxed) < MEMORY_LIMIT.load(Relaxed) / 4 * 3 {
+        DATA_ON_DISK.store(false, Relaxed);
+    }
     if e == *seen {
         return false;
     }

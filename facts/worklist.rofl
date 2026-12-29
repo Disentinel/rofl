@@ -6232,3 +6232,7 @@ work(w_kept_worlds_take_the_disk_of_the_spill,
 work_state(w_kept_worlds_take_the_disk_of_the_spill, done).
 work_closed_by(w_kept_worlds_take_the_disk_of_the_spill, "rust/rofl/src/bin/rofl/kept.rs").
 work_closed_by(w_kept_worlds_take_the_disk_of_the_spill, "rust/rofl/tests/mesh_spill.rs").
+work(w_a_large_world_in_less_memory,
+  "THE MEMORY AND THE DISK OF A LARGE WORLD (2026-12-29, f_a_set_repeats_the_rows_its_stores_hold). The aim: the whole of vscode src/vs evaluated in 13.4 GB (a wall at 10.0) with nothing on disk. Done: the sets' copy of the rows, and writing to disk only while the memory is short; 15.5 GB on disk at most became 6.5, 680 s became 521. WHAT IS LEFT AT THE PEAK, 13.6 GB asked for of the allocator: the sorted copies in the stores 7.1 (3.7 of relations done, 3.4 of the running layer; `at[tree]` alone lies in three orders, 0.7), names of rows 2.0, dictionary 1.7, indexes and filters 0.9, rows still in sets 0.7 (relations walked as a tree), and 1.1 not traced to a table; beside it about 1 GB freed and held by the allocator. Not to be tried again: rows by numbers of values, a third slower.").
+work_state(w_a_large_world_in_less_memory, open).
+work_spawned(w_a_large_world_in_less_memory, f_a_set_repeats_the_rows_its_stores_hold).
