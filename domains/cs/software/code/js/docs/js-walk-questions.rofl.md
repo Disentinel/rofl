@@ -22,8 +22,8 @@ Reads:
 - from js-guards, in the gate: [comes_in](js-guards.rofl.md#comes_in), [shut](js-guards.rofl.md#shut), [written](js-guards.rofl.md#written)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [own_call](js-jsx.rofl.md#own_call), [spread](js-jsx.rofl.md#spread)
 - from js-libraries: [jobs](js-libraries.rofl.md#jobs), [looked](js-libraries.rofl.md#looked), [obj_key](js-libraries.rofl.md#obj_key), [rd_t](js-libraries.rofl.md#rd_t)
-- from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [by_name](js-named-calls.rofl.md#by_name), [by_table](js-named-calls.rofl.md#by_table), [class_k](js-named-calls.rofl.md#class_k), [closing](js-named-calls.rofl.md#closing), [fed](js-named-calls.rofl.md#fed), [full](js-named-calls.rofl.md#full), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [laid_call](js-named-calls.rofl.md#laid_call), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in), [rows_of](js-named-calls.rofl.md#rows_of), [says_args](js-named-calls.rofl.md#says_args), [sorted_in](js-named-calls.rofl.md#sorted_in), [wraps_fn](js-named-calls.rofl.md#wraps_fn)
-- from js-prototypes: [cls](js-prototypes.rofl.md#cls), [created_from](js-prototypes.rofl.md#created_from), [field](js-prototypes.rofl.md#field), [new_said](js-prototypes.rofl.md#new_said)
+- from js-named-calls: [all_at](js-named-calls.rofl.md#all_at), [at_obj](js-named-calls.rofl.md#at_obj), [born](js-named-calls.rofl.md#born), [by_name](js-named-calls.rofl.md#by_name), [by_table](js-named-calls.rofl.md#by_table), [class_k](js-named-calls.rofl.md#class_k), [closing](js-named-calls.rofl.md#closing), [fed](js-named-calls.rofl.md#fed), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [has_k](js-named-calls.rofl.md#has_k), [holds](js-named-calls.rofl.md#holds), [inst](js-named-calls.rofl.md#inst), [laid_call](js-named-calls.rofl.md#laid_call), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in), [rows_of](js-named-calls.rofl.md#rows_of), [says_args](js-named-calls.rofl.md#says_args), [sorted_in](js-named-calls.rofl.md#sorted_in), [wraps_fn](js-named-calls.rofl.md#wraps_fn)
+- from js-prototypes: [cls](js-prototypes.rofl.md#cls), [created_from](js-prototypes.rofl.md#created_from), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [new_said](js-prototypes.rofl.md#new_said)
 - from js-taint, in the main: [puts_in](js-taint.rofl.md#puts_in)
 - from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
 - from js-text: [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [modm](js-text.rofl.md#modm)
@@ -35,13 +35,13 @@ Reads:
 - from js-walk-lists: [bag](js-walk-lists.rofl.md#bag), [ea_of](js-walk-lists.rofl.md#ea_of), [el_of](js-walk-lists.rofl.md#el_of), [read_open](js-walk-lists.rofl.md#read_open), [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-literals: [in_literal](js-walk-literals.rofl.md#in_literal), [per_call](js-walk-literals.rofl.md#per_call)
 - from js-walk-made: [part_asked](js-walk-made.rofl.md#part_asked)
-- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [asked_again](js-walk-objects.rofl.md#asked_again), [brought](js-walk-objects.rofl.md#brought), [class_of](js-walk-objects.rofl.md#class_of), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [met](js-walk-objects.rofl.md#met), [put_on](js-walk-objects.rofl.md#put_on)
+- from js-walk-objects: [above](js-walk-objects.rofl.md#above), [asked_again](js-walk-objects.rofl.md#asked_again), [brought](js-walk-objects.rofl.md#brought), [brought_back](js-walk-objects.rofl.md#brought_back), [class_of](js-walk-objects.rofl.md#class_of), [keeper_fn](js-walk-objects.rofl.md#keeper_fn), [kept_fn](js-walk-objects.rofl.md#kept_fn), [met](js-walk-objects.rofl.md#met), [put_on](js-walk-objects.rofl.md#put_on)
 - from js-walk-origins: [folds_key](js-walk-origins.rofl.md#folds_key), [laid_on_host](js-walk-origins.rofl.md#laid_on_host), [read_by](js-walk-origins.rofl.md#read_by), [reads_folded](js-walk-origins.rofl.md#reads_folded)
 - from js-walk-paths: [on_way](js-walk-paths.rofl.md#on_way)
 - from js-walk-promises: [own_put](js-walk-promises.rofl.md#own_put)
 - from js-walk-proxy: [by_owner](js-walk-proxy.rofl.md#by_owner)
 - from js-walk-rows: [k_apart](js-walk-rows.rofl.md#k_apart), [row_apart](js-walk-rows.rofl.md#row_apart), [row_comes](js-walk-rows.rofl.md#row_comes), [row_key](js-walk-rows.rofl.md#row_key), [row_t](js-walk-rows.rofl.md#row_t)
-- from js-walk-sources: [at_door](js-walk-sources.rofl.md#at_door), [back_door](js-walk-sources.rofl.md#back_door), [reads](js-walk-sources.rofl.md#reads)
+- from js-walk-sources: [at_door](js-walk-sources.rofl.md#at_door), [back_door](js-walk-sources.rofl.md#back_door), [reads](js-walk-sources.rofl.md#reads), [text_arg](js-walk-sources.rofl.md#text_arg)
 - from js-walk-tables: [apart_this](js-walk-tables.rofl.md#apart_this), [in_off](js-walk-tables.rofl.md#in_off), [kept_to](js-walk-tables.rofl.md#kept_to)
 - from js-walk-throws: [kept_value](js-walk-throws.rofl.md#kept_value), [settler](js-walk-throws.rofl.md#settler), [val](js-walk-throws.rofl.md#val)
 - from js-walk-values: [left_over](js-walk-values.rofl.md#left_over), [lit_tok](js-walk-values.rofl.md#lit_tok)
@@ -193,7 +193,10 @@ Declared as facts:
 26. if [`keeper_at`](js-walk.rofl.md#keeper_at)(X, something, something);
 27. if [`kept_to`](js-walk-tables.rofl.md#kept_to)(X, something);
 28. if [`in_off`](js-walk-tables.rofl.md#in_off)(X);
-29. if [`apart_this`](js-walk-tables.rofl.md#apart_this)(X).
+29. if [`apart_this`](js-walk-tables.rofl.md#apart_this)(X);
+30. if X [is the this of the class](js-prototypes.rofl.md#in_class) some class;
+31. if X [is a getter](js-named-calls.rofl.md#getter);
+32. if [`text_arg`](js-walk-sources.rofl.md#text_arg)(X, something).
 
 <a id="few_t"></a>`few_t`(X) either:
 
@@ -211,7 +214,8 @@ Declared as facts:
 12. if [`by_name`](js-named-calls.rofl.md#by_name)(something, X);
 13. if [`default_tok`](js-walk-effects.rofl.md#default_tok)(something, X);
 14. if [`asked_again`](js-walk-objects.rofl.md#asked_again)(X);
-15. if [`on_way`](js-walk-paths.rofl.md#on_way)(X, something).
+15. if [`on_way`](js-walk-paths.rofl.md#on_way)(X, something);
+16. if [`brought_back`](js-walk-objects.rofl.md#brought_back)(something, something, X).
 
 > (of the travelling jobs only those of the few places that ask for them: who reads `does_tok(E, _)` says E in `tok_place`)
 
@@ -679,8 +683,8 @@ A job T holds work either:
 
 A node is asked a job J if all of:
   - it [is asked](js-bundles.rofl.md#does) a job T;
-  - [`born`](js-named-calls.rofl.md#born)(it);
-  - [`owns_in`](#owns_in)(T, J).
+  - [`owns_in`](#owns_in)(T, J);
+  - [`born`](js-named-calls.rofl.md#born)(it).
 
 A job T holds work either:
 
@@ -706,9 +710,9 @@ A job T holds work either:
 > a function is only run or given back from: few jobs hold that
 
 A node opens a job T if all of:
-  - it [is asked](js-bundles.rofl.md#does) T;
-  - [`fn_tok`](#fn_tok)(T);
-  - it [is a function](js-text.rofl.md#is_fn).
+  - [`does_tok`](#does_tok)(it, T);
+  - it [is a function](js-text.rofl.md#is_fn);
+  - [`fn_tok`](#fn_tok)(T).
 
 <a id="fn_tok"></a>`fn_tok`(T) either:
 

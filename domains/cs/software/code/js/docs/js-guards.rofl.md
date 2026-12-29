@@ -197,13 +197,16 @@ Declared as facts:
 > the statements after `if (T) return` (or throw, break, continue) run only when T is falsy
 
 <a id="after_return"></a>`after_return`(S, T, `falsy`) if all of:
-  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I a step S1;
+  - [`leaves_at`](#leaves_at)(B, I, T);
+  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index J a step S;
+  - I < J.
+
+<a id="leaves_at"></a>`leaves_at`(B, I, T) if all of:
+  - a node X [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
   - [`executes_if`](#executes_if)(X, T, `truthy`);
   - [`parent`](#parent)(S1, X);
   - [`parent`](#parent)(S1, T);
-  - a node X [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
-  - B [runs in order](js-structure.rofl.md#seq_at) at an index J a step S;
-  - I < J;
+  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I a step S1;
   - unless [`falls_on`](#falls_on)(S1, T).
 
 <a id="falls_on"></a>`falls_on`(S1, T) if all of:

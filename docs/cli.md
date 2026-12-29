@@ -1438,7 +1438,8 @@ of a method heirs say each in its own way (`this.save()`). Who knows which it is
 store on; the method `close` itself is said to do what any of its heirs does; and where the class filled a field with things
 of its own (`this.link = v2 ? new A() : new B()`), a call of the field does what either does. Where the caller may bring his own and need
 not (`load(url, agent = shared())`, `opts.fetch ?? fetch`, `this.lookup = opts.lookup ?? this.#ask`), the call does what the default written
-in that file does, every one of them where it may be several, and a caller who hands a thing of his own is not told of it. The rest is
+in that file does, every one of them where it may be several, and a caller who hands a thing of his own is not told of it. A call a function makes whatever happens is not of that function itself
+(`app.use = function (f) { boot.use(f); }`), so of two answers the other is left. The rest is
 `by_other[effect](F, Call, E)` (`heard[effect](Call, Listener, E)`, `open_call[effect](Call, G)`), and
 `unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it; who hands over a function whose effects are not
 known is told so, and who was handed it is not blamed for it at every caller. A method of the language on a value known to be of it

@@ -70,6 +70,9 @@ few_e[walk](X) :- keeper_at[walk](X, _, _).
 few_e[walk](X) :- kept_to[walk](X, _).
 few_e[walk](X) :- in_off[walk](X).
 few_e[walk](X) :- apart_this[walk](X).
+few_e[walk](X) :- in_class[walk](X, _).
+few_e[walk](X) :- getter[walk](X).
+few_e[walk](X) :- text_arg[walk](X, _).
 few_t[walk](X) :- val[walk](X).
 few_t[walk](X) :- ea_of[walk](X).
 few_t[walk](X) :- el_of[walk](_, X).
@@ -85,6 +88,7 @@ few_t[walk](X) :- by_name[walk](_, X).
 few_t[walk](X) :- default_tok[walk](_, X).
 few_t[walk](X) :- asked_again[walk](X).
 few_t[walk](X) :- on_way[walk](X, _).
+few_t[walk](X) :- brought_back[walk](_, _, X).
 -- (of the travelling jobs only those of the few places that ask for them: who reads `does_tok(E, _)` says E in `tok_place`)
 does_tok[walk](E, T) :- tok_place[walk](E), does[walk](E, T), tok[walk](T).
 tok_place[walk](F) :- is_fn[walk](F).
@@ -226,7 +230,7 @@ full[walk](T) :- j_own[walk](T, _).
 j_own[walk](T, own(O, S)) :- tok_b[walk](T), jobs[walk](T, own(O, S)).
 owns_in[walk](T, J) :- j_own[walk](T, J).
 owns_in[walk](T, J) :- j_full[walk](T, U), owns_in[walk](U, J).
-does[walk](E, J) :- does[walk](E, T), born[walk](E), owns_in[walk](T, J).
+does[walk](E, J) :- does[walk](E, T), owns_in[walk](T, J), born[walk](E).
 full[walk](T) :- j_back[walk](T, _).
 full[walk](T) :- j_hrun[walk](T, _, _).
 full[walk](T) :- j_tok[walk](T, U), full[walk](U).
@@ -235,7 +239,7 @@ j_lit[walk](T, U) :- j_full[walk](T, U).
 j_lit[walk](T, U) :- door[walk](T, U, X), not of_a_kind[walk](X), full[walk](U).
 j_fn[walk](T, U) :- j_tok[walk](T, U), fn_tok[walk](U).
 -- a function is only run or given back from: few jobs hold that
-open[walk](E, T) :- does[walk](E, T), fn_tok[walk](T), is_fn[walk](E).
+open[walk](E, T) :- does_tok[walk](E, T), is_fn[walk](E), fn_tok[walk](T).
 fn_tok[walk](T) :- j_back[walk](T, _).
 fn_tok[walk](T) :- j_hrun[walk](T, _, _).
 fn_tok[walk](T) :- j_run[walk](T, _).

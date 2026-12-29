@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, borne, chosen, builds, by_package, calls, chains, drops, fails, format, generics, guarded, holders, impls, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, own_code, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
+use runs::{asked, asked_far, borne, chosen, builds, by_package, calls, carried, chains, drops, fails, format, generics, guarded, holders, impls, kept, kin, landed, lent, library, macros, parsers, picks, placed, only_named, own_code, places, promised, read_in, rec, said, shapes, spelled, traits, ways};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -68,6 +68,8 @@ fn main() {
         drops::a_local(), drops::given_back(), drops::handed_over(), drops::lent(), drops::a_part_of_it(), drops::said_out_loud(),
         drops::overwrites(), drops::behind_a_trait(), drops::collected(), drops::in_a_holder(), drops::for_a_moment(), drops::thrown_away(),
         drops::walked(), drops::held_back(), drops::pointed_at(), drops::from_a_macro(), drops::turned_into(), drops::a_half(), drops::left_early(), drops::in_one_arm(), drops::put_in(),
+        carried::by_its_name_alone(), carried::given_for_a_parameter(), carried::lent_for_a_parameter(), carried::from_a_pointer(), carried::moved_out_of_a_box(), carried::put_over_the_old(),
+        carried::part_of_a_walk(), carried::beside_another(), carried::said_by_the_bound(), carried::made_behind_a_trait(), carried::emptied(), carried::emptied_of_numbers(), carried::one_of_a_pair(),
         traits::an_associated_type(), traits::a_function_of_a_parameter(), traits::a_where_bound(), traits::an_impl_for_every_type(),
         traits::through_an_alias(), traits::from_the_left(), traits::by_the_right_side(), traits::by_the_right_side_again(), traits::added_in_place(),
         traits::the_rest_by_default(),

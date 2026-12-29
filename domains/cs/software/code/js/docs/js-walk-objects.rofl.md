@@ -41,7 +41,7 @@ Reads:
 - from js-walk-lists: [el_mem](js-walk-lists.rofl.md#el_mem), [from_else](js-walk-lists.rofl.md#from_else), [from_keeper](js-walk-lists.rofl.md#from_keeper)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
 - from js-walk-made: [look_below](js-walk-made.rofl.md#look_below), [of_any](js-walk-made.rofl.md#of_any)
-- from js-walk-questions: [jobs_few](js-walk-questions.rofl.md#jobs_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [jobs_few](js-walk-questions.rofl.md#jobs_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-rows: [lent_well](js-walk-rows.rofl.md#lent_well)
 - from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [by_param](js-walk-sources.rofl.md#by_param), [from_call](js-walk-sources.rofl.md#from_call), [from_field](js-walk-sources.rofl.md#from_field), [from_new](js-walk-sources.rofl.md#from_new), [from_param](js-walk-sources.rofl.md#from_param), [from_run](js-walk-sources.rofl.md#from_run), [hands_inside](js-walk-sources.rofl.md#hands_inside), [inner](js-walk-sources.rofl.md#inner), [new_back](js-walk-sources.rofl.md#new_back), [of_own](js-walk-sources.rofl.md#of_own), [own_thru](js-walk-sources.rofl.md#own_thru), [own_via](js-walk-sources.rofl.md#own_via), [reads](js-walk-sources.rofl.md#reads), [text_param](js-walk-sources.rofl.md#text_param), [thru](js-walk-sources.rofl.md#thru)
 - from js-walk-tables: [apart_this](js-walk-tables.rofl.md#apart_this), [hands_object](js-walk-tables.rofl.md#hands_object), [has_heir](js-walk-tables.rofl.md#has_heir), [held_by_test](js-walk-tables.rofl.md#held_by_test), [hides_from](js-walk-tables.rofl.md#hides_from), [in_a_test](js-walk-tables.rofl.md#in_a_test), [met_by_test](js-walk-tables.rofl.md#met_by_test), [met_free](js-walk-tables.rofl.md#met_free), [self_else](js-walk-tables.rofl.md#self_else)
@@ -389,7 +389,7 @@ An object N asks of the object J either:
 
 1. if all of:
    - a node T [is the this of the class](js-prototypes.rofl.md#in_class) CD;
-   - T [is asked](js-bundles.rofl.md#does) J;
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(T, J);
    - N is any(CD);
    - unless [`back_self`](#back_self)(T, J);
    - unless [`apart_this`](js-walk-tables.rofl.md#apart_this)(T);
@@ -944,23 +944,18 @@ Fd(fk(CD, K)) hands on what(X) if all of:
 
 `lands`(B, T), in the walk if [`brought`](#brought)(something, something, B, T), unless B [is a function](js-text.rofl.md#is_fn).
 
-A node is asked run(C) if all of:
-  - [`brought`](#brought)(something, something, it, T);
-  - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(C));
-  - it [is a function](js-text.rofl.md#is_fn).
+<a id="brought_fn"></a>`brought_fn`(W, B, J) if [`brought`](#brought)(something, W, B, J) and B [is a function](js-text.rofl.md#is_fn).
 
-B is asked in its frame W and J either:
+A node is asked run(C) if [`brought_fn`](#brought_fn)(something, it, T) and [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(C)).
 
-1. if all of:
-   - [`brought`](#brought)(something, W, B, back(T));
-   - B [is a function](js-text.rofl.md#is_fn);
-   - a job T [hands on](js-libraries.rofl.md#jobs) J;
-2. if all of:
-   - [`brought`](#brought)(something, W, B, T);
-   - [`plain_t`](js-walk-closures.rofl.md#plain_t)(T);
-   - B [is a function](js-text.rofl.md#is_fn);
-   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, back(S));
-   - a job S [hands on](js-libraries.rofl.md#jobs) J.
+B is asked in its frame W and J if [`brought_back`](#brought_back)(B, W, T) and [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(T, J).
+
+<a id="brought_back"></a>`brought_back`(B, W, T) if [`brought_fn`](#brought_fn)(W, B, back(T)).
+
+`brought_back`(B, W, S) if all of:
+  - [`brought_fn`](#brought_fn)(W, B, T);
+  - [`plain_t`](js-walk-closures.rofl.md#plain_t)(T);
+  - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, back(S)).
 
 M is asked of its argument at an index I a job J either:
 
