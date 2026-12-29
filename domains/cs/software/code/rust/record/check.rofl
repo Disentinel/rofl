@@ -26,6 +26,7 @@ n[seen](entered, F, 0, F) :- entered[ran](F).
 n[seen](never, F, 0, F)   :- fn_item[rust](F), not entered[ran](F).
 -- the `drop` a scope's end runs, by the function alone: the line is the brace that ends it
 drops[seen](F, G)          :- drops[rust](B, G), fn_around[rust](F, B).
+drops[seen](F, G)          :- names[seen](F, H), always_in[seen](H), not called_once[seen](H), drops[seen](H, G).
 n[seen](dropped, F, 0, G)  :- dropped[ran](F, G), drops[seen](F, G).
 n[seen](kept, F, 0, G)     :- dropped[ran](F, G), not drops[seen](F, G).
 n[seen](undropped, F, 0, G) :- drops[seen](F, G), entered[ran](F), not dropped[ran](F, G).
