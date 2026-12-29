@@ -3,6 +3,10 @@
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
 
 #[allow(unused_must_use, clippy::all)]
+mod widths {
+    pub const NOW: usize = 2;
+    pub const ALL: [u8; 3] = [1, 2, 3];
+}
 mod never {
     use std::collections::HashSet;
     const N: usize = 0x10;
@@ -251,6 +255,76 @@ mod never {
             return r.iter().map(|x| x ^ q[0] ^ q[1]).collect();
         }
         Vec::new()
+    }
+    pub fn one_back(b: &[u8]) -> usize {
+        let mut n = 0;
+        for i in 0..b.len() {
+            if b[i] == b'n' && (i == 0 || b[i - 1] != b'_') {
+                n += 1;
+            }
+        }
+        let k = b.len();
+        if k > 0 && b[k - 1] == b' ' {
+            n += 1;
+        }
+        for i in 1..b.len() {
+            n += (b[i - 1] == b[i]) as usize;
+        }
+        n + k
+    }
+    pub fn hex(n: usize) -> u8 {
+        const DIGITS: &[u8] = b"0123456789abcdef";
+        super::widths::ALL[..super::widths::NOW].len() as u8 + DIGITS[n % 16]
+    }
+    pub fn found(xs: &[u32], x: u32) -> u32 {
+        let by_test = if let Some(i) = xs.iter().position(|y| *y == x) { xs[i] } else { 0 };
+        let by_arm = match xs.binary_search(&x) {
+            Ok(i) => xs[i],
+            Err(_) => 0,
+        };
+        by_test + by_arm + u32::from(xs.binary_search(&x).is_ok_and(|i| xs[i] == x))
+    }
+    pub fn from_the_point(xs: &[u32], x: u32, out: &mut Vec<u32>) {
+        let at = xs.partition_point(|y| *y < x);
+        out.extend(&xs[at..]);
+        out.insert(0, x);
+    }
+    pub fn kept(facts: &[(u32, usize, Vec<u32>)]) -> usize {
+        let mut n = 0;
+        for (_, a, rows) in facts.iter().filter(|(n, a, _)| *n != 7 && *a > 0) {
+            n += rows.chunks(*a).count();
+        }
+        n
+    }
+    pub fn copied(s: &[u8], out: &mut Vec<u64>) {
+        for c in s.chunks(8) {
+            let mut w = [0u8; 8];
+            w[..c.len()].copy_from_slice(c);
+            out.push(u64::from_le_bytes(w));
+        }
+        out.extend(s.chunks(8).map(|c| {
+            let mut w = [0u8; 8];
+            w[..c.len()].copy_from_slice(c);
+            u64::from_le_bytes(w)
+        }));
+    }
+    pub struct Rows {
+        arity: usize,
+        all: Vec<u32>,
+    }
+    pub fn no_width(arity: usize, all: Vec<u32>) -> usize {
+        let r = Rows { arity, all };
+        let n = if r.arity == 0 { 0 } else { r.all.chunks(r.arity).count() };
+        let w = arity.max(1);
+        n + r.all.chunks(w).count() + r.all.chunks(*(&arity).max(&1)).count()
+    }
+    pub fn marked(n: usize) -> bool {
+        let mut on = vec![false; n];
+        mark(&mut on);
+        (0..n).any(|i| on[i])
+    }
+    fn mark(on: &mut [bool]) {
+        on.iter_mut().for_each(|x| *x = true);
     }
 }
 
@@ -507,6 +581,165 @@ mod may {
         }
         0
     }
+    /// the first read may, what stands under its test does not
+    pub fn in_the_test(on: &mut Vec<bool>, x: usize, y: usize, go: bool) {
+        if go && !on[x] {
+            on[x] = true;
+        }
+        if !go || on[y] {
+            return;
+        }
+        on[y] = true;
+    }
+    pub fn probed(slots: &mut Vec<u32>, h: usize, v: u32) {
+        let mask = 3;
+        let mut i = h & mask;
+        while slots[i] != 0 {
+            i = (i + 1) & mask;
+        }
+        slots[i] = v;
+    }
+    /// two lists made as long, one read before the other
+    pub fn twins(next: &[usize], from: usize) -> usize {
+        let n = next.len();
+        let (mut low, mut on) = (vec![0; n], vec![false; n]);
+        let mut at = from;
+        while next[at] != n && low[at] == 0 {
+            low[at] = 1;
+            on[at] = true;
+            at = next[at];
+        }
+        next[at] + on[at] as usize
+    }
+    /// two lists, one shorter
+    pub fn no_twins(n: usize, at: usize) -> bool {
+        let (low, on) = (vec![0; n], vec![false; n - 1]);
+        low[at] == 0
+            && on[at]
+    }
+    pub fn twins_swapped(n: usize, at: usize) -> bool {
+        let (mut low, mut on) = (vec![0; n], vec![false; n]);
+        let was = low[at];
+        (low, on) = (vec![0; 1], vec![false; 1]);
+        was == low.len()
+            || on[at]
+    }
+    pub fn in_half_a_test(on: &mut Vec<bool>, x: usize, go: bool) {
+        if go || !on[x] {
+            on[x] = true;
+        }
+    }
+    pub fn none_back(b: &[u8], i: usize) -> bool {
+        b[i] == b'n'
+            && b[i - 1] != b'_'
+    }
+    pub fn two_back(b: &[u8]) -> u8 {
+        let mut last = 0;
+        for i in 1..b.len() {
+            last = b[i - 2];
+        }
+        last
+    }
+    pub fn left_by_a_break(xs: &[u32], mut i: usize) -> u32 {
+        while xs[i] != 0 {
+            i += 1;
+            if i == xs.len() {
+                break;
+            }
+        }
+        xs[i]
+    }
+    pub fn stepped_past(xs: &[u32], mut i: usize) -> u32 {
+        while xs[i] != 0 {
+            i += 1;
+        }
+        i += 1;
+        xs[i]
+    }
+    pub fn found_elsewhere(xs: &[u32], ys: &[u32]) -> u32 {
+        if let Some(i) = xs.iter().position(|y| *y == 3) {
+            return ys[i];
+        }
+        0
+    }
+    pub fn not_found(xs: &[u32]) -> u32 {
+        match xs.binary_search(&9) {
+            Ok(i) => i as u32,
+            Err(i) => xs[i],
+        }
+    }
+    pub fn copied_short(s: &[u8]) -> [u8; 8] {
+        let mut w = [0u8; 8];
+        for c in s.chunks(8) {
+            w.copy_from_slice(c);
+        }
+        w
+    }
+    pub fn stepped_in_a_test(xs: &[u32], mut i: usize, go: bool) -> u32 {
+        while xs[i] != 0 {
+            i += 1;
+        }
+        if go {
+            i += 1;
+            return xs[i];
+        }
+        0
+    }
+    pub fn stepped_round(xs: &[u32], mut i: usize) -> u32 {
+        while xs[i] != 0 {
+            i += 1;
+        }
+        let mut n = 0;
+        for _ in 0..3 {
+            n += xs[i];
+            i += 1;
+        }
+        n
+    }
+    fn on(i: &mut usize) -> bool {
+        *i += 1;
+        *i < 3
+    }
+    pub fn stepped_by_the_test(xs: &[u32], mut i: usize) -> u32 {
+        while xs[i] != 0 && on(&mut i) {}
+        xs[i]
+    }
+    pub fn at_the_point(xs: &[u32], x: u32) -> u32 {
+        let at = xs.partition_point(|y| *y < x);
+        xs[at]
+    }
+    pub fn kept_by_another(facts: &[(usize, usize, Vec<u32>)]) -> usize {
+        let mut n = 0;
+        for (_, a, rows) in facts.iter().filter(|(b, _, _)| *b > 0) {
+            n += rows.chunks(*a).count();
+        }
+        n
+    }
+    pub fn no_digit(n: usize) -> u8 {
+        const DIGITS: &[u8] = b"0123456789";
+        DIGITS[n % 16]
+    }
+    pub fn too_wide(s: &[u8]) -> [u8; 4] {
+        let mut w = [0u8; 4];
+        for c in s.chunks(8) {
+            w[..c.len()].copy_from_slice(c);
+        }
+        w
+    }
+    pub fn no_width(rows: &[u32], arity: usize, any: bool) -> usize {
+        if any || arity > 0 {
+            return rows.chunks(arity).count();
+        }
+        0
+    }
+    pub fn cut_by_another(n: usize) -> bool {
+        let mut on = vec![false; n];
+        cut(&mut on);
+        (0..n).any(|i| on[i])
+    }
+    fn cut(on: &mut Vec<bool>) {
+        on.clear();
+    }
 }
 
 fn run<T>(f: impl FnOnce() -> T + UnwindSafe) {
@@ -604,4 +837,49 @@ fn main() {
     run(move || may::stepped_inside(&three, 3));
     run(|| may::turned_round(&mut vec![vec![1, 2, 3], vec![1]]));
     run(|| may::turned_round(&mut vec![vec![1], vec![1]]));
+
+    run(|| never::one_back(b"no nn "));
+    run(|| never::hex(29));
+    run(|| never::found(&[1, 2, 3], 2));
+    run(|| never::from_the_point(&[1, 2], 5, &mut Vec::new()));
+    run(|| never::kept(&[(1, 0, vec![1]), (2, 1, vec![1])]));
+    run(|| never::copied(b"0123456789", &mut Vec::new()));
+    run(|| never::no_width(0, vec![1, 2]));
+    run(|| never::marked(3));
+
+    run(|| may::in_the_test(&mut vec![false; 3], 3, 2, true));
+    run(|| may::in_the_test(&mut vec![false; 3], 1, 3, true));
+    run(|| may::probed(&mut vec![0, 7, 0, 0], 1, 3));
+    run(|| may::probed(&mut vec![], 1, 3));
+    run(|| may::twins(&[1, 2, 0], 1));
+    run(|| may::twins(&[1, 2, 0], 3));
+    run(|| may::no_twins(3, 2));
+    run(|| may::no_twins(1, 2));
+    run(|| may::twins_swapped(3, 2));
+    run(|| may::twins_swapped(3, 4));
+    run(|| may::in_half_a_test(&mut vec![], 1, true));
+    run(|| may::in_half_a_test(&mut vec![], 1, false));
+    run(|| may::none_back(b"n", 0));
+    run(|| may::none_back(b"n", 1));
+    run(|| may::two_back(b"ab"));
+    run(|| may::left_by_a_break(&[1, 1], 0));
+    run(|| may::left_by_a_break(&[], 0));
+    run(|| may::stepped_past(&[1, 0], 0));
+    run(|| may::stepped_past(&[1], 0));
+    run(|| may::found_elsewhere(&[1, 3], &[1]));
+    run(|| may::not_found(&[1, 3]));
+    run(|| may::copied_short(b"abc"));
+    run(|| may::too_wide(b"abcdefg"));
+    run(|| may::too_wide(b"abcdefgh"));
+    run(|| may::no_digit(12));
+    run(|| may::at_the_point(&[1, 2], 5));
+    run(|| may::kept_by_another(&[(1, 0, vec![1])]));
+    run(|| may::stepped_in_a_test(&[1], 0, true));
+    run(|| may::stepped_in_a_test(&[1, 0], 0, true));
+    run(|| may::stepped_round(&[1], 0));
+    run(|| may::stepped_round(&[1, 0], 0));
+    run(|| may::stepped_by_the_test(&[1], 1));
+    run(|| may::stepped_by_the_test(&[1, 1, 1], 0));
+    run(|| may::no_width(&[1], 0, true));
+    run(|| may::cut_by_another(3));
 }
