@@ -967,7 +967,7 @@ golden_state("shapes", "a855bbb0770adff6", 144889).
 golden_state("shell_flow", "2a5a204a54bf09c7", 42973).
 golden_state("shell_inline", "7aa4b983ca255c5b", 47687).
 golden_state("shell_oracle", "10509ac9c41da066", 59753).
-golden_state("spec_coverage", "ba61865d4676f6f8", 6389).
+golden_state("spec_coverage", "7403b55e33ed4c64", 6393).
 golden_state("staged_neg_why", "1c9cbd7d8c9237fd", 1000).
 golden_state("staged_neg_why_agg", "1c0ec5d801e719c5", 1024).
 golden_state("staged_neg_why_nocarry", "6281e99293216b3c", 1024).
@@ -3069,7 +3069,7 @@ golden_cost("shapes", 86515, 76490).
 golden_cost("shell_flow", 11571, 43308).
 golden_cost("shell_inline", 10025, 47760).
 golden_cost("shell_oracle", 20978, 60100).
-golden_cost("spec_coverage", 963, 3590).
+golden_cost("spec_coverage", 963, 3592).
 golden_cost("staged_neg_why", 169, 775).
 golden_cost("staged_neg_why_agg", 175, 791).
 golden_cost("staged_neg_why_nocarry", 171, 792).
@@ -181507,10 +181507,10 @@ golden_rel("spec_coverage", "accepted_shortcut[coverage]", 1).
 golden_rel("spec_coverage", "alarm[main]", 1).
 golden_rel("spec_coverage", "amends[map]", 17).
 golden_rel("spec_coverage", "artifact_present[checks]", 3).
-golden_rel("spec_coverage", "asserted_by[$kernel]", 1994).
+golden_rel("spec_coverage", "asserted_by[$kernel]", 1996).
 golden_rel("spec_coverage", "authority[main]", 35).
 golden_rel("spec_coverage", "boot_rank[main]", 10).
-golden_rel("spec_coverage", "check[checks]", 1490).
+golden_rel("spec_coverage", "check[checks]", 1492).
 golden_rel("spec_coverage", "check_stands[coverage]", 27).
 golden_rel("spec_coverage", "citation_ok[checks]", 142).
 golden_rel("spec_coverage", "cited_check[map]", 27).
