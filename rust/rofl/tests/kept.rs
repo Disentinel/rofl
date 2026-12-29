@@ -1075,6 +1075,39 @@ fn js_sources_imports_come_and_go_by_delta() {
     w.edited("the import taken away", "lib/greet.js");
 }
 
+/// A link to nothing among the sources is named with why, beside the files refused, and the rest is scanned as without it;
+/// the world of that scan is kept and answers again.
+#[cfg(unix)]
+#[test]
+fn a_dead_link_is_refused_and_the_rest_scanned() {
+    let d = Dir::new("dead-link");
+    std::fs::create_dir_all(d.0.join("src/node_modules/@gone")).unwrap();
+    d.write("src/a.js", "import { f } from './b.js';\nexport function g() { return f(); }\n");
+    d.write("src/b.js", "export function f() { return 1; }\n");
+    let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
+    let scan = |out: &str| {
+        let o = Command::new("node").args(["--experimental-strip-types", &cli.to_string_lossy(), "src", "--out", out]).current_dir(&d.0).output().unwrap();
+        (o.status.code(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let facts = |f: &str| std::fs::read_to_string(d.0.join(f)).unwrap().lines().filter(|l| !l.starts_with("-- reads: ")).map(str::to_string).collect::<std::collections::BTreeSet<_>>();
+    let (code, err) = scan("whole.rofl");
+    assert!(code == Some(0), "{err}");
+    std::os::unix::fs::symlink("nowhere.js", d.0.join("src/x.js")).unwrap();
+    std::os::unix::fs::symlink("nowhere", d.0.join("src/node_modules/@dead")).unwrap();
+    let (code, err) = scan("f.rofl");
+    assert!(code == Some(2) && err.contains("x.js: refused, it cannot be read: No such file"), "{code:?} {err}");
+    let (whole, with) = (facts("whole.rofl"), facts("f.rofl"));
+    let tree = |s: &std::collections::BTreeSet<String>| s.iter().filter(|l| l.starts_with("R ") && l.contains("ast_oxc") && !l.contains("parse_error")).cloned().collect::<Vec<_>>();
+    assert!(!tree(&whole).is_empty() && tree(&whole) == tree(&with) && with.iter().any(|l| l.contains("parse_error")), "{with:?}");
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let ask = |f: &str| rofl(&d, None, &["ask", "calls[code](A, B)", "@js", f]);
+    let (first, again, truth) = (ask("f.rofl"), ask("f.rofl"), ask("whole.rofl"));
+    assert!(truth.code == 0 && truth.out.lines().count() > 0 && first.out == truth.out && again.out == truth.out, "{} {} | {} {}", first.out, first.err, again.err, truth.out);
+    assert!(said_kept(&again.err), "{}", again.err);
+}
+
 /// A STRING EDITED GOES BY DELTA (w_au_string_edit_by_delta): a JS corpus scanned by domains/cs/software/code/js/scanner/cli.ts
 /// and kept; an import's specifier and a plain string edited are each a fact of that file alone, so the
 /// edit is taken by delta, and the answers are those of the world whole. The control: a fact naming no file, such as
