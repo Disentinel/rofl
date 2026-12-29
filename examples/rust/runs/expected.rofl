@@ -341,9 +341,26 @@ saw_fine("met_behind_its_lending").
 saw_fine("a_walk_within_a_walk").
 saw_fine("a_walk_promised_in_an_option").
 saw_fine("taken_out_unchecked").
+saw_fine("compared_whole_and_lent").
+saw_fine("compared_lent_and_whole").
+saw_fine("compared_both_lent").
+saw_fine("compared_once_unwrapped").
+saw_fine("cut_by_all").
+saw_fine("cut_by_a_pair").
+saw_fine("parted_by_a_number").
+saw_fine("parted_by_a_whole_number").
+saw_fine("parted_by_a_name").
+saw_fine("turned_whole_and_lent").
+saw_fine("gathered_from_pairs").
+saw_fine("gathered_from_ones").
+saw_fine("made_for_the_type_named").
+saw_fine("the_type_s_own_first").
+saw_fine("the_trait_s_when_named").
 saw_call("&G::count", "&G::count").
 saw_call("&G::count", "Graph::count").
 saw_call("&G::nodes", "Web::nodes").
+saw_call("Any::from_ones", "Any::from").
+saw_call("Any::from_pairs", "Any::from").
 saw_call("Back::edge", "Back::edge").
 saw_call("Back::edge", "Net::edge").
 saw_call("Back::index", "At::index").
@@ -795,7 +812,20 @@ saw_call("caught", "asserted").
 saw_call("cloned_first", "Coin::all").
 saw_call("collected", "Bag::from_iter").
 saw_call("collected", "Guard::drop").
+saw_call("compared_both_lent", "Row::eq").
+saw_call("compared_both_lent", "lent").
+saw_call("compared_lent_and_whole", "Row::eq_lent_whole").
+saw_call("compared_lent_and_whole", "lent").
+saw_call("compared_lent_and_whole", "whole").
+saw_call("compared_once_unwrapped", "Row::eq").
+saw_call("compared_once_unwrapped", "read").
+saw_call("compared_once_unwrapped", "whole").
+saw_call("compared_whole_and_lent", "Row::eq_whole_lent").
+saw_call("compared_whole_and_lent", "lent").
+saw_call("compared_whole_and_lent", "whole").
 saw_call("counted", "list::count_up").
+saw_call("cut_by_a_pair", "Cells::index_pair").
+saw_call("cut_by_all", "Cells::index_full").
 saw_call("deep_in_a_field", "starts").
 saw_call("doubled", "again").
 saw_call("each", "Low::rank").
@@ -838,6 +868,10 @@ saw_call("functions_it_writes", "twice").
 saw_call("further", "Metre::say").
 saw_call("further", "Shop::place").
 saw_call("gathered", "Bag::from_iter").
+saw_call("gathered_from_ones", "Any::from_ones").
+saw_call("gathered_from_ones", "Any::size").
+saw_call("gathered_from_pairs", "Any::from_pairs").
+saw_call("gathered_from_pairs", "Any::size").
 saw_call("given_a_value_later", "Raw::later").
 saw_call("given_a_value_later", "Raw::term").
 saw_call("given_back", "Guard::drop").
@@ -906,6 +940,7 @@ saw_call("loaded", "Pack::top").
 saw_call("loads", "whole").
 saw_call("locks_a_macro_opened", "Pool::moved").
 saw_call("looked_ahead", "Down::next").
+saw_call("made_for_the_type_named", "Day::from_there").
 saw_call("made_from_a_box", "Word::from_box").
 saw_call("made_from_a_reference", "Word::from_bits").
 saw_call("made_from_what_a_list_holds", "Word::from_bools").
@@ -966,6 +1001,11 @@ saw_call("owned_as", "Name::to_owned").
 saw_call("owned_as", "Named::len").
 saw_call("parsed", "Name::from_str").
 saw_call("part", "Mile::sides").
+saw_call("parted_by_a_name", "Sum::div_f32").
+saw_call("parted_by_a_number", "Sum::div_f64").
+saw_call("parted_by_a_number", "told").
+saw_call("parted_by_a_whole_number", "Sum::div_u8").
+saw_call("parted_by_a_whole_number", "told").
 saw_call("passed_up", "number").
 saw_call("past_a_bracket_in_quotes", "Bag::closed").
 saw_call("past_an_if_let", "Range::exact").
@@ -1036,6 +1076,7 @@ saw_call("the_first_and_the_rest", "Wide::rank").
 saw_call("the_last_of_two", "Bolt::drop").
 saw_call("the_other_behind_another", "nearer").
 saw_call("the_rest_by_default", "Options::default").
+saw_call("the_trait_s_when_named", "Halved::from_bits").
 saw_call("the_traits_and_not_its_own", "doubled").
 saw_call("three_deep", "Red::hue").
 saw_call("three_deep", "first_deep").
@@ -1071,6 +1112,7 @@ saw_call("turned_into", "Bud::small").
 saw_call("turned_into", "Guard::drop").
 saw_call("turned_into", "Room::turned").
 saw_call("turned_over", "Name::not").
+saw_call("turned_whole_and_lent", "Sum::neg_lent").
 saw_call("twice", "Name::clone").
 saw_call("twice", "named").
 saw_call("twice", "seen").

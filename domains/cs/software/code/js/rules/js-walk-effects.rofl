@@ -204,6 +204,8 @@ arg_runs[walk](C, J) :- could_enter[walk](C, M), run_arg[walk](M, J).
 run_by[walk](M, M) :- is_param[walk](_, M, _).
 at_once_in[walk](M, M) :- is_param[walk](_, M, _).
 at_once_in[walk](H, M) :- at_once_in[walk](F, M), x_fn[walk](X, F), hruns[walk](X, I, H), own_cb[walk](X, I).
+-- `(async () => { await cb(x); })()`, a function written to be run on the spot
+at_once_in[walk](H, M) :- at_once_in[walk](F, M), x_fn[walk](X, F), callee[walk](X, H), is_fn[walk](H).
 own_cb[walk](X, I) :- x_cb[walk](X, I, at_once).
 own_cb[walk](X, I) :- x_cb[walk](X, I, at_once_caught).
 own_cb[walk](X, I) :- x_then[walk](X, _, _), arg[walk](X, I, _).
@@ -290,6 +292,25 @@ might_at[walk](O)    :- might[walk](_, O, _).
 put_into[walk](O, G) :- might_at[walk](O), on_local[walk](X, O), hands_in[walk](X, G), not hands_run[walk](X, G).
 hands_in[walk](X, G)   :- handed_fn[walk](X, _, G).
 hands_in[walk](X, G)   :- arg[walk](X, _, A), runs[walk](A, H), x_ret[walk](H, G), is_fn[walk](G).
+-- AN ELEMENT IS MADE OF WHAT IT IS OF: `const page = <Page><Clock/></Page>; page.toString()`, under a runtime of the program's own. Whose
+-- function the runtime runs is open there; who wrote the element and has it shown knows them all
+on_local[walk](X, E) :- shows_el[walk](X, E).
+shows_el[walk](X, E) :- own_el[walk](E), takes[walk](Y, E), mem[walk](N, Y, _), callee[walk](X, N), does_it[walk](X, F), nearest_v[flow](F, E).
+shows_el[walk](X, E) :- own_el[walk](E), mem[walk](N, E, _), callee[walk](X, N).
+shows_el[walk](X, E) :- own_el[walk](E), arg[walk](X, _, E), not own_call[walk](X, _).
+shows_el[walk](X, E) :- own_el[walk](E), takes[walk](Y, E), arg[walk](X, _, Y), not own_call[walk](X, _), does_it[walk](X, F), nearest_v[flow](F, E).
+own_el[walk](E)      :- own_call[walk](E, _).
+own_el[walk](E)      :- in_frag[walk](E, V), own_el[walk](V).
+-- `<><Clock/></>`
+in_frag[walk](E, V)  :- oxc_k[ast_oxc](E, jsxfragment), oxc_c[ast_oxc](E, children, _, X), jsx_value[walk](X, V).
+drawn_at[walk](E, E) :- might_at[walk](E), own_el[walk](E).
+drawn_at[walk](E, V) :- drawn_at[walk](E, X), props_of[walk](X, P), has[walk](P, _, V).
+drawn_at[walk](E, V) :- drawn_at[walk](E, X), in_frag[walk](X, V).
+drawn_at[walk](E, V) :- drawn_at[walk](E, L), elem[walk](L, V).
+drawn_at[walk](E, V) :- drawn_at[walk](E, X), takes[walk](X, V).
+drawn_at[walk](E, V) :- drawn_fn[walk](E, G), x_ret[walk](G, V).
+drawn_fn[walk](E, G) :- drawn_at[walk](E, X), own_call[walk](X, _), handed_fn[walk](X, 0, G).
+put_into[walk](E, G) :- drawn_fn[walk](E, G).
 put_does[walk](O, E) :- put_into[walk](O, G), fe[walk](G, E).
 te[walk](F, E)       :- might[walk](Y, O, E), put_does[walk](O, E), does_it[walk](Y, F).
 -- a method taken off its object and called later (`queue.push(effect.run.bind(effect))`, then `job()`) is run on that object

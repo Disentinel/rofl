@@ -48,6 +48,8 @@ lib_runs_key("@tanstack/react-query", "useSuspenseQuery", "queryFn").
 -- net that runs it, and of 27 names over the records 25 were at the wrong call)
 host_runs_key("http", M, "createConnection") :- http_asks(M). host_runs_key("https", M, "createConnection") :- http_asks(M).
 host_runs_key("net", "connect", "lookup"). host_runs_key("net", "createConnection", "lookup"). host_runs_key("tls", "connect", "lookup").
+-- new_runs_key(C, K): `new C({ [K]: f })`, a class every host has, runs f while it is made (the standard of streams)
+new_runs_key("ReadableStream", "start"). new_runs_key("TransformStream", "start"). new_runs_key("WritableStream", "start").
 edb(http_asks). http_asks("request"). http_asks("get").
 lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutate").
 lib_member_runs("@tanstack/react-query", "useMutation", "mutationFn", "mutateAsync").
@@ -86,6 +88,8 @@ x_cb[walk](C, opt(K), at_once_caught) :- opt_run[walk](C, K, _).
 x_cb[walk](C, opt(K), at_once) :- host_opt[walk](C, K, _).
 known[walk](K) :- host_runs_key(_, _, K).
 jobs[walk](J, J) :- host_opt[walk](C, K, _), J = hrun(C, opt(K)).
+known[walk](K) :- new_runs_key(_, K).
+host_opt[walk](C, K, O) :- construct[value](C), callee[value](C, N), free_global[code](N, M, _), new_runs_key(M, K), arg[walk](C, 0, O).
 host_opt[walk](C, K, O) :- api_at[effect](C, R, M), host_runs_key(R, M, K), arg[walk](C, _, O).
 does[walk](O, at(K, hrun(C, opt(K)))) :- host_opt[walk](C, K, O).
 opt_run[walk](C, K, V) :- lib_site[walk](C, P, F), lib_runs_key(P, F, K), arg[walk](C, 0, O), has[walk](O, K, V).
