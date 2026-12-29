@@ -28,7 +28,8 @@ for (const [n, k] of kind) {
   else if (k === 'throw_statement' || k === 'try_statement') at.set(`${k.slice(0, k.indexOf('_'))} ${f} ${s}`, n);
 }
 const lost = new Map<string, number>();
-const node = fs.readFileSync(sitesFile, 'utf8').trimEnd().split('\n').map((l) => {
+const sites = fs.readFileSync(sitesFile, 'utf8').trimEnd().split('\n');
+const node = sites.map((l) => {
   const [k, f, a, b, , d] = l.split('\t');
   const n = k === 'call' || k === 'new' ? at.get(`call ${f} ${a} ${b} ${d}`) : k === 'throw' || k === 'try' ? at.get(`${k} ${f} ${a}`) : at.get(`fn ${f} ${a}`) ?? at.get(`fn ${f} ${b}`);
   if (!n) lost.set(k, (lost.get(k) ?? 0) + 1);
@@ -44,5 +45,7 @@ for (const g of fs.readdirSync(logs)) for (const l of fs.readFileSync(path.join(
   else if (a[0] === 'X' || a[0] === 'C') { const [h, m] = a[2].split('|'), n = N(a[1]); if (n) rows.add(a[0] === 'X' ? `did[ran](${n}, ${JSON.stringify(h)}, ${JSON.stringify(m)}, ${a[3]}).` : `host_call[ran](${n}, ${JSON.stringify(h)}, ${JSON.stringify(m)}).`); }
 }
 node.forEach(({ n, k }) => { if (n && 'constructor accessor generator'.includes(k)) rows.add(`shape[ran](${n}, ${k}).`); });
+// the files whose functions say that they ran: of another file the run says nothing
+for (const f of new Set(sites.map((l) => l.split('\t')[1]))) rows.add(`taped[ran](${JSON.stringify(f)}).`);
 process.stdout.write([...[...most].map(([k, v]) => `${k}${v}).`), ...rows].sort().join('\n') + '\n');
 console.error(`${node.length} places, not in the tree: ${[...lost].map(([k, v]) => `${v} ${k}`).join(', ') || 'none'}`);

@@ -2,7 +2,8 @@
 //
 //   oxc_scan DIR [FILE...] [--out OUT] [--no-start] [--skip GLOB]... [--twins]  every JS/TS file under DIR but those a glob skips
 //                                      (or the FILEs alone, paths from DIR), facts on stdout, the same bytes
-//                                      for the same tree; a file oxc refuses is named on stderr and the exit code is 2
+//                                      for the same tree; a file oxc refuses, or that cannot be read, is
+//                                      named on stderr and in a line `-- refused: PATH: why`, and the exit code is 2
 //
 // The tree is oxc_ast's own (the Rust structs, not oxc's ESTree output), read through the Debug that oxc derives on
 // every node, so nothing is chosen by hand: a struct with a span is a node, its struct name the kind, its field names
@@ -43,10 +44,14 @@ const TWINS: twins::Words = twins::Words {
     skip: &["comment"],
 };
 
+/// `refused`: the folders that cannot be read, each with why.
 /// `left` counts the sources by their name that are no code of the project's: declarations and minified files.
-fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>, left: &mut usize) {
+fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>, left: &mut usize, refused: &mut Vec<(String, String)>) {
     dirs.push(dir.to_string());
-    let mut es: Vec<_> = std::fs::read_dir(root.join(dir)).unwrap().filter_map(|e| e.ok()).collect();
+    let mut es: Vec<_> = match std::fs::read_dir(root.join(dir)) {
+        Ok(es) => es.filter_map(|e| e.ok()).collect(),
+        Err(e) => return refused.push((dir.to_string(), e.to_string())),
+    };
     es.sort_by_key(|e| e.file_name());
     for e in es {
         let name = e.file_name().to_string_lossy().to_string();
@@ -56,7 +61,7 @@ fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: 
         }
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if name != "node_modules" && !name.starts_with('.') {
-                walk(root, &rel, skip, files, dirs, left);
+                walk(root, &rel, skip, files, dirs, left, refused);
             }
         } else if [".js", ".ts", ".tsx", ".mjs", ".cjs", ".jsx", ".mts", ".cts"].iter().any(|x| name.ends_with(x)) {
             if [".d.ts", ".d.mts", ".d.cts", ".min.js"].iter().any(|x| name.ends_with(x)) {
@@ -98,7 +103,15 @@ fn main() {
     let root = Path::new(&args[0]);
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
     let mut left = 0;
-    walk(root, "", &skip, &mut files, &mut dirs, &mut left);
+    let mut refused = Vec::new();
+    walk(root, "", &skip, &mut files, &mut dirs, &mut left, &mut refused);
+    if let Some((_, why)) = refused.iter().find(|r| r.0.is_empty()) {
+        eprintln!("oxc_scan: {}: {why}", root.display());
+        std::process::exit(1);
+    }
+    for r in &mut refused {
+        r.1 = format!("refused, it cannot be read: {}", r.1);
+    }
     let parsed: Vec<String> = if args.len() > 1 { args[1..].to_vec() } else { files };
     let mut w: Box<dyn std::io::Write> = match &out {
         Some(o) => Box::new(std::io::BufWriter::new(std::fs::File::create(o).unwrap())),
@@ -115,7 +128,10 @@ fn main() {
     let next = AtomicUsize::new(0);
     let workers = cores();
     let (tx, rx) = std::sync::mpsc::sync_channel::<(usize, Result<String, (String, String)>)>(workers * 4);
-    let (mut facts, mut refused) = (0usize, Vec::new());
+    for (d, why) in &refused {
+        writeln!(w, "-- refused: {d}: {why}").unwrap();
+    }
+    let mut facts = 0usize;
     std::thread::scope(|sc| {
         for _ in 0..workers {
             let tx = tx.clone();
@@ -151,6 +167,10 @@ fn main() {
                 };
                 facts += if columns { text.lines().filter(|l| l.starts_with("R ")).map(|l| l.rsplit(' ').next().and_then(|n| n.parse::<usize>().ok()).unwrap_or(0)).sum() } else { text.bytes().filter(|&b| b == b'\n').count() };
                 w.write_all(text.as_bytes()).unwrap();
+                // (after its own facts: what reads the column form takes a file's lines from its table to the next)
+                if let Some((f, why)) = refused.last().filter(|(f, _)| *f == parsed[at]) {
+                    writeln!(w, "-- refused: {f}: {why}").unwrap();
+                }
                 at += 1;
             }
         }

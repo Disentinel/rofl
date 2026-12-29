@@ -55,7 +55,7 @@ pub fn read(p: &Package, said: &HashSet<&str>) -> BTreeSet<Row> {
     let mut out = BTreeSet::new();
     let Some(dir) = p.dir.as_ref().map(|d| d.join("src")).filter(|d| d.is_dir()) else { return out };
     let mut files = Vec::new();
-    crate::walk(&dir, "", &[], &mut files, &mut Vec::new());
+    crate::walk(&dir, "", &[], &mut files, &mut Vec::new(), &mut Vec::new());
     let read = crate::each(files.len(), |i| {
         let mut found = Found::default();
         let Ok(text) = std::fs::read_to_string(dir.join(&files[i])) else { return found };

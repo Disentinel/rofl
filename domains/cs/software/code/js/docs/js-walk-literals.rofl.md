@@ -27,7 +27,7 @@ Reads:
 - from js-taint, in the taint: [made_with](js-taint.rofl.md#made_with)
 - from js-text, in the main: [says_other](js-text.rofl.md#says_other), [says_same](js-text.rofl.md#says_same)
 - from js-text: [global_put](js-text.rofl.md#global_put), [is_fn](js-text.rofl.md#is_fn), [modm](js-text.rofl.md#modm), [put_often](js-text.rofl.md#put_often), [ret](js-text.rofl.md#ret), [sup](js-text.rofl.md#sup), [this_of](js-text.rofl.md#this_of)
-- from js-walk: [holds_at](js-walk.rofl.md#holds_at), [still_named](js-walk.rofl.md#still_named)
+- from js-walk: [holds_at](js-walk.rofl.md#holds_at), [of_a_kind](js-walk.rofl.md#of_a_kind), [still_named](js-walk.rofl.md#still_named)
 - from js-walk-arms: [by_call](js-walk-arms.rofl.md#by_call)
 - from js-walk-container: [box_at](js-walk-container.rofl.md#box_at)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
@@ -221,12 +221,15 @@ Declared as facts:
 
 `ret_lit`(F, X) if [`ret_lit`](#ret_lit)(F, E) and a node E [is the value of](js-bundles.rofl.md#takes) a node X.
 
+> (not past a test of what p is, `if (p[MARK]) return { g: p }`: there p goes through the door of the test)
+
 <a id="keeps_param"></a>`keeps_param`(O, K, F, I) either:
 
 1. if all of:
    - [`ret_lit`](#ret_lit)(F, O);
    - [`has`](js-jsx.rofl.md#has)(O, K, V);
    - [`is_param`](js-dataflow.rofl.md#is_param)(V, F, I) in the walk;
+   - unless [`of_a_kind`](js-walk.rofl.md#of_a_kind)(V);
 2. if all of:
    - [`ret_lit`](#ret_lit)(F, O);
    - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O);

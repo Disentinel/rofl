@@ -1,6 +1,6 @@
 ---
 world: js-walk-forms
-books: code, flow, main, value, walk
+books: code, flow, main, tree, value, walk
 default: walk
 ---
 
@@ -21,6 +21,7 @@ Reads:
 - from js-controlflow, in the flow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-named-calls: [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in)
@@ -35,7 +36,10 @@ Reads:
 - from js-walk-lists: [host_list](js-walk-lists.rofl.md#host_list), [list_call](js-walk-lists.rofl.md#list_call), [list_op](js-walk-lists.rofl.md#list_op)
 - from js-walk-objects: [own_mem](js-walk-objects.rofl.md#own_mem)
 - from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [on_reject](js-walk-throws.rofl.md#on_reject)
+- from outside these files, in the tree:
+  - <a id="nth"></a>`nth`
 - from outside these files, in the value:
+  - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
   - <a id="construct"></a>`construct`
   - <a id="iterates"></a>`iterates`
@@ -83,7 +87,13 @@ A node U is the value of a node X either:
 
 1. if [`then_first`](#then_first)(U) and some node [reads a key of](js-structure.rofl.md#object_of) a node U;
 2. if [`then_first`](#then_first)(U) and [`callee`](js-jsx.rofl.md#callee)(something, U) in the value;
-3. if [`then_first`](#then_first)(U) and some function [returns](js-dataflow.rofl.md#returns) a node U.
+3. if [`then_first`](#then_first)(U) and some function [returns](js-dataflow.rofl.md#returns) a node U;
+4. if [`then_first`](#then_first)(U) and [`put_in_a_list`](#put_in_a_list)(U).
+
+<a id="put_in_a_list"></a>`put_in_a_list`(U) either:
+
+1. if [`array`](#array)(L) and [`nth`](#nth)(L, something, U);
+2. if [`put_in_a_list`](#put_in_a_list)(E) and [`passes`](js-fields.rofl.md#passes)(E, U) in the value.
 
 <a id="queued"></a>`queued`(M) if [`assign`](#assign)(something, L, M) and a node L [reads a key of](js-structure.rofl.md#object_of) some node.
 

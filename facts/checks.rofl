@@ -5045,6 +5045,7 @@ check_file("js_concurrency", "domains/cs/software/code/js/rules/js-answers.rofl"
 check_file("js_concurrency", "examples/checks/js-concurrency-facts.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-check.rofl").
 check_opt("js_concurrency", one_engine, rust).
+check_opt("js_concurrency", space, 1000000).
 
 -- guards (models/process/analysis/matrix.rofl, cell guards x typescript): when an effect happens
 -- (domains/cs/software/code/js/rules/js-guards.rofl, and the outside calls an argument decides in js-api-effects.rofl),

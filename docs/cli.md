@@ -1295,7 +1295,17 @@ is ROWS facts of `REL[BOOK]` (`-` the bare book), then ARITY lines, each the
 column of one argument as table numbers in base 36. A table holds until the
 next, so the scanner keeps no state across files; node ids stay the hashes
 they are in text. Any other line is text, read as text is (a `-- ` line a
-comment). A damaged file (a term of another form, a header of more rows than the
+comment).
+
+*What it could not read.* A scanner goes on past a file or folder it cannot
+read (a link to nothing, a folder shut to it, bytes that are no text, a text
+its parser refuses): it writes `-- refused: PATH: why` for each, scans the
+rest and exits 2. The world takes the rest, and stderr says at every question
+`not scanned under DIR, so the answers know nothing of it: PATH: why`, from the
+kept world too. Exit 2 without such a line, or any other exit but 0, is a scan
+that failed. `oxc_scan`, `rs_tree`, `ts_tree` and `rofl scan` all do so.
+
+A damaged file (a term of another form, a header of more rows than the
 file holds) is refused by its line, exit 2. `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
 16.7 MB against 65.9 MB of text, the same facts), and also where it keeps the
 ids of a previous scan (`ROFL_SCAN_PREVIOUS`): a file whose facts are the ones it
@@ -1612,7 +1622,12 @@ ask what another turn let go while this one waited (an `await`, or a callback of
 `close() { this.sock = null }`); `made_after_gone[task](W, A, C)`: behind the wait A, W makes a thing where C has already let the old one
 go, and nobody will let this one go (`await poll(); this.t = setTimeout(..)`, and elsewhere `clearTimeout(this.t)`). Neither is said where the
 woken turn looks first (`if (this.closed) return`, `token.isCancellationRequested`), or the closer drops the timer the turn hangs on. The order
-is of lines. Not followed: which of several objects of one pool a turn holds, a flag asked before a wait and not after it, and events of
+is of lines. Three ask what two turns do that both found the same and both waited: `filled_twice[task](W, A, T)`: T finds the place empty,
+A waits, W fills it with a thing that has to be let go, so the first one never is (`if (!this.ref) this.ref = await open()`, and elsewhere
+`this.ref?.dispose()`), or T asks whether a whole table is empty and W adds to it; `added_twice[task](W, A, C)`: C empties a list, A waits,
+W adds to it (`this.xs = []; for (const x of await get()) this.xs.push(x)`); `wiped_newer[task](W, A, R)`: R hands on what lies in a place, and
+W empties the place behind the wait, though a newer thing may have been put there. An answer kept for later (`if (!this.tags) this.tags =
+await read()`) is not said: the second work is only spent. Not followed: which of several objects of one pool a turn holds, a flag asked before a wait and not after it, and events of
 the program around (`w_js_races_by_the_order_of_events`, `w_js_races_mended_in_packages`).
 
 **Code that never runs**: `rofl ask 'dead_site[code](C)' @js code.rofl`, every call in an arm no run enters or after a step that
@@ -2624,7 +2639,8 @@ moves), each `--run` runs in the copy (from `--in SUB`), and what ran is written
 entered which function, what was thrown and where it was caught, which function did what to the host. `check.rofl`, a
 model of its own beside @js, compares. It prints found and missed for calls, functions the engine's own code ran while a
 call lasted, getters, throws and effects; then what @js names at a call that ran and no test saw, which is an upper bound
-of what is false, and `impossible`, which is false whatever the tests did. Every pair with its two lines of code is in
+of what is false (a function of a file no `--src` recorded is `unrecorded` and not in it), and `impossible`, which is
+false whatever the tests did. Every pair with its two lines of code is in
 `OUT/pairs.txt` (OUT is `.cache/js-record/NAME`), and the tests' own output in `OUT/log.txt`: compare its passes with a
 run of the untouched repository, since a test that reads its own source text can fail on an instrumented one.
 
@@ -2918,7 +2934,8 @@ once and leaves `scan_done(Kind, Path, Clauses)`, or
 `scan_failed(Kind, Path, Message)` when there is no scanner for the kind or the
 command fails. It works wherever the world is evaluated: `rofl load`, the
 question verbs and `rofl serve`. A scan that failed (no scanner for the kind,
-a command that cannot be started or that exits non-zero) leaves out the facts
+a command that cannot be started or that exits non-zero, save 2 with what it
+refused said, *The scanner's contract*) leaves out the facts
 it would have brought, so a question verb answers partial: each failure said
 on stderr, `[partial: a scan failed ...]` under the rows (`"partial":true` in
 `--json`), exit 5. The world itself holds `scan_failed` to ask about.

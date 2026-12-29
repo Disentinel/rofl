@@ -206,6 +206,12 @@ does[walk](E, gu(U)) :- at_obj[walk](E, T), not new_said[walk](E), not is_fn[wal
 does[walk](E, gu(U)) :- at_obj[walk](E, T), not new_said[walk](E), not is_fn[walk](E), not callee[walk](E, _), doors_in[walk](T, U), plain_door[walk](U), not array[value](E).
 does[walk](E, gu(U)) :- at_obj[walk](E, T), is_fn[walk](E), doors_in[walk](T, U), plain_door[walk](U), not no_call[walk](U), not by_own_door[walk](U).
 does[walk](E, gu(U)) :- at_obj[walk](E, T), array[value](E), doors_in[walk](T, U), guard[walk](U, truthy, list).
+-- `if (x[SIGNAL])`: what holds the mark, a function too
+does[walk](E, gu(U)) :- at_obj[walk](E, T), doors_in[walk](T, U), marks[walk](U, K), has_k[walk](E, K).
+class_door[walk](CD, T, U) :- class_at[walk](CD, T), doors_in[walk](T, U), marks[walk](U, K), class_k[walk](CD, K).
+inst[walk](any(CD), gu(U)) :- inst[walk](any(CD), T), doors_in[walk](T, U), marked_below[walk](U, CD).
+marked_below[walk](U, CD) :- marks[walk](U, K), below_k[walk](CD, K).
+open_h[walk](O, gu(U)) :- open_h[walk](O, T), doors_in[walk](T, U), marks[walk](U, K), has_k[walk](O, K).
 of_host_class[walk](E) :- es_instance[flow](E, _, _).
 of_host_class[walk](E) :- new[walk](E, CD), host_class[walk](CD).
 plain_door[walk](U) :- guarded[walk](U), not of_a_kind[walk](U).

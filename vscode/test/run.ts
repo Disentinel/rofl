@@ -297,6 +297,9 @@ const one = async (v: string) => {
   // `--theme NAME`: the window in that colour theme, for a screenshot in it
   const ti = process.argv.indexOf('--theme');
   if (ti >= 0) put(path.join(tmp, `user-${v.replace(/ /g, '-')}`, 'User/settings.json'), JSON.stringify({ 'workbench.colorTheme': process.argv[ti + 1] }));
+  // Only a window that checks the launch names a notebook at it. In a new profile VS Code's webviews share one service worker, and a second
+  // notebook shown while it starts may wait for it for ever, its outputs never drawn (f_two_notebooks_at_once_leave_one_blank)
+  const casesOnly = v === 'as it is' ? !!group && group !== 'core' : !!BREAKS[v] && BREAKS[v][3] !== first;
   const report = path.join(tmp, `report-${v.replace(/ /g, '-')}`), log = createWriteStream(path.join(tmp, `${v.replace(/ /g, '-')}.log`));
   // a window that does not end is closed, and says what it had found
   const user = path.join(tmp, `user-${v.replace(/ /g, '-')}`), overtime = setTimeout(() => spawnSync('pkill', ['-9', '-f', `${user}( |$)`]), 120_000);
@@ -304,8 +307,8 @@ const one = async (v: string) => {
     await runTests({
       vscodeExecutablePath: CODE, extensionDevelopmentPath: dir, extensionTestsPath: path.join(dir, 'test/suite.ts'),
       stdout: log, stderr: log,
-      launchArgs: [nb, mine(review), '--extensions-dir', path.join(tmp, 'ext'), '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--user-data-dir', path.join(tmp, `user-${v.replace(/ /g, '-')}`)],
-      extensionTestsEnv: { ROFL_NB_CASES: mine(JSON.stringify(casesOf(v))), ...(BREAKS[v] && { ROFL_NB_PLANTED: '1' }), ...((v === 'as it is' && group && group !== 'core' || BREAKS[v] && BREAKS[v][3] !== first) && { ROFL_NB_CASES_ONLY: '1' }), ROFL_NB_REPORT: report, ROFL_NB_PROBE_PORT: String(port), ROFL_NB_TRANSLATE: mine(natural), ROFL_NB_STARTUP: mine(review), ROFL_NB_RUNAWAY: mine(runaway), ROFL_NB_BARE: mine(tutorial), ROFL_NB_MIXED: mine(mixed), ROFL_NB_READING: mine(readingNb), ...(xi >= 0 && { ROFL_NB_EXTRAS: process.argv[xi + 1] }), ROFL_NB_CLAUDE: v === 'vscode lm' ? failing : fake, ...(shooting && { ROFL_NB_SHOT: shot! }), ...(v === 'vscode lm' && { ROFL_NB_FAKE_LM: '1' }), ROFL_NB_PID: path.join(tmp, 'claude.pid'), ROFL_LSP_FILES: mine(JSON.stringify([broken, late])) },
+      launchArgs: [nb, ...(casesOnly || v === 'vscode lm' ? [] : [mine(review)]), '--extensions-dir', path.join(tmp, 'ext'), '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--user-data-dir', path.join(tmp, `user-${v.replace(/ /g, '-')}`)],
+      extensionTestsEnv: { ROFL_NB_CASES: mine(JSON.stringify(casesOf(v))), ...(BREAKS[v] && { ROFL_NB_PLANTED: '1' }), ...(casesOnly && { ROFL_NB_CASES_ONLY: '1' }), ROFL_NB_REPORT: report, ROFL_NB_PROBE_PORT: String(port), ROFL_NB_TRANSLATE: mine(natural), ROFL_NB_STARTUP: mine(review), ROFL_NB_RUNAWAY: mine(runaway), ROFL_NB_BARE: mine(tutorial), ROFL_NB_MIXED: mine(mixed), ROFL_NB_READING: mine(readingNb), ...(xi >= 0 && { ROFL_NB_EXTRAS: process.argv[xi + 1] }), ROFL_NB_CLAUDE: v === 'vscode lm' ? failing : fake, ...(shooting && { ROFL_NB_SHOT: shot! }), ...(v === 'vscode lm' && { ROFL_NB_FAKE_LM: '1' }), ROFL_NB_PID: path.join(tmp, 'claude.pid'), ROFL_LSP_FILES: mine(JSON.stringify([broken, late])) },
     });
   } catch (e) { said = (() => { try { return readFileSync(report, 'utf8'); } catch { return ''; } })(); red = [said, (e as Error).message, ...(BREAKS[v] ? [] : ['the end of the window\'s log:', ...readFileSync(path.join(tmp, `${v.replace(/ /g, '-')}.log`), 'utf8').trimEnd().split('\n').filter((l, i, all) => i >= all.length - 25 || l.startsWith(tmp))])].filter(Boolean).join('\n'); }
   finally { clearTimeout(overtime); if (dir !== EXT) rmSync(dir, { recursive: true, force: true }); log.end(); clearInterval(shooting); }

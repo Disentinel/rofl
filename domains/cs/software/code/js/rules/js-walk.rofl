@@ -142,8 +142,17 @@ tag_test[walk](G, O) :- binary[value](G, "===", N, A), literal[value](A, "AsyncF
 by_fn_kind[walk](U) :- guard[walk](U, _, async_fn).
 by_own_door[walk](U) :- by_fn_kind[walk](U).
 by_own_door[walk](U) :- else_itself[walk](U, _).
+-- `if (x[SIGNAL]) use(x)`, SIGNAL a symbol the program made: a mark it puts on things of its own, so at such a read x is one of
+-- those that hold the mark, and nothing else that comes to x
+mark_test[walk](G, O, K) :- mem[walk](G, O, K), own_mark[walk](K).
+mark_test[walk](G, X, K) :- mark_test[walk](G, O, K), passes[value](O, X).
+own_mark[walk](K) :- symbol_key[code](_, K).
+guard[walk](U, truthy, marked(K)) :- tested_at[walk](N, G, truthy), mark_test[walk](G, O, K), test_ref[walk](O, B, P, File),
+                             ref_within[walk](U, N, B, P, File), not set_within[walk](N, B, P, File).
+marks[walk](U, K) :- guard[walk](U, truthy, marked(K)).
 -- what is tested, by how it is written: `x`, `x.k`, `this.k`
 kind_of[walk](O) :- kind_test[walk](_, O, _).
+kind_of[walk](O) :- mark_test[walk](_, O, _).
 test_ref[walk](O, Name, none, File) :- kind_of[walk](O), ident_in[code](O, Name, File).
 test_ref[walk](O, Name, K, File)    :- kind_of[walk](O), mem[walk](O, X, K), ident_in[code](X, Name, File).
 test_ref[walk](O, "this", K, File)  :- kind_of[walk](O), mem[walk](O, X, K), this_of[walk](X, _), at[tree](O, File, _).
@@ -155,6 +164,7 @@ ref_of[walk](O, Name, K, File)    :- name_tested[walk](Name, File), ident_in[cod
 ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), this_of[walk](X, _), at[tree](O, File, _), name_tested[walk]("this", File).
 ref_of[walk](O, "this", K, File)  :- mem[walk](O, X, K), tcls[walk](X, _), at[tree](O, File, _), name_tested[walk]("this", File).
 tests_ref[walk](N, B, K, File)     :- tested_at[walk](N, G, _), kind_test[walk](G, O, _), test_ref[walk](O, B, K, File).
+tests_ref[walk](N, B, K, File)     :- tested_at[walk](N, G, truthy), mark_test[walk](G, O, _), test_ref[walk](O, B, K, File).
 ref_within[walk](U, N, B, K, File) :- tests_ref[walk](N, B, K, File), ref_of[walk](U, B, K, File), inside[tree](N, U).
 -- (the arm may be the read itself: `Array.isArray(x) ? x : [x]`)
 ref_within[walk](N, N, B, K, File) :- tests_ref[walk](N, B, K, File), ref_of[walk](N, B, K, File).
@@ -192,6 +202,9 @@ kept_out[walk](CD, U) :- guard[walk](U, falsy, A), above_said[walk](CD, A).
 edb(of_all).
 of_all("Object"). of_all("Function"). of_all("Array").
 host_door[walk](U) :- guard[walk](U, truthy, host(_)).
+-- (`if (res instanceof Promise) res.then(use)`: an `async` function gives back a promise of what it returns, so that goes through)
+jobs[walk](rt(F), gu(U)) :- doors_in[walk](rt(F), U), promise_door[walk](U), mark[value](F, async).
+promise_door[walk](U) :- guard[walk](U, truthy, host("Promise")).
 not_host[walk](U, Name) :- guard[walk](U, falsy, host(Name)).
 host_class[walk](CD) :- above_said[walk](CD, A), extends[value](A, _), not super_of[flow](A, _).
 kept_out[walk](CD, U) :- not_host[walk](U, Name), free_global[code](X, Name, _), extends[value](A, X), above_said[walk](CD, A).
@@ -204,8 +217,8 @@ at_keeper[walk](F, I, J) :- keeper_at[walk](E, F, I), past_guard[walk](E, J).
 outside[walk](T) :- at_keeper[walk](_, _, T), tok_b[walk](T).
 kind_at(outside, run). kind_at(outside, run_on). kind_at(outside, at). kind_at(outside, back). kind_at(outside, put).
 outside[walk](J) :- at_keeper[walk](_, _, J), Kind is functor_of(J), kind_at(outside, Kind).
-does[walk](A, as(F, I)) :- tok[walk](as(F, I)), not kept_fn[walk](F), handed_by[walk](F, I, A), not at_path[walk](A, F, I).
-does[walk](A, J) :- passes[walk](F, I, J), runs_plain[walk](C, F), arg[walk](C, I, A).
+does[walk](A, as(F, I)) :- tok[walk](as(F, I)), not kept_fn[walk](F), handed_by[walk](F, I, A), not at_path[walk](A, F, I), not told_was[walk](F, I).
+does[walk](A, J) :- passes[walk](F, I, J), runs_plain[walk](C, F), arg[walk](C, I, A), not told_was[walk](F, I).
 passes[walk](F, I, run(C)) :- socket[walk](F, I, run(C)), kept_fn[walk](F), not own_run[walk](F, C).
 kind_at(passes, run_on). kind_at(passes, at). kind_at(passes, back). kind_at(passes, put).
 passes[walk](F, I, J) :- socket[walk](F, I, J), kept_fn[walk](F), Kind is functor_of(J), kind_at(passes, Kind).
