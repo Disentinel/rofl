@@ -67,6 +67,8 @@ judge(no_input, lie,   cheap, "the same: said always, or never").
 judge(no_input, shy,   cheap, "the same: it went so each time, and is not said").
 judge(turned,   shy,   cheap, "the same calls: the effect did not come, and the model does not say the argument shut it off").
 judge(closed_races, miss, cheap, "the races reported and mended in packages, with their code (the set of NodeRacer)").
+judge(mended_races, miss, cheap, "128 mends of races in the history of 69 projects: named in the code before the mend, and gone after it").
+judge(vscode,   extra, cheap, "every new row over vscode src/vs, read in the code").
 judge(delays,   miss,  dear,  "the order of ready tasks shuffled, seed by seed, until the write is lost (NodeRacer's way)").
 judge(calls_of_system, miss, cheap, "strace beside the callgrind record").
 judge(compiler, miss,  cheap, "rustc's own reading of the function (its MIR): each call, drop and `?` with its types").
@@ -88,6 +90,7 @@ judges(js, errors, record).  judges(js, errors, sample).    judges(js, errors, n
 judges(js, effects, record). judges(js, effects, sample).
 judges(js, taint, vulns).    judges(js, taint, repaired).
 judges(js, races, delays).   judges(js, races, sample).     judges(js, races, closed_races).
+judges(js, races, mended_races). judges(js, races, vscode).
 judges(js, always, counts).  judges(js, always, no_input).
 judges(js, dead, record).    judges(js, dead, sample).      judges(js, dead, no_input).
 judges(js, when, turned).
@@ -125,6 +128,8 @@ got(js, errors,  extra, sample,     30,    49, "2026-12-28").  -- of the pairs n
 got(js, effects, extra, sample,     37,    50, "2026-12-28").  -- the same; by their weight, with those a test saw, 84 % of all named are real
 got(js, races,   extra, sample,      7,     8, "2026-12-28").  -- every row of 25 projects: does another task write there; 2 of 7 before a constant nobody decides by was let go
 got(js, races,   miss,  closed_races, 8,   16, "2026-12-28").  -- 0 before callbacks were waits, 4 before the order of turns (a flag left up, a port let go, a stream still read, a chain of promises); of the 8 left 5 are inside a package not in the scan
+got(js, races,   miss,  mended_races, 4,  128, "2026-12-29").  -- 0 before what another turn let go was asked; many of the 124 are no race of the program; by cause in w_js_races_mended_in_packages
+got(js, races,   extra, vscode,     44,    45, "2026-12-29").  -- the rows of used_after_gone and made_after_gone alone; 73 and some 60 right in the first form of the rule
 got(js, always,  lie,   no_input,  461,   461, "2026-12-28").  -- 418 of 425 before
 got(js, always,  shy,   no_input,  461,   499, "2026-12-28").  -- 418 before the text of a test decided it, 437 before an object or a list written in sight was read; the 38 left hang on parameters and on names written again
 got(js, dead,    lie,   no_input,  451,   451, "2026-12-29").  -- 1800 programs; and none of 4146 over 2100 programs of traps (js-measure/dead: a write by another name, a read before the line, a function lent or stored), none of 3324 over 1858 more of names written again (writes.mjs)
