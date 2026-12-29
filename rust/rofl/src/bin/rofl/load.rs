@@ -1186,6 +1186,9 @@ fn from_image(o: &Opts, slot: &str) -> bool {
         return false;
     }
     crate::kept::touch(&p);
+    for s in crate::kept::parse(&note).into_iter().flat_map(|r| r.scans) {
+        rofl::session::say_refused(&s.path, &s.refused);
+    }
     let size = std::fs::metadata(&p).map_or(String::new(), |m| format!(", {:.1} MB", m.len() as f64 / 1e6));
     eprintln!("answered from the kept world {p}{size}: nothing evaluated");
     true

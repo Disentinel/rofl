@@ -720,7 +720,7 @@ pub fn stamps(files: &[String], scans: &[ScanUnit]) -> Vec<Value> {
 pub fn stamped(args: &[String], world_files: &[String], units: &[Unit], read: Vec<Value>, scans: &[ScanUnit], cut: Option<u64>) -> String {
     let cwd = (!scans.is_empty()).then(|| std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default());
     let units: Vec<Value> = units.iter().map(|u| json!([u.path, u.rules, runs(&u.facts), u.parts.iter().map(|p| json!([p.file, p.sum.to_string(), runs(&p.lemmas)])).collect::<Vec<_>>()])).collect();
-    let scans: Vec<Value> = scans.iter().map(|s| json!([s.kind, s.path, s.text, s.cmd, s.read, runs(&s.facts)])).collect();
+    let scans: Vec<Value> = scans.iter().map(|s| json!([s.kind, s.path, s.text, s.cmd, s.read, runs(&s.facts), s.refused])).collect();
     json!({ "kept": 4, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string()
 }
 
@@ -747,6 +747,8 @@ pub struct ScanUnit {
     pub facts: Vec<u32>,
     /// the scan failed, and brought no facts
     pub failed: bool,
+    /// what it left out, with why
+    pub refused: Vec<String>,
 }
 
 impl ScanUnit {
@@ -757,7 +759,7 @@ impl ScanUnit {
 
     /// The scan `r` without what it brought.
     pub fn read(r: &rofl::engine::ScanRec) -> ScanUnit {
-        ScanUnit { kind: r.kind.clone(), path: r.path.clone(), text: r.text.clone(), cmd: r.cmd.clone(), read: r.read.clone(), facts: Vec::new(), failed: r.unit.starts_with("scan_failed(") }
+        ScanUnit { kind: r.kind.clone(), path: r.path.clone(), text: r.text.clone(), cmd: r.cmd.clone(), read: r.read.clone(), facts: Vec::new(), failed: r.unit.starts_with("scan_failed("), refused: rofl::session::refused(&r.unit) }
     }
 }
 
@@ -804,6 +806,7 @@ pub fn parse(note: &str) -> Option<Record> {
         read: s.get(4)?.as_array()?.iter().map(|x| x.as_str().map(str::to_string)).collect::<Option<Vec<_>>>()?,
         facts: unruns(s.get(5)?)?,
         failed: false,
+        refused: s.get(6).and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect(),
     })).collect::<Option<Vec<_>>>()?;
     let cut = v.get("cut").and_then(|c| c.as_u64());
     Some(Record { args, files, engine: v.get("engine")?.as_str()?.to_string(), env: strs("env")?, cwd: v.get("cwd")?.as_str().map(str::to_string), read, units, scans, cut })

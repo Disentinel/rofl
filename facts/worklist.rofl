@@ -6023,8 +6023,10 @@ work_state(w_js_scan_stops_at_a_dead_link, done).
 work_closed_by(w_js_scan_stops_at_a_dead_link, "domains/cs/software/code/js/scanner/cli.ts").
 work_closed_by(w_js_scan_stops_at_a_dead_link, "rust/rofl/tests/kept.rs").
 work(w_rust_scan_stops_at_a_dead_link,
-  "THE RUST SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A FILE IT CANNOT READ (2026-12-29, read in its code: rs_tree ends with exit 2 at the first): a link to nothing named x.rs. To do: name it among the refused and go on, as the JS scanner does.").
-work_state(w_rust_scan_stops_at_a_dead_link, open).
+  "THE RUST SCANNER WRITES NOTHING WHERE A FOLDER HOLDS A FILE IT CANNOT READ (2026-12-29, read in its code: rs_tree ends with exit 2 at the first): a link to nothing named x.rs. DONE 2026-12-29: it is named among the refused and the rest is scanned; so is a shut folder, by the JS scanner and ts_tree too, and a world no longer loses the facts of the whole folder for one file its scanner refused.").
+work_state(w_rust_scan_stops_at_a_dead_link, done).
+work_closed_by(w_rust_scan_stops_at_a_dead_link, "domains/cs/software/code/rust/scanner/rs_tree/src/main.rs").
+work_closed_by(w_rust_scan_stops_at_a_dead_link, "rust/rofl/tests/kept.rs").
 work(w_measure_what_nobody_measures,
   "MOST ANSWERS OF THE JS AND THE RUST MODEL CAN BE WRONG IN A WAY NOBODY MEASURES ON FOREIGN CODE (2026-12-27): `rofl ask 'next(L, Q, J, E)' models/process/analysis/measure.rofl` says which, and the cheapest judge of each; no_judge names those without one. First the ones whose judge was tried and works: the counts of V8 (always), the promises nobody waits for, the vulnerabilities.").
 work_state(w_measure_what_nobody_measures, open).

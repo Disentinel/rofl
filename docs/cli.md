@@ -1272,7 +1272,17 @@ is ROWS facts of `REL[BOOK]` (`-` the bare book), then ARITY lines, each the
 column of one argument as table numbers in base 36. A table holds until the
 next, so the scanner keeps no state across files; node ids stay the hashes
 they are in text. Any other line is text, read as text is (a `-- ` line a
-comment). A damaged file (a term of another form, a header of more rows than the
+comment).
+
+*What it could not read.* A scanner goes on past a file or folder it cannot
+read (a link to nothing, a folder shut to it, bytes that are no text, a text
+its parser refuses): it writes `-- refused: PATH: why` for each, scans the
+rest and exits 2. The world takes the rest, and stderr says at every question
+`not scanned under DIR, so the answers know nothing of it: PATH: why`, from the
+kept world too. Exit 2 without such a line, or any other exit but 0, is a scan
+that failed. `oxc_scan`, `rs_tree`, `ts_tree` and `rofl scan` all do so.
+
+A damaged file (a term of another form, a header of more rows than the
 file holds) is refused by its line, exit 2. `rofl scan` writes columns (vscode's `vs/base/common`, 155 files:
 16.7 MB against 65.9 MB of text, the same facts), and also where it keeps the
 ids of a previous scan (`ROFL_SCAN_PREVIOUS`): a file whose facts are the ones it
@@ -2889,7 +2899,8 @@ once and leaves `scan_done(Kind, Path, Clauses)`, or
 `scan_failed(Kind, Path, Message)` when there is no scanner for the kind or the
 command fails. It works wherever the world is evaluated: `rofl load`, the
 question verbs and `rofl serve`. A scan that failed (no scanner for the kind,
-a command that cannot be started or that exits non-zero) leaves out the facts
+a command that cannot be started or that exits non-zero, save 2 with what it
+refused said, *The scanner's contract*) leaves out the facts
 it would have brought, so a question verb answers partial: each failure said
 on stderr, `[partial: a scan failed ...]` under the rows (`"partial":true` in
 `--json`), exit 5. The world itself holds `scan_failed` to ask about.

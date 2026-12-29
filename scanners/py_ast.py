@@ -115,7 +115,15 @@ def main(argv: list[str]) -> None:
     paths = [pathlib.Path(p) for p in argv[2:]] or [root]
     files = sorted({f for p in paths for f in ([p] if p.is_file() else p.rglob("*.py"))})
     for f in files:
-        for fact in scan(f.read_text(encoding="utf-8"), f.relative_to(root).as_posix()):
+        name = f.relative_to(root).as_posix()
+        try:
+            src = f.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            # a link to nothing, bytes that are no text: named among the refused, the rest is read
+            print(f"{name}: refused, it cannot be read: {e}", file=sys.stderr)
+            print(f"ast_parse_error[{PERSP}]({q(name)}, {q(str(e)[:120])}).")
+            continue
+        for fact in scan(src, name):
             print(fact)
 
 

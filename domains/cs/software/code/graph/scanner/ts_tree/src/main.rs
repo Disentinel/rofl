@@ -17,6 +17,9 @@
 //                                                     function is left out, every other node keeps its id. A corpus cut in
 //                                                     slices is asked a slice at a time, each beside the outlines of the
 //                                                     others, and no call from one slice into another is lost
+//                                                     what cannot be read (a link to nothing, a shut folder) is
+//                                                     named on stderr and as `-- refused: PATH: why`, the rest is
+//                                                     scanned, and the exit is 2
 //   ts_tree --langs                                   the languages and the extensions each reads; `h` is listed
 //                                                     under c, its reading when C sources win the vote
 //   ts_tree --kinds                                   every named kind each grammar can write, as grammar_kind(Lang,
@@ -287,19 +290,13 @@ impl Scan<'_> {
     }
 }
 
-/// One file's facts, and the lines of what its grammar could not read.
-fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str, outline: bool) -> (String, Vec<usize>) {
+/// One file's facts, and the lines of what its grammar could not read; why, where the file cannot be read.
+fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str, outline: bool) -> Result<(String, Vec<usize>), String> {
     let file = format!("{prefix}{rel}");
-    let bytes = match std::fs::read(dir.join(rel)) {
-        Ok(b) => b,
-        Err(e) => {
-            eprintln!("ts_tree: {file}: {e}");
-            return (String::new(), vec![]);
-        }
-    };
+    let bytes = std::fs::read(dir.join(rel)).map_err(|e| e.to_string())?;
     let mut parser = Parser::new();
     parser.set_language(&language(lang).unwrap()).unwrap();
-    let Some(tree) = parser.parse(&bytes, None) else { return (String::new(), vec![]) };
+    let Some(tree) = parser.parse(&bytes, None) else { return Ok((String::new(), vec![])) };
     let mut starts = vec![0];
     starts.extend(bytes.iter().enumerate().filter(|(_, b)| **b == b'\n').map(|(i, _)| i + 1));
     let p = format!("n{:016x}_", fnv(&[file.as_bytes()]));
@@ -319,7 +316,7 @@ fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str, outline: bool) 
             st.extend(x.children(&mut w).filter(|c| c.has_error()));
         }
     }
-    (s.out, errs)
+    Ok((s.out, errs))
 }
 
 /// where a tree's `.h` goes: to the language of most of the tree's C, C++ and Objective-C sources (C on a tie with
@@ -336,9 +333,13 @@ fn header_lang(files: &[(String, &'static str)]) -> &'static str {
     }
 }
 
-fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>, declared: &mut usize) {
-    let Ok(rd) = std::fs::read_dir(dir.join(rel)) else { return };
+/// `refused`: the folders that cannot be read, each with why.
+fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>, declared: &mut usize, refused: &mut Vec<(String, String)>) {
     dirs.push(rel.to_string());
+    let rd = match std::fs::read_dir(dir.join(rel)) {
+        Ok(rd) => rd,
+        Err(e) => return refused.push((rel.to_string(), e.to_string())),
+    };
     let mut es: Vec<_> = rd.filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
     for e in es {
@@ -350,9 +351,10 @@ fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'stati
         }
         if t.is_dir() {
             if name != "target" && name != "node_modules" && !name.starts_with('.') {
-                walk(dir, &r, skip, files, dirs, declared);
+                walk(dir, &r, skip, files, dirs, declared, refused);
             }
-        } else if t.is_file() {
+        // (a link to a file is that file once more; a link to nothing goes with the files, to be named among the refused)
+        } else if t.is_file() || !dir.join(&r).exists() {
             if let Some(l) = lang_of(&name) {
                 files.push((r, l));
             } else if name.ends_with(".d.ts") {
@@ -433,9 +435,13 @@ fn main() {
     }
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
-    let (mut files, mut dirs) = (Vec::new(), Vec::new());
+    let (mut files, mut dirs, mut refused) = (Vec::new(), Vec::new(), Vec::new());
     let mut declared = 0;
-    walk(dir, "", &skip, &mut files, &mut dirs, &mut declared);
+    walk(dir, "", &skip, &mut files, &mut dirs, &mut declared, &mut refused);
+    if let Some((_, why)) = refused.iter().find(|r| r.0.is_empty()) {
+        eprintln!("ts_tree: {}: {why}", dir.display());
+        std::process::exit(1);
+    }
     let heads = header_lang(&files);
     for (r, l) in files.iter_mut() {
         if r.ends_with(".h") {
@@ -445,7 +451,7 @@ fn main() {
     files.retain(|(_, l)| langs.is_empty() || langs.iter().any(|x| x == l));
     let next = AtomicUsize::new(0);
     let workers = cores().min(files.len().max(1));
-    let mut done: Vec<(usize, String, Vec<usize>)> = std::thread::scope(|sc| {
+    let scanned: Vec<(usize, Result<(String, Vec<usize>), String>)> = std::thread::scope(|sc| {
         let hs: Vec<_> = (0..workers)
             .map(|_| {
                 sc.spawn(|| {
@@ -453,8 +459,7 @@ fn main() {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some((rel, lang)) = files.get(i) else { break };
-                        let (text, errs) = scan(dir, rel, &prefix, lang, outline);
-                        mine.push((i, text, errs));
+                        mine.push((i, scan(dir, rel, &prefix, lang, outline)));
                     }
                     mine
                 })
@@ -462,7 +467,18 @@ fn main() {
             .collect();
         hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
+    let mut done = Vec::new();
+    for (i, r) in scanned {
+        match r {
+            Ok((text, errs)) => done.push((i, text, errs)),
+            Err(why) => refused.push((files[i].0.clone(), why)),
+        }
+    }
     done.sort_by_key(|d| d.0);
+    refused.sort();
+    for (f, why) in &refused {
+        eprintln!("{prefix}{f}: refused, it cannot be read: {why}");
+    }
     let mut unread = 0;
     for (i, _, errs) in &done {
         if let Some(l) = errs.first() {
@@ -471,7 +487,7 @@ fn main() {
         }
     }
     let facts: usize = done.iter().map(|(_, t, _)| t.bytes().filter(|&b| b == b'\n').count()).sum();
-    eprintln!("ts_tree: {} files, {facts} facts, {} with a part the grammar could not read", files.len(), unread);
+    eprintln!("ts_tree: {} files, {facts} facts, {} with a part the grammar could not read", done.len(), unread);
     if declared > 0 && (langs.is_empty() || langs.iter().any(|x| x == "typescript")) {
         eprintln!("ts_tree: not scanned: {declared} files of declarations (.d.ts)");
     }
@@ -481,6 +497,9 @@ fn main() {
         for f in files.iter().map(|(r, _)| r).chain(dirs.iter()) {
             writeln!(w, "-- reads: {}", abs.join(f).display()).unwrap();
         }
+        for (f, why) in &refused {
+            writeln!(w, "-- refused: {prefix}{f}: {why}").unwrap();
+        }
         for (_, text, _) in &done {
             w.write_all(text.as_bytes()).unwrap();
         }
@@ -488,5 +507,8 @@ fn main() {
     match out {
         Some(o) => write(&mut std::io::BufWriter::new(std::fs::File::create(o).unwrap())),
         None => write(&mut std::io::BufWriter::new(std::io::stdout().lock())),
+    }
+    if !refused.is_empty() {
+        std::process::exit(2);
     }
 }
