@@ -430,6 +430,8 @@ pub fn sound(rows: &[u64]) {
     let of = UNREAD.read().unwrap().range(..=at).next_back().map(|x| Arc::clone(x.1));
     if let Some(x) = of.filter(|x| !rows.is_empty() && at < x.0.as_ptr_range().end as usize) {
         if !*x.3.get_or_init(|| sum(x.0) == x.1) {
+            // (met while the state is still being read, too: the kept world is not taken on)
+            *super::RESUMED.lock().unwrap() = Some(Ok(String::new()));
             super::declined(&format!("the file is damaged: the rows of {} are not the ones written", x.2));
         }
     }

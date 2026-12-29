@@ -1763,7 +1763,8 @@ impl Program {
         self.stands = self.rec.clone();
         self.loosed = vec![false; self.rels.len()];
         self.loose = self.rules.iter().map(|r| r.body.iter().map(|b| match b {
-            B::Pos(a) if loosely && self.rels[a.rel].stratum < r.stratum && !self.rels[a.rel].open && self.rels[a.rel].tree.is_none() => loose(r, a),
+            // (a hole comes from any layer, also from one evaluated after the layer the holes are of)
+            B::Pos(a) if loosely && self.hole != Some(a.rel) && self.rels[a.rel].stratum < r.stratum && !self.rels[a.rel].open && self.rels[a.rel].tree.is_none() => loose(r, a),
             _ => 0,
         }).collect()).collect();
         for (r, ls) in self.rules.iter().zip(&self.loose) {
