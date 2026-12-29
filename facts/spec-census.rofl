@@ -221,6 +221,8 @@ check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_hold_an_unknown", t
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_whose_lattice_cells_are_unknown", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_whose_rules_ask_what_is_unknown", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "worlds_edited_in_short_memory", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_that_ask_a_cell_of_their_own_recursion_is_there", test).
+check[checks]("rust/rofl/tests/kept_random.rs", "worlds_whose_edits_change_what_no_rule_reads", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_of_plain_rules", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "a_lattice_cell_falls_back_to_a_value_it_held", test).
 check[checks]("rust/rofl/tests/kept_random.rs", "served_worlds_whose_rules_read_their_cells", test).
@@ -515,6 +517,7 @@ check[checks]("rust/rofl/tests/world_file.rs", "a_sealed_world_file_that_scans_a
 check[checks]("rust/rofl/tests/world_file.rs", "a_folder_loaded_gives_its_volumes_whatever_their_name_and_says_what_it_left_out", test).
 check[checks]("rust/rofl/tests/world_file.rs", "under_a_limit_of_the_shell_the_engine_ends_in_words", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_that_scans_takes_its_edits_live", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_kept_world_damaged_answers_an_edit_as_one_from_the_files", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_live_world_is_raised_with_the_cone_kept_and_widened_by_what_it_is_asked", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_whose_rules_read_its_cells_takes_its_edits_live", test).
 check[checks]("facts/goldens.rofl", "aka", world).
