@@ -2,7 +2,7 @@
 
 -- THE SCOPE OF A FUNCTION BORN IN ANOTHER: what it gives back may hang on a parameter or on `this` of the function
 -- around it. Born for the call C (its frame), it takes them from C; with no frame, from every call.
-captures[walk](B, F, I, run, N) :- src[walk](ret(B), E), callee[walk](E, N), is_param[walk](N, F, I), F != B.
+captures[walk](B, F, I, run, N) :- src[walk](ret(B), E), callee[walk](E, N), is_param[walk](N, F, I), F != B, not handed_as[walk](B, N).
 captures[walk](B, F, I, call(K), X) :- src[walk](ret(B), E), callee[walk](E, N), not by_ctor[walk](E), mem[walk](N, X, K), known[walk](K), is_param[walk](X, F, I), F != B.
 captures[walk](B, F, I, read(K), X) :- src[walk](ret(B), E), of_param_k[walk](E, X, K, F, I), F != B.
 captures[walk](B, F, I, it, E) :- src[walk](ret(B), E), param[walk](E, F, I), F != B.

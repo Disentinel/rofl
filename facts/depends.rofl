@@ -5,7 +5,7 @@
 --
 -- The reasoning over these rows is rules/depends.rofl; nothing here
 -- concludes anything.
--- 4404 artifacts, 7776 edges, 441 unreadable path expressions.
+-- 4409 artifacts, 7797 edges, 443 unreadable path expressions.
 
 artifact[dep](".claude-plugin/marketplace.json", json).
 artifact[dep](".claude-plugin/plugin.json", json).
@@ -572,8 +572,10 @@ artifact[dep]("domains/cs/software/code/js/rules/js-walk-throws.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-walk-values.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-walk-wrapped.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-walk.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-would-catch.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/scanner/cli.ts", ts).
 artifact[dep]("domains/cs/software/code/js/scanner/columns.ts", ts).
+artifact[dep]("domains/cs/software/code/js/scanner/git_ignores.ts", ts).
 artifact[dep]("domains/cs/software/code/js/scanner/host_facts.ts", ts).
 artifact[dep]("domains/cs/software/code/js/scanner/host_lib.ts", ts).
 artifact[dep]("domains/cs/software/code/js/scanner/js_resolve.ts", ts).
@@ -2037,6 +2039,7 @@ artifact[dep]("examples/checks/taint/src/valid.js", ts).
 artifact[dep]("examples/checks/taint/src/ways.js", ts).
 artifact[dep]("examples/checks/throws/src/app.ts", ts).
 artifact[dep]("examples/checks/throws/src/laid.ts", ts).
+artifact[dep]("examples/checks/throws/src/stored.ts", ts).
 artifact[dep]("examples/checks/throws/src/top_both_.ts", ts).
 artifact[dep]("examples/checks/throws/src/top_caught_.ts", ts).
 artifact[dep]("examples/checks/throws/src/top_out_.ts", ts).
@@ -3827,6 +3830,7 @@ artifact[dep]("npm:test:engine", script).
 artifact[dep]("npm:test:english", script).
 artifact[dep]("npm:test:fast", script).
 artifact[dep]("npm:test:hosts", script).
+artifact[dep]("npm:test:js:grow", script).
 artifact[dep]("npm:test:lsp", script).
 artifact[dep]("npm:test:nb", script).
 artifact[dep]("npm:test:nb:product", script).
@@ -4231,6 +4235,7 @@ artifact[dep]("scripts/goldens.ts", ts).
 artifact[dep]("scripts/guide.ts", ts).
 artifact[dep]("scripts/guide_site.ts", ts).
 artifact[dep]("scripts/ingest_by_delta.ts", ts).
+artifact[dep]("scripts/js_tests_grow.ts", ts).
 artifact[dep]("scripts/js_values_oracle/oracle.py", other).
 artifact[dep]("scripts/js_values_oracle/pre.cjs", other).
 artifact[dep]("scripts/js_values_oracle/sinkq.rofl", rofl).
@@ -4434,6 +4439,7 @@ edge[dep](".github/workflows/ci.yml", "npm:test:doors", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test:engine", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test:english", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test:hosts", ci_step).
+edge[dep](".github/workflows/ci.yml", "npm:test:js:grow", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test:lsp", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test:nb:product", ci_step).
 edge[dep](".github/workflows/ci.yml", "npm:test:nb", ci_step).
@@ -5271,6 +5277,7 @@ edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/soft
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-walk-values.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-walk.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-would-catch.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/roles/roles.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/fixtures/all.oxc.rofl", "domains/cs/software/code/js/fixtures/all.ts", doc_ref).
 edge[dep]("domains/cs/software/code/js/record/foreign.ts", "domains/cs/software/code/js/record/values.ts", reads_path).
@@ -5290,6 +5297,8 @@ edge[dep]("domains/cs/software/code/js/rules/js-modules.rofl", "examples/checks/
 edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "CLAUDE.md", reads_path).
 edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/columns.ts", reads_path).
 edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/columns.ts", ts_import).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/git_ignores.ts", reads_path).
+edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/git_ignores.ts", ts_import).
 edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/host_facts.ts", reads_path).
 edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/host_facts.ts", ts_import).
 edge[dep]("domains/cs/software/code/js/scanner/cli.ts", "domains/cs/software/code/js/scanner/oxc_bin.ts", reads_path).
@@ -7264,6 +7273,7 @@ edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-walk-throws
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-walk-values.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-walk.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-would-catch.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/kotlin/facts/kotlin-surface.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/kotlin/kotlin-effects.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/kotlin/oracle.rofl", doc_ref).
@@ -8897,6 +8907,7 @@ edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-walk-thro
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-walk-values.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-walk.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-would-catch.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/cli.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/host_facts.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/scanner/host_lib.ts", ledger_ref).
@@ -9677,6 +9688,7 @@ edge[dep]("facts/findings.rofl", "scripts/engine.sh", ledger_ref).
 edge[dep]("facts/findings.rofl", "scripts/english_check.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "scripts/goldens.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "scripts/guide.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "scripts/js_tests_grow.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "scripts/keep_check.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "scripts/keep.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "scripts/lint_met.ts", ledger_ref).
@@ -10011,7 +10023,10 @@ edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-sour
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-tables.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk.rofl", doc_ref).
+edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-would-catch.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/scanner/cli.ts", doc_ref).
+edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/scanner/git_ignores.ts", doc_ref).
+edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/scanner/oxc_bin.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/rust/asked.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/rust/boxed.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/rust/calls.rofl", doc_ref).
@@ -10052,6 +10067,7 @@ edge[dep]("facts/worklist.rofl", "examples/checks/lattice-books.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/objects/src/container.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/safety-names.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/throws/src/laid.ts", doc_ref).
+edge[dep]("facts/worklist.rofl", "examples/checks/throws/src/stored.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/throws/src/top_caught_.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/underscore-names.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/view-facts.rofl", doc_ref).
@@ -10077,11 +10093,14 @@ edge[dep]("facts/worklist.rofl", "facts/goldens.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "facts/worlds.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "models/engine/alarms.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "npm/fresh.ts", doc_ref).
+edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/around.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/explain.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/kept.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/load.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/main.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/memory.rs", doc_ref).
+edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/place.rs", doc_ref).
+edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/progress.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/scale.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/bin/rofl/serve.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/engine.rs", doc_ref).
@@ -10538,6 +10557,7 @@ edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-walk-throws
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-walk-values.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-walk.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-would-catch.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/roles/roles.rofl", reads_path).
 edge[dep]("notebook/front.ts", "facts/kernel-phrases.rofl", reads_path).
 edge[dep]("notebook/front.ts", "facts/phrases.rofl", reads_path).
@@ -10667,6 +10687,7 @@ edge[dep]("npm:test:doors", "scripts/doors.ts", npm_script).
 edge[dep]("npm:test:english", "scripts/english_check.ts", npm_script).
 edge[dep]("npm:test:fast", "scripts/goldens.ts", npm_script).
 edge[dep]("npm:test:hosts", "scripts/goldens.ts", npm_script).
+edge[dep]("npm:test:js:grow", "scripts/js_tests_grow.ts", npm_script).
 edge[dep]("npm:test:lsp", "lsp/test.ts", npm_script).
 edge[dep]("npm:test:nb:product", "scripts/nb_product.ts", npm_script).
 edge[dep]("npm:test:nb", "scripts/nb_check.ts", npm_script).
@@ -10697,6 +10718,8 @@ edge[dep]("npm:whyslow", "facts/parse-cost.rofl", npm_script).
 edge[dep]("npm:whyslow", "rules/parse-cost.rofl", npm_script).
 edge[dep]("npm:whyslow", "runtime/report.ts", npm_script).
 edge[dep]("npm:workbench", "scripts/workbench.ts", npm_script).
+edge[dep]("npm/fresh.ts", "domains/cs/software/code/js/scanner/git_ignores.ts", reads_path).
+edge[dep]("npm/fresh.ts", "domains/cs/software/code/js/scanner/git_ignores.ts", ts_import).
 edge[dep]("npm/platform.ts", "package.json", reads_path).
 edge[dep]("npm/rofl.ts", "domains/cs/software/code/js/scanner/cli.ts", reads_path).
 edge[dep]("npm/rofl.ts", "npm/fresh.ts", reads_path).
@@ -11287,6 +11310,9 @@ edge[dep]("scripts/ingest_by_delta.ts", "notebook/front.ts", reads_path).
 edge[dep]("scripts/ingest_by_delta.ts", "notebook/front.ts", ts_import).
 edge[dep]("scripts/ingest_by_delta.ts", "runtime/port.ts", reads_path).
 edge[dep]("scripts/ingest_by_delta.ts", "runtime/port.ts", ts_import).
+edge[dep]("scripts/js_tests_grow.ts", "domains/cs/software/code/js/scanner/cli.ts", reads_path).
+edge[dep]("scripts/js_tests_grow.ts", "scripts/goldens.ts", reads_path).
+edge[dep]("scripts/js_tests_grow.ts", "scripts/goldens.ts", ts_import).
 edge[dep]("scripts/keep_check.ts", "scripts/goldens.ts", reads_path).
 edge[dep]("scripts/keep_check.ts", "scripts/goldens.ts", ts_import).
 edge[dep]("scripts/keep_check.ts", "scripts/keep.ts", reads_path).
@@ -12189,4 +12215,4 @@ edge[dep]("workbench/page.ts", "workbench/bench.ts", ts_import).
 edge[dep]("workbench/page.ts", "workbench/github.ts", reads_path).
 edge[dep]("workbench/page.ts", "workbench/github.ts", ts_import).
 
-dark_paths[dep](441).
+dark_paths[dep](443).

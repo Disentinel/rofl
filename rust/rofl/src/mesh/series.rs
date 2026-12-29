@@ -13,7 +13,7 @@ use super::eval::trace_start;
 /// A run shorter than this leaves nothing: `npm test` evaluates some 1 500 worlds of a second or less.
 const SHORT: f64 = 5.0;
 /// A layer is said growing once it has run this long, and again each time its time doubles.
-const LAYER_SAID: f64 = 10.0;
+const LAYER_SAID: f64 = 30.0;
 /// The rounds whose news are set against the as many before them.
 const WINDOW: usize = 4;
 

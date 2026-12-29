@@ -87,9 +87,15 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
         t
     };
     let mut rows: Vec<String> = a.rows.iter().map(|r| said(r)).collect();
-    rows.sort_by(|x, y| rofl::term::cmp_js(x, y));
-    rows.dedup();
-    if stacked { rows = crate::around::stack(rows); }
+    let file_of = |r: &[String]| r.iter().find_map(|x| places.get(x)).filter(|p| p.text.is_some()).map(|p| p.at[0].as_str());
+    // (a row of code by its file, where the answer is of code)
+    let files: std::collections::HashMap<&str, &str> = rows.iter().zip(&a.rows).filter_map(|(t, r)| Some((t.as_str(), file_of(r)?))).collect();
+    let mut order: Vec<&String> = rows.iter().collect();
+    order.sort_by(|x, y| rofl::term::cmp_js(x, y));
+    order.dedup();
+    let wide = !files.is_empty() && order.iter().map(|r| r.len()).sum::<usize>() > WIDE;
+    rows = if wide { vec![table(&order, &files)] } else { order.into_iter().cloned().collect() };
+    if stacked && !wide { rows = crate::around::stack(rows); }
     if rows.is_empty() && a.shrugs.is_empty() { rows.push("(empty)".into()); }
     rows.extend(a.shrugs.iter().map(|(r, line)| format!("? {}  {line}", said(r))));
     if !why.is_empty() {
@@ -97,6 +103,34 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
         rows.extend(why.iter().map(|w| format!("[partial: {w}]")));
     }
     rows.join("\n")
+}
+
+/// An answer about code of more letters than this is said by its folders and its first rows: nobody reads 4 884 rows.
+const WIDE: usize = 40_000;
+/// So many letters of its rows are said then, and so many folders.
+const FIRST: usize = 8_000;
+const FOLDERS: usize = 12;
+
+/// How many rows of an answer too long to read stand in which folders, and the first of them, code before tests.
+fn table(rows: &[&String], files: &std::collections::HashMap<&str, &str>) -> String {
+    let file = |r: &String| files.get(r.as_str()).copied().unwrap_or("");
+    let mut of: std::collections::BTreeMap<String, usize> = Default::default();
+    for r in rows {
+        let dirs: Vec<&str> = file(r).split('/').collect();
+        *of.entry(dirs[..dirs.len().saturating_sub(1).min(3)].join("/")).or_default() += 1;
+    }
+    let mut of: Vec<(String, usize)> = of.into_iter().collect();
+    of.sort_by_key(|(d, n)| (std::cmp::Reverse(*n), d.clone()));
+    let (tests, code): (Vec<&String>, Vec<&String>) = rows.iter().partition(|r| crate::mentions::is_test(file(r)));
+    let mut out = vec![format!("{} rows, {} of them in tests; by folder:", rows.len(), tests.len())];
+    out.extend(of.iter().take(FOLDERS).map(|(d, n)| format!("  {n:>6}  {}", if d.is_empty() { "." } else { d })));
+    if of.len() > FOLDERS { out.push(format!("  {:>6}  in {} folders more", of[FOLDERS..].iter().map(|x| x.1).sum::<usize>(), of.len() - FOLDERS)); }
+    let mut said = 0;
+    let first: Vec<&str> = code.iter().chain(&tests).take_while(|r| { said += r.len(); said <= FIRST }).map(|r| r.as_str()).collect();
+    out.push(format!("the first {}, code before tests:", first.len()));
+    out.extend(first.iter().map(ToString::to_string));
+    out.push(format!("CUT: {} rows are not said here. A question with a name in the place of a variable is shorter; `--json` has every row.", rows.len() - first.len()));
+    out.join("\n")
 }
 
 /// Every answer of the run is on stdout (1 whole, 2 partial): memory running out after it, keeping the world, does
@@ -1543,6 +1577,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                 many => format!("{} and {} more changed since it was kept: ", many[..5].join(", "), many.len() - 5),
             };
             eprintln!("{changed}the kept world is raised to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
+            crate::progress::doing("opening the kept world to take the change in; the questions after this one do not wait for it");
             loop {
                 if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
                     raised = true;
@@ -1644,7 +1679,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         let facts: Vec<&str> = answers().flat_map(|a| a.keys.iter().map(String::as_str)).collect();
         let wrote = std::fs::write(f, facts.iter().flat_map(|k| [k, ".\n"]).collect::<String>());
         match &wrote {
-            Ok(()) => eprintln!("wrote {f}: {} rows", facts.len()),
+            Ok(()) => said_written(f, facts.len()),
             Err(e) => eprintln!("error: {f}: {e}"),
         }
         *VOLUME_WRITTEN.lock().unwrap() = Some((wrote.is_err(), answers().any(|a| !a.shrugs.is_empty())));
@@ -2001,12 +2036,17 @@ fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> (bool, bool) {
 /// The volume `--out` wrote from the rows of a kept world, where they answered the run: whether it was refused, and short.
 static VOLUME_WRITTEN: std::sync::Mutex<Option<(bool, bool)>> = std::sync::Mutex::new(None);
 
+/// The rows written for a question of our own (`over`) are none of its asker's.
+fn said_written(f: &str, n: usize) {
+    if !std::path::Path::new(f).parent().and_then(|d| d.file_name()).is_some_and(|d| d.to_string_lossy().starts_with("rofl-over-")) { eprintln!("wrote {f}: {n} rows"); }
+}
+
 fn volume_to(o: &Opts, f: &str, rels: &[rofl::mesh::ask::Rows]) -> (bool, bool) {
     let qs: Vec<&str> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.as_str()) } else { None }).collect();
     match rofl::mesh::ask::volume(rels, &qs) {
         Ok((text, n, unknown)) => match std::fs::write(f, text) {
             Ok(()) => {
-                eprintln!("wrote {f}: {n} rows");
+                said_written(f, n);
                 if !unknown.is_empty() {
                     eprintln!("not in it, being unknown ({}):", unknown.len());
                     unknown.iter().take(5).for_each(|l| eprintln!("  {l}"));

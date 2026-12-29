@@ -29,6 +29,7 @@ rules/js-es-effects.rofl
 rules/js-taint-checks.rofl
 rules/js-taint.rofl
 rules/js-errors.rofl
+rules/js-would-catch.rofl
 ../concurrency/races.rofl
 rules/js-concurrency.rofl
 rules/js-guards.rofl

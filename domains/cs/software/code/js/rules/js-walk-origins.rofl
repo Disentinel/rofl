@@ -24,6 +24,25 @@ in_scope[walk](C, F)       :- member_call[flow](C, _, "runInAsyncScope"), arg_at
 callee[walk](C, F)         :- in_scope[walk](C, F).
 arg[walk](C, -1, O)        :- in_scope[walk](C, _), arg_at[flow](C, 1, O).
 arg[walk](C, J, A)         :- in_scope[walk](C, _), arg_at[flow](C, I, A), I > 1, J is I - 2.
+-- `storage.run(store, f, a, b)` of Node's AsyncLocalStorage is `f(a, b)`, what it throws and gives back too; so is `storage.exit(f, a, b)`
+edb(store_runs). store_runs("run", 1). store_runs("exit", 0).
+a_store[walk](V)           :- api_root[effect](N, "async_hooks", "AsyncLocalStorage"), callee[value](V, N), construct[value](V).
+in_store[walk](C, I)       :- a_store[walk](V), node_of[flow](X, V), member_call[flow](C, X, K), store_runs(K, I).
+callee[walk](C, F)         :- in_store[walk](C, I), arg_at[flow](C, I, F), not only_passes[walk](F).
+arg[walk](C, J, A)         :- in_store[walk](C, I), arg_at[flow](C, N, A), N > I, J is N - I - 1.
+-- `(() => f())()`, `const g = () => f(); g()`, `storage.run(store, () => f())` where f is what the function around was handed:
+-- the call is `f()`, by each caller its own f. (With a frame for each call of the arrow instead, the whole of Budibase did not end.)
+passes_on[walk](B, F, N)   :- returns[flow](B, K), callee[value](K, N), param_use[flow](F, _, N), F != B, not has_arg[walk](K).
+only_passes[walk](X)       :- node_of[flow](X, B), passes_on[walk](B, _, _).
+has_arg[walk](K)           :- arg_at[flow](K, _, _).
+callee[walk](C, N)         :- passes_on[walk](B, F, N), node_of[flow](X, B), callee[value](C, X), nearest_fn[code](F, C).
+callee[walk](C, N)         :- in_store[walk](C, I), arg_at[flow](C, I, X), node_of[flow](X, B), passes_on[walk](B, F, N), nearest_fn[code](F, C).
+-- ...and handed on, `doInTenant(id, () => f())` hands f: by each caller its own, where the arrow would mix what all of them hand
+arg[walk](C, I, N)         :- arg_at[flow](C, I, X), node_of[flow](X, B), passes_on[walk](B, F, N), nearest_fn[code](F, C), not in_store[walk](C, _).
+handed_as[walk](B, N)      :- passes_on[walk](B, F, N), node_of[flow](X, B), arg_at[flow](C, _, X), nearest_fn[code](F, C).
+-- (an arrow in that arrow gives back the same)
+handed_as[walk](A, M)      :- handed_in[walk](F, B), passes_on[walk](A, F, M), inside[tree](B, A).
+handed_in[walk](F, B)      :- handed_as[walk](B, N), passes_on[walk](B, F, N).
 
 -- WHAT IS PUT IN A MAP AS A KEY: `m.set(client, n)`, and `for (const c of m.keys()) c.close()`, `for (const [c] of m)`,
 -- `m.forEach((n, c) => c.close())`. `of_map(U, X)`: U is a key of the Map X

@@ -456,9 +456,9 @@ Declared as facts:
 `handed_run`(C, F), in the taint either:
 
 1. if all of:
-   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
    - [`param`](js-named-calls.rofl.md#param)(N, something, something);
-   - an invocation C [may run](js-answers.rofl.md#may_run) F;
+   - C [may run](js-answers.rofl.md#may_run) F;
 2. if all of:
    - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
    - [`at_field`](#at_field)(N, something, something);
@@ -482,8 +482,8 @@ Declared as facts:
 
 <a id="handed_back"></a>`handed_back`(E, H, I) either:
 
-1. if [`callee`](js-jsx.rofl.md#callee)(E, N) in the value and [`param`](js-named-calls.rofl.md#param)(N, H, I);
-2. if [`handed_back`](#handed_back)(X, H, I) and E [is the value of](js-bundles.rofl.md#takes) a node X.
+1. if an invocation E [calls what is at](js-jsx.rofl.md#callee) a node N and [`param`](js-named-calls.rofl.md#param)(N, H, I);
+2. if [`handed_back`](#handed_back)(X, H, I) and a node E [is the value of](js-bundles.rofl.md#takes) a node X.
 
 <a id="gave_out"></a>`gave_out`(C, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
   - [`gives_handed`](#gives_handed)(H, I);

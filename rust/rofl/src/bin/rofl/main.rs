@@ -106,8 +106,9 @@ fn project_world() -> Option<String> {
     here.ancestors().map(|d| d.join(".rofl/world.rofl")).find(|w| w.is_file()).map(|w| w.to_string_lossy().into_owned())
 }
 
-/// The files of the project's world `w`, and the flags of the run, where the files named are the same ones without `w`
-/// itself, and `w` says nothing but which files they are.
+/// The files of the project's world `w`, and the flags of the run, where the files named are its own without `w`
+/// itself, and `w` says nothing but which files they are. A library of the world that the run leaves out (`@js_checks`) is no
+/// other world: it answers questions of its own; the code must be all of it.
 fn same_world(w: &str, args: &[String]) -> Option<Vec<String>> {
     let real = |f: &str| std::fs::canonicalize(f).ok();
     let (files, flags): (Vec<&String>, Vec<&String>) = args.iter().partition(|a| std::path::Path::new(a).is_file());
@@ -118,7 +119,13 @@ fn same_world(w: &str, args: &[String]) -> Option<Vec<String>> {
     if cs.iter().any(|c| !c.body.is_empty() || !matches!(h.name(c.head.rel), "uses" | "loads")) { return None; }
     let world = listed(vec![w.to_string()]);
     let set = |fs: &mut dyn Iterator<Item = &String>| fs.filter_map(|f| real(f)).collect::<std::collections::BTreeSet<_>>();
-    if set(&mut files.into_iter()) != set(&mut world.iter().filter(|f| real(f) != real(w))) { return None; }
+    let dir = std::path::Path::new(w).parent()?;
+    let code: std::collections::BTreeSet<_> = cs.iter().filter(|c| h.name(c.head.rel) == "loads").filter_map(|c| {
+        let t = h.canon(*c.head.args.first()?);
+        std::fs::canonicalize(dir.join(t.trim_matches('"'))).ok()
+    }).collect();
+    let named = set(&mut files.into_iter());
+    if !named.is_subset(&set(&mut world.iter())) || !code.is_subset(&named) || named.len() <= code.len() { return None; }
     eprintln!("these are the files of {w}: its world answers");
     Some(flags.into_iter().cloned().chain(world).collect())
 }

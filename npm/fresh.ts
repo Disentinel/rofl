@@ -6,6 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { gitIgnores } from '../domains/cs/software/code/js/scanner/git_ignores.ts';
 
 const VERBS = ['ask', 'why', 'whynot', 'excise'];
 /** What each scanner reads: a file of its kind that came is one it has not seen. */
@@ -40,14 +41,19 @@ export function moved(file: string): { cwd: string; args: string[]; files: strin
   const { root, cwd, args } = JSON.parse(scan.slice(9)) as { root: string; cwd: string; args: string[] };
   const since = fs.statSync(file).mtimeMs, known = new Set(lines.filter((l) => l.startsWith('-- reads: ')).map((l) => l.slice(10)));
   const dirs = new Set<string>([root]), files: string[] = [];
+  let came: string[] = [];
   for (const f of known) {
     for (let d = path.dirname(f); d.startsWith(root + path.sep) && !dirs.has(d); d = path.dirname(d)) dirs.add(d);
     const s = fs.statSync(f, { throwIfNoEntry: false });
     if (!s || (s.isFile() && s.mtimeMs > since)) files.push(f);
   }
   // (a file that comes into a folder, or leaves it, moves the folder's own time)
-  for (const d of dirs) if ((fs.statSync(d, { throwIfNoEntry: false })?.mtimeMs ?? 0) > since) come(d, args.includes('@rust') ? RUST : JS, known, dirs, since, files);
-  return { cwd, args, files };
+  for (const d of dirs) if ((fs.statSync(d, { throwIfNoEntry: false })?.mtimeMs ?? 0) > since) come(d, args.includes('@rust') ? RUST : JS, known, dirs, since, came);
+  if (came.length > 0 && !args.includes('@rust')) {
+    const no = [...gitIgnores(root)];
+    came = came.filter((f) => { const rel = path.relative(root, f).replaceAll(path.sep, '/'); return !no.some((i) => (i.endsWith('/') ? rel.startsWith(i) : rel === i)); });
+  }
+  return { cwd, args, files: [...files, ...came] };
 }
 
 /** Before a question: the project's facts made current, and a word of the ones named that are behind. */

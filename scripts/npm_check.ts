@@ -144,7 +144,20 @@ writeFileSync(path.join(mono, 'packages/core/src/db.ts'), 'export function conne
 writeFileSync(path.join(mono, 'packages/app/package.json'), '{ "name": "@x/app" }');
 writeFileSync(path.join(mono, 'packages/app/src/index.ts'), 'import { env } from "@x/core"\nimport { connect } from "@x/core/db"\nexport const has = () => !!env.KEY\nexport const start = () => connect()\n');
 spawnSync('git', ['init', '-q'], { cwd: mono });
-run('rofl', ['scan', '.', '--out', '.rofl/code.rofl'], mono, env);
+// (what git ignores is left out and a component is not read, and each is said; 300 callers are more than anyone reads)
+mkdirSync(path.join(mono, 'packages/app/dist'), { recursive: true });
+writeFileSync(path.join(mono, '.gitignore'), 'dist/\n');
+writeFileSync(path.join(mono, 'packages/app/dist/index.js'), 'export const built = () => 1\n');
+writeFileSync(path.join(mono, 'packages/app/src/Page.svelte'), '<script>let a = 1</script>\n');
+writeFileSync(path.join(mono, 'packages/app/src/many.ts'), `export function often(o: any) { return o }\n${Array.from({ length: 400 }, (_, i) => `export function caller${i}(row: any) { return often({ row, told: ${JSON.stringify('x'.repeat(60))}, at: row }) }`).join('\n')}\n`);
+const monoScan = run('rofl', ['scan', '.', '--out', '.rofl/code.rofl'], mono, env);
+said(monoScan.stderr.includes('1 files of code left out, git ignores them: packages/app/dist') && monoScan.stderr.includes('1 .svelte'), 'rofl scan leaves out what git ignores and says what it does not read', JSON.stringify(monoScan.stderr.slice(0, 600)));
+const wide = run('rofl', ['ask', 'callers[code]("often", Site, Caller)'], mono, env);
+said(wide.stdout.startsWith('400 rows') && wide.stdout.includes('CUT: ') && wide.stdout.length < 20000, 'an answer too long to read is said by its folders and its first rows', JSON.stringify(wide.stdout.slice(0, 400)));
+const handed = run('rofl', ['ask', 'passes[field]("often", "o", Call, Value)', '--json'], mono, env);
+said(handed.stdout.includes('"text":"{ row, told: '), 'a value handed to a call is said by its own text', JSON.stringify(handed.stdout.slice(0, 400)));
+const checksOf = run('rofl', ['ask', 'check[check](What, At, With)'], mono, env);
+said(checksOf.status === 0 && checksOf.stderr.includes('nothing evaluated'), 'the checks of code are ready with the first question', `exit ${checksOf.status}, ${JSON.stringify(checksOf.stderr.slice(0, 300))}`);
 const used = run('rofl', ['ask', 'config_use[taint]("KEY", Read, Use)'], mono, env), over = run('rofl', ['ask', 'module_target[code](D, "packages/core/src/db.ts")'], mono, env);
 said(used.stdout.includes('app/src/index.ts:3  export const has') && over.stdout.includes('app/src/index.ts:2'), 'an import of a package of the repository whose dist/ is not built', `exit ${used.status} ${over.status}, ${JSON.stringify(used.stdout)} ${JSON.stringify(over.stdout)}`);
 
