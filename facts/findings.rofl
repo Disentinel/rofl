@@ -18678,3 +18678,9 @@ finding_note(f_rust_a_value_goes_through_what_the_library_makes, "A VALUE WAS LO
 addressed_by(f_rust_a_value_goes_through_what_the_library_makes, "domains/cs/software/code/rust/drops.rofl").
 addressed_by(f_rust_a_value_goes_through_what_the_library_makes, "domains/cs/software/code/rust/record/check.rofl").
 addressed_by(f_rust_a_value_goes_through_what_the_library_makes, "examples/rust/runs/src/carried.rs").
+
+finding(f_rust_a_place_read_once_does_not_panic_twice, measure).
+recorded(f_rust_a_place_read_once_does_not_panic_twice, "2026-12-29").
+finding_note(f_rust_a_place_read_once_does_not_panic_twice, "OF 5633 PLACES WHERE THE MODEL SAID THE ENGINE MAY PANIC 948 WERE IMPOSSIBLE; 405 of 4519 ARE LEFT, and no panic any test of 52 libraries came to (289 messages) is lost. The judge is the optimiser: the engine's library compiled plain and optimised, a panic gone from the second is proved impossible. The causes, by size: the same list was read at that index before (`seen[x]`, then `seen[x] = true`), a length was tested on a field, inside a closure or through `get`, `first`, `vec![v; n]`, a name asked of a JSON gives Null, a length was tested in a function called first (`expect(args.len(), 2)?`). A place is a term here, `dot(B, name)` and `el(S, K, C)` rooted at a local, so it is of one object; nothing between the two reads may write it or what it hangs on. THE TRAP: a part that may not run (a branch of an `if`) was asked about only when climbing out of it, so a read in one branch excused the other; the planted look-alikes had no `else` and were green, and reading the rows the optimiser did not confirm found it. Look-alikes that do panic: `may` of examples/rust/panics, 51 of 51 named.").
+addressed_by(f_rust_a_place_read_once_does_not_panic_twice, "domains/cs/software/code/rust/std/panics.rofl").
+addressed_by(f_rust_a_place_read_once_does_not_panic_twice, "examples/rust/panics/src/main.rs").
