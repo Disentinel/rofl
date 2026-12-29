@@ -28,6 +28,7 @@
 //   written[ast_rs](Id, File, From, To)          a node a macro wrote: the lines of its tokens in the macro's body; its
 //                                                `line` is the call's, or its own where the call wrote its first token
 //   has_manifest(Root), feature_on(Root, "std")  a Cargo.toml stands over the file, and it has the feature on by default
+//   built_for("target_os", "linux")              what `cfg` holds on this machine: the system, the processor, its features
 //   edition(File, 2021)                          the edition its package is written in, the workspace's where it says so
 //
 // A `_` the grammar keeps unnamed is a node of kind `wildcard`, so the places after it keep their index.
@@ -36,6 +37,7 @@
 // `vec!`, `cfg(test)`), or as items, or piece by piece between their top separators (`json!`), they are given as
 // `arg` children, parsed as such; the second argument of `matches!` is its `pattern`. Where nothing of them reads,
 // the grammar's token tree stands. A branch of `select!` is the `if let` it does: `x = f() => { .. }` is `if let x = (f()).await { .. }`.
+// An arm of `cfg_if!` or `cfg_select!` gives each of its items under an attribute: `#[cfg(all(not(the arms before), its own))]`.
 //
 // Ids: the file's prefix as the engine reads a volume's (`n`, 16 hex digits, `_`) and a hash of the parent's id and the child's step (its field and its name when it has one,
 // its kind and place among its like otherwise), so a node keeps its id when code is added above it.
@@ -55,7 +57,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use tree_sitter::{Node, Parser};
+use tree_sitter::{Node, Parser, Tree};
 
 const BODIES: &[&str] = &["block", "declaration_list", "field_declaration_list", "enum_variant_list", "match_block"];
 
@@ -247,6 +249,10 @@ struct Scan<'a> {
     parser: Parser,
     /// inside what a macro wrote: the text it wrote stands for these places
     made: Option<Rc<Made>>,
+    /// the condition of the arm of `cfg_if!` whose items are given next: its tree, its text and where it stands
+    arm: Option<(Tree, String, isize)>,
+    /// inside `cfg_select! { windows => { .. } _ => { .. } }`
+    select: bool,
 }
 
 /// every file of the tree, then those of other packages a macro called here is declared in; a macro is known by its
@@ -579,7 +585,9 @@ impl Scan<'_> {
             let Some(list) = list.filter(|l| if plain { items || only_items(*l) } else { l.named_child_count() == 1 }) else { continue };
             let before = self.made.replace(Rc::new(Made { from, line, byte }));
             self.fact("expanded", &[&q(id)]);
-            self.give(list, &t, 0, id, &mut 0);
+            let mut all = Vec::new();
+            if items { spread(list, &[], &mut all) } else { all = stand(list) }
+            self.give_each(all, &t, 0, id, &mut 0);
             self.made = before;
             return true;
         }
@@ -819,6 +827,7 @@ impl Scan<'_> {
         if whole && name == "vec" && tt.children(&mut tc).any(|t| t.kind() == ";" || (t.kind() != "token_tree" && &src[t.start_byte()..t.end_byte()] == ";")) {
             self.fact("attr", &[&q(id), "token", &q(";")]);
         }
+        self.select = name.rsplit("::").next() == Some("cfg_select");
         self.tokens(inner, base + tt.start_byte() as isize + 1, id, &mut i, name == "matches", whole && !name.ends_with("json"))
     }
 
@@ -844,9 +853,16 @@ impl Scan<'_> {
         }
         // `cfg_if! { if #[cfg(unix)] { mod unix; pub use unix::*; } else { .. } }`: each braced group of items, every branch
         if !pat && (inner.contains(';') || inner.contains("fn ")) {
-            let mut any = false;
+            let (mut any, mut end, mut before) = (false, 0, Vec::new());
             for (a, b) in groups(inner) {
                 let t = &inner[a..b];
+                // the arm's own condition, and that of no arm before it, as an attribute on each item of the arm
+                let head = inner[end..a - 1].trim();
+                let own = if self.select { head.strip_suffix("=>").map(|x| x.trim_matches([',', ' ', '\n'])).filter(|x| *x != "_") } else { head.split_once("#[cfg(").and_then(|(_, x)| x.strip_suffix(")]")) };
+                let arm = (own.is_some() || !before.is_empty()).then(|| format!("#[cfg(all({}))]", before.iter().map(|c| format!("not({c})")).chain(own.map(str::to_string)).collect::<Vec<_>>().join(",")));
+                self.arm = arm.and_then(|c| Some((self.parse(&c)?, c, at + end as isize)));
+                before.extend(own);
+                end = b + 1;
                 if t.contains(';') || t.contains("fn ") {
                     if let Some(tree) = self.parse(t) {
                         self.give(tree.root_node(), t, at + a as isize, id, i);
@@ -864,6 +880,7 @@ impl Scan<'_> {
                     }
                 }
             }
+            self.arm = None;
             if any {
                 return true;
             }
@@ -908,21 +925,48 @@ impl Scan<'_> {
         any
     }
 
-    fn parse(&mut self, text: &str) -> Option<tree_sitter::Tree> {
+    fn parse(&mut self, text: &str) -> Option<Tree> {
         self.parser.parse(text, None).filter(|t| !t.root_node().has_error())
     }
 
     fn give(&mut self, list: Node, src: &str, shift: isize, id: &str, i: &mut usize) {
-        let mut w = list.walk();
-        for a in list.children(&mut w) {
-            if !a.is_named() || a.is_extra() || a.kind().ends_with("comment") {
-                continue;
+        self.give_each(stand(list), src, shift, id, i);
+    }
+
+    fn give_each(&mut self, list: Vec<Node>, src: &str, shift: isize, id: &str, i: &mut usize) {
+        let arm = self.arm.take();
+        for a in list {
+            let on = arm.as_ref().and_then(|(t, c, s)| Some((t.root_node().named_child(0)?, c.as_str(), *s)));
+            for (a, src, shift) in on.into_iter().chain([(a, src, shift)]) {
+                let cid = format!("{}{:012x}", self.prefix, fnv(&[id.as_bytes(), format!("arg#{i}").as_bytes()]) & 0xffff_ffff_ffff);
+                self.fact("child", &[&q(id), "arg", &i.to_string(), &q(&cid)]);
+                self.node(a, src, shift, &cid);
+                *i += 1;
             }
-            let cid = format!("{}{:012x}", self.prefix, fnv(&[id.as_bytes(), format!("arg#{i}").as_bytes()]) & 0xffff_ffff_ffff);
-            self.fact("child", &[&q(id), "arg", &i.to_string(), &q(&cid)]);
-            self.node(a, src, shift, &cid);
-            *i += 1;
         }
+    }
+}
+
+fn stand(list: Node) -> Vec<Node> {
+    let mut w = list.walk();
+    list.children(&mut w).filter(|a| a.is_named() && !a.is_extra() && !a.kind().ends_with("comment")).collect()
+}
+
+/// Items of a macro whose own macro wrote some of them: `#[cfg(unix)] { mod a; mod b; }` is each of the two under the attribute.
+fn spread<'t>(list: Node<'t>, over: &[Node<'t>], out: &mut Vec<Node<'t>>) {
+    let mut on = over.to_vec();
+    for a in stand(list) {
+        let inner = Some(a).filter(|a| a.kind() == "expression_statement").and_then(|a| a.named_child(0)).unwrap_or(a);
+        if a.kind() == "attribute_item" {
+            on.push(a);
+            continue;
+        }
+        if inner.kind() == "block" {
+            spread(inner, &on, out);
+        } else {
+            out.extend(on.iter().copied().chain([a]));
+        }
+        on.truncate(over.len());
     }
 }
 
@@ -1209,7 +1253,7 @@ fn scan() {
         let mut errs = String::new();
         let (file, src) = (sources.files[nr].name.clone(), &sources.files[nr].text);
         let p = format!("n{:016x}_", fnv(&[file.as_bytes()]));
-        let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser: parser(), made: None, columns: columns.then(Columns::default) };
+        let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser: parser(), made: None, arm: None, select: false, columns: columns.then(Columns::default) };
         let root = format!("{p}root");
         s.fact("file", &[&q(&root), &q(&file)]);
         if let Some((toml, on)) = &built[nr] {
@@ -1271,6 +1315,13 @@ fn scan() {
             crates.fact("extern_crate", &[&q(&name), &q(&file)]);
         } else {
             writeln!(all, "extern_crate({}, {}).", q(&name), q(&file)).unwrap();
+        }
+    }
+    for (key, value) in env!("SCANNER_TARGET").split(';').filter_map(|c| c.split_once('=')) {
+        if columns {
+            crates.fact("built_for", &[&q(key), &q(value)]);
+        } else {
+            writeln!(all, "built_for[ast_rs]({}, {}).", q(key), q(value)).unwrap();
         }
     }
     if !crates.blocks.is_empty() {

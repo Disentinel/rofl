@@ -1403,6 +1403,10 @@ a function it reaches by a proof, makes a call the model neither places nor
 finds in a table (a library API no row says, a call of a value, a name several
 symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
 In Rust `effect_alloc[effect](F, E)` holds when F asks for memory and the crate's own `#[global_allocator]` does E.
+In Rust a world is of the machine that scanned it: `built_for[ast_rs](Key, Value)`, written by `rs_tree`, is what `cfg` says there.
+What stands under a `cfg` only another system or processor meets (`#[cfg(windows)]`, `#![cfg(..)]`, `if cfg!(..)`, an arm of `cfg_if!` or
+`cfg_select!`, a whole module) is `other_platform[rust](X)`; what it does is in no `effect_of`, and `effect_away[effect](F, E)` says
+that F does E only there. A feature that is off changes nothing here: it can be switched on.
 In Rust `effect_handed[effect](F)` holds when F runs what it was handed (`f()` of
 a parameter): the effects are said of who hands it, and F is not `effect_free`.
 `effect_free[effect](F)` is a function with no effect and none open: every
@@ -1583,7 +1587,9 @@ followed: which of several objects of one pool a turn holds, and events of the p
 always leaves; `guarded[code](C)` one that may not run when its function runs, and neither of the two one that runs each
 time. A test is decided (`decided[code](T, B)`, js-dataflow.rofl) only by what is written in sight: a literal, a name written once, a
 comparison of them, a place of an object or a list (`{ on: false }.on`, `[1, 0][1]`, `xs.length`) that nobody writes, renames or hands on,
-what a function called where it is written returns. A parameter, a field of an instance and a name written again decide nothing.
+what a function called where it is written returns, and a parameter all calls hand one way: a flag nobody passes, `trace(x, false)`
+everywhere, an option no caller names (`{ loud }`, `o.loud`), `mode === 'c'` where the calls say 'a' and 'b'. All calls are known only of a
+function or class whose name is called and nothing else in its file, never exported, stored or handed on. A field of an instance and a name written again decide nothing.
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
@@ -1954,7 +1960,9 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). Whose panic
 it is says `panics_by[error](F, Who)`, `panic_from[error](N, Who)`: `author` wrote it (`assert!`, `panic!`, an unwrap), or it is one any
 `operation` of the kind has (an index, a division, a method that says it panics). An operation the text proves safe is not named;
-`ruled_out[error](N, Why)` lists it: `array`, `guard`, `whole`, `nonzero`, `set` (`std/panics.rofl`; `examples/rust/panics` runs its look-alikes). An `?` or
+`ruled_out[error](N, Why)` lists it: `array`, `guard`, `again` (the same list was read at that index or a higher one before, and
+nothing changed either since), `whole`, `nonzero`, `set`, `null` (a name a JSON does not have) (`std/panics.rofl`;
+`examples/rust/panics` runs its look-alikes). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
 (`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 810, 0, 89).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,

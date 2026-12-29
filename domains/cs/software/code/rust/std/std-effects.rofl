@@ -1,6 +1,7 @@
 -- std-effects.rofl — WHAT A RUST FUNCTION DOES OUTSIDE ITS PROGRAM THROUGH THE STANDARD LIBRARY, in the words every
--- model of effects writes ([effect]: call_effect, effect_of, effect_open, effect_handed, effect_free, effect_named, api_unknown) and one of its own,
--- effect_alloc[effect](F, E): F asks for memory, and the crate's own `#[global_allocator]` may do E then. Read
+-- model of effects writes ([effect]: call_effect, effect_of, effect_open, effect_handed, effect_free, effect_named, api_unknown) and two of its own:
+-- effect_alloc[effect](F, E): F asks for memory, and the crate's own `#[global_allocator]` may do E then;
+-- effect_away[effect](F, E): F does E only where another system or processor builds it (other_platform of cfg.rofl). Read
 -- from @rust's roles and from std's own surface (facts/std-surface.rofl, what std.rofl read from rust-src).
 --
 -- THE ABSTRACTION. core and alloc cannot reach the operating system (they build without it), so every function, method
@@ -88,6 +89,32 @@ api_effect(rust, "libc", "sysctlbyname", os_info). api_effect(rust, "libc", "pro
 api_effect(rust, "libc", "statfs", disk_meta). api_effect(rust, "libc", "statvfs", disk_meta). api_effect(rust, "libc", "fstatvfs", disk_meta).
 api_effect(rust, "libc", "unlink", disk_delete). api_effect(rust, "libc", "ftruncate", disk_write).
 api_effect(rust, "libc", "posix_fallocate", disk_write). api_effect(rust, "libc", "pwrite", disk_write).
+-- its files and processes, by POSIX; `rs_off64`: of the same with a wide offset, `open64`
+edb(rs_libc). edb(rs_off64).
+rs_libc("stat", disk_meta). rs_libc("lstat", disk_meta). rs_libc("fstat", disk_meta). rs_libc("fstatat", disk_meta). rs_libc("statx", disk_meta).
+rs_libc("access", disk_meta). rs_libc("faccessat", disk_meta). rs_libc("readlink", disk_meta). rs_libc("readlinkat", disk_meta).
+rs_libc("realpath", disk_meta).
+rs_libc("open", disk_read). rs_libc("openat", disk_read). rs_libc("opendir", disk_read). rs_libc("fdopendir", disk_read).
+rs_libc("readdir", disk_read). rs_libc("readdir_r", disk_read). rs_libc("pread", disk_read). rs_libc("preadv", disk_read).
+rs_libc("creat", disk_write). rs_libc("mkdir", disk_write). rs_libc("mkdirat", disk_write). rs_libc("rename", disk_write).
+rs_libc("renameat", disk_write). rs_libc("renameat2", disk_write). rs_libc("link", disk_write). rs_libc("linkat", disk_write).
+rs_libc("symlink", disk_write). rs_libc("symlinkat", disk_write). rs_libc("chmod", disk_write). rs_libc("fchmod", disk_write).
+rs_libc("fchmodat", disk_write). rs_libc("chown", disk_write). rs_libc("fchown", disk_write). rs_libc("lchown", disk_write).
+rs_libc("fchownat", disk_write). rs_libc("truncate", disk_write). rs_libc("fallocate", disk_write). rs_libc("fsync", disk_write).
+rs_libc("fdatasync", disk_write). rs_libc("utimes", disk_write). rs_libc("utimensat", disk_write). rs_libc("futimens", disk_write).
+rs_libc("mkstemp", disk_write). rs_libc("mkdtemp", disk_write). rs_libc("pwritev", disk_write). rs_libc("copy_file_range", disk_write).
+rs_libc("unlinkat", disk_delete). rs_libc("rmdir", disk_delete). rs_libc("remove", disk_delete).
+rs_libc("vfork", proc_spawn). rs_libc("execv", proc_spawn). rs_libc("execve", proc_spawn). rs_libc("execvp", proc_spawn).
+rs_libc("posix_spawn", proc_spawn). rs_libc("posix_spawnp", proc_spawn).
+rs_off64("stat", disk_meta). rs_off64("lstat", disk_meta). rs_off64("fstat", disk_meta). rs_off64("fstatat", disk_meta).
+rs_off64("open", disk_read). rs_off64("openat", disk_read). rs_off64("readdir", disk_read). rs_off64("readdir_r", disk_read). rs_off64("pread", disk_read).
+rs_off64("preadv", disk_read).
+rs_off64("creat", disk_write). rs_off64("truncate", disk_write). rs_off64("ftruncate", disk_write). rs_off64("fallocate", disk_write).
+rs_off64("posix_fallocate", disk_write). rs_off64("pwrite", disk_write). rs_off64("pwritev", disk_write). rs_off64("mkstemp", disk_write).
+api_effect(rust, "libc", N, E) :- rs_libc(N, E).
+api_effect(rust, "libc", M, E) :- rs_off64(N, E), M is concat(N, "64").
+-- the program itself becomes another
+api_effect(rust, "Command", "exec", proc_spawn). api_effect(rust, "std::os::unix::process::CommandExt", "exec", proc_spawn).
 api_effect(rust, "", "println!", stdout). api_effect(rust, "", "print!", stdout).
 api_effect(rust, "", "eprintln!", stderr). api_effect(rust, "", "eprint!", stderr). api_effect(rust, "", "dbg!", stderr).
 -- said to do nothing outside: a handle taken, a builder filled, a thread waited for
@@ -253,6 +280,9 @@ rt(N, T) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), rt(V,
 -- `let Ok(mut c) = UnixStream::connect(at) else ..`
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), ctor_part[rust](P, _, B), assign[value](_, P, V), rt(V, T).
 rt(N, T) :- ref[value](N, _), denotes[rust](N, B), declared[value](B, Ty), ty_name(Ty, T).
+-- made by a crate nobody read, and handed to a function that takes a `File`: it is one
+rt(N, T) :- taken_as(B, T), ref[value](N, _), denotes[rust](N, B).
+taken_as(B, T) :- call_arg[rust](_, G, J, A), ref[value](A, _), param[value](G, J, P), declared[value](P, Ty), not unary[type](Ty, _, _), ty_name(Ty, T), std_owner(T), denotes[rust](A, B), not declared[value](B, _).
 rt(N, T) :- field_at[rust](N, D, Key), field_type[rust](D, Key, Ty), ty_name(Ty, T).
 -- and the type types.rofl finds: of a field of a field, of what a function of the crate gives, of a closure's parameter
 rt(N, T) :- acted_on(N), ty[rust](N, Ty), word_of[rust](Ty, T), std_owner(T).
@@ -351,10 +381,15 @@ nearest in_rs_attr(A, N) of parent[tree](A, N) where rs_attr_node(A).
 open_site(C) :- mark[value](C, call), not own_call(C), not said(C), not in_rs_attr(_, C).
 
 -- WHAT A FUNCTION DOES ---------------------------------------------------------------------------------------------------
-effect_of[effect](F, E) :- call_effect[effect](C, E), fn_around[rust](F, C).
-effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), fn_around[rust](F, C).
-effect_open[effect](F) :- open_site(C), fn_around[rust](F, C).
-effect_open[effect](F) :- runs[rust](C, G), effect_open[effect](G), fn_around[rust](F, C).
+effect_of[effect](F, E) :- call_effect[effect](C, E), not other_platform[rust](C), fn_around[rust](F, C).
+effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), not other_platform[rust](C), fn_around[rust](F, C).
+effect_open[effect](F) :- open_site(C), not other_platform[rust](C), fn_around[rust](F, C).
+effect_open[effect](F) :- runs[rust](C, G), effect_open[effect](G), not other_platform[rust](C), fn_around[rust](F, C).
+-- what it does only where it is built for another system or processor
+effect_away[effect](F, E) :- does_away[effect](F, E), not effect_of[effect](F, E).
+does_away[effect](F, E) :- call_effect[effect](C, E), other_platform[rust](C), fn_around[rust](F, C).
+does_away[effect](F, E) :- runs[rust](C, G), does_away[effect](G, E), fn_around[rust](F, C).
+does_away[effect](F, E) :- runs[rust](C, G), other_platform[rust](C), effect_of[effect](G, E), fn_around[rust](F, C).
 has_effect(F) :- effect_of[effect](F, _).
 -- a function that runs what it was handed does what that does: said of who hands it, and here that there is more
 effect_handed[effect](F) :- runs_its(F, _).
@@ -383,7 +418,7 @@ edb(rs_on_heap). edb(rs_boxes). edb(rs_alloc_macro).
 rs_on_heap("Vec"). rs_on_heap("String"). rs_on_heap("PathBuf"). rs_on_heap("OsString"). rs_on_heap("Box"). rs_on_heap("CString").
 rs_boxes("Box"). rs_boxes("Rc"). rs_boxes("Arc").
 rs_alloc_macro("vec!"). rs_alloc_macro("format!").
-effect_free[effect](F) :- fn_item[rust](F), not has_effect(F), not effect_open[effect](F), not effect_handed[effect](F), not by_alloc(F).
+effect_free[effect](F) :- fn_item[rust](F), not other_platform[rust](F), not has_effect(F), not effect_open[effect](F), not effect_handed[effect](F), not by_alloc(F).
 effect_named[effect](Q, E) :- effect_of[effect](F, E), fn_q[rust](F, Q).
 -- the open calls by the name they are called by, for the next row to cover
 open_key(C, R, K) :- open_site(C), call_at(C, R, K).
