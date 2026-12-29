@@ -38,6 +38,7 @@ is(w_js_called_from_code_built_as_text, unsaid).
 is(w_js_list_length_says_which_function, table).
 is(w_js_made_for_a_name_is_not_found_by_it, wrap).
 is(w_js_rules_that_read_much_for_little, cost).
+is(w_js_one_set_for_a_ring_of_reads, cost).
 is(w_engine_asks_cone_by_book, cost).
 is(w_one_harness_for_every_door, door).
 is(w_js_comparator_of_every_observable_meets_every_value, instance).

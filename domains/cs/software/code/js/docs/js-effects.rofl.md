@@ -47,7 +47,6 @@ Reads:
   - <a id="eff_bit"></a>`eff_bit`
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
-  - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
 - from outside these files, in the value:
@@ -1104,20 +1103,14 @@ In the flow:
 7. if [`unary`](#unary)(N, "delete", something);
 8. if a node N [has the effect](js-ambient.rofl.md#eff_here) `write` or `exn` at some host.
 
-<a id="acts_in"></a>`acts_in`(E) either:
+> (and what it lies in, up to its function: a function written there does nothing yet)
 
-1. if [`discards`](#discards)(something, E) and [`acts`](#acts)(E);
-2. if all of:
-   - [`acts`](#acts)(N);
-   - [`inside`](#inside)(E, N);
-   - [`discards`](#discards)(something, E);
-   - F [is nearest to](#nearest_v) a node N;
-   - F [is nearest to](#nearest_v) E;
-3. if all of:
-   - [`acts`](#acts)(N);
-   - [`inside`](#inside)(E, N);
-   - [`discards`](#discards)(something, E);
-   - unless some function [is nearest to](#nearest_v) a node N or some function [is nearest to](#nearest_v) E.
+<a id="acts_in"></a>`acts_in`(N) if [`acts`](#acts)(N).
+
+`acts_in`(P) if all of:
+  - [`acts_in`](#acts_in)(N);
+  - [`parent`](#parent)(P, N);
+  - unless P is a [function](js-callgraph.rofl.md#fn_node).
 
 In the audit:
 

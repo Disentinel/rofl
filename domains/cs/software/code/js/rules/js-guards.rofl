@@ -58,9 +58,9 @@ leaf[gate](F, I, K, E)  :- member[value](E, O, K), param_read[flow](F, I, O), no
 field_put[gate](F, K)   :- assign[value](_, L, _), member[value](L, _, K), nearest_v[flow](F, L).
 
 -- the statements after `if (T) return` (or throw, break, continue) run only when T is falsy
-after_return[gate](S, T, falsy) :- seq_at[code](B, I, S1), executes_if[value](A, T, truthy), parent[tree](S1, A),
-                                   parent[tree](S1, T), completes_abruptly[code](A), not falls_on[gate](S1, T),
-                                   seq_at[code](B, J, S), I < J.
+after_return[gate](S, T, falsy) :- leaves_at[gate](B, I, T), seq_at[code](B, J, S), I < J.
+leaves_at[gate](B, I, T) :- completes_abruptly[code](A), executes_if[value](A, T, truthy), parent[tree](S1, A),
+                            parent[tree](S1, T), not falls_on[gate](S1, T), seq_at[code](B, I, S1).
 falls_on[gate](S1, T) :- executes_if[value](A, T, falsy), parent[tree](S1, A), parent[tree](S1, T).
 
 -- A SITE'S CONDITIONS: every test above it in its own function, and every `if ... return` before it there

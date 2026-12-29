@@ -975,7 +975,7 @@ A node makes an object of a class CD if [`new_met`](#new_met)(it, CD).
 
 1. if a node F [is asked](js-bundles.rofl.md#does) put(something, something) and F [is a function](js-text.rofl.md#is_fn);
 2. if all of:
-   - a node F [is asked](js-bundles.rofl.md#does) a job T;
+   - [`does_tok`](js-walk-questions.rofl.md#does_tok)(F, T);
    - F [is a function](js-text.rofl.md#is_fn);
    - [`puts_in`](js-taint.rofl.md#puts_in)(T, something, something) in the walk.
 

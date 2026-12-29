@@ -95,7 +95,7 @@ own_key[walk](CD, N, K) :- own_mem[walk](CD, N, K).
 own_key[walk](CD, E, K) :- el_mem[walk](E, T, K), in_class[walk](T, CD).
 -- what a body does with `this` is done to any object of the class
 -- (`onError(h) { this.h = h; return this }`: what is asked of the result of `app.onError(h)` is asked of app, `back_to`, and of no other object)
-inst[walk](any(CD), J) :- in_class[walk](T, CD), does[walk](T, J), not back_self[walk](T, J), not apart_this[walk](T).
+inst[walk](any(CD), J) :- in_class[walk](T, CD), does_few[walk](T, J), not back_self[walk](T, J), not apart_this[walk](T).
 inst[walk](any(CD), rt(F)) :- in_class[walk](T, CD), back_self[walk](T, rt(F)), does[walk](T, rt(F)), runs[walk](C, F), not on_member[walk](C).
 back_self[walk](T, rt(F)) :- self_given[walk](F, T).
 self_given[walk](F, T) :- call_returns[flow](F, T), own_this[walk](F, T).
@@ -244,9 +244,11 @@ lands[walk](A, J) :- fed_new[walk](X, _, E, I, J), own_side[walk](E, I, A).
 lands[walk](A, J) :- fed_new[walk](top, _, E, I, J), arg[walk](E, I, A), outer[walk](E, I).
 brought[walk](X, W, B, J) :- fed_new[walk](X, W, E, I, J), outer_arg[walk](E, I, F, N), runs[walk](X, F), arg[walk](X, N, B).
 lands[walk](B, T) :- brought[walk](_, _, B, T), not is_fn[walk](B).
-does[walk](B, run(C)) :- brought[walk](_, _, B, T), jobs_in[walk](T, run(C)), is_fn[walk](B).
-framed[walk](B, W, J) :- brought[walk](_, W, B, back(T)), is_fn[walk](B), jobs[walk](T, J).
-framed[walk](B, W, J) :- brought[walk](_, W, B, T), plain_t[walk](T), is_fn[walk](B), jobs_in[walk](T, back(S)), jobs[walk](S, J).
+brought_fn[walk](W, B, J) :- brought[walk](_, W, B, J), is_fn[walk](B).
+does[walk](B, run(C)) :- brought_fn[walk](_, B, T), jobs_in[walk](T, run(C)).
+framed[walk](B, W, J) :- brought_back[walk](B, W, T), jobs_few[walk](T, J).
+brought_back[walk](B, W, T) :- brought_fn[walk](W, B, back(T)).
+brought_back[walk](B, W, S) :- brought_fn[walk](W, B, T), plain_t[walk](T), jobs_in[walk](T, back(S)).
 socket[walk](M, I, J) :- fed[walk](any(CD), M, I, T), jobs_few[walk](T, J), not own_key_fn[walk](M, I, J).
 socket[walk](M, I, J) :- fed[walk](s(CD), M, I, T), jobs_few[walk](T, J).
 -- A FUNCTION HANDED TO `new` AND RUN BY A METHOD ON WHAT THE METHOD IS HANDED: `new Keyed(k => ..)`, `get(k) { .. this.toKey(k) .. }`.

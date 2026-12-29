@@ -411,8 +411,8 @@ A node is no object if all of:
 
 1. if all of:
    - [`guards_name`](#guards_name)(N, Name, File);
-   - [`inside`](#inside)(N, U);
    - U [reads](js-dataflow.rofl.md#ident_in) Name in File;
+   - [`inside`](#inside)(N, U);
 2. if all of:
    - [`guards_name`](#guards_name)(U, Name, File);
    - U [reads](js-dataflow.rofl.md#ident_in) Name in File;
@@ -613,8 +613,8 @@ A node is no object if all of:
 
 <a id="ref_within"></a>`ref_within`(U, N, B, K, File) if all of:
   - [`tests_ref`](#tests_ref)(N, B, K, File);
-  - [`inside`](#inside)(N, U);
-  - [`ref_of`](#ref_of)(U, B, K, File).
+  - [`ref_of`](#ref_of)(U, B, K, File);
+  - [`inside`](#inside)(N, U).
 
 > (the arm may be the read itself: `Array.isArray(x) ? x : [x]`)
 

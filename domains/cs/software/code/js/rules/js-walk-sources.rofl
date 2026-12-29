@@ -154,7 +154,8 @@ hands_q[walk](C, A) :- back_to[walk](C, A), not put_back[walk](C, A), not class_
 -- (of a string only which one it is, and each call its own argument too)
 -- (which job wants the text is one row, whatever is asked of it)
 does[walk](A, what(X)) :- text_for[walk](A, T), asks_what[walk](T, X).
-text_for[walk](A, T) :- gives_text[walk](F, I), runs[walk](C, F), arg[walk](C, I, A), does[walk](C, T).
+text_for[walk](A, T) :- text_arg[walk](C, A), does_few[walk](C, T).
+text_arg[walk](C, A) :- gives_text[walk](F, I), runs[walk](C, F), arg[walk](C, I, A).
 gives_text[walk](F, I) :- gives_back[walk](F, I), prim_at[walk](F).
 gives_text[walk](F, I) :- src[walk](ret(F), E), param[walk](E, F, I), no_object[walk](E).
 -- `o[k] = revive(o[k])`: what revive hands back of its argument lay there already, so it is not asked of every object revive is given
