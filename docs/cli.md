@@ -717,7 +717,7 @@ together (next paragraph). A relation answered on demand (a rule guarded by
 `_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations takes an edit so too: what rested on a row gone is found by reading the rules backwards. All of vscode's src,
-7216 files of JS and TypeScript, on 4 cores and 16 GB (`@js`, sealed): 18 minutes from the files, then 33 s the
+7216 files of JS and TypeScript, on 4 cores and 16 GB (`@js`, sealed): 15 minutes from the files, then 30 s the
 first edit with the world raised for it, 9 to 13 s the second, 2 to 4 s each next, and 0.5 s a question no edit came before.
 The kept rows are read where they lie, each relation summed when it is first read (a file damaged is said and the world
 evaluated from the files), and the edit writes nothing beside them. The indexes it makes over them stay for the next edit; where
