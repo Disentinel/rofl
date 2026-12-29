@@ -476,6 +476,7 @@ fn push_out(dir: &Path, p: &Path, len: u64) -> u64 {
 }
 
 /// Whether the cache named the file at `p` itself (`slot`, and what stands beside it): a world it makes again.
+#[cfg(unix)]
 fn own_name(p: &Path) -> bool {
     p.extension().is_some_and(|x| x == "vol" || x == "mesh")
         && p.file_name().and_then(|n| n.to_str()).and_then(|n| n.split('.').next()).is_some_and(|k| k.len() == 16 && k.bytes().all(|b| b.is_ascii_hexdigit()))
