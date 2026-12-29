@@ -1403,6 +1403,10 @@ a function it reaches by a proof, makes a call the model neither places nor
 finds in a table (a library API no row says, a call of a value, a name several
 symbols could mean); `rofl why 'effect_open[effect](F)'` names the call.
 In Rust `effect_alloc[effect](F, E)` holds when F asks for memory and the crate's own `#[global_allocator]` does E.
+In Rust a world is of the machine that scanned it: `built_for[ast_rs](Key, Value)`, written by `rs_tree`, is what `cfg` says there.
+What stands under a `cfg` only another system or processor meets (`#[cfg(windows)]`, `#![cfg(..)]`, `if cfg!(..)`, an arm of `cfg_if!` or
+`cfg_select!`, a whole module) is `other_platform[rust](X)`; what it does is in no `effect_of`, and `effect_away[effect](F, E)` says
+that F does E only there. A feature that is off changes nothing here: it can be switched on.
 In Rust `effect_handed[effect](F)` holds when F runs what it was handed (`f()` of
 a parameter): the effects are said of who hands it, and F is not `effect_free`.
 `effect_free[effect](F)` is a function with no effect and none open: every

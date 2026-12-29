@@ -8323,6 +8323,35 @@ check_file("rust_alloc", "domains/cs/software/code/rust/std/std-effects.rofl").
 check_file("rust_alloc", "examples/rust/alloc/expected.rofl").
 check_file("rust_alloc", "examples/rust/alloc/facts.rofl").
 check_opt("rust_alloc", one_engine, rust).
+check_world("rust_platforms").
+check_file("rust_platforms", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/cfg.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/types.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/shown.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/asked.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/boxed.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/parsers.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/serde.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/drops.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/order.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/entries.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/texts.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/effects.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/strings.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/guards.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/unknown.rofl").
+check_file("rust_platforms", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("rust_platforms", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("rust_platforms", "examples/rust/platforms/expected.rofl").
+check_file("rust_platforms", "examples/rust/platforms/facts.rofl").
+check_opt("rust_platforms", one_engine, rust).
 -- a function asked for by a name, a long one too (rust/calls.rofl, runs_named and defined): held::fill, Held::fill, Sink::fill;
 -- named_missing and named_extra must be empty, seen_at says where each stands.
 check_world("rust_named").

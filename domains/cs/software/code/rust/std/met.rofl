@@ -5,8 +5,10 @@ shape_met(r0497f6aa, 1, 1, 4).  -- spot[error](X, el(S, K, C)) :- member_expr[va
 shape_met(r07b464ae, 1, 30, 0).  -- rs_carries[rust](Y, arg(F, P), D) :- rs_carries[rust](X, arg(F, P), D), rs_on_in[rust](F, X, Y, D).
 shape_met(r0888224e, 0, 0, 0).  -- index_part[error](I) :- member_expr[value](_, _, I).
 shape_met(r0ee0bb52, 0, 0, 0).  -- effect_alloc[effect](F, E) :- allocates(F), alloc_does(E).
+shape_met(r0f08e273, 1, 22, 0).  -- rt(N, T) :- taken_as(B, T), ref[value](N, _), denotes[rust](N, B).
 shape_met(r0f728f37, 1, 1, 0).  -- written_through[rust](N) :- rs_k[ast_rs](R, reference_expression), attr[ast_rs](R, token, "mut"), unary[value](R, _, N).
 shape_met(r153d013d, 30, 1, 9).  -- len_of[error](E, S) :- ref[value](E, _), denotes[rust](E, L), steady[error](L), assign[value](_, L, V), len_call[error](V, S), not reaches_spot[error]
+shape_met(r15f6db17, 0, 0, 0).  -- other_platform[rust](X) :- cfg_away[rust](X).
 shape_met(r181d2268, 0, 0, 0).  -- tc_lets_in[rust](P, D) :- tc_alt[rust](P, A), not tc_worded[rust](A), tc_every[rust](D).
 shape_met(r18fafc70, 1, 21, 0).  -- bad_at[error](Y, K) :- bad_at[error](X, K), copy[rust](X, Y), not gives_out[error](X), not typed_good[error](Y), not is_try[error](Y), not of_no_kind[
 shape_met(r1a31ce81, 293, 1, 0).  -- tc_lets_in[rust](P, D) :- tc_alt[rust](P, A), tc_word[rust](A, V), tc_wraps_word[rust](V), tc_every[rust](D).
@@ -55,12 +57,15 @@ shape_met(r8125afc1, 0, 0, 0).  -- made_now[rust](X) :- rs_k[ast_rs](X, try_expr
 shape_met(r825d3777, 1, 1, 0).  -- changes[error](W, X, whole) :- rs_k[ast_rs](W, reference_expression), attr[ast_rs](W, token, "mut"), unary[value](W, _, X).
 shape_met(r858e828d, 1, 1, 0).  -- may_leave[error](N) :- is_try[error](N), passes[value](N, E), bad_may[error](E, K), not of_no_kind[error](E, K).
 shape_met(r865a4f42, 0, 0, 0).  -- may_fail_ty[error](p(P)) :- has_ty[rust](p(P)).
+shape_met(r880c8b2d, 0, 0, 0).  -- other_platform[rust](N) :- cfg_away_at[rust](_, N).
 shape_met(r88383d21, 0, 0, 0).  -- var_ty[rust](p(P)) :- has_ty[rust](p(P)).
 shape_met(r8919a380, 13, 1, 1).  -- tc_asked[rust](S, P, D) :- tc_if[rust](S, T), executes_if[value](A, T, _), tc_settles[rust](A, P, D).
 shape_met(r8b86f10d, 12, 1, 3).  -- rs_carries[rust](M, arg(F, piece(P)), D) :- rs_carries[rust](O, arg(F, piece(P)), D), rs_part[rust](O, M, D), rs_in_fn[rust](F, M).
 shape_met(r8c1cd096, 0, 0, 0).  -- tc_says[rust](C, X, falsy, D) :- tc_asks_each[rust](C, "any", I, F), tc_tells[rust](F, _, falsy, H), tc_parts_of[rust](I, X, K), tc_lifts(K, H, D).
 shape_met(r8ff02944, 2, 1, 0).  -- tc_or_in[rust](S, C) :- tc_arg_call[rust](C, _), rs_block[code](B), nth[tree](B, _, S), S = C.
+shape_met(r950ef580, 1, 2, 0).  -- effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), not other_platform[rust](C), fn_around[rust](F, C).
 shape_met(r999ea995, 20, 1, 11).  -- rs_carries[rust](M, src(S), D) :- rs_carries[rust](O, src(S), D), rs_part[rust](O, M, D).
+shape_met(r99ee91b2, 0, 0, 0).  -- does_away[effect](F, E) :- runs[rust](C, G), does_away[effect](G, E), fn_around[rust](F, C).
 shape_met(r9ce9c7e0, 0, 0, 0).  -- tc_says[rust](T, X, Yes, D) :- tc_equal[rust](T, X, V, Yes, _), tc_every[rust](D), not tc_harm_word(V, D), not tc_wraps_word[rust](V).
 shape_met(r9d65a871, 13, 1, 1).  -- tc_way[rust](S, How, P, D) :- tc_if[rust](S, T), executes_if[value](A, T, How), tc_settles[rust](A, P, D).
 shape_met(r9f3e16ce, 0, 0, 0).  -- roled[tree](N) :- member_expr[value](_, _, N).
@@ -83,6 +88,7 @@ shape_met(rc0016d98, 0, 0, 0).  -- allocates(F) :- alloc_does(_), alloc_call(C),
 shape_met(rc05074b9, 0, 0, 0).  -- tc_set_from[rust](S, V) :- unary[value](S, "&", V).
 shape_met(rc0e8a555, 0, 0, 0).  -- is_try[error](N) :- rs_k[ast_rs](N, try_expression).
 shape_met(rc1aacb44, 37, 1, 0).  -- ends_in[error](F, E) :- ends_in[error](F, B), rs_k[ast_rs](B, S), shows_its_end(S), copy[rust](E, B).
+shape_met(rc3b1aa40, 0, 0, 0).  -- away_mod[rust](M) :- cfg_away_at[rust](_, M).
 shape_met(rd2269091, 0, 0, 0).  -- tc_whole[rust](X, Y) :- unary[value](X, "&", Y).
 shape_met(rd39bf36a, 30, 1, 0).  -- place_of[rust](R, B) :- ref[value](R, _), denotes[rust](R, B), local[rust](B).
 shape_met(rd6ee8bcb, 2, 13, 1).  -- bad_at[error](C, K) :- ran[rust](C, G), bad_at[error](res(G), of(P)), hands_at[error](C, P, F), bad_at[error](res(F), K), not typed_good[error](C).
@@ -94,9 +100,10 @@ shape_met(rdf8e9ae8, 691, 1, 0).  -- rs_step[rust](A, B) :- rs_keeps[rust](C, R)
 shape_met(re03e7510, 2, 1, 0).  -- tc_or_in[rust](S, R) :- tc_arg_call[rust](C, R), tc_or_in[rust](S, C).
 shape_met(re383235d, 37, 1, 7).  -- item_fn[error](Cl, R) :- std_call[rust](C, R0, Name), rs_runs_on_each(Name), nth[tree](C, 0, Cl), rs_k[ast_rs](Cl, closure_expression), same_items[err
 shape_met(re46d635e, 0, 0, 0).  -- tc_word_at[rust](A, V) :- ref[value](A, V).
-shape_met(re47f90f0, 274, 2, 1).  -- effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), fn_around[rust](F, C).
+shape_met(re4fc3b7a, 0, 0, 0).  -- away_mod[rust](M) :- cfg_away[rust](M).
 shape_met(re9cf78cd, 0, 0, 0).  -- roled[tree](N) :- repeats[value](_, N).
 shape_met(reb63a9e4, 0, 0, 0).  -- resolved[rust](C) :- runs[rust](C, _).
+shape_met(red141194, 0, 0, 2).  -- does_away[effect](F, E) :- runs[rust](C, G), other_platform[rust](C), effect_of[effect](G, E), fn_around[rust](F, C).
 shape_met(rf21d51b8, 1, 1, 0).  -- floor_said[error](T, truthy, S, K) :- is_some[error](T, C), std_call[rust](C, X, "get"), spot[error](X, S), nth[tree](C, 0, A), num[error](A, K0), K i
 shape_met(rf325d1f4, 0, 0, 0).  -- roled[tree](N) :- destructs[value](N, _).
 shape_met(rf61ec1f9, 38, 1, 0).  -- tc_reads[rust](E, off(P, K)) :- tc_stands[rust](off(P, K)), tc_reads[rust](O, P), member[value](E, O, K).
