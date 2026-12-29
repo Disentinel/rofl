@@ -36,6 +36,8 @@ check[checks]("rust/rofl/tests/cannot.rs", "a_question_that_names_nothing_is_ref
 check[checks]("rust/rofl/tests/cannot.rs", "an_empty_answer_that_could_have_been_another_is_empty", test).
 check[checks]("rust/rofl/tests/cannot.rs", "a_question_over_the_profile_is_answered", test).
 check[checks]("rust/rofl/tests/cannot.rs", "a_notebook_reads_the_pictures_library_of_a_name_two_domains_have", test).
+check[checks]("rust/rofl/tests/climb.rs", "a_climb_called_is_the_closure", test).
+check[checks]("rust/rofl/tests/climb.rs", "a_climb_is_drawn_from_its_roots", test).
 check[checks]("rust/rofl/tests/columns_damaged.rs", "a_damaged_file_of_columns_is_refused_by_its_line", test).
 check[checks]("rust/rofl/tests/database.rs", "a_world_is_raised_and_its_conclusions_kept_as_volumes", test).
 check[checks]("rust/rofl/tests/database.rs", "a_killed_process_leaves_nothing_the_next_run_keeps", test).
@@ -1343,6 +1345,7 @@ check[checks]("facts/goldens.rofl", "js_by_call", world).
 check[checks]("facts/goldens.rofl", "js_by_name", world).
 check[checks]("facts/goldens.rofl", "js_by_object", world).
 check[checks]("facts/goldens.rofl", "js_by_table", world).
+check[checks]("facts/goldens.rofl", "js_callers_all", world).
 check[checks]("facts/goldens.rofl", "js_callers_by_name", world).
 check[checks]("facts/goldens.rofl", "js_concurrency", world).
 check[checks]("facts/goldens.rofl", "js_deadcode", world).
@@ -1505,6 +1508,7 @@ test_file[checks]("rust/rofl/tests/agg_worlds.rs").
 test_file[checks]("rust/rofl/tests/asks_cone.rs").
 test_file[checks]("rust/rofl/tests/bugreport.rs").
 test_file[checks]("rust/rofl/tests/cannot.rs").
+test_file[checks]("rust/rofl/tests/climb.rs").
 test_file[checks]("rust/rofl/tests/columns_damaged.rs").
 test_file[checks]("rust/rofl/tests/database.rs").
 test_file[checks]("rust/rofl/tests/datastrat_scale.rs").

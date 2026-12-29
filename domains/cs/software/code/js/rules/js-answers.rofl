@@ -28,6 +28,37 @@ runs_named[code](N, C, D) :- given_name[code](W, N, D), given_run[code](W, C).
 callees[code](N, C, Y) :- given_name[code](W, N, _), given_fn[code](W, F), inside[tree](F, C), runs_now[code](C, Y).
 defined[code](N, D) :- given_name[code](W, N, D), given_run[code](W, _).
 defined[code](N, D) :- given_name[code](W, N, D), given_fn[code](W, _).
+-- EVERYBODY ABOVE f, ANY NUMBER OF CALLS UP, asked in one question and never kept: `callers_all[code]("f", Fn, How, Site, Caller)`.
+-- Fn is f, or a function that leads to f; at Site, in Caller, Fn is run (How = runs), handed on to be run later (`setTimeout(Fn)`,
+-- `p.then(Fn)`: How = later) or to a function of the program that runs it (How = hands_over). A call that runs whatever its function was handed
+-- or keeps (`new ctor(...args)` of a factory, `listener(e)` of an emitter: How = one_of_many) is said, and the climb goes on from the one
+-- who handed Fn over, as an effect does (js-walk-effects.rofl), not from everybody who hands anything there. f is what `callers[code]` takes,
+-- or the place of one function, at("src/a.ts", 12). `rofl ask` draws the rows as a tree from f up (src/bin/rofl/tree.rs):
+-- `tree_of[fixpointplan]` says the relation and its book, the columns a branch grows from and leads to, the How that goes without saying,
+-- the one the climb stops at, and the question that names the roots.
+callers_all[code](A, G, How, C, X) :- _ is type_of(A), led_up[code](A, G), step_up[code](G, How, C, X).
+callers_all[code](A, A, runs, C, X) :- _ is type_of(A), callers[code](A, C, X), not runs_named[code](A, C, _).
+led_from[code](A, G) :- _ is type_of(A), runs_named[code](A, _, G).
+led_from[code](A, G) :- _ is type_of(A), fn_label[flow](G, A).
+led_from[code](A, G) :- _ is type_of(A), owner_label[typed](G, A).
+led_from[code](A, A) :- _ is type_of(A), callers[code](A, C, _), not runs_named[code](A, C, _).
+led_from[code](at(File, L), G) :- fn_node[code](G), at[tree](G, File, L).
+led_up[code](A, G) :- _ is type_of(A), led_from[code](A, G).
+led_up[code](A, X) :- _ is type_of(A), callers[code](A, C, X), not runs_named[code](A, C, _).
+led_up[code](A, X) :- _ is type_of(A), led_up[code](A, G), step_up[code](G, How, _, X), How != one_of_many.
+step_up[code](G, runs, C, X)   :- runs_now[code](C, G), stands_in[code](C, X), not any_run[code](C, G).
+step_up[code](G, one_of_many, C, X) :- runs_now[code](C, G), stands_in[code](C, X), any_run[code](C, G).
+step_up[code](G, runs, N, X)   :- read_runs[walk](N, G), nearest_v[flow](X, N).
+step_up[code](G, hands_over, C, X)  :- does_too[walk](C, X, G), not runs_now[code](C, G), not awaited[walk](C, G), not hruns[walk](C, _, G).
+any_run[code](C, G) :- handed_run[walk](C, G).
+any_run[code](C, G) :- open_call[walk](C), enters[walk](C, G).
+step_up[code](D, runs, C, X)  :- given_name[code](W, _, D), given_run[code](W, C), stands_in[code](C, X).
+step_up[code](F, runs, C, X)  :- given_fn[code](W, F), given_run[code](W, C), stands_in[code](C, X).
+step_up[code](G, later, C, X) :- hruns[walk](C, _, G), not runs_now[code](C, G), stands_in[code](C, X).
+stands_in[code](C, X) :- nearest_fn[code](X, C).
+stands_in[code](C, P) :- top_call[code](C, P).
+callers_all_unsure[code](A, C, X) :- _ is type_of(A), led_up[code](A, G), unsure[code](C, G), stands_in[code](C, X).
+tree_of[fixpointplan](callers_all, code, 1, 4, runs, one_of_many, "led_from[code]($1, F)").
 nn_name[code](N) :- given_name[code](_, N, _), string is type_of(N).
 walked[code](C, F) :- hruns[walk](C, I, F), x_cb[walk](C, I, at_once), not dead_site[code](C).
 may_run[code](C, F) :- walked[code](C, F).
@@ -124,6 +155,7 @@ lost_said[walk](R) :- lost_at[walk](R, _).
 callees_unknown[code](A, C, Why) :- unknown_call[code](C, Why), fn_label[flow](X, A), inside[tree](X, C).
 callees_unknown[code](A, C, package(S)) :- external_call[code](C, S), not api_full[effect](C, _), fn_label[flow](X, A), inside[tree](X, C).
 short_by[fixpointplan](callees, code, "callees_unknown[code]($1, AtCall, Why)", "calls written there of which the model cannot say what they run; Why is where it lost it, or the package that is not in the scan").
+short_by[fixpointplan](callers_all, code, "callers_all_unsure[code]($1, AtCall, Caller)", "calls that may run one of these by the type of their receiver, whose object the model does not know: the tree may go on there").
 short_by[fixpointplan](effect_of, effect, "unknown_below[effect]($1, AtCall)", "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several").
 short_by[fixpointplan](transitive_effect, effect, "unknown_below[effect]($1, AtCall)", "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several").
 short_by[fixpointplan](area_of, effect, "unknown_below[effect]($1, AtCall)", "calls there, or the nearest below, that may do more than the rows say: what they run is not known, or is one of several").
