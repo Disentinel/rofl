@@ -2,7 +2,8 @@
 rofl: a model of a codebase, asked with proof. Ask it before you grep: one question replaces a grep loop and finds
 the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each row at File:Line with its line.
 
-  rofl scan src --out .rofl/code.rofl                          once; the first ask ~30 s, then ~1 s; every ask
+  rofl scan src --out .rofl/code.rofl                          once; the first ask 5 s over 300 files, 90 s over
+                                                               3000 (the scan says it), then ~1 s; every ask
                                                                below finds .rofl/world.rofl from any folder under it
   rofl ask 'callers[code]("f", Site, Caller)'                  who calls f; "IFoo.f" only calls that may run
                                                                the f of type IFoo (receiver declared, DI, factory);
@@ -24,7 +25,7 @@ the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each 
                                                                value goes (calls, tests, fields read back)
   rofl ask 'unused_export[code](Name, File, At, How)'          exports no file imports (dead code), each with the
                                                                lines that still write its name
-  rofl ask 'check[check](What, At, With)' @js_checks .rofl/code.rofl   where the program loses data or stands still and
+  rofl ask 'check[check](What, At, With)'                      where the program loses data or stands still and
                                                                no compiler says so; read each place: a third are real
 Rust: `rofl scan DIR --out .rofl/code.rofl @rust` (checks: `@rust_checks`), then callers, callees, uses, defined with [rust]; "Type::f", "module::f".
 

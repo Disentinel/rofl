@@ -28,7 +28,7 @@ Reads:
 - from js-dataflow, in the code: [bin_op](js-dataflow.rofl.md#bin_op), [free_global](js-dataflow.rofl.md#free_global), [un_op](js-dataflow.rofl.md#un_op)
 - from js-dataflow, in the flow: [after_spread](js-dataflow.rofl.md#after_spread), [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [elem_at](js-dataflow.rofl.md#elem_at), [from_value](js-dataflow.rofl.md#from_value), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key)
 - from js-effects, in the flow: [acts](js-effects.rofl.md#acts)
-- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
+- from js-fields, in the field: [handed_at](js-fields.rofl.md#handed_at), [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new)
@@ -38,7 +38,7 @@ Reads:
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-text: [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [ret](js-text.rofl.md#ret)
 - from js-walk-arms: [by_wrapper](js-walk-arms.rofl.md#by_wrapper), [laid](js-walk-arms.rofl.md#laid), [socket](js-walk-arms.rofl.md#socket), [stem](js-walk-arms.rofl.md#stem)
-- from js-walk-closures: [handed_at](js-walk-closures.rofl.md#handed_at), [inner_call](js-walk-closures.rofl.md#inner_call), [runs_any](js-walk-closures.rofl.md#runs_any)
+- from js-walk-closures: [inner_call](js-walk-closures.rofl.md#inner_call), [runs_any](js-walk-closures.rofl.md#runs_any)
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
@@ -442,7 +442,7 @@ In the walk:
 1. if all of:
    - [`stood_by`](#stood_by)(C, I, M, L);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`handed_at`](js-walk-closures.rofl.md#handed_at)(F, X);
+   - [`handed_at`](js-fields.rofl.md#handed_at)(F, X) in the walk;
    - [`runs_any`](js-walk-closures.rofl.md#runs_any)(X, M);
    - cp(F, I) [hands on](js-libraries.rofl.md#jobs) some job;
    - an invocation X [gets](js-jsx.rofl.md#arg) at an index L a node Y;
@@ -452,7 +452,7 @@ In the walk:
 2. if all of:
    - [`stood_by`](#stood_by)(C, I, M, L);
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`handed_at`](js-walk-closures.rofl.md#handed_at)(F, X);
+   - [`handed_at`](js-fields.rofl.md#handed_at)(F, X) in the walk;
    - [`stem`](js-walk-arms.rofl.md#stem)(S, X);
    - [`by_wrapper`](js-walk-arms.rofl.md#by_wrapper)(S, D, something);
    - [`runs`](js-callgraph.rofl.md#runs)(D, M) in the walk;

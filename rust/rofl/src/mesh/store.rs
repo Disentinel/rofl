@@ -64,6 +64,25 @@ pub struct Set {
     pub first: Option<Vec<u16>>,
     /// The rows whose derivations came or went since it was asked, where what the cells are is told by them.
     pub touched: Option<Vec<u32>>,
+    /// Its rows known by name alone, the rows themselves held until they were read as new: the stores of the relation
+    /// hold them (`eval::Worker::by_name`).
+    names: Option<Names>,
+}
+
+/// The names of the rows a set holds: 96 bits of hash, where a row has 64 a column and a place in the table besides.
+#[derive(Default, Clone)]
+struct Names {
+    of: HashTable<[u32; 3]>,
+    /// The rows in all, but those open at a place, as `census` says it.
+    sum: (usize, u64),
+}
+
+fn name(h: u64, row: &[Val]) -> [u32; 3] {
+    [h as u32, (h >> 32) as u32, crate::mesh::val::hash_row(11, row) as u32]
+}
+
+fn named([a, b, _]: &[u32; 3]) -> u64 {
+    *a as u64 | (*b as u64) << 32
 }
 
 /// A fact given, an aggregate's fold: a derivation with nothing else to say.
@@ -290,6 +309,19 @@ impl Order {
     }
 }
 
+/// `n` places or names put in a run of their own on disk, the runs merged while the older is not more than twice the newer.
+fn run_of(runs: &mut Vec<Vec<[u64; 2]>>, n: usize, of: impl Iterator<Item = [u64; 2]>) {
+    let mut run: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(n));
+    run.extend(of);
+    run.sort_unstable();
+    crate::mesh::spill::TABLE_MOVED.fetch_add(run.len() as u64, std::sync::atomic::Ordering::Relaxed);
+    runs.push(run);
+    while runs.len() >= 2 && runs[runs.len() - 2].len() <= 2 * runs[runs.len() - 1].len() {
+        let (b, a) = (runs.pop().unwrap(), runs.pop().unwrap());
+        runs.push(crate::mesh::val::merged(&a, &b, crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()))));
+    }
+}
+
 /// What an insert did: a new row, one held already (the same row, or the same value of a lattice's key), or a
 /// lattice value worse than the one held.
 pub enum Ins {
@@ -330,6 +362,43 @@ impl Set {
         Set { w, ..Default::default() }
     }
 
+    /// A set told by the names of its rows.
+    pub fn by_name(w: usize) -> Set {
+        Set { w, names: Some(Names::default()), ..Default::default() }
+    }
+
+    pub fn told_by_name(&self) -> bool {
+        self.names.is_some()
+    }
+
+    /// Whether `row` (`h`, its hash) is among the names: in the table, or in a run it spilled.
+    fn named(&self, names: &Names, h: u64, row: &[Val]) -> bool {
+        let x = name(h, row);
+        names.of.find(h, |y| *y == x).is_some() || self.frozen.iter().rev().any(|run| run[by_hash(run, h)..].iter().take_while(|y| y[0] == h).any(|y| y[1] == x[2] as u64))
+    }
+
+    /// The rows before `i` read no more: they go, once they are half of those held.
+    pub fn read_upto(&mut self, i: usize) {
+        let Rows { lent_n, own, .. } = &mut self.rows;
+        let n = (i * self.w).saturating_sub(*lent_n);
+        if self.names.is_none() || n * 2 < own.len() || n == 0 {
+            return;
+        }
+        own.drain(..n);
+        *lent_n += n;
+        if own.capacity() > 4 * own.len().max(1 << 10) {
+            own.shrink_to(2 * own.len());
+        }
+    }
+
+    /// Every row it holds let go, but for their names where `ask` says they are asked for still.
+    pub fn read_all(&mut self, ask: bool) {
+        if !ask {
+            *self = Set::by_name(self.w);
+        }
+        self.rows = Rows { lent_n: self.n * self.w, ..Default::default() };
+    }
+
     pub fn lattice(w: usize, order: Order) -> Set {
         Set { w, lat: Some(order), ..Default::default() }
     }
@@ -338,6 +407,12 @@ impl Set {
     pub fn in_place(w: usize, rows: &'static [u64], first: Option<Vec<u16>>) -> Set {
         let n = rows.len() / w;
         Set { w, rows: Words::Kept(rows).into(), dead: Words::Kept(&[]), n, late: Some(Default::default()), late_n: n, first, ..Default::default() }
+    }
+
+    /// A set of rows all apart, none of them looked for yet.
+    pub fn of_rows(w: usize, rows: Vec<Val>) -> Set {
+        let n = rows.len() / w;
+        Set { w, rows: Words::Own(rows).into(), n, late: Some(Default::default()), late_n: n, ..Default::default() }
     }
 
     /// Row `i` stands on the derivation `h` tells.
@@ -351,6 +426,9 @@ impl Set {
     }
 
     pub fn contains(&self, row: &[Val]) -> bool {
+        if let Some(names) = &self.names {
+            return self.named(names, crate::mesh::val::hash_row(0, row), row);
+        }
         self.lookup(crate::mesh::val::hash_row(0, row), row).is_some()
     }
 
@@ -393,6 +471,11 @@ impl Set {
     /// older is not more than twice the newer. Only a table of `spill_min` bytes or more.
     pub fn freeze(&mut self) {
         let w = self.w;
+        if let Some(names) = self.names.as_mut().filter(|x| x.of.capacity() * 13 >= crate::engine::spill_min()) {
+            let of = std::mem::take(&mut names.of);
+            run_of(&mut self.frozen, of.len(), of.iter().map(|x| [named(x), x[2] as u64]));
+            return;
+        }
         let place = |&i: &u32| [crate::mesh::val::hash_row(0, self.rows.row(i as usize, w)), i as u64];
         if self.late.as_ref().and_then(|t| t.get()).is_some_and(|t| t.capacity() * 5 >= crate::engine::spill_min()) && self.lat.is_none() {
             let of = self.late.take().and_then(std::sync::OnceLock::into_inner).unwrap();
@@ -404,20 +487,8 @@ impl Set {
         if self.table.capacity() * 5 < crate::engine::spill_min() || self.lat.is_some() {
             return;
         }
-        let mut run: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(self.table.len()));
-        run.extend(self.table.iter().map(place));
-        run.sort_unstable();
-        crate::mesh::spill::TABLE_MOVED.fetch_add(run.len() as u64, std::sync::atomic::Ordering::Relaxed);
-        self.table = HashTable::new();
-        self.frozen.push(run);
-        while self.frozen.len() >= 2 {
-            let n = self.frozen.len();
-            if self.frozen[n - 2].len() > 2 * self.frozen[n - 1].len() {
-                break;
-            }
-            let (b, a) = (self.frozen.pop().unwrap(), self.frozen.pop().unwrap());
-            self.frozen.push(crate::mesh::val::merged(&a, &b, crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()))));
-        }
+        let of = std::mem::take(&mut self.table);
+        run_of(&mut self.frozen, of.len(), of.iter().map(place));
     }
 
     /// Its relation is whole: the room its columns grew by is given back, and its table, made again if a row is looked for.
@@ -495,7 +566,17 @@ impl Set {
     /// Bytes in the heap (not on disk): (columns, tables).
     pub fn heap(&self) -> (usize, usize) {
         let h = |v: &[u64], c: usize| if crate::engine::on_disk(v.as_ptr() as *const u8) { 0 } else { c * 8 };
-        (h(&self.rows.own, self.rows.own.capacity()) + h(&self.heads.words, self.heads.words.capacity()) + h(&self.wits.words, self.wits.words.capacity()), self.table.capacity() * 5 + self.late_bytes() + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
+        (h(&self.rows.own, self.rows.own.capacity()) + h(&self.heads.words, self.heads.words.capacity()) + h(&self.wits.words, self.wits.words.capacity()), self.places_bytes() + self.dead.capacity() * 8)
+    }
+
+    /// Bytes of what finds a row, in the heap.
+    fn places_bytes(&self) -> usize {
+        self.table.capacity() * 5 + self.late_bytes() + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.names.as_ref().map_or(0, |x| x.of.capacity() * 13)
+    }
+
+    /// Bytes held, in the heap or on disk, by what they are: the rows, their derivations, what finds a row.
+    pub fn kinds(&self) -> [usize; 3] {
+        [self.rows.own.capacity() * 8, (self.heads.words.capacity() + self.wits.words.capacity()) * 8, self.places_bytes() + self.frozen_n() * 16]
     }
 
     /// How many words `put_words` puts.
@@ -708,6 +789,9 @@ impl Set {
 
     /// How many rows it holds and a hash of them in no order; an answer open at a place is no fact.
     pub fn census(&self) -> (usize, u64) {
+        if let Some(names) = &self.names {
+            return names.sum;
+        }
         if self.w == 0 {
             return ((self.n > self.dead_n) as usize, 0);
         }
@@ -725,6 +809,20 @@ impl Set {
         }
         let w = self.w;
         let h = crate::mesh::val::hash_row(0, row);
+        if let Some(names) = &self.names {
+            // (which row it is nobody asks where no derivation is kept)
+            if self.named(names, h, row) {
+                return Ins::Held(usize::MAX);
+            }
+            self.grow(row);
+            self.n += 1;
+            let names = self.names.as_mut().unwrap();
+            names.of.insert_unique(h, name(h, row), named);
+            if !row.contains(&super::eval::any()) {
+                names.sum = (names.sum.0 + 1, names.sum.1.wrapping_add(super::val::hash_row(7, row)));
+            }
+            return Ins::New(self.n - 1);
+        }
         if let Some(i) = self.lookup(h, row) {
             return if self.superseded(i) { Ins::Worse } else { Ins::Held(i) };
         }
@@ -1579,6 +1677,41 @@ impl Arrangement {
     pub fn heap(&self) -> (usize, usize) {
         let rows = self.made().iter().filter(|b| !crate::engine::on_disk(b.rows.as_ptr() as *const u8)).map(|b| b.rows.capacity() * 8).sum::<usize>();
         (rows, self.pending.capacity() * 8 + self.kills.capacity() * 8 + self.made().iter().flat_map(|b| &b.index).map(|x| x.capacity() * 5).sum::<usize>() + self.made().iter().map(|b| b.fence.capacity() * 8).sum::<usize>() + self.far.capacity() * 9 + self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>())
+    }
+
+    /// Bytes held, in the heap or on disk, by what they are: the rows, their indexes, the filters of its keys, what waits.
+    pub fn kinds(&self) -> [usize; 4] {
+        let sum = |f: &dyn Fn(&Batch) -> usize| self.made().iter().map(f).sum::<usize>();
+        [
+            sum(&|b| b.rows.capacity() * 8),
+            sum(&|b| b.index.iter().map(|x| x.capacity() * 5).sum::<usize>() + b.fence.capacity() * 8),
+            self.keys.iter().map(|f| f.lines.len() * 64).sum::<usize>() + self.far.capacity() * 9,
+            (self.pending.capacity() + self.kills.capacity()) * 8,
+        ]
+    }
+
+    /// The words of each of its batches.
+    pub fn words(&self) -> impl Iterator<Item = usize> + '_ {
+        self.batches().iter().map(|b| b.rows.len())
+    }
+
+    /// Every row its batches hold.
+    pub fn each(&self, mut f: impl FnMut(&[Val])) {
+        self.batches().iter().for_each(|b| b.rows.chunks_exact(self.w).for_each(&mut f));
+    }
+
+    /// No key is looked for in it any more: its rows alone are kept.
+    pub fn rows_alone(&mut self) {
+        self.keys = Vec::new();
+        for b in self.batches.get_mut().into_iter().flatten() {
+            (b.index, b.indexed, b.fence) = (Vec::new(), false, Vec::new());
+        }
+    }
+
+    /// Row `i` of batch `b`.
+    #[inline]
+    pub fn at(&self, b: usize, i: usize) -> &[Val] {
+        &self.batches()[b].rows[i * self.w..(i + 1) * self.w]
     }
 
     /// Its batches' rows given to `f`, which moves them to disk (`spill::arrangements`) and says whether they lie

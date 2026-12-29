@@ -242,7 +242,7 @@ pub fn why(files: &[(String, String)], q: &str) -> Option<String> {
 }
 
 /// The arguments of `(a, f(b, c), "d, e").`; None where the line does not close them.
-fn count(s: &str) -> Option<usize> {
+pub fn count(s: &str) -> Option<usize> {
     let (mut depth, mut n, mut quoted, mut esc, mut some) = (0, 1, false, false, false);
     for c in s.bytes() {
         if quoted {

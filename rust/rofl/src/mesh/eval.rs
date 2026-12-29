@@ -481,9 +481,95 @@ struct Picks {
     rows: crate::mesh::HashMap<(usize, usize), crate::mesh::HashMap<Val, Vec<u32>>>,
 }
 
+/// The sets told by name made whole again, each of the store beside it (`Worker::told_back`), which goes: the workers are
+/// done. A row goes to the set of the worker it is of, as when it came.
+pub fn rows_back(prog: &Program, shards: &[std::sync::RwLock<Vec<Arrangement>>], sets: &mut [Vec<Set>], back: &[(usize, usize)]) {
+    let peers = sets.len();
+    for &(r, st) in back {
+        let (w, perm) = (prog.rels[r].arity, &prog.stores[st].perm);
+        // the rows of one shard, by the worker each is of
+        let dealt = |shard: &std::sync::RwLock<Vec<Arrangement>>| {
+            let a = std::mem::replace(&mut shard.write().unwrap()[st], Arrangement::new(w, prog.stores[st].ks.clone()));
+            let (mut of, mut row) = (vec![Vec::new(); peers], vec![0; w]);
+            a.each(|x| {
+                perm.iter().zip(x).for_each(|(&c, &v)| row[c] = v);
+                let to = &mut of[fact_owner(prog, r, &row, peers)];
+                if to.capacity() < to.len() + w {
+                    crate::mesh::spill::column(|| to.reserve(w));
+                }
+                to.extend_from_slice(&row);
+            });
+            of
+        };
+        let whole = |k: usize, of: &[Vec<Vec<Val>>]| {
+            let mut rows = crate::mesh::spill::column(|| Vec::with_capacity(of.iter().map(|x| x[k].len()).sum()));
+            of.iter().for_each(|x| rows.extend_from_slice(&x[k]));
+            Set::of_rows(w, rows)
+        };
+        if shards.iter().map(|s| s.read().unwrap()[st].words().sum::<usize>()).sum::<usize>() < 1 << 16 {
+            let of: Vec<_> = shards.iter().map(dealt).collect();
+            sets.iter_mut().enumerate().for_each(|(k, s)| s[r] = whole(k, &of));
+            continue;
+        }
+        let of: Vec<_> = std::thread::scope(|t| shards.iter().map(|s| t.spawn(|| dealt(s))).collect::<Vec<_>>().into_iter().map(|h| h.join().unwrap()).collect());
+        let (of, whole) = (&of, &whole);
+        std::thread::scope(|t| {
+            let made: Vec<_> = sets.iter_mut().enumerate().map(|(k, s)| t.spawn(move || s[r] = whole(k, of))).collect();
+            made.into_iter().for_each(|h| h.join().unwrap());
+        });
+    }
+}
+
+/// A relation done whose rows this worker reads from its store alone, the set of them let go: every worker reads the
+/// store of all, blocks of its rows in turn, so that a store cut unevenly by its key is read evenly.
+#[derive(Default)]
+struct Lean {
+    store: usize,
+    /// The columns of the relation in the store's order.
+    perm: Vec<usize>,
+    /// Where the rows of each batch begin among those of all: (its first, the shard, the batch).
+    starts: Vec<(usize, u32, u32)>,
+    /// How many of them are this worker's.
+    n: usize,
+    turn: (usize, usize),
+    /// Its set is asked for after the run: made again of the store (`rows_back`).
+    back: bool,
+}
+
+/// The rows of a block (`Lean`).
+const BLOCK: usize = 1 << 10;
+
+impl Lean {
+    fn new(store: usize, perm: &[usize], sh: &[&Vec<Arrangement>], me: usize) -> Lean {
+        let (mut all, mut starts) = (0, Vec::new());
+        for (k, arrs) in sh.iter().enumerate() {
+            for (b, words) in arrs[store].words().enumerate() {
+                starts.push((all, k as u32, b as u32));
+                all += words / perm.len();
+            }
+        }
+        let all = brk!("a_store_read_but_one_row" => all.saturating_sub(1); all);
+        let (round, over) = (all / (BLOCK * sh.len()), all % (BLOCK * sh.len()));
+        Lean { store, perm: perm.to_vec(), starts, n: round * BLOCK + over.saturating_sub(me * BLOCK).min(BLOCK), turn: (me, sh.len()), back: false }
+    }
+
+    /// The one of `rel`, read by a rule of layer `s`.
+    fn of<'a>(all: &'a [Option<Lean>], prog: &Program, rel: usize, s: u64) -> Option<&'a Lean> {
+        all[rel].as_ref().filter(|_| (prog.rels[rel].stratum as u64) < s)
+    }
+
+    /// Row `i` of this worker's, as the store orders its columns.
+    #[inline]
+    fn row<'a>(&self, sh: &[&'a Vec<Arrangement>], i: usize) -> &'a [Val] {
+        let at = (i / BLOCK * self.turn.1 + self.turn.0) * BLOCK + i % BLOCK;
+        let (from, k, b) = self.starts[self.starts.partition_point(|x| x.0 <= at) - 1];
+        sh[k as usize][self.store].at(b as usize, at - from)
+    }
+}
+
 impl Picks {
-    /// The column and constant whose rows the plan that starts from `rel` as `src` tells reads.
-    fn of(&mut self, prog: &Program, naive: &[usize], rel: usize, src: &[M], n: usize, set: &Set) -> Option<((usize, usize), Val)> {
+    /// The column and constant whose rows the plan that starts from `rel` as `src` tells reads: `at`, a column of a row.
+    fn of(&mut self, prog: &Program, naive: &[usize], rel: usize, src: &[M], n: usize, at: impl Fn(usize, usize) -> Val) -> Option<((usize, usize), Val)> {
         let consts = |src: &[M]| src.iter().enumerate().filter_map(|(j, m)| if let M::Is(c) = m { Some((j, *c)) } else { None }).collect::<Vec<_>>();
         let asked = self.asked.get_or_insert_with(|| {
             let mut by: crate::mesh::HashMap<(usize, usize), Vec<Val>> = Default::default();
@@ -500,7 +586,7 @@ impl Picks {
         self.rows.entry((rel, j)).or_insert_with(|| {
             let mut by: crate::mesh::HashMap<Val, Vec<u32>> = of.iter().map(|&c| (c, Vec::new())).collect();
             for i in 0..n {
-                let v = set.row(i)[j];
+                let v = at(i, j);
                 if v == any() {
                     by.values_mut().for_each(|l| l.push(i as u32));
                 } else if let Some(l) = by.get_mut(&v) {
@@ -1163,6 +1249,8 @@ pub struct Worker {
     ds_given: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// `Program::store_read`.
     store_read: Vec<Option<u32>>,
+    /// The relations read from a store alone.
+    lean: Vec<Option<Lean>>,
     /// `Program::change_reads`.
     change_reads: Vec<u32>,
     /// The arrangements of the join lattices, each with where the value stands.
@@ -4746,7 +4834,7 @@ impl Worker {
         let cx = Cx::new(me, peers, &prog);
         let joins = prog.rels.iter().filter(|r| r.lat.as_deref().and_then(crate::mesh::join::Join::of).is_some());
         let join_stores = joins.flat_map(|r| r.stores.iter().map(|&st| (st, prog.stores[st].perm.iter().position(|&c| c + 1 == r.arity).unwrap()))).collect();
-        Worker { join_stores, starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), change_reads: prog.change_reads(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
+        Worker { join_stores, starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), lean: prog.rels.iter().map(|_| None).collect(), change_reads: prog.change_reads(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
     }
 
     /// The layers of the data of stratum `s`, walked once its relations below are closed: the first worker to ask
@@ -5690,6 +5778,17 @@ impl Worker {
         }
     }
 
+    /// The rows of layer `s` read as new before this round, whose `news` are these, let go where a set tells them by name.
+    fn read_go(&mut self, s: u64, news: &[(u32, u32)]) {
+        let mut first: Vec<usize> = self.cx.sets.iter().map(|x| x.n).collect();
+        for &(rel, i) in self.cx.news.values().flatten().chain(news).filter(|x| x.0 & (UNEWS | PNEWS) == 0) {
+            let f = &mut first[(rel & !NNEWS & !FNEWS & !RNEWS) as usize];
+            *f = (*f).min(i as usize);
+        }
+        let prog = &self.prog;
+        self.cx.sets.iter_mut().zip(first).zip(&prog.rels).filter(|(_, r)| r.stratum as u64 == s).for_each(|((set, i), _)| set.read_upto(i));
+    }
+
     /// Round `r` starts: every new fact of it runs the plans it starts.
     /// Fires the round's news until the outboxes hold `OUT_CAP` words; true when news are left for another call.
     pub fn fire(&mut self, r: u64) -> bool {
@@ -5712,6 +5811,9 @@ impl Worker {
             news.extend(keyed.into_iter().map(|(rel, _, i)| (rel, i)));
         }
         let begins = !std::mem::replace(&mut self.cx.resumed, false);
+        if begins {
+            self.read_go(stratum_of(r), &news);
+        }
         self.cx.stats.rounds += begins as u64;
         let prog = Arc::clone(&self.prog);
         let f = self.cx.stats.firings;
@@ -6027,6 +6129,7 @@ impl Worker {
             self.cx.sub_check(&prog, s, t);
         }
         self.let_go(s, keep, indexes);
+        self.thin(s);
         prog.rels.iter().zip(&mut self.cx.sets).filter(|(r, _)| r.stratum as u64 + 1 == s).for_each(|(_, set)| set.settle());
         if trace() && self.cx.me == 0 {
             self.census(s);
@@ -6067,7 +6170,7 @@ impl Worker {
             pf.whole = true;
         }
         // a first pass reads what the layer started with: a row another first pass derives comes in as new
-        let mut ns: Vec<usize> = self.cx.sets.iter().map(|x| x.n).collect();
+        let mut ns: Vec<usize> = self.cx.sets.iter().enumerate().map(|(r, x)| Lean::of(&self.lean, &prog, r, s).map_or(x.n, |l| l.n)).collect();
         let mut us: Vec<usize> = self.cx.usets.iter().map(|x| x.n).collect();
         // (one that a worker ahead of this one derived and sent has come already: read here too, before what is said of
         // it can be, it named one hole more by chance)
@@ -6162,14 +6265,23 @@ impl Worker {
                 continue;
             };
             if picked.is_none_or(|(at, _)| at != c.at) {
-                picked = Some((c.at, c.picks.of(&prog, naive, rel, src, c.ns[rel], &self.cx.sets[rel])));
+                picked = Some((c.at, match Lean::of(&self.lean, &prog, rel, c.s) {
+                    Some(l) => c.picks.of(&prog, naive, rel, src, c.ns[rel], |i, j| l.row(&sh, i)[l.perm.iter().position(|&c| c == j).unwrap()]),
+                    None => c.picks.of(&prog, naive, rel, src, c.ns[rel], |i, j| self.cx.sets[rel].row(i)[j]),
+                }));
             }
             // (`c.i` counts the rows picked, where the plan's constant picks them)
             let list = picked.and_then(|(_, k)| k).map(|(k, v)| &c.picks.rows[&k][&v]);
             let nth = |i: usize| list.map_or((i < c.ns[rel]).then_some(i), |l| l.get(i).map(|&i| i as usize));
             if let Some(i) = nth(c.i) {
                 row.clear();
-                row.extend_from_slice(self.cx.sets[rel].row(i));
+                match Lean::of(&self.lean, &prog, rel, c.s) {
+                    Some(l) => {
+                        row.resize(l.perm.len(), 0);
+                        l.perm.iter().zip(l.row(&sh, i)).for_each(|(&c, &v)| row[c] = v);
+                    }
+                    None => row.extend_from_slice(self.cx.sets[rel].row(i)),
+                }
                 c.i += 1;
                 if bind(src, &row, &mut slots) {
                     if prog.rels[rel].open {
@@ -6251,6 +6363,16 @@ impl Worker {
         }
         let (hot, _) = crate::mesh::val::dict().len();
         eprintln!("{:?} census layer {s}: rss {rss} MB, measured {used} MB, spilled {spilled} MB, worker 0 holds {} MB; in its heap: set columns {} tables {}, batch rows {} indexes {} MB, places of kept rows {} MB (every worker's); dictionary {hot} values in the heap", trace_start().elapsed(), tot >> 20, heap[0] >> 20, heap[1] >> 20, heap[2] >> 20, heap[3] >> 20, places >> 20);
+        // by what the bytes are, wherever they lie: of relations no layer from here on concludes, and of the rest
+        let mut kinds = [[0usize; 7]; 2];
+        let mut add = |rel: usize, from: usize, ks: &[usize]| ks.iter().enumerate().for_each(|(i, k)| kinds[(prog.rels[rel].stratum as u64 >= s) as usize][from + i] += k);
+        self.cx.sets.iter().enumerate().for_each(|(r, set)| add(r, 0, &set.kinds()));
+        self.shards[self.cx.me].read().unwrap().iter().enumerate().filter_map(|(i, a)| Some((prog.stores.get(i)?.rel, a))).for_each(|(r, a)| add(r, 3, &a.kinds()));
+        let (warm, cold) = val::dict().bytes();
+        for (what, k) in ["done", "running"].iter().zip(kinds.map(|k| k.map(|b| b >> 20))) {
+            eprintln!("    kinds, {what}: rows {} derivations {} places {} arranged {} indexes {} filters {} waiting {} MB", k[0], k[1], k[2], k[3], k[4], k[5], k[6]);
+        }
+        eprintln!("    kinds, dictionary: {} MB in the heap, {} MB on disk; whatever it is of, {} MB asked for of the allocator, on disk or not", warm >> 20, cold >> 20, crate::engine::HEAP_LIVE.load(std::sync::atomic::Ordering::Relaxed) >> 20);
         indexes.sort_unstable_by_key(|x| std::cmp::Reverse(x.0));
         for &(n, st, last) in indexes.iter().take(8).filter(|x| x.0 >= 1 << 20) {
             let s = &prog.stores[st];
@@ -6260,7 +6382,7 @@ impl Worker {
             let set = &self.cx.sets[b.2];
             eprintln!("    {} MB set {} MB arr {} rows {} layer {}: {}", (b.0 + b.1) >> 20, b.0 >> 20, b.1 >> 20, set.rows.len() / set.w.max(1), prog.rels[b.2].stratum, prog.rels[b.2].name);
             // a wide one: per column, how many values and the commonest
-            if set.w > 0 && set.rows.len() / set.w >= 1 << 20 && std::env::var_os("MESH_CENSUS_COLS").is_some() {
+            if set.w > 0 && !set.told_by_name() && set.rows.len() / set.w >= 1 << 20 && std::env::var_os("MESH_CENSUS_COLS").is_some() {
                 for c in 0..set.w {
                     let mut n: crate::mesh::HashMap<Val, u32> = Default::default();
                     for row in (0..set.n).map(|i| set.row(i)) {
@@ -6295,6 +6417,64 @@ impl Worker {
         self.prog.rels.iter().zip(&mut self.cx.sets).filter(|(r, _)| r.stratum < s).for_each(|(_, set)| set.let_table_go());
     }
 
+    /// THE SETS TOLD BY NAME. A row of a relation lies in its set, as it came, and in each of its stores, by the key each
+    /// is read by. The set's copy is read as new, once; after that it only says that the row is held, which its name does
+    /// (`Set::by_name`), and a later layer's first pass reads one of the stores (`Lean`). So a set lets each row go once it
+    /// was read. One asked for after the run, `keep`, is made again of that store then, where the run is one that hands
+    /// its sets on (`back`). Not where the rows are asked for otherwise: a derivation kept, an order lattice's cells, a
+    /// relation walked as a tree or open at a place, a promise judged by them.
+    pub fn by_name(&mut self, keep: &[bool], back: bool) {
+        let prog = Arc::clone(&self.prog);
+        // (an aggregate over cells of the data and a dominance read the sets)
+        if prog.wit || !prog.ds.is_empty() || !prog.doms.is_empty() || PROCS.load(std::sync::atomic::Ordering::Relaxed) > 1 {
+            return;
+        }
+        let promised = |r: &crate::mesh::plan::Rel| crate::mesh::world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| p.of(&r.name, r.arity)));
+        for (r, rel) in prog.rels.iter().enumerate() {
+            let walked = rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) || prog.thrs.iter().any(|t| t.cnt == r);
+            // (a row of one column is no longer than its name)
+            if keep[r] && !back || rel.arity < 2 || rel.open || rel.lat.is_some() || walked || prog.hole == Some(r) || promised(rel) {
+                continue;
+            }
+            // the store that is read the longest: every worker takes the same
+            let last = |st: usize| self.store_read[st].unwrap_or(u32::MAX);
+            let from = rel.stores.iter().copied().filter(|&st| prog.stores[st].ks[0] > 0 && last(st) > rel.stratum).max_by_key(|&st| (last(st), std::cmp::Reverse(st)));
+            if let Some(st) = from.filter(|_| keep[r] || rel.last_read > rel.stratum) {
+                self.store_read[st] = None;
+            }
+            if from.is_some() || !keep[r] && rel.last_read <= rel.stratum {
+                self.cx.sets[r] = Set::by_name(rel.arity);
+                self.lean[r] = Some(Lean { store: from.unwrap_or(0), back: keep[r], ..Default::default() });
+            }
+        }
+    }
+
+    /// The relations whose sets are made again of a store after the run, each with it; what came last put in it.
+    pub fn told_back(&mut self) -> Vec<(usize, usize)> {
+        let back: Vec<_> = self.lean.iter().enumerate().filter_map(|(r, l)| l.as_ref().filter(|l| l.back).map(|l| (r, l.store))).collect();
+        if !back.is_empty() {
+            self.seal_upto(u64::MAX);
+        }
+        back
+    }
+
+    /// The relations the layer before `s` ended let their sets' rows go, and are read from their stores.
+    fn thin(&mut self, s: u64) {
+        let prog = Arc::clone(&self.prog);
+        read_all!(self.shards, g, sh);
+        for (r, rel) in prog.rels.iter().enumerate().filter(|(_, rel)| rel.stratum as u64 + 1 == s) {
+            if let Some(l) = self.lean[r].as_mut().filter(|_| self.cx.gone[r].is_none()) {
+                if !l.back {
+                    self.cx.gone[r] = Some(self.cx.sets[r].census());
+                }
+                self.cx.sets[r].read_all(self.cx.usets[r].n > 0 || prog.unk_rows[r].load(std::sync::atomic::Ordering::Relaxed));
+                if rel.last_read as u64 >= s {
+                    *l = Lean { back: l.back, ..Lean::new(l.store, &prog.stores[l.store].perm, &sh, self.cx.me) };
+                }
+            }
+        }
+    }
+
     /// What no later layer reads: a relation whole, or, where its rows are kept, its `indexes`.
     fn let_go(&mut self, s: u64, keep: &[bool], indexes: bool) {
         let prog = Arc::clone(&self.prog);
@@ -6312,14 +6492,25 @@ impl Worker {
             // (every worker asks, as it starts the layer after it, whether a row left unknown is known)
             let asked = prog.unk_rows[r].load(std::sync::atomic::Ordering::Relaxed);
             let last = (rel.last_read as u64).max(if asked { rel.stratum as u64 + 1 } else { 0 });
+            if last < s && !keep[r] && self.lean[r].take().is_some() {
+                let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
+                for &st in &rel.stores {
+                    mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+                }
+            }
             if last >= s || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
             }
             if keep[r] {
                 if indexes && last + 1 == s {
                     let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
+                    let back = self.lean[r].as_ref().map(|l| l.store);
                     for &st in &rel.stores {
-                        mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+                        if back == Some(st) {
+                            mine[st].rows_alone();
+                        } else {
+                            mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());
+                        }
                     }
                 }
                 continue;

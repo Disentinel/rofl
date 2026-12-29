@@ -297,11 +297,34 @@ pub struct Exports {
     pub outside_said: String,
 }
 
+/// Where the text writes each of `names` as a word, by file and line: what git tracks and what it would, less binaries and
+/// docs. One pass that looks each word up; `git grep -f` tries every name at every line, which over the 3 000 names of a
+/// repository of 4 600 files did not end in nine minutes (f_git_grep_of_many_names_tries_each).
+fn written<'a>(root: &Path, names: &HashSet<&'a str>) -> Option<HashMap<&'a str, Vec<(String, String)>>> {
+    let ls = std::process::Command::new("git").arg("-C").arg(root).args(["ls-files", "-coz", "--exclude-standard", "--", ".", ":(exclude).rofl", ":(exclude)*.md"]).stderr(std::process::Stdio::null()).output().ok().filter(|o| o.status.success())?;
+    let mut files: Vec<_> = ls.stdout.split(|b| *b == 0).filter(|f| !f.is_empty()).map(|f| String::from_utf8_lossy(f).into_owned()).collect();
+    files.sort();
+    files.dedup();
+    let mut at: HashMap<&str, Vec<(String, String)>> = HashMap::new();
+    for f in files {
+        // (a link is not followed, as git grep does not)
+        if !std::fs::symlink_metadata(root.join(&f)).is_ok_and(|m| m.is_file()) { continue; }
+        let Ok(b) = std::fs::read(root.join(&f)) else { continue };
+        if b[..b.len().min(8000)].contains(&0) { continue; }
+        for (i, line) in String::from_utf8_lossy(&b).split('\n').enumerate() {
+            let mut seen: Vec<&str> = Vec::new();
+            for w in line.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')) {
+                if let Some(w) = names.get(w) { if !seen.contains(w) { seen.push(w); at.entry(w).or_default().push((f.clone(), (i + 1).to_string())); } }
+            }
+        }
+    }
+    Some(at)
+}
+
 /// For the rows of `unused_export[code](Name, File, At, How)`, by the place each exports at: where the text still writes the
 /// name, in its own file and elsewhere. An export the model calls unused is one to delete where the text has it nowhere else;
 /// one that a file the scan left out writes is not known to be unused, and is said apart.
 pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &mut Sources) -> Exports {
-    use std::io::Write;
     let mut ex = Exports::default();
     if !q.trim().starts_with("unused_export[code](") { return ex; }
     let mut rows: Vec<(String, String, String, String)> = Vec::new();
@@ -316,20 +339,8 @@ pub fn exports(q: &str, a: &Answer, places: &HashMap<String, Place>, sources: &m
     let git = |dir: &Path, args: &[&str]| std::process::Command::new("git").arg("-C").arg(dir).args(args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn();
     let Some(top) = first.parent().and_then(|d| git(d, &["rev-parse", "--show-toplevel"]).ok()).and_then(|c| c.wait_with_output().ok()).filter(|o| o.status.success()) else { return ex };
     let root = PathBuf::from(String::from_utf8_lossy(&top.stdout).trim().to_string());
-    let Ok(mut child) = git(&root, &["grep", "--untracked", "-nIwFz", "--no-color", "-f", "-", "--", ".", ":(exclude).rofl", ":(exclude)*.md"]) else { return ex };
     let names: HashSet<&str> = rows.iter().map(|r| r.0.as_str()).collect();
-    let words = names.iter().copied().collect::<Vec<_>>().join("\n") + "\n";
-    if child.stdin.take().is_none_or(|mut i| i.write_all(words.as_bytes()).is_err()) { return ex; }
-    let Some(out) = child.wait_with_output().ok().filter(|o| o.status.code().is_some_and(|c| c < 2)) else { return ex };
-    let mut at: HashMap<&str, Vec<(String, String)>> = HashMap::new();
-    for l in out.stdout.split(|b| *b == b'\n') {
-        let p: Vec<_> = l.splitn(3, |b| *b == 0).map(String::from_utf8_lossy).collect();
-        let [f, n, t] = &p[..] else { continue };
-        let mut seen = HashSet::new();
-        for w in t.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$')) {
-            if let Some(w) = names.get(w) { if seen.insert(*w) { at.entry(w).or_default().push((f.to_string(), n.to_string())); } }
-        }
-    }
+    let Some(at) = written(&root, &names) else { return ex };
     let scanned = sources.scanned(&root);
     let mut outside: Vec<String> = Vec::new();
     for (name, v, file, line) in &rows {

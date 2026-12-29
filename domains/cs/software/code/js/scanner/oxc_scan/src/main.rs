@@ -1,7 +1,8 @@
 // oxc_scan — JS/TS source through oxc, its tree as facts in the [ast_oxc] perspective, without judgement.
 //
 //   oxc_scan DIR [FILE...] [--out OUT] [--no-start] [--skip GLOB]... [--twins]  every JS/TS file under DIR but those a glob skips
-//                                      (or the FILEs alone, paths from DIR), facts on stdout, the same bytes
+//                                      (or the FILEs alone, paths from DIR; `-` reads them from
+//                                      stdin, a zero byte between two, and looks into no folder), facts on stdout, the same bytes
 //                                      for the same tree; a file oxc refuses, or that cannot be read, is
 //                                      named on stderr and in a line `-- refused: PATH: why`, and the exit code is 2
 //
@@ -104,7 +105,13 @@ fn main() {
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
     let mut left = 0;
     let mut refused = Vec::new();
-    walk(root, "", &skip, &mut files, &mut dirs, &mut left, &mut refused);
+    let told = args.len() == 2 && args[1] == "-";
+    if told {
+        let names = std::io::read_to_string(std::io::stdin()).expect("the names of the files are text");
+        files = names.split('\0').filter(|n| !n.is_empty()).map(String::from).collect();
+    } else {
+        walk(root, "", &skip, &mut files, &mut dirs, &mut left, &mut refused);
+    }
     if let Some((_, why)) = refused.iter().find(|r| r.0.is_empty()) {
         eprintln!("oxc_scan: {}: {why}", root.display());
         std::process::exit(1);
@@ -112,7 +119,7 @@ fn main() {
     for r in &mut refused {
         r.1 = format!("refused, it cannot be read: {}", r.1);
     }
-    let parsed: Vec<String> = if args.len() > 1 { args[1..].to_vec() } else { files };
+    let parsed: Vec<String> = if args.len() > 1 && !told { args[1..].to_vec() } else { files };
     let mut w: Box<dyn std::io::Write> = match &out {
         Some(o) => Box::new(std::io::BufWriter::new(std::fs::File::create(o).unwrap())),
         None => Box::new(std::io::BufWriter::new(std::io::stdout().lock())),
@@ -179,7 +186,9 @@ fn main() {
     for (f, why) in &refused {
         eprintln!("{f}: {why}");
     }
-    eprintln!("{} files, {facts} facts{}", parsed.len(), out.map(|o| format!(" -> {o}")).unwrap_or_default());
+    if !told {
+        eprintln!("{} files, {facts} facts{}", parsed.len(), out.map(|o| format!(" -> {o}")).unwrap_or_default());
+    }
     if left > 0 && args.len() == 1 {
         eprintln!("not scanned: {left} files of declarations (.d.ts) or minified (.min.js)");
     }

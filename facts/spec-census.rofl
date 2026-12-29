@@ -814,6 +814,7 @@ check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-values", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk-wrapped", world).
 check[checks]("facts/goldens.rofl", "rules_js-walk", world).
+check[checks]("facts/goldens.rofl", "rules_js-would-catch", world).
 check[checks]("facts/goldens.rofl", "rules_web_service", world).
 check[checks]("facts/goldens.rofl", "rules_js_express", world).
 check[checks]("facts/goldens.rofl", "rules_js_fetch", world).

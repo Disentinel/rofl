@@ -154,12 +154,12 @@ comes[taint](C, src(S)) :- may_run[code](C, F), returns[flow](F, E), carries[tai
 comes[taint](C, only(K, src(S))) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, only(K, src(S))), not handed_run[taint](C, F).
 -- (a function the code was handed, as a parameter or in a field, `derived(f)`: what f gives stays where it is called, `held`,
 -- and goes out only to the one who handed f; else every reader of a shared class would hold what any of its functions gives)
-handed_run[taint](C, F) :- callee[value](C, N), param[walk](N, _, _), may_run[code](C, F).
+handed_run[taint](C, F) :- callee[walk](C, N), param[walk](N, _, _), may_run[code](C, F).
 handed_run[taint](C, F) :- callee[value](C, N), at_field[taint](N, _, _), may_run[code](C, F), not class_method_of[flow](_, F).
 comes[taint](C, held(S)) :- handed_run[taint](C, F), returns[flow](F, E), carries[taint](E, src(S)).
 comes[taint](C, only(K, held(S))) :- handed_run[taint](C, F), returns[flow](F, E), carries[taint](E, only(K, src(S))).
 gives_handed[taint](H, I) :- returns[flow](H, E), handed_back[taint](E, H, I).
-handed_back[taint](E, H, I) :- callee[value](E, N), param[walk](N, H, I).
+handed_back[taint](E, H, I) :- callee[walk](E, N), param[walk](N, H, I).
 handed_back[taint](E, H, I) :- handed_back[taint](X, H, I), takes[walk](E, X).
 gave_out[taint](C, F) :- gives_handed[taint](H, I), may_run[code](C, H), arg_node[flow](C, I, F), fn_node[code](F).
 comes[taint](C, src(S)) :- gave_out[taint](C, F), returns[flow](F, E), carries[taint](E, src(S)).
@@ -342,6 +342,9 @@ carries[taint](C, cfg(S)) :- carries[taint](A, cfg(S)), arg_at[flow](C, _, A), a
 carries[taint](U, L) :- cfg_has[taint](A, L), arg_at[flow](C, I, A), construct[value](C), may_run[code](C, F),
                         param_of[flow](F, I, Name), param_use[flow](F, Name, U).
 cfg_field[taint](R, L) :- cfg_has[taint](V, L), member_value[flow](O, Key, V), node_of[flow](X, O),
+                          member_key[flow](R, X, Key), not callee[value](_, R).
+-- (the settings object a module exports as default, `import env from './environment'`: read there at its members alone)
+cfg_field[taint](R, L) :- cfg_has[taint](V, L), member_value[flow](O, Key, V), default_object[flow](X, O),
                           member_key[flow](R, X, Key), not callee[value](_, R).
 cfg_this_set[taint](CD, Key, L) :- cfg_has[taint](V, L), assign_op[code](_, To, V), member[value](To, T, Key), this[value](T),
                                    this_host[flow](M, T), class_method_of[flow](CD, M).
