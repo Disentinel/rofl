@@ -169,6 +169,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "a_store_read_but_one_row",
+  "what": "mesh: a relation done, its set told by name, is read from its store but for the last row",
+  "expect": {
+   "door_sealed": "no derivation kept"
+  }
+ },
+ {
   "id": "spilled_half_sought",
   "what": "mesh: a table on disk is searched in its first half",
   "expect": {

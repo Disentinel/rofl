@@ -479,6 +479,19 @@ impl Dict {
         }).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
     }
 
+    /// Bytes it takes, in the heap and on disk.
+    pub fn bytes(&self) -> (usize, usize) {
+        let entry = |e: &Entry| match e {
+            Entry::Atom(s) | Entry::Str(s) => s.capacity(),
+            Entry::Func(_, a) => a.capacity() * 8,
+        };
+        self.0.iter().map(|m| {
+            let m = m.lock().unwrap();
+            let cold = m.words.capacity() * 8 + m.runs.iter().map(|r| r.at.capacity() * 16).sum::<usize>();
+            (m.hot.capacity() * (std::mem::size_of::<(Val, Entry)>() + 1) + m.hot.values().map(entry).sum::<usize>(), cold)
+        }).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
+    }
+
     pub fn atom(&self, s: &str) -> Val {
         let b = s.as_bytes();
         // a scanner's node, `n<16 hex digits of its file>_...`, keeps its file in its name: its home

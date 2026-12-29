@@ -2706,6 +2706,9 @@ pub fn main(args: Vec<String>) {
     // the rows left in the sets kept, by worker and relation, to be gathered of them
     let still_in: Arc<Mutex<Vec<(usize, usize)>>> = Default::default();
     let still_in2 = Arc::clone(&still_in);
+    // the relations whose sets are told by name, and the store each is made again of
+    let told_back: Arc<Mutex<Vec<(usize, usize)>>> = Default::default();
+    let told_back2 = Arc::clone(&told_back);
     let results: Arc<Mutex<Vec<store::Gathered>>> = Arc::new(Mutex::new(vec![Default::default(); prog.rels.len()]));
     // a lattice is answered by its closed values
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
@@ -2989,6 +2992,7 @@ pub fn main(args: Vec<String>) {
         let results = Arc::clone(&results2);
         let order = Arc::clone(&order2);
         let still_in = Arc::clone(&still_in2);
+        let told_back = Arc::clone(&told_back2);
         let shown = Arc::clone(&shown2);
         let cut_shown = Arc::clone(&cut_shown);
         let sets_bytes = Arc::clone(&sets_bytes2);
@@ -3049,6 +3053,8 @@ pub fn main(args: Vec<String>) {
                         if let Some(c) = layer.as_mut() {
                             c.downgrade(&time(resume_at, 0, 0));
                         }
+                    } else if !live && !resident && ckpt.is_none() && wk.cx.again.is_none() && ticks == 0 {
+                        wk.by_name(&shown, keep_sets);
                     }
                     move |(input, frontier), output| {
                         // a change is in every worker's inbox before any is woken: what the others send of it finds the sets back
@@ -3140,6 +3146,8 @@ pub fn main(args: Vec<String>) {
                                             break;
                                         }
                                         late_holes.lock().unwrap().extend(if takes { std::mem::take(&mut late) } else { wk.settle_wd(None, 0) });
+                                        let back = wk.told_back();
+                                        *told_back.lock().unwrap() = back;
                                         let mut res = results.lock().unwrap();
                                         order.lock().unwrap().push(me);
                                         if std::env::var("MESH_SHARE_HOMES").is_ok() {
@@ -3395,6 +3403,7 @@ pub fn main(args: Vec<String>) {
     // (a world that takes its changes itself is read from its sets: the rows of its data are gathered for no reader)
     let spares = WARM.load(std::sync::atomic::Ordering::Relaxed) && resume_from.as_deref() == Some(ON_HELD) && !eval::stopped() && !cut_by_wall(&prog) && !(judge_shrug || asks_out || explain || keys || hand_state) && questions.is_empty() && whys.is_empty() && whynots.is_empty() && excises.is_empty() && propose.is_none();
     let spared: Vec<bool> = prog.rels.iter().map(|r| spares && !shapes(&r.name) && !r.open && r.lat.is_none() && r.tree.is_none() && r.fin.is_none() && !prog.rels.iter().any(|l| l.fin.is_some_and(|f| prog.rels[f].name == r.name)) && world::PROMISES.get().is_none_or(|ps| !ps.iter().any(|p| p.of(&r.name, r.arity)))).collect();
+    eval::rows_back(&prog, &shards_end, &mut kept_sets.lock().unwrap(), &told_back.lock().unwrap());
     {
         let wanted = |r: usize| if eval::stopped() { cut_shown_end[r] } else { shown[r] };
         let (spared, left): (Vec<_>, Vec<_>) = still_in.lock().unwrap().iter().copied().partition(|x| spared[x.1]);
@@ -5031,6 +5040,11 @@ fn all_facts(set: &store::Set, open: bool) -> bool {
 
 /// The facts of relation `r` one worker holds, put with those of the workers before it.
 fn gather_rows(prog: &plan::Program, r: usize, set: &store::Set, gather: bool, e: &mut store::Gathered) {
+    if set.told_by_name() {
+        let (n, h) = set.census();
+        (e.0, e.1) = (e.0 + n, e.1.wrapping_add(h));
+        return;
+    }
     let open = prog.rels[r].open;
     if all_facts(set, open) {
         e.0 += set.n;

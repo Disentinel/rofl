@@ -39,6 +39,8 @@ brk("lattice_first_stays"). brk_kind("lattice_first_stays", switch).
 brk_expects("lattice_first_stays", "door_order").
 brk("held_by_no_rule"). brk_kind("held_by_no_rule", switch).
 brk_expects("held_by_no_rule", "door_sealed").
+brk("a_store_read_but_one_row"). brk_kind("a_store_read_but_one_row", switch).
+brk_expects("a_store_read_but_one_row", "door_sealed").
 brk("spilled_half_sought"). brk_kind("spilled_half_sought", switch).
 brk_expects("spilled_half_sought", "door_spilled").
 brk("called_past_the_cut"). brk_kind("called_past_the_cut", switch).
@@ -1389,6 +1391,7 @@ brk_expects("scan_previous_ignored", "kept_rename").
 brk("scan_inherited_answers_fresh"). brk_kind("scan_inherited_answers_fresh", switch).
 brk_expects("scan_inherited_answers_fresh", "kept_rename").
 
+switch_site("a_store_read_but_one_row", "rust/rofl/src/mesh/eval.rs").
 switch_site("adapter_lost_answered", "rust/rofl/src/adapter.rs").
 switch_site("adapter_one_call_per_want", "rust/rofl/src/adapter.rs").
 switch_site("agg_book_split", "rust/rofl/src/mesh/world.rs").
