@@ -58,7 +58,7 @@ Reads:
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [sync_body](js-controlflow.rofl.md#sync_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [bin_op](js-dataflow.rofl.md#bin_op), [cw_binder](js-dataflow.rofl.md#cw_binder), [dead_site](js-dataflow.rofl.md#dead_site), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [sees_binder](js-dataflow.rofl.md#sees_binder), [un_op](js-dataflow.rofl.md#un_op), [var_decl](js-dataflow.rofl.md#var_decl)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [member_key](js-dataflow.rofl.md#member_key), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
 - from js-errors, in the error: [io_promise](js-errors.rofl.md#io_promise), [promise_call](js-errors.rofl.md#promise_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
@@ -181,10 +181,7 @@ Declared as facts:
   - unless [`hands_over`](#hands_over)(C, G);
   - unless [`behind`](#behind)(C, G) in the walk.
 
-<a id="hands_over"></a>`hands_over`(C, G) if all of:
-  - an invocation C [may run](js-answers.rofl.md#may_run) a node G;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-  - X [holds the node](js-dataflow.rofl.md#node_of) G.
+<a id="hands_over"></a>`hands_over`(C, G) if an invocation C [may run](js-answers.rofl.md#may_run) a node G and C [is handed](js-dataflow.rofl.md#arg_node) at some index G.
 
 <a id="own_method"></a>`own_method`(C) if all of:
   - [`promise_call`](js-errors.rofl.md#promise_call)(C, something, something);
@@ -287,8 +284,7 @@ Declared as facts:
 <a id="given_back"></a>`given_back`(C, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
   - [`runs_itself`](#runs_itself)(C, G);
   - [`gives_back`](#gives_back)(G, J);
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
-  - X [holds the node](js-dataflow.rofl.md#node_of) F.
+  - an invocation C [is handed](js-dataflow.rofl.md#arg_node) at an index J F.
 
 <a id="gives_back"></a>`gives_back`(G, J) either:
 
@@ -799,10 +795,7 @@ In the task:
    - unless [`reassigned`](js-dataflow.rofl.md#reassigned)(D);
 2. if a node U [is the this of the class](js-prototypes.rofl.md#in_class) CD.
 
-<a id="field_at"></a>`field_at`(N, f(CD, K)) if all of:
-  - a node N [reads a key of](js-structure.rofl.md#object_of) a node T;
-  - [`self_name`](#self_name)(T, CD);
-  - N [selects](js-dataflow.rofl.md#selects) K.
+<a id="field_at"></a>`field_at`(N, f(CD, K)) if [`member_key`](js-dataflow.rofl.md#member_key)(N, T, K) and [`self_name`](#self_name)(T, CD).
 
 <a id="put"></a>`put`(W, P, F) either:
 
@@ -1277,9 +1270,8 @@ Declared as facts:
 
 <a id="put_obj"></a>`put_obj`(W, O) if all of:
   - [the callee](js-callgraph.rofl.md#callee_of) of a call W is a node M;
-  - M [selects](js-dataflow.rofl.md#selects) K;
   - [`stream_put`](#stream_put)(K);
-  - M [reads a key of](js-structure.rofl.md#object_of) a node O.
+  - [`member_key`](js-dataflow.rofl.md#member_key)(M, O, K).
 
 Declared as facts:
 
@@ -1405,8 +1397,7 @@ Declared as facts:
 2. if all of:
    - [the callee](js-callgraph.rofl.md#callee_of) of a call C [selects](js-dataflow.rofl.md#selects) Key;
    - [`task_drops`](#task_drops)(Key);
-   - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-   - X [holds the node](js-dataflow.rofl.md#node_of) F;
+   - C [is handed](js-dataflow.rofl.md#arg_node) at some index F;
    - F [is async](js-controlflow.rofl.md#async_body).
 
 > SHARED: what a task reads or writes of a binding outside it

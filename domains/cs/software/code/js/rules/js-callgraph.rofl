@@ -366,14 +366,13 @@ written_arg[code](C, I, A) :- arg_at[flow](C, I, A), argument_at[code](C, I, A).
 -- Not a `resolves` edge: domains/cs/software/code/js/rules/js-dataflow.rofl binds a resolved call's
 -- arguments to the callee's parameters and its return to the call's value, and
 -- a callback gets neither (`map` passes elements and returns an array).
-callback_site[code](C, P, Key)        :- prototype_of[flow](O, P), object_of[code](N, O), callee_of[code](C, N),
-                                         selects[flow](N, Key), builtin_prototype(P).
+callback_site[code](C, P, Key)        :- prototype_of[flow](O, P), member_key[flow](N, O, Key), callee_of[code](C, N), builtin_prototype(P).
 callback_site[code](C, Origin, Key)   :- host_site[code](C, _, Origin, Key).
 callback_site[code](C, Name, itself)  :- callee[value](C, N), free_global[code](N, Name, _), lib_global(Name, _, _).
-callback_site[code](C, Name, Key)     :- callee_of[code](C, M), object_of[code](M, G), free_global[code](G, Name, _),
-                                         lib_global(Name, _, _), selects[flow](M, Key).
+callback_site[code](C, Name, Key)     :- callee_of[code](C, M), member_key[flow](M, G, Key), free_global[code](G, Name, _),
+                                         lib_global(Name, _, _).
 calls_back[code](C, F, When) :- callback_site[code](C, O, Key), host_calls_back(O, Key, I, When),
-                                arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F).
+                                arg_node[flow](C, I, F), fn_value[flow](F).
 calls_back[code](C, F, When) :- callback_site[code](C, O, Key), host_calls_back(O, Key, last, When),
                                 last_arg[flow](C, A), node_of[flow](A, F), fn_value[flow](F).
 last_arg[flow](C, A) :- arg_count[code](C, N), arg_at[flow](C, I, A), N is I + 1.
@@ -423,9 +422,8 @@ unresolved_call[code](C, S) :- shape[code](C, S), not resolved_site[code](C).
 unresolved_shape[audit](S)  :- unresolved_call[code](_, S).
 
 stdlib_member[audit](C, P, Key) :- unresolved_call[code](C, _), callee_of[code](C, N),
-                                   object_of[code](N, O),
-                                   prototype_of[flow](O, P), builtin_prototype(P),
-                                   selects[flow](N, Key).
+                                   member_key[flow](N, O, Key),
+                                   prototype_of[flow](O, P), builtin_prototype(P).
 
 edb(shape_because).
 
@@ -680,8 +678,7 @@ open_obj[flow](I)  :- isa[flow](I, CD), open_obj[flow](CD).
 
 -- a value has the key: written in the corpus, or on Object.prototype, or on its library prototype
 member_call[flow](C, R, Key) :- call[value](C), callee[value](C, N),
-                                member[value](N, _, _),
-                                selects[flow](N, Key), object_of[code](N, R).
+                                member[value](N, _, _), member_key[flow](N, R, Key).
 call_on[flow](C, O, Key) :- member_call[flow](C, R, Key), data_of[flow](R, O).
 call_finds[flow](C) :- call_on[flow](C, O, Key), member_value[flow](O, Key, _), not class_like[flow](O).
 call_finds[flow](C) :- call_on[flow](C, O, Key), mkey[flow](O, Key).
@@ -756,8 +753,8 @@ host_extends_global("Error").
 whole_global[flow](R) :- es_global[code](R, Name, _, Form), Form != plain_value,
                          not host_extends_global(Name), not assign_reaches_unscoped[flow](R, _),
                          not global_open[flow](Name).
-global_key[flow](Name, Key) :- member_written[flow](N), object_of[code](N, G),
-                                     es_global[code](G, Name, _, _), selects[flow](N, Key).
+global_key[flow](Name, Key) :- member_written[flow](N), member_key[flow](N, G, Key),
+                                     es_global[code](G, Name, _, _).
 global_open[flow](Name) :- member_written[flow](N), object_of[code](N, G),
                                  es_global[code](G, Name, _, _), not selects[flow](N, _).
 global_open[flow](Name) :- es_global[code](G, Name, _, _), not global_held[flow](G), not discards[value](_, G).
@@ -811,7 +808,7 @@ edb(keeps_members).
 keeps_members("Readonly"). keeps_members("Partial"). keeps_members("Required"). keeps_members("NonNullable").
 keeps_members("Pick"). keeps_members("Omit").
 through[code](X, Y) :- unary[type](X, "readonly", Y).
-through[code](X, Y) :- callee[type](X, N), ref[type](N, Name), keeps_members(Name), nth[tree](X, 0, Y).
+through[code](X, Y) :- callee[type](X, N), ref[type](N, Name), keeps_members(Name), nth[tree](X, I, Y), I = 0.
 through[code](X, Y) :- oxc_k[ast_oxc](X, tsparenthesized_type), oxc_c[ast_oxc](X, type_annotation, 0, Y).
 through[code](X, Y) :- union_part[code](X, Y).
 peels[code](X) :- through[code](X, _).
@@ -989,10 +986,10 @@ declared[flow](U, T)   :- ctx_param[flow](F, J, P), param_of[flow](F, J, Name), 
 declared_lib[flow](E, L) :- declarator_id[code](D, I), names_lib[flow](I, L), sees_binder[code](E, D).
 declared[flow](T, CD)  :- class_method_of[flow](CD, M), not static[value](M), this_host[flow](M, T).
 declared[flow](T, CD)  :- class_field_this[flow](CD, P), not static[value](P), this_host[flow](P, T).
-declared[flow](N, T2)  :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T),
-                          selects[flow](N, Key), member_type[flow](T, Key, T2).
-declared_lib[flow](N, L) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T),
-                          selects[flow](N, Key), member_lib[flow](T, Key, L).
+declared[flow](N, T2)  :- typed_member[flow](N, T, Key), member_type[flow](T, Key, T2).
+declared_lib[flow](N, L) :- typed_member[flow](N, T, Key), member_lib[flow](T, Key, L).
+-- a member read off a value of a declared type
+typed_member[flow](N, T, Key) :- declared[flow](O, T), member_key[flow](N, O, Key).
 
 -- what TypeScript infers from declarations alone: `new C()` is a C, a call is what its
 -- method or function is declared to return, and a binder with no annotation is what its
@@ -1037,8 +1034,7 @@ declared_lib[flow](E, P) :- inferred_init[code](D, X), declared_lib[flow](X, P),
 -- a browser global by the interface it is declared as (`document: Document`), and a
 -- member of a browser type by the interface the member is declared as
 declared_lib[flow](R, N) :- free_global[code](R, Name, _), host_global_type(_, Name, N).
-declared_lib[flow](N, M) :- member_node_v[flow](N), object_of[code](N, O), declared_lib[flow](O, P),
-                            selects[flow](N, Key), host_up[flow](P, B), host_type_prop(_, B, Key, M).
+declared_lib[flow](N, M) :- member_key[flow](N, O, Key), declared_lib[flow](O, P), host_up[flow](P, B), host_type_prop(_, B, Key, M).
 -- a browser type and what it extends, walked only from a type a program names
 host_up[flow](P, P)  :- declared_lib[flow](_, P).
 host_up[flow](P, B2) :- host_up[flow](P, B), host_type_extends(_, B, B2).

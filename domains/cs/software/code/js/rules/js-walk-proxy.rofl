@@ -23,10 +23,10 @@ has_trap[walk](X)           :- has[walk](X, "get", _).
 has_trap[walk](X)           :- takes[walk](X, Y), has_trap[walk](Y).
 lets_whole[walk](P)         :- proxied[walk](P, _, H), not own_get[walk](H).
 -- (the target in sight; one that lies in a field, `new Proxy(instance.ctx, traps)`, is that of every instance, and is not asked)
-does[walk](T, J)            :- lets_whole[walk](P), proxied[walk](P, T, _), one_target[walk](T), does[walk](P, J).
+hands_q[walk](P, T)            :- lets_whole[walk](P), proxied[walk](P, T, _), one_target[walk](T).
 one_target[walk](T)         :- proxied[walk](_, T, _), node_of[flow](T, _), not a_param[walk](T).
 -- (`function reactive(o) { return new Proxy(o, traps) }`: each call's own argument, and not the arguments of all the calls)
-does[walk](A, J)            :- given_proxy[walk](C, A), does[walk](C, J).
+hands_q[walk](C, A)            :- given_proxy[walk](C, A).
 given_proxy[walk](C, A)      :- proxy_of[walk](F, I), runs[walk](C, F), arg[walk](C, I, A), not hands_up[walk](C, A).
 proxy_of[walk](F, I)        :- lets_whole[walk](P), proxied[walk](P, T, _), param[walk](T, F, I), is_it[walk](E, P), src[walk](ret(F), E).
 proxy_of[walk](G, N)        :- proxy_of[walk](F, I), runs[walk](C, F), arg[walk](C, I, X), hands_up[walk](C, X), param[walk](X, G, N), is_it[walk](E, C), src[walk](ret(G), E).
@@ -173,9 +173,10 @@ reads_in[walk](T, N)        :- opened[walk](T), j_at[walk](T, _, to(N)), a_mem[w
 reads_in[walk](T, N)        :- opened[walk](T), j_tok[walk](T, U), reads_in[walk](U, N).
 -- (`recipe(draft)` in a method: the parameter of the recipe that one object was given)
 by_owner[walk](F, T)        :- part_is[walk](F, _), out[walk](F, own(_, T)).
-opened[walk](U)             :- by_owner[walk](_, T), jobs[walk](T, U), tok_b[walk](U).
-reads_in[walk](rt(F), N)    :- by_owner[walk](F, T), jobs[walk](T, at(_, to(N))), a_mem[walk](N).
-reads_in[walk](rt(F), N)    :- by_owner[walk](F, T), jobs[walk](T, U), reads_in[walk](U, N).
+owner_jobs[walk](F, U)         :- by_owner[walk](F, T), jobs_few[walk](T, U).
+opened[walk](U)             :- owner_jobs[walk](_, U), tok_b[walk](U).
+reads_in[walk](rt(F), N)    :- owner_jobs[walk](F, at(_, to(N))), a_mem[walk](N).
+reads_in[walk](rt(F), N)    :- owner_jobs[walk](F, U), reads_in[walk](U, N).
 -- WHAT A FUNCTION FROM BEHIND A PROXY IS HANDED: a function is run by its body, `draft.items.find((x) => ..)`; of anything else nothing is carried
 does[walk](A, run(X))       :- socket[walk](F, I, run(X)), behind[walk](C, F), arg[walk](C, I, A).
 -- A PROXY THAT IS CALLED, `client.posts.$get()`: the call runs the handler's `apply`, `new P()` its `construct`, asked once for the proxy as

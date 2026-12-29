@@ -44,7 +44,7 @@ Reads:
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)
-- from js-dataflow, in the flow: [member_node_v](js-dataflow.rofl.md#member_node_v), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [member_key](js-dataflow.rofl.md#member_key), [member_node_v](js-dataflow.rofl.md#member_node_v), [prototype_of](js-dataflow.rofl.md#prototype_of)
 - from js-dataflow: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype), [lib_member](js-dataflow.rofl.md#lib_member)
 - from js-effects, in the audit: [eff_exn_only](js-effects.rofl.md#eff_exn_only)
 - from js-effects, in the code: [eff_discharged_at](js-effects.rofl.md#eff_discharged_at)
@@ -204,8 +204,7 @@ In the flow:
 
 <a id="amb_global_member"></a>Key is selected on the global Name if all of:
   - a node O [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
-  - a node M [reads a key of](js-structure.rofl.md#object_of) O;
-  - M [selects](js-dataflow.rofl.md#selects) Key;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(M, O, Key);
   - some host [attributes the global](#host_global_effect) Name to some effect;
   - unless [`host_global_member`](#host_global_member)(something, Name, something).
 

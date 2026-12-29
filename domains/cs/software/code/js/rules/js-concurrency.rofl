@@ -65,7 +65,7 @@ thread[task](C)      :- call_effect[effect](C, thread_start).
 promise[task](C) :- runs_itself[task](C, G), async_body[code](G).
 promise[task](C) :- promise_call[error](C, _, _), not own_method[task](C).
 runs_itself[task](C, G) :- may_run[code](C, G), not calls_back[code](C, G, _), not hands_over[task](C, G), not behind[walk](C, G).
-hands_over[task](C, G) :- may_run[code](C, G), arg_at[flow](C, _, A), node_of[flow](A, G).
+hands_over[task](C, G) :- may_run[code](C, G), arg_node[flow](C, _, G).
 own_method[task](C) :- promise_call[error](C, _, _), runs_itself[task](C, G), at[tree](G, _, _), not hands_then_on[task](G).
 hands_then_on[task](G) :- promise_call[error](E, _, _), returns[flow](G, E).
 promise[task](C) :- callback_site[code](C, "Promise", _).
@@ -103,7 +103,7 @@ own_binder[task](E, D) :- returns[flow](G, E), sees_binder[code](E, D), nearest_
 -- `invoke(fn) { return fn(this); }` gives what the function handed over gives, to each call by itself
 promise[task](C) :- given_back[task](C, F), async_body[code](F).
 promise[task](C) :- given_back[task](C, F), gives_promise[task](F).
-given_back[task](C, F)   :- runs_itself[task](C, G), gives_back[task](G, J), arg_at[flow](C, J, A), node_of[flow](A, F), fn_node[code](F).
+given_back[task](C, F)   :- runs_itself[task](C, G), gives_back[task](G, J), arg_node[flow](C, J, F), fn_node[code](F).
 gives_back[task](G, J)   :- ends_in[task](G, E), runs_own[task](G, J, E).
 gives_back[task](G, J)   :- ends_in[task](G, E), runs_itself[task](E, H), gives_back[task](H, I), arg_at[flow](E, I, A), param_read[flow](G, J, A).
 runs_own[task](G, J, E)  :- callee[value](E, N), param_read[flow](G, J, N), nearest_v[flow](G, E).
@@ -237,7 +237,7 @@ behind[task](C, G) :- puts_off[task](C, G).
 behind[task](C, H) :- puts_off[task](C, G), inside[tree](G, H), fn_value[flow](H).
 self_name[task](U, CD) :- in_class[walk](T, CD), decl_value[flow](D, T), not reassigned[flow](D), sees_binder[code](U, D).
 self_name[task](T, CD) :- in_class[walk](T, CD).
-field_at[task](N, f(CD, K)) :- object_of[code](N, T), self_name[task](T, CD), selects[flow](N, K).
+field_at[task](N, f(CD, K)) :- member_key[flow](N, T, K), self_name[task](T, CD).
 put[task](W, P, F) :- assign[value](W, L, _), field_at[task](L, P), home_of[flow](W, F).
 put[task](W, P, F) :- unary[value](W, "delete", L), field_at[task](L, P), home_of[flow](W, F).
 put[task](W, D, F) :- write_of[flow](D, W), home_of[flow](W, F).
@@ -362,7 +362,7 @@ fed_put[task](G, Q, W)     :- piped[task](G, D), on_event[task](C, _, X, H), see
 fed_param[task](G, I, W) :- piped[task](G, D), on_event[task](C, _, X, H), sees_binder[code](X, D), home_of[flow](C, G), home_of[flow](W, H),
                             put_obj[task](W, O), param_use[flow](G, N, O), param_node[flow](G, I, N, _).
 puts_into[task](W, Q)    :- put_obj[task](W, O), sees_binder[code](O, Q).
-put_obj[task](W, O)      :- callee_of[code](W, M), selects[flow](M, K), stream_put(K), object_of[code](M, O).
+put_obj[task](W, O)      :- callee_of[code](W, M), stream_put(K), member_key[flow](M, O, K).
 -- the listener H1 fills the place D by itself, or by a function it hands D to
 feed_of[task](H1, D, W) :- on_event[task](_, Ev, _, H1), not stream_end(Ev), fed_put[task](H1, D, W).
 feed_of[task](H1, D, W) :- fed_param[task](G, I, W), may_run[code](C, G), arg_at[flow](C, I, A), sees_binder[code](A, D), home_of[flow](C, H1),
@@ -397,8 +397,7 @@ serial[task](A, B) :- kept_await[task](S, A), next_await[task](S, T, B), not rea
 -- what it gives; a promise's own callbacks are the chain's. The dropping callers go by the method's name alone: the
 -- receiver of `items.forEach(async ...)` is a parameter more often than a value the model knows as an array
 detached[task](F, C) :- calls_back[code](C, F, later), async_body[code](F), not promise_call[error](C, _, _).
-detached[task](F, C) :- callee_of[code](C, N), selects[flow](N, Key), task_drops(Key), arg_at[flow](C, _, A),
-                        node_of[flow](A, F), async_body[code](F).
+detached[task](F, C) :- callee_of[code](C, N), selects[flow](N, Key), task_drops(Key), arg_node[flow](C, _, F), async_body[code](F).
 
 -- SHARED: what a task reads or writes of a binding outside it
 touches[task](F, D, write) :- task[task](F, _), outside[task](D, F).

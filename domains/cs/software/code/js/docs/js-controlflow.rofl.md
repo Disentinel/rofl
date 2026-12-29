@@ -21,7 +21,7 @@ Reads:
 - from js-callgraph: [await_arg](js-callgraph.rofl.md#await_arg), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_node](js-callgraph.rofl.md#fn_node), [for_of_iterates](js-callgraph.rofl.md#for_of_iterates), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [field_init](js-callgraph.rofl.md#field_init)
 - from js-dataflow: [dead_arm](js-dataflow.rofl.md#dead_arm), [dead_in](js-dataflow.rofl.md#dead_in), [decided](js-dataflow.rofl.md#decided), [declarator_id](js-dataflow.rofl.md#declarator_id), [export_local](js-dataflow.rofl.md#export_local), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_rest](js-dataflow.rofl.md#obj_rest), [pat_in](js-dataflow.rofl.md#pat_in), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [private_binds](js-dataflow.rofl.md#private_binds), [spread_of](js-dataflow.rofl.md#spread_of)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [member_key](js-dataflow.rofl.md#member_key), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [settled_way](js-dataflow.rofl.md#settled_way)
 - from js-jsx, in the walk: [has](js-jsx.rofl.md#has)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
@@ -771,9 +771,14 @@ F may throw if all of:
   - G [may throw](#may_throw);
   - G [is async](#async_body);
   - an invocation C [may run](js-answers.rofl.md#may_run) G;
-  - a node X [awaits](js-callgraph.rofl.md#await_arg) C;
-  - F [is nearest to](#nearest_v) X;
-  - unless X [is caught here](#caught_here).
+  - [`awaits_in`](#awaits_in)(F, C).
+
+> F awaits X, with no try of its own around it
+
+<a id="awaits_in"></a>`awaits_in`(F, X) if all of:
+  - a node Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
+  - F [is nearest to](#nearest_v) Y;
+  - unless Y [is caught here](#caught_here).
 
 > where a throw starts, and a reject, read by every walk of them
 
@@ -798,9 +803,7 @@ In the flow:
 2. if all of:
    - G [is async](#async_body);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
-   - a node X [awaits](js-callgraph.rofl.md#await_arg) C;
-   - F [is nearest to](#nearest_v) X;
-   - unless X [is caught here](#caught_here).
+   - [`awaits_in`](#awaits_in)(F, C).
 
 > an async function that returns the promise of an async callee (`return load(f)`, not awaited) rejects with it
 
@@ -831,8 +834,7 @@ In the flow:
 
 <a id="then_call"></a>An invocation calls a then on a node X Key if all of:
   - [the callee](js-callgraph.rofl.md#callee_of) of it is a node N;
-  - N [reads a key of](js-structure.rofl.md#object_of) X;
-  - N [selects](js-dataflow.rofl.md#selects) Key;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(N, X, Key);
   - [`then_key`](#then_key)(Key).
 
 `then_key` includes "then", "catch", "finally".
@@ -886,15 +888,11 @@ Declared as facts:
 
 `need_rejected`(X) either:
 
-1. if all of:
-   - [`need_thrown`](#need_thrown)(F);
-   - F [is nearest to](#nearest_v) a node Y;
-   - Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
-   - unless Y [is caught here](#caught_here);
+1. if [`need_thrown`](#need_thrown)(F) and [`awaits_in`](#awaits_in)(F, X);
 2. if all of:
    - [`need_thrown`](#need_thrown)(F);
    - F [is async](#async_body);
-   - F [returns](js-dataflow.rofl.md#returns) a node X.
+   - F [returns](js-dataflow.rofl.md#returns) X.
 
 `need_thrown`(E) either:
 
@@ -927,10 +925,8 @@ Declared as facts:
    - [`need_thrown`](#need_thrown)(F);
 3. if all of:
    - [`rejected_need`](#rejected_need)(X, V);
-   - a node Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
-   - F [is nearest to](#nearest_v) Y;
+   - [`awaits_in`](#awaits_in)(F, X);
    - [`need_thrown`](#need_thrown)(F);
-   - unless Y [is caught here](#caught_here);
 4. if all of:
    - [`rejected_need`](#rejected_need)(X, V);
    - F [returns](js-dataflow.rofl.md#returns) a node X;

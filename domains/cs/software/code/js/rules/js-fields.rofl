@@ -32,18 +32,16 @@ form_put("append"). form_put("set").
 form_new[field](X) :- transfers[execution](X, new_expression), callee[value](X, N), free_global[code](N, Name, _),
                       form_global(Name).
 may_be[flow](X, node, X) :- form_new[field](X).
-form_entry[field](X, Key, V) :- form_new[field](X), node_of[flow](O, X), object_of[code](N, O), callee_of[code](C, N),
-                                selects[flow](N, Put), form_put(Put), arg_at[flow](C, 0, K), lit_of[flow](K, Key),
+form_entry[field](X, Key, V) :- form_new[field](X), node_of[flow](O, X), member_key[flow](N, O, Put), callee_of[code](C, N), form_put(Put), arg_lit[flow](C, 0, Key),
                                 arg_at[flow](C, 1, V).
-form_entry[field](X, Key, V) :- form_new[field](X), arg_at[flow](X, 0, A), node_of[flow](A, O), obj_lit[code](O),
+form_entry[field](X, Key, V) :- form_new[field](X), arg_node[flow](X, 0, O), obj_lit[code](O),
                                 member_value[flow](O, Key, V).
 
 -- what an expression holds as fields where it is written: an object literal, a form it may be (filled anywhere), and
 -- `JSON.stringify(o)` as o
 fields_here[field](E, Key, V) :- obj_lit[code](E), member_value[flow](E, Key, V).
 fields_here[field](E, Key, V) :- node_of[flow](E, X), form_entry[field](X, Key, V).
-fields_here[field](E, Key, V) :- es_static_call[code](E, "JSON", "stringify", _), arg_at[flow](E, 0, A),
-                                 node_of[flow](A, O), obj_lit[code](O), member_value[flow](O, Key, V).
+fields_here[field](E, Key, V) :- es_static_call[code](E, "JSON", "stringify", _), arg_node[flow](E, 0, O), obj_lit[code](O), member_value[flow](O, Key, V).
 
 -- the name a call is written with: `f(...)` and `x.f(...)`
 call_name[field](C, Name) :- callee_of[code](C, N), ref[value](N, Name).
@@ -53,7 +51,7 @@ call_name[field](C, Name) :- callee_of[code](C, N), selects[flow](N, Name), stri
 -- (`const opts = { ... }; fetch(url, opts)`). An object that came from elsewhere is not opened: an element handed
 -- down through every helper would name all its fields at each of them
 sends_top[field](C, Key, V) :- arg_at[flow](C, _, A), fields_here[field](A, Key, V).
-sends_top[field](C, Key, V) :- arg_at[flow](C, _, A), node_of[flow](A, O), obj_lit[code](O), nearest_v[flow](F, O),
+sends_top[field](C, Key, V) :- arg_node[flow](C, _, O), obj_lit[code](O), nearest_v[flow](F, O),
                                nearest_v[flow](F, C), member_value[flow](O, Key, V).
 sends_at[field](Name, C, Key, V) :- sends_top[field](C, Key, V), call_name[field](C, Name).
 sends_at[field](Name, C, Path, V2) :- sends_top[field](C, Key, V), fields_here[field](V, K2, V2), call_name[field](C, Name),

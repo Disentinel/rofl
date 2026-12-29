@@ -61,7 +61,7 @@ case_word[walk](N, T, V)   :- switch_case[walk](_, _, N), oxc_c[ast_oxc](N, test
 case_tested[walk](N)       :- switch_case[walk](_, _, N), oxc_c[ast_oxc](N, test, 0, _).
 fallen_into[walk](N)       :- switch_case[walk](S, K, N), J is K - 1, switch_case[walk](S, J, P), not case_leaves[walk](P).
 case_leaves[walk](P)       :- switch_case[walk](_, _, P), oxc_c[ast_oxc](P, consequent, _, X), leaves_case[walk](X).
-leaves_case[walk](X)       :- oxc_k[ast_oxc](X, Kind), leaving(Kind).
+leaves_case[walk](X)       :- leaving(Kind), oxc_k[ast_oxc](X, Kind).
 leaves_case[walk](B)       :- oxc_k[ast_oxc](B, block_statement), oxc_c[ast_oxc](B, body, _, X), oxc_k[ast_oxc](X, Kind), leaving(Kind).
 edb(leaving).
 leaving(break_statement). leaving(return_statement). leaving(throw_statement). leaving(continue_statement).

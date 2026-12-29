@@ -119,9 +119,9 @@ What this file calls a node, and what each word stands for:
 
 > the I-th argument as the tree has it: a spread is its own node, not what it spreads
 
-<a id="arg_node"></a>An invocation C is handed at an index I a node X either:
+`arg_node`(C, I, X), in the code either:
 
-1. if C [is given](#argument_at) at I X, unless [`spread_args`](#spread_args)(C, I, something);
+1. if an invocation C [is given](#argument_at) at an index I a node X, unless [`spread_args`](#spread_args)(C, I, something);
 2. if [`spread_args`](#spread_args)(C, I, X).
 
 > ORDER OF EXECUTION. The step of a strict sequence B at position I, as the tree has it: the child of B that holds

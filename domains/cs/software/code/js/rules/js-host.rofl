@@ -40,8 +40,7 @@ builtin_ns_at[flow](O, Sub)  :- builtin_member[flow](X, Spec, Key), host_member_
                                 node_of[flow](O, X).
 
 builtin_member[flow](M, Spec, Key) :- builtin_ns_at[flow](O, Spec),
-                                      object_of[code](M, O), member_node_v[flow](M),
-                                      selects[flow](M, Key).
+                                      member_key[flow](M, O, Key).
 builtin_member[flow](Sp, Spec, Key) :- external_import[code](Sp, _, S, _), builtin_canonical[code](S, Spec),
                                        import_ident_key[code](Sp, Key).
 
@@ -61,9 +60,8 @@ host_import_unknown[audit](File, Spec, Key) :- external_import[code](Sp, _, _, F
 --    readFileSync(p)            was reached: dotted, imported, destructured, aliased
 -- `selects[flow]` answers the key for the dotted and the computed form alike.
 host_member_call[code](C, H, Name, Key) :- callee_of[code](C, N),
-                                           object_of[code](N, O),
-                                           host_global_ref[code](O, H, Name),
-                                           selects[flow](N, Key).
+                                           member_key[flow](N, O, Key),
+                                           host_global_ref[code](O, H, Name).
 
 host_global_call[code](C, H, Name) :- callee_of[code](C, N), host_global_ref[code](N, H, Name).
 

@@ -41,7 +41,7 @@ Reads:
 - from js-walk-objects: [above](js-walk-objects.rofl.md#above), [out](js-walk-objects.rofl.md#out)
 - from js-walk-origins: [over_call](js-walk-origins.rofl.md#over_call)
 - from js-walk-promises: [brought_by](js-walk-promises.rofl.md#brought_by)
-- from js-walk-questions: [class_at](js-walk-questions.rofl.md#class_at), [doors_in](js-walk-questions.rofl.md#doors_in), [fn_came](js-walk-questions.rofl.md#fn_came), [open_h](js-walk-questions.rofl.md#open_h)
+- from js-walk-questions: [class_at](js-walk-questions.rofl.md#class_at), [does_few](js-walk-questions.rofl.md#does_few), [doors_in](js-walk-questions.rofl.md#doors_in), [fn_came](js-walk-questions.rofl.md#fn_came), [open_h](js-walk-questions.rofl.md#open_h)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
@@ -231,7 +231,7 @@ A job T is a door either:
 1. if [`at_door`](#at_door)(T, something, something);
 2. if [`at_door`](#at_door)(something, U, something) and T is gu(U).
 
-Gu(U) hands on a job J if [`at_door`](#at_door)(something, U, C) and a node C [is asked](js-bundles.rofl.md#does) J.
+Gu(U) hands on a job J if [`at_door`](#at_door)(something, U, C) and [`does_few`](js-walk-questions.rofl.md#does_few)(C, J).
 
 > `request(..): Response | Promise<Response>`: what a function declared so gives back is a thing of the host, and no object of a class
 > of the program: what is asked of the result stands behind a door, `gd(ty(F))`, that such an object does not pass. A class that stands
@@ -641,7 +641,7 @@ An invocation C is asked of its result J either:
    - unless [`under_key`](js-text.rofl.md#under_key)(C, something);
    - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C);
    - unless [`of_tree`](js-walk-copies.rofl.md#of_tree)(C);
-2. if C [is asked](js-bundles.rofl.md#does) J and [`reads`](#reads)(C).
+2. if [`does_few`](js-walk-questions.rofl.md#does_few)(C, J) and [`reads`](#reads)(C).
 
 <a id="reads"></a>`reads`(N) if all of:
   - [`settled`](js-jsx.rofl.md#settled)(N, F);
@@ -650,10 +650,9 @@ An invocation C is asked of its result J either:
 
 <a id="a_mem"></a>`a_mem`(N) if a node N [reads the key](js-bundles.rofl.md#mem) of some node some key.
 
-A node is asked a job J if all of:
-  - a node C [is asked](js-bundles.rofl.md#does) J;
-  - [`back_to`](#back_to)(C, it);
-  - unless [`put_back`](js-taint-checks.rofl.md#put_back)(C, it) in the walk;
+`hands_q`(C, X) if all of:
+  - [`back_to`](#back_to)(C, X);
+  - unless [`put_back`](js-taint-checks.rofl.md#put_back)(C, X) in the walk;
   - unless [`class_by_call`](js-walk-derived.rofl.md#class_by_call)(C).
 
 > (of a string only which one it is, and each call its own argument too)

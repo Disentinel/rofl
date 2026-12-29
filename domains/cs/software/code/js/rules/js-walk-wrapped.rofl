@@ -14,19 +14,19 @@ lays_get[walk](H, G, I, KN) :- describes_with[walk](M, D), has[walk](D, "get", V
 got_by[walk](G, X)          :- lays_get[walk](_, G, _, _), returns[flow](G, X).
 got_by[walk](G, X)          :- got_by[walk](G, E), takes[walk](E, X).
 lays_run[walk](H, G, I, N, J) :- lays_get[walk](H, G, I, KN), param[walk](KN, H, N), got_by[walk](G, E), callee[value](E, X), is_param[walk](X, H, J).
-laid_by[walk](C, G, O, K, A) :- lays_run[walk](H, G, I, N, J), resolves[code](C, H), arg_at[flow](C, I, O), arg_at[flow](C, N, B), lit_of[flow](B, K), arg_at[flow](C, J, A).
+laid_by[walk](C, G, O, K, A) :- lays_run[walk](H, G, I, N, J), resolves[code](C, H), arg_at[flow](C, I, O), arg_lit[flow](C, N, K), arg_at[flow](C, J, A).
 -- `for (const k in makers) { const make = makers[k]; Object.defineProperty(o, k, { get() { return make(this) } }) }`: one for each name of the table handed
 gets_of[walk](G, X)         :- got_by[walk](G, E), callee[value](E, X).
 gets_of[walk](G, X)         :- gets_of[walk](G, Y), takes[walk](Y, X).
 lays_each[walk](H, G, I, J) :- lays_get[walk](H, G, I, _), gets_of[walk](G, U), elof[walk](U, X), is_param[walk](X, H, J).
-laid_by[walk](C, G, O, K, A) :- lays_each[walk](H, G, I, J), resolves[code](C, H), arg_at[flow](C, I, O), arg_at[flow](C, J, B), node_of[flow](B, T), has[walk](T, K, A).
+laid_by[walk](C, G, O, K, A) :- lays_each[walk](H, G, I, J), resolves[code](C, H), arg_at[flow](C, I, O), arg_node[flow](C, J, T), has[walk](T, K, A).
 puts[walk](O, K, laid(C, K)) :- laid_by[walk](C, _, O, K, _).
 asked_laid[walk](C, K, T)   :- laid_by[walk](C, _, _, K, _), does[walk](laid(C, K), T).
 does[walk](A, back(T))      :- laid_by[walk](C, _, _, K, A), asked_laid[walk](C, K, T).
 jobs[walk](at(K, T), at(K, T)) :- asked_laid[walk](_, _, at(K, T)).
 jobs[walk](put(K, V), put(K, V)) :- asked_laid[walk](_, _, put(K, V)).
 -- the getter's own `this` is the object it is laid on
-does[walk](O, J)            :- laid_by[walk](_, G, O, _, _), this_of[walk](T, G), does[walk](T, J).
+hands_q[walk](T, O)            :- laid_by[walk](_, G, O, _, _), this_of[walk](T, G).
 
 -- WHAT IS PUT ON THE OBJECT A CLASS OF A MAKER IS MAKING BY WHO IT IS HANDED TO: `make('Num', (inst, def) => { inst.parse = ..; memo.attach(inst) })`,
 -- and there `attach(inst) { const base = inst.parse; inst.parse = (x) => base(x) }`. The objects of that class have both

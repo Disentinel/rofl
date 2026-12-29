@@ -45,7 +45,7 @@ lit_k[walk](T, K)       :- j_at[walk](T, K, X), lit_job[walk](X).
 lit_job[walk](X)        :- jobs[walk](X, what(_)).
 lit_job[walk](X)        :- jobs[walk](X, U), lit_tok[walk](U).
 lit_k[walk](T, K)       :- j_full[walk](T, U), lit_k[walk](U, K).
-lit_end[walk](E, R)     :- does[walk](E, R), rd_t[walk](R), lit_tok[walk](R), goes_from[walk](E).
+lit_end[walk](E, R)     :- does_rd[walk](E, R), lit_tok[walk](R), goes_from[walk](E).
 read_open[walk](R)         :- lit_end[walk](_, R).
 does[walk](E, what(A))  :- lit_end[walk](E, R), rd_un[walk](R, what(A)).
 does[walk](E, U)        :- lit_end[walk](E, R), rd_un[walk](R, U), lit_tok[walk](U).
@@ -54,7 +54,7 @@ value_end[walk](E)      :- no_object[walk](E).
 -- the value goes along the searches, once for all the places that write it: `said[walk](T, lit | node, V)`
 -- what a function gives back is asked which literal it is, and only that: `get() { return this._value }`, where `_value` was once
 -- given `undefined`, would hand all that is asked of any `get()` to the field of every object
-asked_lit[walk](E, T)   :- does[walk](E, T), lit_tok[walk](T), value_end[walk](E).
+asked_lit[walk](E, T)   :- does_lit[walk](E, T), value_end[walk](E).
 asked_lit[walk](E, T)   :- out[walk](F, T), lit_tok[walk](T), src[walk](ret(F), E), value_end[walk](E), not fn_by_kind[walk](E).
 said[walk](T, VK, X)    :- asked_lit[walk](E, T), may_be[flow](E, VK, X), value_kind[walk](VK).
 said[walk](T, lit, K)   :- asked_lit[walk](E, T), one_name[walk](E, K).
@@ -119,7 +119,7 @@ does[walk](P, at(nth(I), what(A))) :- pattern_elem[value](P, I, T), does[walk](T
 -- for it, unless the pattern has named the key itself; `[first, ...others]` has at the place N what the list has N places on
 left_over[walk](R, P)        :- rest_props[value](P, R).
 born[walk](R)                :- left_over[walk](R, _).
-does[walk](P, at(K, J))      :- left_over[walk](R, P), does[walk](R, at(K, J)), not named_in[walk](P, K).
+does[walk](P, at(K, J))      :- left_over[walk](R, P), does_few[walk](R, at(K, J)), not named_in[walk](P, K).
 does[walk](P, at(K, rd(T, K))) :- left_over[walk](R, P), at_obj[walk](R, T), leads[walk](T, K), not named_in[walk](P, K).
 named_in[walk](P, K)         :- left_over[walk](_, P), prop_name[code](_, P, K).
 left_from[walk](R, P, I)     :- rest_elems[value](P, I, R).

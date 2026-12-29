@@ -210,7 +210,7 @@ case_in[gate](Sw, C) :- executes_if[value](C, _, unmatched), parent[tree](Sw, C)
 case_of[gate](Sw, C, V) :- case_in[gate](Sw, C), executes_if[value](C, T, matches), literal[value](T, V).
 case_unread[gate](Sw) :- case_in[gate](Sw, C), executes_if[value](C, T, matches), not literal[value](T, _).
 case_lit[gate](Sw, V) :- case_of[gate](Sw, _, V).
-switched[gate](Sw, D) :- case_in[gate](Sw, _), nth[tree](Sw, 0, D).
+switched[gate](Sw, D) :- case_in[gate](Sw, _), nth[tree](Sw, I, D), I = 0.
 case_reads[gate](C, D) :- case_in[gate](Sw, C), switched[gate](Sw, D).
 falls_into[gate](A, B) :- case_in[gate](Sw, A), case_in[gate](Sw, B), case_no[gate](A, I), case_no[gate](B, J), I < J, not completes_abruptly[code](A).
 -- the tests of a switch are numbered after what it asks, 1 on, and the number of its default is the one no test has: the
@@ -233,12 +233,12 @@ shut[gate](S, X) :- asked[gate](S, D), site_case[gate](X, C), case_reads[gate](C
 -- WHAT A SITE GIVES a callee's parameter J (Key "") or its field K: a literal (arg_val), the caller's own parameter or
 -- its field (arg_from), or what the model cannot read (arg_unread). Left out, or a field an object literal does not
 -- write, it is `undefined`.
-arg_val[gate](X, J, "", V) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), lit_of[flow](A, V).
-arg_val[gate](X, J, K, V)  :- gate_arg[gate](X, J, K), K != "", arg_at[flow](X, J, A), node_of[flow](A, O), member_value[flow](O, K, N), lit_of[flow](N, V).
+arg_val[gate](X, J, "", V) :- gate_arg[gate](X, J, ""), arg_lit[flow](X, J, V).
+arg_val[gate](X, J, K, V)  :- gate_arg[gate](X, J, K), K != "", arg_node[flow](X, J, O), member_value[flow](O, K, N), lit_of[flow](N, V).
 arg_val[gate](X, J, "", an_object) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), followed[gate](A, O), plain[gate](O, an_object).
 arg_val[gate](X, J, K, an_object) :- gate_arg[gate](X, J, K), K != "", object_at[gate](X, J, O), member_value[flow](O, K, V), followed[gate](V, N), plain[gate](N, an_object).
 arg_val[gate](X, J, K, undefined) :- gate_arg[gate](X, J, K), not call_passes[code](X, J), not call_spreads[code](X).
-arg_val[gate](X, J, K, undefined) :- gate_arg[gate](X, J, K), K != "", arg_at[flow](X, J, A), node_of[flow](A, O), obj_lit[code](O),
+arg_val[gate](X, J, K, undefined) :- gate_arg[gate](X, J, K), K != "", arg_node[flow](X, J, O), obj_lit[code](O),
                                      not member_value[flow](O, K, _), not spread_props[value](O, _, _).
 arg_from[gate](X, J, K, I, K)  :- gate_arg[gate](X, J, K), arg_at[flow](X, J, A), param_read[flow](F, I, A), nearest_v[flow](F, X).
 arg_from[gate](X, J, "", I, K) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), member[value](A, O, K), param_read[flow](F, I, O),

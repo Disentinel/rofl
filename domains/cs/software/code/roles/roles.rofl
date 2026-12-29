@@ -407,7 +407,7 @@ mute[tree](N) :- edge[tree](_, N), not roled[tree](N),
                  not nth[tree](_, _, N), not nth[tree](N, _, _), not strict[tree](N).
 parent[tree](P, C) :- edge[tree](P, C), not mute[tree](P), not mute[tree](C).
 parent[tree](P, C) :- over_mute[tree](P, M), edge[tree](M, C), not mute[tree](C).
-over_mute[tree](P, M) :- edge[tree](P, M), mute[tree](M), not mute[tree](P).
+over_mute[tree](P, M) :- mute[tree](M), edge[tree](P, M), not mute[tree](P).
 over_mute[tree](P, M) :- over_mute[tree](P, N), edge[tree](N, M), mute[tree](M).
 -- the role tree is a forest and `inside` its closure
 tree parent(P, C) closure inside.
