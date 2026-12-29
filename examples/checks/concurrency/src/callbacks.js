@@ -113,3 +113,49 @@ export function once_other(name, copy, done) {
 export function once_written(name, done) {
   fs.writeFile(name, "x", { flag: "wx" }, done);
 }
+
+// atomic: the place is taken in the turn that found it free, and given back in a later one
+let engaged = false;
+export function atomic_taken(work) {
+  if (engaged) {
+    return;
+  }
+  engaged = true;
+  setTimeout(() => { engaged = false; work(); }, 5);
+}
+// ..and what the later turn empties it does not fill
+let link = fs.createWriteStream("log");
+export function atomic_emptied(work) {
+  if (!link) {
+    return;
+  }
+  setTimeout(() => { link = null; work(); }, 5);
+}
+// race: with braces too
+let loaded = null;
+export function race_braces(url, done) {
+  if (loaded) {
+    done(loaded);
+    return;
+  }
+  fs.readFile(url, (err, text) => { loaded = text; done(text); });
+}
+// atomic: taken right after the call, in the same turn
+let queued = false;
+export function atomic_after(work) {
+  if (!queued) {
+    setTimeout(() => { queued = work(); }, 5);
+    queued = true;
+  }
+}
+// race: taken at once in one arm alone
+let shown = null;
+export function race_arm(delay, show) {
+  if (!shown) {
+    if (delay > 0) {
+      setTimeout(() => { shown = show(); }, delay);
+    } else {
+      shown = show();
+    }
+  }
+}
