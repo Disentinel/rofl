@@ -25,6 +25,8 @@
 --   stuck_flag[task](W, C, A) W raises a flag only the timer C takes down, and the turn of A drops the timer and leaves it up
 --   port_let_go[task](R, C)   R uses behind the close C the port the server listened on: anybody may hold it by then
 --   reads_unfilled[task](R, W) R reads at the end of one stream what W puts there from another the first feeds
+--   used_after_gone[task](R, A, W)  behind the wait A the use R finds nothing: another turn emptied the place at W
+--   made_after_gone[task](W, A, C)  behind the wait A the write W makes a thing where C has already let the old one go
 --   loop_wait[task](A, L)     the await A waits on every turn of the loop L, and no turn needs what the last gave:
 --                             the turns could run together
 --   serial[task](A, B)        the await B comes right after the await A and uses nothing A's step gave: the two
@@ -36,8 +38,8 @@
 --
 -- A value is shared when it lives outside the function that touches it (a module's `let`, a closure's): the
 -- function's own bindings are new on every call. The order of a read, an await and a write is their lines, and a
--- write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: the
--- fields of `this` across an await (across a callback they are) and of other objects, a sync helper that touches shared
+-- write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: a
+-- field of `this` asked and filled across an await (across a callback it is, and what another turn lets go is, across both), the fields of other objects, a sync helper that touches shared
 -- state for the task that calls it, the order in which events come beyond the shapes above, and what a package not in the scan keeps.
 
 imports(task, value). imports(task, code). imports(task, flow). imports(task, tree). imports(task, effect).
@@ -248,21 +250,34 @@ seen[task](R, D, F) :- read_of[flow](D, R), home_of[flow](R, F), not assign[valu
 asks_of[task](F, P, T, N) :- seen[task](R, P, F), executes_if[value](N, T, _), inside[tree](T, R).
 asks_of[task](F, P, R, N) :- seen[task](R, P, F), executes_if[value](N, R, _).
 quits[task](N) :- exits[value](N, H), quit_how(H).
-quits[task](N) :- executes_if[value](N, _, _), parent[tree](J, N), exits[value](J, H), quit_how(H).
+quits[task](N) :- executes_if[value](N, _, _), parent[tree](N, J), exits[value](J, H), quit_how(H).
 edb(quit_how). quit_how(return). quit_how(throw).
 asked[task](P, T, C) :- puts_off_in[task](C, F), asks_of[task](F, P, T, N), inside[tree](N, C).
 asked[task](P, T, C) :- puts_off_in[task](C, F), asks_of[task](F, P, T, N), quits[task](N), at[tree](T, _, LT), at[tree](C, _, LC), LT < LC.
 -- F writes the place itself before it hands the function on: the next turn finds it taken
 taken[task](P, C) :- asked[task](P, T, C), home_of[flow](C, F), put[task](W, P, F), at[tree](T, _, LT), at[tree](W, _, LW), at[tree](C, _, LC),
                      LT <= LW, LW <= LC.
+-- ..or right after, in the same turn
+taken[task](P, C) :- asked[task](P, T, C), home_of[flow](C, F), put[task](W, P, F), at[tree](C, _, LC), at[tree](W, _, LW), LC < LW, not waits_after[task](C, F), not in_an_arm[task](W, C).
+in_an_arm[task](W, C) :- asked[task](P, _, C), home_of[flow](C, F), put[task](W, P, F), executes_if[value](N, _, _), inside[tree](N, W), not inside[tree](N, C).
+waits_after[task](C, F) :- puts_off_in[task](C, F), waits_in[task](_, F, LA), at[tree](C, _, LC), LC <= LA.
 asked_anew[task](P, C) :- asked[task](P, _, C), behind[task](C, H), asks_of[task](H, P, _, _).
-callback_race[task](W, T, C) :- asked[task](P, T, C), not taken[task](P, C), not asked_anew[task](P, C), behind[task](C, H), put[task](W, P, H).
+callback_race[task](W, T, C) :- asked[task](P, T, C), not taken[task](P, C), not asked_anew[task](P, C), behind[task](C, H), put[task](W, P, H), not lowers_it[task](W).
+-- (`busy = false`, `this.sock = null` give the place back and take nothing from anybody, unless another function filled it meanwhile)
+lowers_it[task](W) :- lowering[task](W, P, H), not refilled[task](P, H).
+lowering[task](W, P, H) :- puts_out[task](W, P, H).
+lowering[task](W, P, H) :- assign[value](W, _, V), literal[value](V, false), put[task](W, P, H).
+refilled[task](P, H) :- lowering[task](_, P, H), put[task](W, P, G), G != H, not makes_it[task](G), not lowering[task](W, P, G).
 race_at[race](W, C) :- callback_race[task](W, _, C).
 guards[task](W, C, T) :- callback_race[task](W, T, C).
 work[race](C, E) :- callback_race[task](_, _, C), call_effect[effect](C, E).
 stale_use[task](R, T, C) :- asked[task](P, T, C), not asked_anew[task](P, C), behind[task](C, H), seen[task](R, P, H), object_of[code](_, R),
                             put_apart[task](P, C).
-put_apart[task](P, C) :- asked[task](P, _, C), put[task](_, P, G), not behind[task](C, G), not home_of[flow](C, G), not makes_it[task](G).
+put_apart[task](P, C) :- asked[task](P, _, C), empties[task](P, G), not behind[task](C, G), not home_of[flow](C, G).
+-- (`batch = queue.shift()` may leave nothing there, or another one)
+empties[task](P, G) :- puts_out[task](_, P, G).
+empties[task](P, G) :- put[task](W, P, G), assign[value](W, _, V), callee_of[code](V, M), selects[flow](M, K), one_of_list[task](K).
+one_of_list[task]("shift"). one_of_list[task]("pop").
 makes_it[task](G) :- key[value](G, "constructor").
 makes_it[task](G) :- fn_class[walk](G).
 
@@ -335,6 +350,128 @@ lowers_apart[task](L, A)        :- lower_test[task](L, T), home_of[flow](L, G), 
 turn_starts[task](G)     :- drop_step[task](_, G, _), arg_at[flow](_, _, G).
 turn_starts[task](G)     :- drop_step[task](_, G, _), not run_by_ours[task](G).
 run_by_ours[task](G)     :- drop_step[task](_, G, _), may_run[code](_, G).
+
+-- LET GO WHILE ANOTHER TURN WAITED. F waits at A; meanwhile G, a function of another turn, empties the place P (`this.sock = null`) or
+-- lets go what lies in it (`if (this.sock) this.sock.destroy()`, `clearTimeout(this.t)`). F wakes and goes on as if nothing happened:
+--   used_after_gone[task](R, A, W)  R uses what W took away: `await this.load(); this.sock.write(x)` breaks on null
+--   made_after_gone[task](W, A, C)  W puts a new thing where C has already let go of the old one, and nobody will let go of this one:
+--                                   `await poll(); this.t = setTimeout(..)` behind `stop() { clearTimeout(this.t) }`
+-- Not said where the woken turn looks first, at P or at any other place G writes (`if (this.closed) return`), and not where G drops
+-- the wait itself (the timer the turn hangs on)
+wakes_at[task](A, F, L) :- waits_in[task](A, F, L).
+wakes_at[task](C, H, L) :- behind[task](C, H), not runs_it_now[task](C), at[tree](H, _, L).
+-- (`keys(o).forEach(f)`: a method every list has runs f before it returns, whoever wrote it)
+runs_it_now[task](C) :- callee_of[code](C, M), selects[flow](M, K), list_walk[task](K).
+list_walk[task](K) :- task_drops(K).
+list_walk[task]("map"). list_walk[task]("reduce"). list_walk[task]("flatMap"). list_walk[task]("reduceRight"). list_walk[task]("each").
+void_put[task](V)  :- literal[value](V, null).
+void_put[task](V)  :- ref[value](V, "undefined").
+void_put[task](V)  :- unary[value](V, "void", _).
+puts_out[task](W, P, G)  :- assign[value](W, _, V), void_put[task](V), put[task](W, P, G), not makes_it[task](G).
+puts_out[task](W, P, G)  :- unary[value](W, "delete", _), put[task](W, P, G).
+edb(lets_go_by).
+lets_go_by("close"). lets_go_by("destroy"). lets_go_by("end"). lets_go_by("abort"). lets_go_by("unsubscribe"). lets_go_by("dispose").
+lets_go_by("stop"). lets_go_by("cancel"). lets_go_by("kill"). lets_go_by("terminate"). lets_go_by("disconnect"). lets_go_by("quit").
+-- C, in G, lets go what lies in P, and copes where nothing does: it is a cleared timer, or P is asked first
+freed_at[task](C, P, G) :- timer_cleared[task](O), arg_at[flow](C, 0, O), seen[task](O, P, G).
+freed_at[task](C, P, G) :- freed_call[task](C, P, G), asks_if_any[task](P, G, _, N), covers_too[task](N, C).
+freed_at[task](C, P, G) :- freed_call[task](C, P, G), asks_if_any[task](P, G, T, N), quits[task](N), at[tree](T, _, LT), at[tree](C, _, LC), LT <= LC.
+asks_if_any[task](P, G, T, N) :- freed_call[task](_, P, G), seen[task](R, P, G), not object_of[code](_, R), executes_if[value](N, T, _), inside[tree](T, R).
+asks_if_any[task](P, G, R, N) :- freed_call[task](_, P, G), seen[task](R, P, G), executes_if[value](N, R, _).
+freed_call[task](C, P, G) :- callee_of[code](C, M), lets_go_by(K), member_key[flow](M, O, K), seen[task](O, P, G).
+covers_too[task](N, X) :- asks_of[task](_, _, _, N), inside[tree](N, X).
+covers_too[task](N, N) :- asks_of[task](_, _, _, N).
+covers_too[task](N, X) :- stop_asked[task](N), inside[tree](N, X).
+stop_asked[task](N)    :- told_to_stop(K), member_key[flow](X, _, K), covers_test[task](T, X), executes_if[value](N, T, _).
+-- the uses and the makings of such a place behind a wait: E is one, and G the function that let go
+woken_use[task](R, A, F, P)  :- puts_out[task](_, P, _), seen[task](R, P, F), object_of[code](_, R), last_wait[task](A, F, R).
+woken_make[task](W, A, F, P) :- freed_at[task](_, P, _), put[task](W, P, F), assign[value](W, _, V), new_thing[task](V), last_wait[task](A, F, W).
+new_thing[task](V) :- freed_at[task](_, P, _), put[task](W, P, _), assign[value](W, _, V), call_site[code](V, _).
+new_thing[task](V) :- freed_at[task](_, P, _), put[task](W, P, _), assign[value](W, _, V), construct[value](V).
+new_thing[task](V) :- freed_at[task](_, P, _), put[task](W, P, _), assign[value](W, _, V), awaits[value](V, _).
+-- the wait nearest above E: a look behind an earlier one is as old as this one is long
+woken_at[task](E, F) :- puts_out[task](_, P, _), seen[task](E, P, F), object_of[code](_, E).
+woken_at[task](E, F) :- freed_at[task](_, P, _), put[task](E, P, F).
+wait_above[task](A, F, E, LA) :- woken_at[task](E, F), wakes_at[task](A, F, LA), at[tree](E, _, LE), LA <= LE, not in_wait[task](E, A), not said_before[task](E, A), not arms_apart[task](A, E).
+-- (`await this.job.done()` reads this.job before it waits)
+in_wait[task](E, A) :- woken_at[task](E, F), waits_in[task](A, F, _), inside[tree](A, E).
+-- (on one line: `this.job.on && await f()`)
+said_before[task](E, A) :- wait_arm[task](A, E, _, T), inside[tree](T, E), at[tree](A, _, L), at[tree](E, _, L).
+last_wait[task](A, F, E)  :- wait_above[task](A, F, E, LA), not wait_between[task](F, E, LA).
+wait_between[task](F, E, LA) :- wait_above[task](_, F, E, LA), wait_above[task](_, F, E, LB), LA < LB.
+-- the wait stands in an arm that E is not in, and which leaves, or whose other arm holds E
+arms_apart[task](A, E) :- wait_arm[task](A, E, N, _), completes_abruptly[code](N).
+arms_apart[task](A, E) :- wait_arm[task](A, E, N, T), executes_if[value](N2, T, _), N2 != N, inside[tree](N2, E).
+arms_apart[task](A, E) :- wait_arm[task](A, E, N, T), executes_if[value](E, T, _), N != E.
+wait_arm[task](A, E, N, T) :- woken_at[task](E, F), wakes_at[task](A, F, _), executes_if[value](N, T, _), inside[tree](N, A), home_of[flow](N, F), not inside[tree](N, E).
+wait_arm[task](A, E, A, T) :- woken_at[task](E, F), wakes_at[task](A, F, _), executes_if[value](A, T, _), not inside[tree](A, E).
+gone_by[task](E, A, F, G, P)  :- woken_use[task](E, A, F, P), void_now[task](_, P, G), other_turn[task](G, A, F).
+gone_by[task](E, A, F, G, P)  :- woken_make[task](E, A, F, P), freed_now[task](_, P, G), other_turn[task](G, A, F).
+-- a closer that waits before it closes may be waiting for F to end (`await this.lock.acquire(); .. this.sock = null`): not judged
+void_now[task](W, P, G)  :- puts_out[task](W, P, G), not held_up[task](W, G).
+freed_now[task](C, P, G) :- freed_at[task](C, P, G), not held_up[task](C, G).
+held_up[task](W, G) :- puts_out[task](W, _, G), waits_in[task](_, G, LA), at[tree](W, _, LW), LA < LW.
+held_up[task](C, G) :- freed_at[task](C, _, G), waits_in[task](_, G, LA), at[tree](C, _, LC), LA < LC.
+other_turn[task](G, A, F) :- wakes_at[task](A, F, _), touches_in[task](F, P), lets_go_in[task](G, P), G != F, not behind[task](A, G), not home_of[flow](A, G),
+                             not drops_turn[task](G, A), not made_behind[task](G, A), not keeps_step[task](F, G).
+-- G is written in F behind the wait: nobody holds it before F wakes
+made_behind[task](G, A) :- touches_in[task](F, P), lets_go_in[task](G, P), inside[tree](F, G), wakes_at[task](A, F, LA), at[tree](G, _, LG), LA < LG.
+-- G runs F, and may wait for it; or only F runs G
+keeps_step[task](F, G) :- touches_in[task](F, P), lets_go_in[task](G, P), may_run[code](C, F), home_of[flow](C, G).
+keeps_step[task](F, G) :- touches_in[task](F, P), lets_go_in[task](G, P), may_run[code](C, G), home_of[flow](C, F), not run_elsewhere[task](F, G).
+-- (`let x; try { await run(async () => { x = await open(); }); } finally { x?.dispose(); }`: G closes its own name behind the work it gave out)
+keeps_step[task](F, G) :- touches_in[task](F, P), lets_go_in[task](G, P), bhome[flow](P, G), inside[tree](G, F).
+run_elsewhere[task](F, G) :- lets_go_in[task](G, P), touches_in[task](F, P), may_run[code](C, G), home_of[flow](C, H), H != F.
+run_elsewhere[task](F, G) :- lets_go_in[task](G, P), touches_in[task](F, P), out_of_hand[task](G).
+out_of_hand[task](G) :- lets_go_in[task](G, _), arg_at[flow](_, _, G).
+out_of_hand[task](G) :- lets_go_in[task](G, _), returns[flow](_, G).
+-- (a method, unless it is said or named to be the class's own: `private end()`, `_end()`)
+out_of_hand[task](G) :- lets_go_in[task](G, _), key[value](G, K), not private[value](G), not hid_name[task](K).
+hid_name[task](K) :- lets_go_in[task](G, _), key[value](G, K), "_" is str_char(K, 0).
+lets_go_in[task](G, P) :- puts_out[task](_, P, G).
+lets_go_in[task](G, P) :- freed_at[task](_, P, G).
+touches_in[task](F, P) :- woken_use[task](_, _, F, P).
+touches_in[task](F, P) :- woken_make[task](_, _, F, P).
+drops_turn[task](G, C)    :- timer_place[task](C, D), timer_cleared[task](O), seen[task](O, D, G).
+-- (`this.job = startIt(); await this.job` beside `this.job.cancel()`)
+drops_turn[task](G, A)    :- wakes_at[task](A, _, _), awaits[value](A, X), seen[task](X, D, _), freed_call[task](_, D, G).
+timer_chain[task](C, C)   :- timer_set[task](C, _).
+timer_chain[task](X, C)   :- timer_chain[task](Y, C), object_of[code](M, Y), callee_of[code](X, M).
+timer_place[task](C, D)   :- timer_chain[task](X, C), decl_value[flow](D, X).
+timer_place[task](C, D)   :- timer_chain[task](X, C), assign[value](W, _, X), put[task](W, D, _).
+-- the woken turn looks, or puts P anew itself, before E. It looks where a test behind the wait asks anything that is not F's own, a place or
+-- a service (`if (this.closed) return`, `if (!config.get('on')) return`), or whether it was told to stop (`token.isCancellationRequested`);
+-- who has made a new thing may look after it, too, and let it go
+wakes_and_looks[task](E, A) :- gone_by[task](E, A, F, _, _), look_at[task](F, T), executes_if[value](N, T, _), covers_too[task](N, E), looks_past[task](A, F, T), not in_look[task](E, T).
+wakes_and_looks[task](E, A) :- gone_by[task](E, A, F, _, _), look_at[task](F, T), executes_if[value](N, T, _), quits[task](N), looks_past[task](A, F, T),
+                               at[tree](T, _, LT), at[tree](E, _, LE), LT <= LE, not in_look[task](E, T).
+-- (`if (client.sync()) ..` uses the place before it knows)
+in_look[task](E, T) :- gone_by[task](E, _, F, _, _), look_at[task](F, T), inside[tree](T, E).
+wakes_and_looks[task](E, A) :- gone_by[task](E, A, F, _, P), woken_make[task](E, A, F, P), look_at[task](F, T), looks_past[task](A, F, T),
+                               at[tree](T, _, LT), at[tree](E, _, LE), LT > LE.
+look_at[task](F, T) :- touches_in[task](F, _), asks_of[task](F, Q, T, _), not bhome[flow](Q, F).
+look_at[task](F, T) :- touches_in[task](F, _), told_to_stop(K), member_key[flow](X, _, K), home_of[flow](X, F), executes_if[value](_, T, _), covers_test[task](T, X).
+covers_test[task](X, X) :- told_to_stop(K), member_key[flow](X, _, K).
+covers_test[task](T, X) :- told_to_stop(K), member_key[flow](X, _, K), executes_if[value](_, T, _), inside[tree](T, X).
+edb(told_to_stop). told_to_stop("isCancellationRequested"). told_to_stop("aborted"). told_to_stop("cancelled"). told_to_stop("canceled").
+-- (`this.check()`, which throws once closed)
+wakes_and_looks[task](E, A) :- word_of_turn[task](E, A, F, Q), checks_by[task](X, F, Q), looks_past[task](A, F, X), at[tree](X, _, LX), at[tree](E, _, LE), LX <= LE.
+word_of_turn[task](E, A, F, Q) :- gone_by[task](E, A, F, G, _), put[task](_, Q, G).
+checks_by[task](X, F, Q)     :- word_of_turn[task](_, _, F, Q), throws_if[task](H, Q), may_run[code](X, H), home_of[flow](X, F).
+throws_if[task](H, Q)        :- word_of_turn[task](_, _, _, Q), asks_of[task](H, Q, _, N), throws_here[task](N).
+throws_here[task](N)         :- exits[value](N, throw).
+throws_here[task](N)         :- executes_if[value](N, _, _), parent[tree](N, J), exits[value](J, throw).
+looks_past[task](A, F, T)    :- look_at[task](F, T), wakes_at[task](A, F, LA), at[tree](T, _, LT), LA <= LT.
+looks_past[task](A, F, X)    :- word_of_turn[task](_, A, F, Q), checks_by[task](X, F, Q), wakes_at[task](A, F, LA), at[tree](X, _, LX), LA <= LX.
+wakes_and_looks[task](E, A) :- woken_use[task](E, A, F, P), put[task](W, P, F), not puts_out[task](W, P, F), wakes_at[task](A, F, LA), at[tree](W, _, LW),
+                               LA <= LW, at[tree](E, _, LE), LW < LE.
+wakes_and_looks[task](E, A) :- woken_use[task](E, A, F, P), put[task](W, P, F), not puts_out[task](W, P, F), inside[tree](W, A), not inside[tree](W, E).
+left_gone[task](E, A, F, G, P) :- gone_by[task](E, A, F, G, P), not wakes_and_looks[task](E, A).
+made_after_gone[task](W, A, C) :- left_gone[task](W, A, _, G, P), woken_make[task](W, A, _, P), freed_now[task](C, P, G).
+-- the first use of the place behind the wait stands for those after it
+used_after_gone[task](R, A, W) :- left_gone[task](R, A, F, G, P), woken_use[task](R, A, F, P), void_now[task](W, P, G), at[tree](R, _, L), not used_sooner[task](F, P, L).
+gone_line[task](F, P, L)   :- left_gone[task](R, A, F, _, P), woken_use[task](R, A, F, P), at[tree](R, _, L).
+used_sooner[task](F, P, L) :- gone_line[task](F, P, L), gone_line[task](F, P, L2), L2 < L.
 
 -- A PORT ASKED FOR AND LET GO. `s.listen(0, () => { const { port } = s.address(); s.close(() => give(port)) })`: behind the close
 -- anybody may take the port. `port_let_go(R, C)`: R uses the port behind the close C

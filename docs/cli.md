@@ -1605,8 +1605,14 @@ A callback run in a later turn is a wait too: `race[task](W, C)` with C the call
 step of one chain of promises. Three answers ask in which order turns may come: `stuck_flag[task](W, C, A)`: W raises a
 flag only the timer C takes down, and the turn of A drops the timer and leaves it up (`this.busy = true; t = setTimeout(..)`, and
 elsewhere `clearTimeout(t)` alone); `port_let_go[task](R, C)`: R uses a port behind the close C of the server that held it;
-`reads_unfilled[task](R, W)`: R reads at the end of one stream what W puts there from another the first feeds. Not
-followed: which of several objects of one pool a turn holds, and events of the program around (`w_js_races_by_the_order_of_events`).
+`reads_unfilled[task](R, W)`: R reads at the end of one stream what W puts there from another the first feeds. Two
+ask what another turn let go while this one waited (an `await`, or a callback of a later turn):
+`used_after_gone[task](R, A, W)`: behind the wait A, R uses a place that W emptied (`await load(); this.sock.write(x)`, and elsewhere
+`close() { this.sock = null }`); `made_after_gone[task](W, A, C)`: behind the wait A, W makes a thing where C has already let the old one
+go, and nobody will let this one go (`await poll(); this.t = setTimeout(..)`, and elsewhere `clearTimeout(this.t)`). Neither is said where the
+woken turn looks first (`if (this.closed) return`, `token.isCancellationRequested`), or the closer drops the timer the turn hangs on. The order
+is of lines. Not followed: which of several objects of one pool a turn holds, a flag asked before a wait and not after it, and events of
+the program around (`w_js_races_by_the_order_of_events`, `w_js_races_mended_in_packages`).
 
 **Code that never runs**: `rofl ask 'dead_site[code](C)' @js code.rofl`, every call in an arm no run enters or after a step that
 always leaves; `guarded[code](C)` one that may not run when its function runs, and neither of the two one that runs each
