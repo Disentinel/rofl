@@ -1583,7 +1583,9 @@ followed: which of several objects of one pool a turn holds, and events of the p
 always leaves; `guarded[code](C)` one that may not run when its function runs, and neither of the two one that runs each
 time. A test is decided (`decided[code](T, B)`, js-dataflow.rofl) only by what is written in sight: a literal, a name written once, a
 comparison of them, a place of an object or a list (`{ on: false }.on`, `[1, 0][1]`, `xs.length`) that nobody writes, renames or hands on,
-what a function called where it is written returns. A parameter, a field of an instance and a name written again decide nothing.
+what a function called where it is written returns, and a parameter all calls hand one way: a flag nobody passes, `trace(x, false)`
+everywhere, an option no caller names (`{ loud }`, `o.loud`), `mode === 'c'` where the calls say 'a' and 'b'. All calls are known only of a
+function or class whose name is called and nothing else in its file, never exported, stored or handed on. A field of an instance and a name written again decide nothing.
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:

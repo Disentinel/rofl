@@ -49,7 +49,7 @@ Reads:
 - from js-named-calls, in the walk: [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
 - from js-structure, in the main: [key_word](js-structure.rofl.md#key_word)
-- from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [store_sym](js-surface.rofl.md#store_sym)
+- from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [module_value](js-surface.rofl.md#module_value), [param_assigned](js-surface.rofl.md#param_assigned), [ret_node_any](js-surface.rofl.md#ret_node_any), [store_sym](js-surface.rofl.md#store_sym)
 - from js-text, in the walk: [setter](js-text.rofl.md#setter)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
@@ -66,6 +66,7 @@ Reads:
   - <a id="host_passes"></a>`host_passes`
   - <a id="host_puts"></a>`host_puts`
   - <a id="host_returns"></a>`host_returns`
+  - <a id="lib_instance_member"></a>`lib_instance_member`
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
@@ -3290,6 +3291,24 @@ Declared as facts:
 
 `fold_kind` includes `int`, `string`.
 
+Declared as facts:
+
+- <a id="same_op"></a>`same_op` — rows in this file
+- <a id="fold_kind"></a>`fold_kind` — rows in this file
+
+> `===` between two kinds of value is false whatever they are
+
+`fold`(E, B) if all of:
+  - [`fold_two`](#fold_two)(E, Op, V, W);
+  - [`strict_as`](#strict_as)(Op, `false`, B);
+  - T is type_of(V);
+  - U is type_of(W);
+  - T differs from U;
+  - [`strict_kind`](#strict_kind)(T);
+  - [`strict_kind`](#strict_kind)(U).
+
+`strict_kind` includes `int`, `string`, `atom`.
+
 `decided`(E, N) either:
 
 1. if [`fold`](#fold)(E, V), [`falsy_value`](#falsy_value)(V), and N is `false`;
@@ -3306,9 +3325,375 @@ Declared as facts:
 
 Declared as facts:
 
-- <a id="same_op"></a>`same_op` — rows in this file
-- <a id="fold_kind"></a>`fold_kind` — rows in this file
+- <a id="strict_kind"></a>`strict_kind` — rows in this file
 - <a id="always_true"></a>`always_true` — rows in this file
+
+> WHAT EVERY CALLER HANDS. A parameter of a function whose every call is written in sight is what those calls hand it: a test
+> that reads it is decided when all of them decide it one way (`trace(x, false)`, a flag nobody ever passes). A function is
+> in sight when its name is only called, never handed on, exported or stored; an element of `[..].map(..)` handed to the
+> callback that stands in it is one more caller. A call handing the parameter itself on (`walk(n, deep)` in walk) brings
+> nothing new
+
+<a id="callers_seen"></a>`callers_seen`(F) either:
+
+1. if all of:
+   - [`fn_by_name`](#fn_by_name)(F);
+   - [`fn_call`](#fn_call)(F, something);
+   - unless [`lent_fn`](#lent_fn)(F);
+2. if all of:
+   - [`called_there`](#called_there)(W, F);
+   - [`called_by`](#called_by)(W, C);
+   - unless [`spread_args`](#spread_args)(C, something, something);
+   - unless [`fn_by_name`](#fn_by_name)(F);
+   - unless [`mention`](#mention)(F, something);
+3. if [`each_call`](#each_call)(something, something, F).
+
+> ...and a class whose name is only made (`new Wire(false)`) or tested, for its constructor
+
+`callers_seen`(F) if all of:
+  - [`ctor_for`](#ctor_for)(K, F);
+  - [`class_said`](#class_said)(K, E);
+  - [`new_by_name`](#new_by_name)(E, something);
+  - unless [`lent_class`](#lent_class)(K).
+
+<a id="ctor_for"></a>`ctor_for`(K, F) if all of:
+  - F [is a constructor](js-callgraph.rofl.md#ctor_method);
+  - [`has`](js-jsx.rofl.md#has)(K, F) in the value;
+  - [`decl`](#decl)(K, `class`).
+
+<a id="class_said"></a>`class_said`(K, E) if all of:
+  - [`ctor_for`](#ctor_for)(K, something);
+  - E [sees the declaration](#sees_decl) K;
+  - [`target`](#target)(K, I);
+  - E differs from I.
+
+<a id="new_by_name"></a>`new_by_name`(E, C) if [`callee`](js-jsx.rofl.md#callee)(C, E) in the value and [`construct`](#construct)(C).
+
+<a id="lent_class"></a>`lent_class`(K) either:
+
+1. if all of:
+   - [`class_said`](#class_said)(K, E);
+   - unless [`new_by_name`](#new_by_name)(E, something);
+   - unless [`tests_class`](#tests_class)(E);
+2. if all of:
+   - [`class_said`](#class_said)(K, E);
+   - [`new_by_name`](#new_by_name)(E, C);
+   - [`spread_args`](#spread_args)(C, something, something);
+3. if [`ctor_for`](#ctor_for)(K, something), unless [`hoisted`](#hoisted)(K, something);
+4. if all of:
+   - [`ctor_for`](#ctor_for)(K, something);
+   - [`target`](#target)(K, I);
+   - [`has`](js-jsx.rofl.md#has)(something, I) in the value;
+5. if [`ctor_for`](#ctor_for)(K, something) and [the default declaration](js-modules.rofl.md#default_declaration) of some node is K;
+6. if all of:
+   - [`ctor_for`](#ctor_for)(K, something);
+   - [`at`](#at)(K, File, something);
+   - [`remakes`](#remakes)(File);
+7. if all of:
+   - [`ctor_for`](#ctor_for)(K, something);
+   - K [is declared at the top](#decl_at_top);
+   - K [declares the name](#named_decl) Name in File;
+   - [`open_name`](#open_name)(Name, G);
+   - G differs from File.
+
+<a id="tests_class"></a>`tests_class`(E) if [`bin_op`](#bin_op)(something, "instanceof", something, E).
+
+> `new this(..)`, `new x.constructor(..)`: a class made by no name of its own
+
+<a id="remakes"></a>`remakes`(File) either:
+
+1. if all of:
+   - [`construct`](#construct)(C);
+   - [`callee`](js-jsx.rofl.md#callee)(C, X) in the value;
+   - [`this`](#this)(X);
+   - [`at`](#at)(C, File, something);
+2. if [`member`](#member)(M, something, "constructor") and [`at`](#at)(M, File, something).
+
+<a id="fn_by_name"></a>`fn_by_name`(F) either:
+
+1. if F is a [function](js-callgraph.rofl.md#fn_node) and [`hoisted`](#hoisted)(F, something);
+2. if some declarator [binds](#binder) some name to F in some file and F is a [function](js-callgraph.rofl.md#fn_node).
+
+<a id="lent_fn"></a>`lent_fn`(F) either:
+
+1. if [`mention`](#mention)(F, E), unless [`called_by`](#called_by)(E, something);
+2. if all of:
+   - [`mention`](#mention)(F, E);
+   - [`called_by`](#called_by)(E, C);
+   - [`spread_args`](#spread_args)(C, something, something);
+3. if [`fn_given_out`](#fn_given_out)(F);
+4. if all of:
+   - D [binds](#binder) some name to F in some file;
+   - [`assign`](#assign)(D, I, F);
+   - [`has`](js-jsx.rofl.md#has)(something, I) in the value;
+5. if D [binds](#binder) some name to F in some file and [`named_elsewhere`](#named_elsewhere)(D);
+6. if all of:
+   - F [is declared at the top](#decl_at_top);
+   - F [declares the name](#named_decl) Name in File;
+   - [`open_name`](#open_name)(Name, G);
+   - G differs from File.
+
+<a id="called_by"></a>`called_by`(E, C) if [`callee`](js-jsx.rofl.md#callee)(C, E) in the value and an invocation C [is a call](#call_like).
+
+<a id="fn_call"></a>`fn_call`(F, C) either:
+
+1. if [`mention`](#mention)(F, E) and [`called_by`](#called_by)(E, C);
+2. if [`called_there`](#called_there)(W, F) and [`called_by`](#called_by)(W, C);
+3. if all of:
+   - [`ctor_for`](#ctor_for)(K, F);
+   - [`class_said`](#class_said)(K, E);
+   - [`new_by_name`](#new_by_name)(E, C).
+
+<a id="each_call"></a>`each_call`(C, O, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
+  - [`callee`](js-jsx.rofl.md#callee)(C, M) in the value;
+  - [`member`](#member)(M, O, How);
+  - [`each_way`](#each_way)(How);
+  - an invocation C [is given](js-structure.rofl.md#argument_at) at 0 F;
+  - [`array`](#array)(O);
+  - unless [`spread_elems`](#spread_elems)(O, something, something);
+  - unless [`param`](js-named-calls.rofl.md#param)(F, 2, something) in the value;
+  - unless [`mention`](#mention)(F, something).
+
+`each_way` includes "map", "forEach", "filter", "some", "every", "find", "flatMap".
+
+Declared as facts:
+
+- <a id="each_way"></a>`each_way` — rows in this file
+
+> `slot_of(P, F, I, Name)`: P is the parameter at I, a name or a pattern. `arg_here(P, G, X)`: the giver G hands X there;
+> `arg_none(P, G)`: it hands nothing
+
+<a id="slot_of"></a>`slot_of`(P, F, I) either:
+
+1. if all of:
+   - [`callers_seen`](#callers_seen)(F);
+   - [`param_node`](#param_node)(F, I, Name, P);
+   - unless [`slot_put`](#slot_put)(F, Name);
+   - unless [`arguments_written`](#arguments_written)(F);
+2. if all of:
+   - [`callers_seen`](#callers_seen)(F);
+   - [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value;
+   - [`pattern_prop`](#pattern_prop)(P, something, something);
+   - unless [`arguments_written`](#arguments_written)(F).
+
+<a id="slot_put"></a>`slot_put`(F, Name) either:
+
+1. if [`param_assigned`](js-surface.rofl.md#param_assigned)(F, Name);
+2. if F [uses](#param_use) Name at a node U and [`open_write`](js-structure.rofl.md#open_write)(something, U);
+3. if all of:
+   - F [uses](#param_use) Name at a node U;
+   - [`taken_apart`](#taken_apart)(U);
+   - unless [`param_local`](#param_local)(F, Name, U).
+
+<a id="arg_at_call"></a>`arg_at_call`(P, C, I) if all of:
+  - [`slot_of`](#slot_of)(P, F, I);
+  - [`fn_call`](#fn_call)(F, C);
+  - unless [`slot_self`](#slot_self)(P, C).
+
+<a id="slot_self"></a>`slot_self`(P, C) if all of:
+  - [`slot_of`](#slot_of)(P, F, I);
+  - [`param_node`](#param_node)(F, I, Name, P);
+  - [`fn_call`](#fn_call)(F, C);
+  - an invocation C [is given](js-structure.rofl.md#argument_at) at an index I a node X;
+  - F [uses](#param_use) Name at X.
+
+<a id="arg_here"></a>`arg_here`(P, C, X) either:
+
+1. if [`arg_at_call`](#arg_at_call)(P, C, I) and an invocation C [is given](js-structure.rofl.md#argument_at) at an index I a node X;
+2. if all of:
+   - [`slot_of`](#slot_of)(P, F, 0);
+   - [`each_call`](#each_call)(something, O, F);
+   - [`nth`](#nth)(O, something, C);
+   - X is C.
+
+<a id="arg_none"></a>`arg_none`(P, C) if [`arg_at_call`](#arg_at_call)(P, C, I), unless an invocation C [is given](js-structure.rofl.md#argument_at) at an index I some node.
+
+<a id="slot_giver"></a>`slot_giver`(P, G) either:
+
+1. if [`arg_here`](#arg_here)(P, G, something);
+2. if [`arg_none`](#arg_none)(P, G).
+
+<a id="slot_givers"></a>`slot_givers`(P, N) if [`slot_giver`](#slot_giver)(P, something) and N is the number of G such that ([`slot_giver`](#slot_giver)(P, G)).
+
+> a read of the parameter, of a name its pattern takes out of it, or of a place of it when nothing else is done with it
+
+<a id="reads_slot"></a>`reads_slot`(E, P, N) either:
+
+1. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - F [uses](#param_use) Name at a node E;
+   - [`param_node`](#param_node)(F, something, Name, P);
+   - E differs from P;
+   - [`slot_of`](#slot_of)(P, F, something);
+   - N is P;
+2. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - F [uses](#param_use) Name at a node E;
+   - [`slot_at`](#slot_at)(P, N, something);
+   - [`param_local`](#param_local)(F, Name, P);
+   - E differs from P;
+   - unless [`slot_put`](#slot_put)(F, Name);
+3. if all of:
+   - [`sight_asks`](#sight_asks)(E, O, something);
+   - [`reads_slot`](#reads_slot)(O, N, N);
+   - P is E;
+   - unless [`slot_lent`](#slot_lent)(N).
+
+<a id="slot_at"></a>`slot_at`(T, R, K) if [`slot_of`](#slot_of)(R, something, something) and [`pattern_prop`](#pattern_prop)(R, K, T).
+
+<a id="slot_asks"></a>`slot_asks`(T, R, K) either:
+
+1. if [`reads_slot`](#reads_slot)(something, T, R) and [`slot_at`](#slot_at)(T, R, K);
+2. if [`reads_slot`](#reads_slot)(T, T, R) and [`sight_asks`](#sight_asks)(T, something, K).
+
+<a id="slot_lent"></a>`slot_lent`(P) if all of:
+  - [`slot_of`](#slot_of)(P, F, something);
+  - [`param_node`](#param_node)(F, something, Name, P);
+  - F [uses](#param_use) Name at a node U;
+  - U differs from P;
+  - unless [`only_read`](#only_read)(U).
+
+<a id="only_read"></a>`only_read`(U) if [`place_of`](#place_of)(M, U), unless [`place_put`](#place_put)(M).
+
+> what each giver leaves there; `undefined` left is nothing left, and the default stands in
+
+<a id="slot_else"></a>`slot_else`(S, X) either:
+
+1. if all of:
+   - [`slot_of`](#slot_of)(S, F, I);
+   - [`param_wrap`](#param_wrap)(F, I, W, S);
+   - [`assign`](#assign)(W, S, X);
+2. if all of:
+   - [`slot_at`](#slot_at)(S, R, something);
+   - [`assign`](#assign)(something, S, X);
+   - [`parent`](#parent)(W, S);
+   - [`assign`](#assign)(W, S, X).
+
+<a id="slot_src"></a>`slot_src`(P, G, X) either:
+
+1. if [`reads_slot`](#reads_slot)(something, something, P) and [`arg_here`](#arg_here)(P, G, X);
+2. if [`slot_node`](#slot_node)(P, G, N, K) and [`sight_part`](#sight_part)(N, K, X).
+
+<a id="slot_node"></a>`slot_node`(S, G, N, K) either:
+
+1. if all of:
+   - [`slot_asks`](#slot_asks)(S, P, K);
+   - [`slot_src`](#slot_src)(P, G, X);
+   - [`sight_node`](#sight_node)(X, N, `here`);
+2. if all of:
+   - [`slot_asks`](#slot_asks)(S, P, K);
+   - [`slot_back`](#slot_back)(P, G, X);
+   - [`sight_node`](#sight_node)(X, N, `here`).
+
+<a id="slot_void"></a>`slot_void`(P, G) either:
+
+1. if [`reads_slot`](#reads_slot)(something, something, P) and [`arg_none`](#arg_none)(P, G);
+2. if all of:
+   - [`slot_node`](#slot_node)(P, G, N, K);
+   - [`object`](#object)(N);
+   - `string` is type_of(K);
+   - K differs from "constructor";
+   - K differs from "__proto__";
+   - unless [`keys_open`](#keys_open)(N);
+   - unless [`sight_key`](#sight_key)(N, K, something);
+   - unless [`sight_key`](#sight_key)(N, "__proto__", something);
+   - unless [`lib_instance_member`](#lib_instance_member)("Object", K);
+3. if [`slot_src`](#slot_src)(P, G, X) and [`fold`](#fold)(X, `undefined`).
+
+<a id="slot_back"></a>`slot_back`(S, G, X) if [`slot_void`](#slot_void)(S, G) and [`slot_else`](#slot_else)(S, X).
+
+`fold_ask`(X) either:
+
+1. if [`slot_src`](#slot_src)(something, something, X);
+2. if [`slot_back`](#slot_back)(something, something, X).
+
+<a id="slot_way"></a>`slot_way`(S, G, N) either:
+
+1. if [`slot_src`](#slot_src)(S, G, X), [`decided`](#decided)(X, `true`), and N is `true`;
+2. if all of:
+   - [`slot_src`](#slot_src)(S, G, X);
+   - [`decided`](#decided)(X, `false`);
+   - N is `false`;
+   - unless [`slot_else`](#slot_else)(S, something);
+3. if [`slot_back`](#slot_back)(S, G, X) and [`decided`](#decided)(X, N);
+4. if [`slot_lit`](#slot_lit)(S, G, V), [`falsy_value`](#falsy_value)(V), and N is `false`.
+
+<a id="slot_lit"></a>`slot_lit`(S, G, V) either:
+
+1. if [`slot_src`](#slot_src)(S, G, X), [`fold`](#fold)(X, V), and V differs from `undefined`;
+2. if [`slot_back`](#slot_back)(S, G, X) and [`fold`](#fold)(X, V);
+3. if all of:
+   - [`slot_void`](#slot_void)(S, G);
+   - V is `undefined`;
+   - unless [`slot_else`](#slot_else)(S, something).
+
+`decided`(E, B) if all of:
+  - [`reads_slot`](#reads_slot)(E, S, P);
+  - [`slot_givers`](#slot_givers)(P, N);
+  - [`slot_way`](#slot_way)(S, something, B);
+  - at least N of G such that ([`slot_way`](#slot_way)(S, G, B)).
+
+`fold`(E, V) if all of:
+  - [`reads_slot`](#reads_slot)(E, S, P);
+  - [`slot_givers`](#slot_givers)(P, N);
+  - [`slot_lit`](#slot_lit)(S, something, V);
+  - at least N of G such that ([`slot_lit`](#slot_lit)(S, G, V)).
+
+> `mode === 'c'` where the calls hand 'a' and 'b': no one value, and one answer
+
+<a id="slot_test"></a>`slot_test`(E, P, G, V, W) either:
+
+1. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`bin_op`](#bin_op)(E, something, L, R);
+   - [`reads_slot`](#reads_slot)(L, S, P);
+   - [`slot_lit`](#slot_lit)(S, G, V);
+   - [`fold`](#fold)(R, W);
+2. if all of:
+   - [`fold_ask`](#fold_ask)(E);
+   - [`bin_op`](#bin_op)(E, something, L, R);
+   - [`reads_slot`](#reads_slot)(R, S, P);
+   - [`slot_lit`](#slot_lit)(S, G, V);
+   - [`fold`](#fold)(L, W).
+
+<a id="slot_says"></a>`slot_says`(E, P, G, N) either:
+
+1. if [`slot_test`](#slot_test)(E, P, G, V, V) and N is `true`;
+2. if all of:
+   - [`slot_test`](#slot_test)(E, P, G, V, W);
+   - V differs from W;
+   - T is type_of(V);
+   - T is type_of(W);
+   - [`strict_kind`](#strict_kind)(T);
+   - N is `false`;
+3. if all of:
+   - [`slot_test`](#slot_test)(E, P, G, V, W);
+   - T is type_of(V);
+   - U is type_of(W);
+   - T differs from U;
+   - [`strict_kind`](#strict_kind)(T);
+   - [`strict_kind`](#strict_kind)(U);
+   - N is `false`.
+
+`fold`(E, B) if all of:
+  - [`slot_says`](#slot_says)(E, P, something, C);
+  - [`bin_op`](#bin_op)(E, Op, something, something);
+  - [`strict_as`](#strict_as)(Op, C, B);
+  - [`slot_givers`](#slot_givers)(P, N);
+  - at least N of G such that ([`slot_says`](#slot_says)(E, P, G, C)).
+
+`strict_as` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| "===" | `true` | `true` |
+| "===" | `false` | `false` |
+| "!==" | `true` | `false` |
+| "!==" | `false` | `true` |
+
+Declared as facts:
+
+- <a id="strict_as"></a>`strict_as` — rows in this file
 
 > WHAT STANDS AFTER A STEP THAT ALWAYS LEAVES never runs; a function declared there is there from the start
 
@@ -3356,11 +3741,15 @@ Declared as facts:
 <a id="live_mention"></a>`live_mention`(F) either:
 
 1. if [`mention`](#mention)(F, E), unless [`dead_in`](#dead_in)(something, E);
-2. if all of:
+2. if [`fn_given_out`](#fn_given_out)(F).
+
+<a id="fn_given_out"></a>`fn_given_out`(F) either:
+
+1. if all of:
    - F is a [function](js-callgraph.rofl.md#fn_node);
    - [`target`](#target)(F, I);
    - [`has`](js-jsx.rofl.md#has)(something, I) in the value;
-3. if F is a [function](js-callgraph.rofl.md#fn_node) and [the default declaration](js-modules.rofl.md#default_declaration) of some node is F.
+2. if F is a [function](js-callgraph.rofl.md#fn_node) and [the default declaration](js-modules.rofl.md#default_declaration) of some node is F.
 
 <a id="dead_fn"></a>`dead_fn`(F) if [`mention`](#mention)(F, something), unless [`live_mention`](#live_mention)(F).
 
