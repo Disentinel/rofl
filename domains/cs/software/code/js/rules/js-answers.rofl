@@ -81,6 +81,7 @@ open_call[effect](A, G) :- waits_pool[walk](A, P), pooled[walk](G, P).
 open_at[effect](C, G) :- open_call[walk](C), answer[walk](C, G).
 open_at[effect](C, G) :- open_call[walk](C), runs_kept[walk](C, G).
 open_at[effect](A, G) :- open_wait[walk](A), awaited[walk](A, G).
+open_at[effect](A, G) :- lent_wait[walk](A, G).
 -- what C may do for all it may run, once: not each of the hundreds a queue may hold, for each effect
 open_does[effect](C, E) :- open_at[effect](C, G), effect_of[effect](G, E).
 open_does[effect](A, E) :- waits_pool[walk](A, P), pool_does[effect](P, E).

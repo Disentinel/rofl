@@ -18793,3 +18793,9 @@ addressed_by(f_js_tests_multiply_what_is_shared, "domains/cs/software/code/js/ru
 addressed_by(f_js_tests_multiply_what_is_shared, "scripts/js_tests_grow.ts").
 addressed_by(f_js_tests_multiply_what_is_shared, "domains/cs/software/code/js/rules/js-walk-objects.rofl").
 addressed_by(f_js_tests_multiply_what_is_shared, "domains/cs/software/code/js/rules/js-effects.rofl").
+
+finding(f_js_a_promise_of_any_handler_is_no_ones, bug).
+recorded(f_js_a_promise_of_any_handler_is_no_ones, "2026-12-29").
+finding_note(f_js_a_promise_of_any_handler_is_no_ones, "WHO WAITS FOR A PROMISE DOES WHAT MADE IT, UNLESS ANY OF SEVERAL MAY HAVE. `await app.request(url)` was said to sleep because one handler of one test, in another file, answers `new Promise(r => setTimeout(r))`: 1035 false effects in hono by one function of compose.test.ts, two thirds of all it named that no run saw. The handlers were already open at the call that runs them; the promise carried the name past it. Where the function that made the promise is one of the answers of an open call, the wait is open too (`lent_wait`, js-walk-effects.rofl). The effects such a test does have come by what it put into its own app: now also what a middleware put there was made with, `app.use(csrf({ origin: check }))`, and an app handed to a helper. Six effects of the 5301 found stood on that false way and are said as one of several: `fetch`, `request`, `#dispatch` of hono itself, a helper and a test. LESSON: the count of effects no run saw was read only for what a change ADDS; read for what is there already, the largest class fell to one cause, found by `rofl why` on three rows of the largest group.").
+addressed_by(f_js_a_promise_of_any_handler_is_no_ones, "domains/cs/software/code/js/rules/js-walk-effects.rofl").
+addressed_by(f_js_a_promise_of_any_handler_is_no_ones, "domains/cs/software/code/js/record/check.rofl").

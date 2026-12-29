@@ -31,6 +31,11 @@ global_unattributed[audit](E, Name) :- free_global[code](E, Name, _),
 -- `selects[flow]` has answered the key; `Math["max"]` is `Math.max`.
 es_static[code](N, Name, Key, Rel) :- es_global[code](O, Name, _, _),
                                       member_key[flow](N, O, Key), lib_static(Name, Key, Rel).
+-- `const { assign } = Object`: the name taken out is the member, and so is every read of it
+es_static[code](T, Name, Key, Rel) :- pat_from[flow](P, O), es_global[code](O, Name, _, _),
+                                      member_key[flow](T, P, Key), lib_static(Name, Key, Rel).
+es_static[code](E, Name, Key, Rel) :- pat_from[flow](P, O), es_global[code](O, Name, _, _), pat_local[code](D, Local, T, File),
+                                      member_key[flow](T, P, Key), lib_static(Name, Key, Rel), binder_read[code](D, Local, File, E).
 
 -- a member off a KNOWN global that TypeScript does not carry: a newer
 -- edition, a HOST extension (`Error.captureStackTrace` is V8's) or a typo;

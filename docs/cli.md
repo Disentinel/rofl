@@ -2674,6 +2674,8 @@ the model's miss: the row is a lower bound. Each of its pairs is `call_outside` 
 Beside the row of effects stands `effect_elsewhere`, neither found nor missed: the function runs what somebody handed it, and
 the model says the effect of the one who handed it over, by name. Of the missed, `effect_unsure` counts those where the model names every
 call on the way and nobody has the effect by it: it says "one of several" there, and that is still a miss.
+`effect_silent` counts those where it says nothing at all of it: neither that, nor, at the function or below, an unknown call that
+led to the effect in the run. The rest of the missed name that call (`unknown_below[effect](F, C)`).
 
 Name the code that calls the library, its tests or examples, in `--src` too: the library alone hides what goes wrong
 between two programs (yargs 99 % alone, 16 % together, before an import of the built folder was read as its source).

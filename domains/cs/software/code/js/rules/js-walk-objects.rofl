@@ -90,6 +90,9 @@ of_scope[walk](T) :- in_class[walk](T, _).
 in_class[walk](T, CD) :- this_of[walk](T, M), field[walk](CD, _, M).
 in_class[walk](T, CD) :- this_of[walk](T, M), private_method[code](M), private_member[code](CD, _, M).
 in_class[walk](T, CD) :- tcls[walk](T, CD).
+-- (`build.call(this, b)`, where `function build(b) { this.sequence.push(..) }` stands beside the class: `this` there is of the class too)
+in_class[walk](T, CD) :- this_of[walk](T, F), lent_this[walk](F, A), in_class[walk](A, CD).
+lent_this[walk](F, A) :- invokes[walk](C, N, _), arg_at[flow](C, 0, A), this_of[walk](A, _), node_of[flow](N, F), fn_node[code](F).
 own_mem[walk](CD, N, K) :- mem[walk](N, T, K), in_class[walk](T, CD).
 own_key[walk](CD, N, K) :- own_mem[walk](CD, N, K).
 own_key[walk](CD, E, K) :- el_mem[walk](E, T, K), in_class[walk](T, CD).
@@ -161,6 +164,8 @@ loose_t[walk](M, T) :- given[walk](M, T).
 given[walk](M, T) :- gives[walk](_, M, T).
 of[walk](O, ret(M), J) :- gives[walk](O, M, J).
 of[walk](any(CD), ret(F), rs(C)) :- runs_on[walk](any(CD), C, F), result[walk](C, _), returns_own[walk](F).
+-- (`this.#pick(url)`: a private method is met by no key, and what it gives back of its object is asked the same)
+of[walk](any(CD), ret(M), rs(C)) :- called_private[walk](C, M, _), private_member[code](CD, _, M), result[walk](C, _), returns_own[walk](M).
 -- the object is found from the result: what is done with `x.k()` is done to x, at k, to what it gives back
 hangs[walk](C, R, call(K)) :- returns_own[walk](F), runs[walk](C, F), callee[walk](C, N), mem[walk](N, R, K), not from_keeper[walk](C, _, _, _), not class_by_call[walk](C), not named_call[walk](C, F, _).
 hangs[walk](N, R, read(K)) :- returns_own[walk](F), runs[walk](N, F), reads[walk](N), mem[walk](N, R, K).
