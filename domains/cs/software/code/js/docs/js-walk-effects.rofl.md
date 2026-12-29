@@ -18,6 +18,7 @@ Reads:
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [handed_fn](js-callgraph.rofl.md#handed_fn), [literal_part](js-callgraph.rofl.md#literal_part)
+- from js-controlflow, in the code: [after_abrupt](js-controlflow.rofl.md#after_abrupt), [after_exit](js-controlflow.rofl.md#after_exit), [guard_arm](js-controlflow.rofl.md#guard_arm)
 - from js-dataflow, in the code: [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_in](js-dataflow.rofl.md#pat_in)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
 - from js-guards, in the gate: [may](js-guards.rofl.md#may)
@@ -47,10 +48,12 @@ Reads:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
+  - <a id="inside"></a>`inside`
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
   - <a id="executes_if"></a>`executes_if`
+  - <a id="generator"></a>`generator`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="mark"></a>`mark`
@@ -153,19 +156,45 @@ A key K is asked for either:
 <a id="whose_answer"></a>`whose_answer`(C, H) either:
 
 1. if all of:
-   - [`answer`](#answer)(C, G);
+   - [`answer_else`](#answer_else)(C, G);
    - [`on_a_member`](#on_a_member)(C);
    - [`class_says`](#class_says)(H, G);
 2. if all of:
-   - [`answer`](#answer)(C, G);
+   - [`answer_else`](#answer_else)(C, G);
    - [`on_a_member`](#on_a_member)(C);
    - [`wraps_it`](#wraps_it)(G, M);
    - [`class_says`](#class_says)(H, M);
 3. if all of:
-   - [`answer`](#answer)(C, H);
+   - [`answer_else`](#answer_else)(C, H);
    - unless [`class_says`](#class_says)(something, H);
    - unless [`wraps_it`](#wraps_it)(H, something);
-4. if [`answer`](#answer)(C, H), unless [`on_a_member`](#on_a_member)(C).
+4. if [`answer_else`](#answer_else)(C, H), unless [`on_a_member`](#on_a_member)(C).
+
+> `app.use = function (f) { boot.use(f); return this; }`: a call a function makes whatever happens does not run that function, or it
+> would never end; on a chain of such the last of them runs another
+
+<a id="answer_else"></a>`answer_else`(C, G) if [`answer`](#answer)(C, G), unless [`always_calls`](#always_calls)(G, C).
+
+<a id="always_calls"></a>`always_calls`(G, C) if [`calls_self`](#calls_self)(G, C), unless [`maybe_calls`](#maybe_calls)(G, C).
+
+<a id="calls_self"></a>`calls_self`(G, C) if [`answer`](#answer)(C, G) and [`x_fn`](js-text.rofl.md#x_fn)(C, G).
+
+<a id="maybe_calls"></a>`maybe_calls`(G, C) either:
+
+1. if [`calls_self`](#calls_self)(G, C) and [`turns_at`](#turns_at)(C);
+2. if all of:
+   - [`calls_self`](#calls_self)(G, C);
+   - [`inside`](#inside)(X, C);
+   - [`turns_at`](#turns_at)(X);
+   - [`inside`](#inside)(G, X);
+3. if [`calls_self`](#calls_self)(G, C) and [`generator`](#generator)(G).
+
+<a id="turns_at"></a>`turns_at`(X) either:
+
+1. if a node X [is conditional on](js-controlflow.rofl.md#guard_arm) some node;
+2. if [`executes_if`](#executes_if)(X, something, `defined`);
+3. if [`after_exit`](js-controlflow.rofl.md#after_exit)(X);
+4. if a node X [follows an abrupt completion](js-controlflow.rofl.md#after_abrupt).
 
 <a id="on_a_member"></a>`on_a_member`(C) if all of:
   - [`loaned_call`](#loaned_call)(C);

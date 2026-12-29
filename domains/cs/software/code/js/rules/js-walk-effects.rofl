@@ -31,10 +31,22 @@ does_too[walk](CD, M, CD) :- ctor[walk](CD, M).
 -- several the call is open. What each of them does is not what the function does (`open_call[effect]` names them).
 -- (a class that says one name twice, a method and `this.flush = async () => {}` in it, is one answer: its objects choose among their own)
 open_call[walk](C)  :- loaned_call[walk](C), not own_choice[walk](C), N is count(H : whose_answer[walk](C, H)), N > 1.
-whose_answer[walk](C, H)  :- answer[walk](C, G), on_a_member[walk](C), class_says[walk](H, G).
-whose_answer[walk](C, H)  :- answer[walk](C, G), on_a_member[walk](C), wraps_it[walk](G, M), class_says[walk](H, M).
-whose_answer[walk](C, G)  :- answer[walk](C, G), not class_says[walk](_, G), not wraps_it[walk](G, _).
-whose_answer[walk](C, G)  :- answer[walk](C, G), not on_a_member[walk](C).
+whose_answer[walk](C, H)  :- answer_else[walk](C, G), on_a_member[walk](C), class_says[walk](H, G).
+whose_answer[walk](C, H)  :- answer_else[walk](C, G), on_a_member[walk](C), wraps_it[walk](G, M), class_says[walk](H, M).
+whose_answer[walk](C, G)  :- answer_else[walk](C, G), not class_says[walk](_, G), not wraps_it[walk](G, _).
+whose_answer[walk](C, G)  :- answer_else[walk](C, G), not on_a_member[walk](C).
+-- `app.use = function (f) { boot.use(f); return this; }`: a call a function makes whatever happens does not run that function, or it
+-- would never end; on a chain of such the last of them runs another
+answer_else[walk](C, G)  :- answer[walk](C, G), not always_calls[walk](G, C).
+always_calls[walk](G, C) :- calls_self[walk](G, C), not maybe_calls[walk](G, C).
+calls_self[walk](G, C)   :- answer[walk](C, G), x_fn[walk](C, G).
+maybe_calls[walk](G, C)  :- calls_self[walk](G, C), turns_at[walk](C).
+maybe_calls[walk](G, C)  :- calls_self[walk](G, C), inside[tree](A, C), turns_at[walk](A), inside[tree](G, A).
+maybe_calls[walk](G, C)  :- calls_self[walk](G, C), generator[value](G).
+turns_at[walk](A)        :- guard_arm[code](_, A).
+turns_at[walk](A)        :- executes_if[value](A, _, defined).
+turns_at[walk](A)        :- after_exit[code](A).
+turns_at[walk](A)        :- after_abrupt[code](A).
 on_a_member[walk](C)     :- loaned_call[walk](C), callee[walk](C, N), a_mem[walk](N).
 class_says[walk](CD, G)  :- field[walk](CD, _, G), is_fn[walk](G).
 class_says[walk](CD, G)  :- kept[walk](CD, _, G), of_class[walk](CD, G).
