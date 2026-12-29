@@ -424,6 +424,9 @@ pub struct Program {
     /// The relations answered at the call, by name: a view, an answer on demand. Their rows are those the world asked,
     /// not all that hold.
     pub called: std::collections::HashSet<String>,
+    /// What the asks of the world's own files left out (`Eval::left_out`): a question about it is refused, and so is
+    /// one that says no book of a relation a book of which is here.
+    pub left_out: std::collections::HashSet<String>,
     /// Those answered on demand whose rules read only what the world holds whole: under a cone, what it was asked for.
     pub unfolds: std::collections::HashSet<String>,
     /// The views a fact given of them turns into rows, or back (`Eval::view_turns`): such a fact changes the rules.

@@ -83,8 +83,8 @@ pub fn often(asked: &[String], files: &[String]) -> Vec<String> {
         beside(&q, files).into_iter().map(|u| u.q).chain(crate::mentions::beside(&q, files)).chain([q]).collect::<Vec<_>>()
     };
     let said = facts("asked_often[fixpointplan](", files).filter_map(|(_, a)| if let [r, b] = &a[..] { Some((r.clone(), b.clone())) } else { None });
-    let rels: Vec<String> = said.flat_map(beside).filter_map(|q| q.split(['[', '(']).next().map(String::from)).collect();
-    if rels.iter().any(|r| asked.contains(r)) { rels } else { Vec::new() }
+    let rels: Vec<String> = said.flat_map(beside).filter_map(|q| q.split('(').next().map(String::from)).collect();
+    if rels.iter().any(|r| asked.iter().any(|a| a == r || r.split('[').next() == Some(a))) { rels } else { Vec::new() }
 }
 
 /// The rows of `a`, the answer to `u`, under the answer they make short: nothing where there are none.

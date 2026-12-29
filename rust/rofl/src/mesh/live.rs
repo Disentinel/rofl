@@ -462,6 +462,10 @@ impl Live {
     /// Requests on stdin, or with `socket` on a Unix socket, one connection after another, until none comes for
     /// `idle` seconds; an edit the world cannot take ends it, since it no longer follows its files.
     pub fn serve(mut self, socket: Option<&str>, idle: u64) {
+        // (`--door` was for the raise: an edit that has a file refused is answered so, and asked no more)
+        for flag in [&world::DOOR, &world::REFUSED] {
+            flag.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
         let mut temps: Vec<std::path::PathBuf> = Vec::new();
         match socket {
             None => {
@@ -659,6 +663,10 @@ impl Live {
                     Ok(w) => w,
                     Err(e) => return serde_json::json!({ "ok": false, "error": e.to_string() }),
                 };
+                // (what is left without a file refused is another world)
+                if world::REFUSED.swap(false, std::sync::atomic::Ordering::Relaxed) {
+                    return serde_json::json!({ "ok": false, "error": "the edit has a file refused" });
+                }
                 if !after.rules.iter().map(|r| &r.text).eq(self.rules.iter()) {
                     return serde_json::json!({ "ok": false, "error": "the edit changes the rules: not by delta" });
                 }
@@ -1004,6 +1012,13 @@ impl Live {
     /// A question of one literal, answered from the rows of its relation as `rofl ask` answers it.
     fn ask(&mut self, q: &str) -> serde_json::Value {
         let rel = q.split('(').next().unwrap_or("").trim();
+        // (what the world's own asks left out is refused, and the world stays up)
+        let base = rel.split('[').next().unwrap_or(rel);
+        let node = rel.trim_end_matches(']').replace('[', "/");
+        if self.prog.left_out.iter().any(|n| *n == node || n == base || rel == base && n.split('/').next() == Some(base)) {
+            let said = if self.prog.left_out.contains(base) { base } else { rel };
+            return serde_json::json!({ "ok": true, "outside": crate::engine::outside_said(said, base) });
+        }
         let called = self.called(q);
         // (a view's rows are never stored: a run whose question asks it holds them, this world does not)
         if called.is_none() && !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {

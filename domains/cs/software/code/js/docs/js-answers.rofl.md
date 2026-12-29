@@ -519,6 +519,7 @@ In the walk:
 | arg 1 | arg 2 |
 |---|---|
 | `callers` | `code` |
+| `callers_all` | `code` |
 | `callees` | `code` |
 | `uses` | `code` |
 | `defined` | `code` |

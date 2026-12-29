@@ -1191,7 +1191,7 @@ impl Session {
         }
         // an answer is of the settled world, as a `why` is: a tick entered or a fact asserted is evaluated first
         self.settle()?;
-        if let Some(m) = self.eval.outside_cone(rel) {
+        if let Some(m) = self.eval.outside_cone(rel, Term::atom(question.persp), question.args.len()) {
             return Err(m);
         }
         if rel == self.eval.v.derived_by || rel == self.eval.v.asserted_by {
@@ -1314,7 +1314,7 @@ impl Session {
             return None;
         }
         let el = self.one_lit(query).ok()?;
-        if !self.eval.demand.answers_open(el.rel) || self.eval.outside_cone(el.rel).is_some() {
+        if !self.eval.demand.answers_open(el.rel) || self.eval.outside_cone(el.rel, el.persp, el.args.len()).is_some() {
             return None;
         }
         let question = self.question(query).ok()?;
@@ -2258,7 +2258,7 @@ impl Session {
                 }),
                 _ => Err("an explain request names an atom: rel(args...)".to_string()),
             };
-            let lit = lit.and_then(|l| self.eval.outside_cone(l.rel).map_or(Ok(l), Err));
+            let lit = lit.and_then(|l| self.eval.outside_cone(l.rel, l.persp, l.args.len()).map_or(Ok(l), Err));
             // the world mesh evaluated and holds tells it, as `rofl load --explain` does
             if let (Some(h), Ok(_)) = (self.eval.held.clone(), &lit) {
                 let q = self.eval.h.canon(*atom);
@@ -2484,13 +2484,13 @@ impl Session {
 
     /// A question about a relation the cone of `asks` left out is refused, never answered from what the cone holds.
     fn cone_holds(&self, lit: &reflect::Lit) -> Result<(), String> {
-        self.eval.outside_cone(lit.rel).map_or(Ok(()), Err)
+        self.eval.outside_cone(lit.rel, lit.persp, lit.args.len()).map_or(Ok(()), Err)
     }
 
     /// Why a question is refused: its relation is outside the cone of `asks`.
     pub fn outside(&mut self, query: &str) -> Option<String> {
         let lit = self.one_lit(query).ok()?;
-        self.eval.outside_cone(lit.rel)
+        self.eval.outside_cone(lit.rel, lit.persp, lit.args.len())
     }
 
     /// Whether a question's relation is answered on demand: it holds what a call unfolds to, which no row keeps.

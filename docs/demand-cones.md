@@ -10,7 +10,9 @@ never asked). The numbers are from Rust release, 2026-10-05, on the notebooks' o
 relation, backwards through every premise (positive, negated, inside an aggregate) and through the
 relations a subsumptive relation's dominance bodies read; no asks means every rule. Both engines.
 A rule outside the cone is still in the store as data: its reflection is whole. This is a **relation
-cone**: a relation is derived whole or not at all.
+cone**: a relation is derived whole or not at all. **A relation of two books is two relations**, as it is
+to the rounds (`engine/books.rs`): a premise `comes[walk]` brings the rules of `comes[walk]` and none of
+`comes[taint]`, a premise whose book is a variable every book's, and `asks(comes)` asks every book.
 
 Three levels of demand, told apart by what the answer to a question must hold:
 
@@ -65,7 +67,8 @@ and 0.9 GB; a question about calls reads them all and costs the same.
 
 A question about a relation the cone left out, or about one the kernel writes of every rule, is
 refused in both engines with the same words (ask, why, why all, whynot, an explain request), and so
-is an excise under a cone that left rules out (`Eval::outside_cone`).
+is an excise under a cone that left rules out (`Eval::outside_cone`). Where another book of the relation
+is in the cone the refusal says the book: `'comes[taint]' is outside the asked cone`.
 
 Held by `rust/rofl/tests/asks_cone.rs`: every world of `facts/checks.rofl` that does not ask for a
 wall is run without asks and with `asks(R)` for its first and last derived relation; the rows of
