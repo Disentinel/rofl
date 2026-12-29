@@ -17,6 +17,7 @@ Reads:
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [last_arg](js-callgraph.rofl.md#last_arg), [member_call](js-callgraph.rofl.md#member_call), [names_lib](js-callgraph.rofl.md#names_lib)
 - from js-concurrency, in the main: [by_key](js-concurrency.rofl.md#by_key)
+- from js-concurrency, in the race: [guard](js-concurrency.rofl.md#guard)
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked), [gives_list](js-concurrency.rofl.md#gives_list)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_write](js-dataflow.rofl.md#entry_write), [fixed_read](js-dataflow.rofl.md#fixed_read), [symbol_key](js-dataflow.rofl.md#symbol_key)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [super_of](js-dataflow.rofl.md#super_of)
@@ -31,7 +32,7 @@ Reads:
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [store_sym](js-surface.rofl.md#store_sym)
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [gives_el](js-text.rofl.md#gives_el)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [is_fn](js-text.rofl.md#is_fn), [listed_cb](js-text.rofl.md#listed_cb), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [yielded](js-text.rofl.md#yielded)
-- from js-walk: [jobs_to](js-walk.rofl.md#jobs_to)
+- from js-walk: [jobs_to](js-walk.rofl.md#jobs_to), [past_guard](js-walk.rofl.md#past_guard)
 - from js-walk-closures: [after_list](js-walk-closures.rofl.md#after_list)
 - from js-walk-copies: [empty_object](js-walk-copies.rofl.md#empty_object), [part_out](js-walk-copies.rofl.md#part_out)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said)
@@ -432,6 +433,19 @@ Key(Y, in(K, Q)) is filled from a node X if all of:
   - Kind is functor_of(J);
   - [`kind_at`](js-dataflow.rofl.md#kind_at)(`list_deep`, Kind).
 
+> (`if (Array.isArray(s)) return this.each(s)`: a list goes through that test with all that is asked of its elements)
+
+`list_deep`(N) either:
+
+1. if all of:
+   - [`past_guard`](js-walk.rofl.md#past_guard)(U, gd(U));
+   - [`guard`](js-concurrency.rofl.md#guard)(U, `truthy`, `list`) in the walk;
+   - N is gd(U);
+2. if all of:
+   - [`past_guard`](js-walk.rofl.md#past_guard)(U, gd(U));
+   - [`guard`](js-concurrency.rofl.md#guard)(U, `truthy`, `list`) in the walk;
+   - N is gu(U).
+
 <a id="ea_of"></a>`ea_of`(J) either:
 
 1. if [`need`](js-named-calls.rofl.md#need)(something, something, ea(J));
@@ -448,6 +462,31 @@ Ea(J) hands on a job X if [`ea_jobs`](#ea_jobs)(J, at(`each`, T)) and a job T [h
 Ea(J) hands on a job X if [`asks_nth`](#asks_nth)(J, T) and [`jobs_to`](js-walk.rofl.md#jobs_to)(T, X).
 
 <a id="asks_nth"></a>`asks_nth`(J, T) if [`by_nth`](#by_nth)(J) and a job J [hands on](js-libraries.rofl.md#jobs) at(nth(something), T).
+
+> (`run(b.toSQL())`, where `run(list) { list[0].h() }`: handed on, the list is taken by its place in the function it came to)
+
+`asks_nth`(J, T) if all of:
+  - [`by_nth`](#by_nth)(J);
+  - a job J [hands on](js-libraries.rofl.md#jobs) a job U;
+  - [`nth_of`](#nth_of)(U, T).
+
+<a id="nth_from"></a>`nth_from`(U) if all of:
+  - [`by_nth`](#by_nth)(J);
+  - a job J [hands on](js-libraries.rofl.md#jobs) a job U;
+  - [`list_deep`](#list_deep)(U).
+
+`nth_from`(V) if all of:
+  - [`nth_from`](#nth_from)(U);
+  - [`j_tok`](js-walk-questions.rofl.md#j_tok)(U, V);
+  - [`list_deep`](#list_deep)(V).
+
+<a id="nth_of"></a>`nth_of`(U, T) either:
+
+1. if [`nth_from`](#nth_from)(U), and a job U [asks the key](js-walk-questions.rofl.md#j_at) nth(something) and T;
+2. if all of:
+   - [`nth_from`](#nth_from)(U);
+   - [`j_tok`](js-walk-questions.rofl.md#j_tok)(U, V);
+   - [`nth_of`](#nth_of)(V, T).
 
 <a id="by_nth"></a>`by_nth`(J) if all of:
   - [`direct`](js-guards.rofl.md#direct)(J) in the walk;

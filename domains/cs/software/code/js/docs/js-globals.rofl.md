@@ -1,7 +1,7 @@
 ---
 world: js-globals
 books: audit, code, execution, flow, main, value
-default: audit
+default: code
 ---
 
 # js-globals
@@ -29,11 +29,11 @@ Reads:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
   - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static(Name, Key, Rel)`)
-- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
+- from js-callgraph: [callee_of](js-callgraph.rofl.md#callee_of), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
-- from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)
-- from js-dataflow, in the flow: [member_key](js-dataflow.rofl.md#member_key), [node_of](js-dataflow.rofl.md#node_of)
-- from js-env: [reaches](js-env.rofl.md#reaches)
+- from js-dataflow: [binder_read](js-dataflow.rofl.md#binder_read), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
+- from js-dataflow, in the flow: [member_key](js-dataflow.rofl.md#member_key), [node_of](js-dataflow.rofl.md#node_of), [pat_from](js-dataflow.rofl.md#pat_from)
+- from js-env, in the audit: [reaches](js-env.rofl.md#reaches)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
 - from outside these files, in the main:
   - <a id="lib_static_shape"></a>`lib_static_shape`
@@ -52,8 +52,6 @@ Phrases this file defines in one step, each by the sentence it stands for:
 > `fetch`), an in-tray rather than a defect. Both are keyed by node and by
 > name, so a runtime table keyed by name joins straight on.
 
-In the code:
-
 <a id="es_global"></a>A node is the global Name of a release Rel with a form Form if it [refers to the free](js-dataflow.rofl.md#free_global) Name in some file and Name [is a global](#lib_global) since Rel with Form.
 
 In the audit:
@@ -70,6 +68,22 @@ In the code:
   - a node O [is the global](#es_global) Name of some release with some form;
   - [`member_key`](js-dataflow.rofl.md#member_key)(N, O, Key);
   - Name [has the static](#lib_static) Key since Rel.
+
+> `const { assign } = Object`: the name taken out is the member, and so is every read of it
+
+T selects the static Key of Name from a release Rel if all of:
+  - [`pat_from`](js-dataflow.rofl.md#pat_from)(P, O);
+  - a node O [is the global](#es_global) Name of some release with some form;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(T, P, Key);
+  - Name [has the static](#lib_static) Key since Rel.
+
+A node selects the static Key of Name from a release Rel if all of:
+  - [`pat_from`](js-dataflow.rofl.md#pat_from)(P, O);
+  - a node O [is the global](#es_global) Name of some release with some form;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(T, P, Key);
+  - Name [has the static](#lib_static) Key since Rel;
+  - a node D [binds in its pattern](js-dataflow.rofl.md#pat_local) Local at a node T in File;
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Local in File at it.
 
 > a member off a KNOWN global that TypeScript does not carry: a newer
 > edition, a HOST extension (`Error.captureStackTrace` is V8's) or a typo;

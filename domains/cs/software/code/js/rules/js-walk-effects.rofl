@@ -360,7 +360,8 @@ does_too[walk](A, F, G) :- awaited[walk](A, G), not open_wait[walk](A), not lent
 -- nor is it known where the promise was made by one of the several a call on the way may run: `await app.request(url)`, any app's handler
 lent_wait[walk](A, G) :- awaited[walk](A, G), made_open[walk](G, H), not waits_on[walk](A, H).
 made_open[walk](G, H) :- born_of[walk](G, _), x_exec[walk](_, G), nearest_v[flow](H, G), answer[walk](C, H), open_call[walk](C).
-waits_on[walk](A, H)  :- x_await[walk](A, X), made_open[walk](_, H), enters[walk](X, H).
+waits_on[walk](A, H)  :- x_await[walk](A, X), enters[walk](X, H), opens_wait[walk](H).
+opens_wait[walk](H)   :- made_open[walk](_, H).
 awaited[walk](A, G) :- born_of[walk](G, A), sits_out[walk](A, _).
 awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)), does_it[walk](A, _).
 promise_in[walk](T, G) :- born_of[walk](G, w(T)).

@@ -40,6 +40,7 @@ Reads:
 - from js-guards, in the gate: [compares](js-guards.rofl.md#compares), [defaulted](js-guards.rofl.md#defaulted), [leads_on](js-guards.rofl.md#leads_on), [unsaid](js-guards.rofl.md#unsaid), [written](js-guards.rofl.md#written)
 - from js-guards, in the main: [either](js-guards.rofl.md#either)
 - from js-host, in the code: [host_global_call](js-host.rofl.md#host_global_call)
+- from js-host, in the flow: [builtin_member](js-host.rofl.md#builtin_member)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [result](js-jsx.rofl.md#result), [spread](js-jsx.rofl.md#spread)
 - from js-libraries: [same](js-libraries.rofl.md#same)
 - from js-named-calls, in the main: [place_no](js-named-calls.rofl.md#place_no)
@@ -57,7 +58,7 @@ Reads:
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-lists: [given_list](js-walk-lists.rofl.md#given_list)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds), [has_ctor](js-walk-literals.rofl.md#has_ctor), [ret_lit](js-walk-literals.rofl.md#ret_lit)
-- from js-walk-objects: [asked_lit](js-walk-objects.rofl.md#asked_lit), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [out](js-walk-objects.rofl.md#out), [super_in](js-walk-objects.rofl.md#super_in)
+- from js-walk-objects: [asked_lit](js-walk-objects.rofl.md#asked_lit), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [obj_new](js-walk-objects.rofl.md#obj_new), [out](js-walk-objects.rofl.md#out), [super_in](js-walk-objects.rofl.md#super_in)
 - from js-walk-questions: [below_k](js-walk-questions.rofl.md#below_k), [does_few](js-walk-questions.rofl.md#does_few), [does_lit](js-walk-questions.rofl.md#does_lit), [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner), [via](js-walk-sources.rofl.md#via)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
@@ -116,6 +117,7 @@ What this file calls a node, and what each word stands for:
 Phrases this file defines in one step, each by the sentence it stands for:
 
 - An invocation calls what is at a node F if [`reflected`](#reflected)(it, F).
+- A key K is asked for if [`stream_does`](#stream_does)(something, K, something).
 
 <a id="fulfils"></a>`fulfils`(C, X) if all of:
   - [`x_exec`](js-text.rofl.md#x_exec)(C, E);
@@ -2006,6 +2008,47 @@ A class holds for its objects K and M if all of:
   - [`stream_runs`](#stream_runs)(K, P);
   - [`on_a_host`](#on_a_host)(it);
   - unless [`names_method`](#names_method)(it, K).
+
+> ...and so where no class is written: `const d = new Duplex(); d._final = f`, `new Writable({ final(cb) {..} })`
+
+<a id="stream_opt"></a>`stream_opt` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "write" | "write" |
+| "write" | "transform" |
+| "end" | "final" |
+| "end" | "flush" |
+| "read" | "read" |
+| "destroy" | "destroy" |
+
+<a id="stream_new"></a>`stream_new`(E) if all of:
+  - [`construct`](#construct)(E);
+  - [`callee`](js-jsx.rofl.md#callee)(E, N) in the value;
+  - a node N [holds the node](js-dataflow.rofl.md#node_of) X;
+  - X [is a member of the builtin](js-host.rofl.md#builtin_member) of "node:stream" some key.
+
+<a id="stream_does"></a>`stream_does`(E, K, F) either:
+
+1. if all of:
+   - [`stream_new`](#stream_new)(E);
+   - an invocation E [is handed](js-dataflow.rofl.md#arg_node) at 0 a node O;
+   - [`stream_opt`](#stream_opt)(K, P);
+   - [`has`](js-jsx.rofl.md#has)(O, P, F);
+2. if all of:
+   - [`stream_new`](#stream_new)(E);
+   - a node E [is asked](js-bundles.rofl.md#does) put(P, F);
+   - [`stream_runs`](#stream_runs)(K, P).
+
+`born`(E) if [`stream_does`](#stream_does)(E, something, something).
+
+`lands`(F, J), in the walk either:
+
+1. if [`stream_does`](#stream_does)(E, K, F) and a node E [is asked](js-bundles.rofl.md#does) at(K, J);
+2. if all of:
+   - [`stream_does`](#stream_does)(E, K, F);
+   - [`obj_new`](js-walk-objects.rofl.md#obj_new)(E, O);
+   - [`need`](js-named-calls.rofl.md#need)(O, K, J).
 
 <a id="on_a_host"></a>`on_a_host`(CD) if [`extends`](#extends)(CD, something), unless [the super](js-dataflow.rofl.md#super_of) of a class CD is some class.
 
