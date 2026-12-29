@@ -274,7 +274,7 @@ need a world of their own, evaluated for the question's fact. A model says inste
 rows out of the kept world, whichever question it was evaluated for, and evaluates the file that says so alone, over them
 and the fact. Nothing of the code is evaluated, and no second world is kept. Named `asked_often` as well, its rows are ready
 behind the scan. The first search over Actual's 977 files takes 0.5 s, where it took 13.7 and kept 1.9 GB more; over
-excalidraw's 845 0.6 s for 30; every further one 0.4 to 0.7 s. The rows cost the common world 1.2 s of evaluation, 60 MB at
+excalidraw's 845 0.6 s for 30; every further one 0.3 to 0.7 s. The rows cost the common world 1.2 s of evaluation, 60 MB at
 the peak and 93 MB on disk (excalidraw: nothing measurable, 130 MB, 127 MB).
 
 **A name misspelt** (same file): `rofl ask 'near_name[code]("handelRequest", Name, D)'` is the function, class or type
