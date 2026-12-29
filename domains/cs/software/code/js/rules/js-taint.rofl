@@ -226,7 +226,9 @@ hit[taint](S, L, K) :- sink_arg[taint](S, A, K), carries[taint](A, only(K, L)).
 
 tainted[taint](S, Src, K) :- hit[taint](S, L, K), input_of[taint](L, Src).
 sinks_arg[taint](F, I, S, K) :- hit[taint](S, arg(F, I), K).
-into_sink[taint](A, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A).
+into_sink[taint](A, S, K) :- sinks_arg[taint](F, I, S, K), bears_at[taint](F, I, A).
+bears_at[taint](F, I, A)  :- bears[taint](A), arg_at[flow](C, I, A), may_run[code](C, F).
+bears[taint](A)           :- carries[taint](A, _).
 sinks_arg[taint](G, J, S, K) :- into_sink[taint](A, S, K), carries[taint](A, arg(G, J)).
 sinks_arg[taint](G, J, S, K) :- into_sink[taint](A, S, K), carries[taint](A, only(K, arg(G, J))).
 tainted[taint](S, Src, K) :- into_sink[taint](A, S, K), carries[taint](A, L), input_of[taint](L, Src).

@@ -111,7 +111,24 @@ eff_near[code](F, G, U, D) :- eff_calls[code](F, G), eff_above[code](F, U), eff_
                               eff_below[code](G, D).
 eff_one[code](W)        :- eff_weight[code](_, W), 1 is count(F : eff_weight[code](F, W)).
 eff_through[code](F, G) :- eff_near[code](F, G, W, W), eff_one[code](W).
-eff_maybe[code](F, G)   :- eff_near[code](F, G, _, _), not eff_through[code](F, G).
+-- The same once more over the calls left, each with a heaviest of its own now: 600 files of vscode with tests leave 957 calls of
+-- 5968 and 6 K pairs of 1.9 M; 3602 files 1.7 K pairs of 31 M.
+eff_rest[code](F, G)     :- eff_near[code](F, G, _, _), not eff_through[code](F, G).
+eff_rest_node[code](F)   :- eff_rest[code](F, _), eff_rest[code](_, F).
+eff_rest_step[code](F, G) :- eff_rest[code](F, G), eff_rest_node[code](F), eff_rest_node[code](G).
+eff_rest_weight[code](F, W) :- eff_rest_node[code](F), A is count(G : eff_rest[code](F, G)), B is count(H : eff_rest[code](H, F)), W is A * B.
+lattice eff_rest_above(F, max W).
+eff_rest_above[code](F, W) :- eff_rest_weight[code](F, W).
+eff_rest_above[code](G, W) :- eff_rest_step[code](F, G), eff_rest_above[code](F, W).
+lattice eff_rest_below(F, max W).
+eff_rest_below[code](F, W) :- eff_rest_weight[code](F, W).
+eff_rest_below[code](F, W) :- eff_rest_step[code](F, G), eff_rest_below[code](G, W).
+eff_rest_near[code](F, G, U, D) :- eff_rest_step[code](F, G), eff_rest_above[code](F, U), eff_rest_above[code](G, U), eff_rest_below[code](F, D),
+                              eff_rest_below[code](G, D).
+eff_rest_one[code](W)    :- eff_rest_weight[code](_, W), 1 is count(F : eff_rest_weight[code](F, W)).
+eff_rest_through[code](F, G) :- eff_rest_near[code](F, G, W, W), eff_rest_one[code](W).
+eff_ring[code](F, G)    :- eff_rest_through[code](F, G).
+eff_maybe[code](F, G)   :- eff_rest_near[code](F, G, _, _), not eff_rest_through[code](F, G).
 graph eff_maybe(F, G) closure eff_comes_to.
 eff_ring[code](F, G)    :- eff_through[code](F, G).
 eff_ring[code](F, G)    :- eff_maybe[code](F, G), eff_comes_to[code](G, F).

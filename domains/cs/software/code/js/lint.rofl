@@ -235,7 +235,6 @@ shape_owed(rb22f11fa, instances_meet, w_lint_both_sides_of_one_instance).  -- me
 shape_owed(rc23c75e6, instances_meet, w_lint_both_sides_of_one_instance).  -- has_k[walk](E, K) :- new[walk](E, CD), class_k[walk](CD, K).
 shape_owed(re9e601a2, instances_meet, w_lint_both_sides_of_one_instance).  -- runs_on[walk](any(CD), C, F) :- called[walk](any(CD), C), key_run[walk
 shape_owed(r5f61747a, instances_meet, w_lint_both_sides_of_one_instance).  -- made_job[walk](W, K, J) :- made_ask[walk](W, K, T), jobs_in[walk](T, J
-shape_owed(r26cadc00, instances_meet, w_lint_both_sides_of_one_instance).  -- promise_in[walk](U, G) :- promise_in[walk](T, G), w_goes[walk](T, U), 
 shape_owed(r2f98218e, instances_meet, w_lint_both_sides_of_one_instance).  -- awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)),
 shape_owed(r3b66fe0c, instances_meet, w_lint_both_sides_of_one_instance).  -- said[walk](T, lit, V) :- asked_lit[walk](E, T), worth[walk](E, V).
 shape_owed(r8e826664, instances_meet, w_lint_both_sides_of_one_instance).  -- value_of[walk](A, lit, V) :- does[walk](E, what(A)), worth[walk](E, V)

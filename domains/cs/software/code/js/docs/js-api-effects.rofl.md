@@ -1,6 +1,6 @@
 ---
 world: js-api-effects
-books: code, effect, flow, main, tree, value, walk
+books: ast_oxc, code, effect, flow, main, tree, value, walk
 default: effect
 ---
 
@@ -28,11 +28,11 @@ Reads:
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
 - from js-answers, in the code: [runs_here](js-answers.rofl.md#runs_here)
 - from js-answers: [by_class](js-answers.rofl.md#by_class), [by_known](js-answers.rofl.md#by_known), [by_other](js-answers.rofl.md#by_other), [effect_of](js-answers.rofl.md#effect_of), [from_hand](js-answers.rofl.md#from_hand), [handed_run](js-answers.rofl.md#handed_run), [heard](js-answers.rofl.md#heard), [left_later](js-answers.rofl.md#left_later), [open_at](js-answers.rofl.md#open_at), [open_call](js-answers.rofl.md#open_call), [open_does](js-answers.rofl.md#open_does)
-- from js-bundles, in the walk: [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts)
-- from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [fn_node](js-callgraph.rofl.md#fn_node), [inferred_init](js-callgraph.rofl.md#inferred_init), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
-- from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
-- from js-dataflow, in the code: [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of), [own_ctor](js-dataflow.rofl.md#own_ctor), [prototype_of](js-dataflow.rofl.md#prototype_of), [super_of](js-dataflow.rofl.md#super_of)
+- from js-bundles, in the walk: [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
+- from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [fn_node](js-callgraph.rofl.md#fn_node), [inferred_init](js-callgraph.rofl.md#inferred_init), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
+- from js-callgraph, in the flow: [declared](js-callgraph.rofl.md#declared), [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
+- from js-dataflow, in the code: [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of), [own_ctor](js-dataflow.rofl.md#own_ctor), [prototype_of](js-dataflow.rofl.md#prototype_of), [returns](js-dataflow.rofl.md#returns), [super_of](js-dataflow.rofl.md#super_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none), [es_said](js-es-effects.rofl.md#es_said)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
@@ -46,6 +46,8 @@ Reads:
 - from js-walk-language, in the walk: [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-throws, in the walk: [sets](js-walk-throws.rofl.md#sets)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
+- from outside these files, in the ast_oxc:
+  - <a id="oxc_k"></a>`oxc_k`
 - from outside these files, in the main:
   - <a id="api_itself"></a>`api_itself`
   - <a id="api_spec_mark"></a>`api_spec_mark`
@@ -805,7 +807,7 @@ In the effect:
   - [`does_it`](js-walk-effects.rofl.md#does_it)(Y, F);
   - unless an invocation X [calls what is at](js-jsx.rofl.md#callee) some node;
   - unless [`awaited`](js-walk-effects.rofl.md#awaited)(Y, something);
-  - unless [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(Y).
+  - unless [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(Y, something).
 
 > how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
 > function keeps only its nearest ones and not every unknown of the program it reaches
@@ -835,9 +837,9 @@ In the effect:
    - [`unknown_depth`](#unknown_depth)(G, something) in the effect;
    - D is 0;
 3. if all of:
-   - [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(X);
+   - [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(X, P);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(X, F);
-   - [`pool_hides`](#pool_hides)(`some`);
+   - [`pool_hides`](#pool_hides)(P);
    - D is 0.
 
 > what F's call may run and is not said of F (`by_other`): one of several, a listener, what a promise nobody waits for runs
@@ -851,7 +853,7 @@ In the effect:
 2. if [`heard`](js-answers.rofl.md#heard)(C, G) in the walk and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
 3. if [`left_later`](js-answers.rofl.md#left_later)(C, G) and [`does_it`](js-walk-effects.rofl.md#does_it)(C, F).
 
-<a id="pool_hides"></a>`pool_hides`(`some`) if [`pooled`](js-walk-effects.rofl.md#pooled)(G) and [`unknown_depth`](#unknown_depth)(G, something) in the effect.
+<a id="pool_hides"></a>`pool_hides`(P) if [`pooled`](js-walk-effects.rofl.md#pooled)(G, P) and [`unknown_depth`](#unknown_depth)(G, something) in the effect.
 
 > (`this.value = v`, where value is a setter, is a step too)
 
@@ -875,9 +877,9 @@ In the effect:
    - [`unknown_depth`](#unknown_depth)(G, something) in the effect;
 2. if [`one_of`](#one_of)(F, C, G) and [`unknown_depth`](#unknown_depth)(G, something) in the effect;
 3. if all of:
-   - [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C);
+   - [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C, P);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
-   - [`pool_hides`](#pool_hides)(`some`);
+   - [`pool_hides`](#pool_hides)(P);
 4. if [`unknown_step`](#unknown_step)(F, G) and [`unknown_below`](#unknown_below)(G, C).
 
 <a id="unknown_step"></a>`unknown_step`(F, G) either:
@@ -1028,14 +1030,10 @@ In the effect:
 
 In the flow:
 
-<a id="value_asked"></a>`value_asked`(X) if [`arg_guard_at`](#arg_guard_at)(C, something, something, I) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
-
-In the effect:
-
-`arg_guard_val`(C, I, "") if all of:
+<a id="value_asked"></a>`value_asked`(X) if all of:
   - [`arg_guard_at`](#arg_guard_at)(C, something, something, I);
-  - unless [`call_passes`](js-callgraph.rofl.md#call_passes)(C, I);
-  - unless [`call_spreads`](js-callgraph.rofl.md#call_spreads)(C).
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - unless [`other_said`](#other_said)(C, I).
 
 Declared as facts:
 
@@ -1047,6 +1045,78 @@ Declared as facts:
 - <a id="fd_stream"></a>`fd_stream` — rows in this file
 - <a id="gate_fd_read"></a>`gate_fd_read` — rows in this file
 
+> (one value that no row says settles it, so an argument the text already shows to be another is not asked: `writeFile(join(dir, 'a'), ..)`
+> is no descriptor, `join` being declared to give a text. Asked, 560 paths of vscode's tests each had the 12 K expressions any path comes from)
+
+In the effect:
+
+<a id="other_said"></a>`other_said`(C, I) either:
+
+1. if all of:
+   - [`guard_named`](#guard_named)(C, I, K, Y);
+   - [`guard_from`](#guard_from)(Y, X);
+   - a node X [may be](#may_be) as `lit` V;
+   - unless [`guard_says`](#guard_says)(K, I, V);
+2. if all of:
+   - [`guard_named`](#guard_named)(C, 0, K, Y);
+   - [`takes_fd`](#takes_fd)(K);
+   - [`guard_from`](#guard_from)(Y, X);
+   - a call X [resolves to](js-callgraph.rofl.md#resolves) F;
+   - [`text_fn`](#text_fn)(F);
+   - I is 0;
+   - unless [`says_stream`](#says_stream)(F).
+
+<a id="guard_named"></a>`guard_named`(C, I, K, X) if all of:
+  - [`guard_call`](#guard_call)(C, K);
+  - [`guard_arg`](#guard_arg)(K, I);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
+
+<a id="guard_call"></a>`guard_call`(C, K) either:
+
+1. if all of:
+   - [`guard_word`](#guard_word)(K);
+   - [`member`](#member)(N, something, K);
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+2. if all of:
+   - [`guard_word`](#guard_word)(K);
+   - N [reads](js-dataflow.rofl.md#ident_in) K in some file;
+   - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value.
+
+<a id="guard_word"></a>`guard_word`(K) if [`guard_arg`](#guard_arg)(K, something).
+
+<a id="guard_arg"></a>`guard_arg`(K, I) if [`guard_says`](#guard_says)(K, I, something).
+
+<a id="guard_says"></a>`guard_says`(K, I, V) if [`api_arg_guard`](#api_arg_guard)(something, K, I, V, something).
+
+<a id="takes_fd"></a>`takes_fd`(K) either:
+
+1. if [`gate_fd_write`](#gate_fd_write)(K);
+2. if [`gate_fd_read`](#gate_fd_read)(K).
+
+<a id="guard_from"></a>`guard_from`(Y, N) either:
+
+1. if [`guard_named`](#guard_named)(something, something, something, Y) and N is Y;
+2. if [`guard_from`](#guard_from)(Y, E) and a node E [is the value of](js-bundles.rofl.md#takes) N.
+
+<a id="text_fn"></a>`text_fn`(F) if [`declared`](js-callgraph.rofl.md#declared)(F, T) in the value and [`oxc_k`](#oxc_k)(T, `tsstring_keyword`).
+
+<a id="says_stream"></a>`says_stream`(F) either:
+
+1. if all of:
+   - [`text_fn`](#text_fn)(F);
+   - F [returns](js-dataflow.rofl.md#returns) a node X;
+   - X [may be](#may_be) as `lit` V;
+   - [`fd_stream`](#fd_stream)(V, something);
+2. if all of:
+   - [`text_fn`](#text_fn)(F);
+   - F [returns](js-dataflow.rofl.md#returns) a node X;
+   - X [may be](#may_be) as `lit` "/dev/stdin".
+
+`arg_guard_val`(C, I, "") if all of:
+  - [`arg_guard_at`](#arg_guard_at)(C, something, something, I);
+  - unless [`call_passes`](js-callgraph.rofl.md#call_passes)(C, I);
+  - unless [`call_spreads`](js-callgraph.rofl.md#call_spreads)(C).
+
 > the argument is one value, and a row says it
 
 <a id="arg_guard_hit"></a>`arg_guard_hit`(C, E) if all of:
@@ -1054,10 +1124,13 @@ Declared as facts:
   - [`arg_guard_val`](#arg_guard_val)(C, I, V);
   - [`api_arg_guard`](#api_arg_guard)(R, K, I, V, E).
 
-<a id="arg_guard_miss"></a>`arg_guard_miss`(C) if all of:
-  - [`arg_guard_at`](#arg_guard_at)(C, R, K, I);
-  - [`arg_guard_val`](#arg_guard_val)(C, I, V);
-  - unless [`api_arg_guard`](#api_arg_guard)(R, K, I, V, something).
+<a id="arg_guard_miss"></a>`arg_guard_miss`(C) either:
+
+1. if [`arg_guard_at`](#arg_guard_at)(C, something, something, I) and [`other_said`](#other_said)(C, I);
+2. if all of:
+   - [`arg_guard_at`](#arg_guard_at)(C, R, K, I);
+   - [`arg_guard_val`](#arg_guard_val)(C, I, V);
+   - unless [`api_arg_guard`](#api_arg_guard)(R, K, I, V, something).
 
 <a id="arg_guard_read"></a>`arg_guard_read`(C) if [`arg_guard_val`](#arg_guard_val)(C, something, something).
 

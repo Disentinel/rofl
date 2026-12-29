@@ -1956,7 +1956,8 @@ member_ob[flow](N, Obj) :- object_of[code](N, O), may_be[flow](O, node, Obj), me
 -- all a reader of the copy joins: `one[oneKeys[i]]` in vscode's equals (objects.ts:158) was every object by every key
 -- of every object compared, 21 M rows each at 2405 files (f_a_computed_key_stored_every_object_by_every_key)
 member_cp[flow](N, Obj, Key) :- member_ob[flow](N, Obj), prop_name[code](N, _, Key).
-member_cp[flow](N, Obj, Key) :- member_ob[flow](N, Obj), has_key[flow](Obj, Key), selects_c[flow](N, Key).
+member_cp[flow](N, Obj, Key) :- ob_picks[flow](N, Obj, Key), has_key[flow](Obj, Key).
+ob_picks[flow](N, Obj, Key) :- member_ob[flow](N, Obj), selects_c[flow](N, Key).
 pread[flow](N, S, Key)        :- object_of[code](N, O), may_be[flow](O, input, S), input_param[flow](S, _, _), member_node_v[flow](N),
                                  sel_sum[flow](N, Key), not this_reads[code](N).
 -- read at a key that is a parameter: `pfield(S, KV)`, what the input holds at any key KV may be, where a rule asks

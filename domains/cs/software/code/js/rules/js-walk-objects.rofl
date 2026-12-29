@@ -262,16 +262,19 @@ passes_own[walk](C, CD, K) :- callee[walk](C, N), own_mem[walk](CD, N, K), arg[w
 made_run[walk](M, I, C) :- passes_own[walk](C, CD, K), filled_by[walk](CD, K, M, I).
 own_key_fn[walk](M, I, run(C)) :- made_run[walk](M, I, C).
 does[walk](V, run_on(Z, C)) :- made_run[walk](M, I, C), handed_new[walk](Z, M, I, V).
-handed_new[walk](made(E), M, I, V) :- new_at[walk](E), not maker_new[walk](E), runs[walk](E, M), arg[walk](E, I, V).
+-- (only of a parameter that is run so, or asked beside: of all of them it is every caller of every maker by all it hands)
+new_asked[walk](M, I) :- made_run[walk](M, I, _).
+new_asked[walk](M, I) :- beside[walk](_, M, I, _).
+handed_new[walk](made(E), M, I, V) :- new_asked[walk](M, I), new_at[walk](E), not maker_new[walk](E), runs[walk](E, M), arg[walk](E, I, V).
 -- `const el = (tag, props) => new Drawn(tag, props)`: what each call X of `el` had made is a thing of its own, `made(X, E)`
 maker_new[walk](E) :- new_of[walk](E, _).
 new_of[walk](E, F) :- outer_arg[walk](E, _, F, _).
-handed_new[walk](made(X, E), M, I, V) :- new_of[walk](E, F), runs[walk](E, M), outer_arg[walk](E, I, F, N), runs[walk](X, F), arg[walk](X, N, V).
-handed_new[walk](made(X, E), M, I, V) :- new_of[walk](E, F), runs[walk](E, M), own_side[walk](E, I, V), runs[walk](X, F).
+handed_new[walk](made(X, E), M, I, V) :- new_asked[walk](M, I), new_of[walk](E, F), runs[walk](E, M), outer_arg[walk](E, I, F, N), runs[walk](X, F), arg[walk](X, N, V).
+handed_new[walk](made(X, E), M, I, V) :- new_asked[walk](M, I), new_of[walk](E, F), runs[walk](E, M), own_side[walk](E, I, V), runs[walk](X, F).
 -- (`constructor(h, key = t => t) { this.set = new Keyed(h, key) }`: the default where X hands nothing there; `made(top, E)` where no X is seen)
-handed_new[walk](made(X, E), M, I, V) :- default_there[walk](E, M, I, F, N, V), runs[walk](X, F), not arg_at[flow](X, N, _).
-handed_new[walk](made(top, E), M, I, V) :- default_there[walk](E, M, I, _, _, V).
-handed_new[walk](made(top, E), M, I, V) :- maker_new[walk](E), runs[walk](E, M), own_side[walk](E, I, V).
+handed_new[walk](made(X, E), M, I, V) :- new_asked[walk](M, I), default_there[walk](E, M, I, F, N, V), runs[walk](X, F), not arg_at[flow](X, N, _).
+handed_new[walk](made(top, E), M, I, V) :- new_asked[walk](M, I), default_there[walk](E, M, I, _, _, V).
+handed_new[walk](made(top, E), M, I, V) :- new_asked[walk](M, I), maker_new[walk](E), runs[walk](E, M), own_side[walk](E, I, V).
 default_there[walk](E, M, I, F, N, V) :- outer_arg[walk](E, I, F, N), x_pdef[walk](F, N, V), runs[walk](E, M).
 made_there[walk](made(top, E), o(top, top, E)) :- obj_new[walk](E, o(top, top, E)), new_of[walk](E, _).
 made_there[walk](made(X, E), o(X, W, E)) :- obj_new[walk](E, o(X, W, E)), maker_new[walk](E).

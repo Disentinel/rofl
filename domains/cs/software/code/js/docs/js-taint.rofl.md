@@ -691,10 +691,14 @@ Declared as facts:
 
 <a id="sinks_arg"></a>`sinks_arg`(F, I, S, K) if [`hit`](#hit)(S, arg(F, I), K).
 
-<a id="into_sink"></a>`into_sink`(X, S, K) if all of:
-  - [`sinks_arg`](#sinks_arg)(F, I, S, K);
-  - an invocation C [may run](js-answers.rofl.md#may_run) F;
-  - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
+<a id="into_sink"></a>`into_sink`(X, S, K) if [`sinks_arg`](#sinks_arg)(F, I, S, K) and [`bears_at`](#bears_at)(F, I, X).
+
+<a id="bears_at"></a>`bears_at`(F, I, X) if all of:
+  - [`bears`](#bears)(X);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - C [may run](js-answers.rofl.md#may_run) F.
+
+<a id="bears"></a>`bears`(X) if [`carries`](#carries)(X, something).
 
 `sinks_arg`(G, J, S, K) if [`into_sink`](#into_sink)(X, S, K) and [`carries`](#carries)(X, arg(G, J) or only(K, arg(G, J))).
 

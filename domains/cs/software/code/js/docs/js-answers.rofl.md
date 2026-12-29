@@ -206,7 +206,7 @@ In the effect:
 <a id="open_call"></a>`open_call`(C, G) either:
 
 1. if [`open_at`](#open_at)(C, G);
-2. if [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C) and [`pooled`](js-walk-effects.rofl.md#pooled)(G).
+2. if [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C, P) and [`pooled`](js-walk-effects.rofl.md#pooled)(G, P).
 
 <a id="open_at"></a>`open_at`(C, G) either:
 
@@ -219,9 +219,9 @@ In the effect:
 <a id="open_does"></a>`open_does`(C, E) either:
 
 1. if [`open_at`](#open_at)(C, G) and [the effect](#effect_of) of G is an effect E;
-2. if [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C) and [`pool_does`](#pool_does)(E).
+2. if [`waits_pool`](js-walk-effects.rofl.md#waits_pool)(C, P) and [`pool_does`](#pool_does)(P, E).
 
-<a id="pool_does"></a>`pool_does`(E) if [`pooled`](js-walk-effects.rofl.md#pooled)(G) and [the effect](#effect_of) of G is an effect E.
+<a id="pool_does"></a>`pool_does`(P, E) if [`pooled`](js-walk-effects.rofl.md#pooled)(G, P) and [the effect](#effect_of) of G is an effect E.
 
 <a id="heard"></a>`heard`(C, G, E) if [`heard`](#heard)(C, G) in the walk and [the effect](#effect_of) of G is an effect E.
 

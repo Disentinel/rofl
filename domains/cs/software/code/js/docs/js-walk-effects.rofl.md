@@ -378,13 +378,18 @@ A key K is asked for either:
 1. if [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
 2. if [`open_class`](#open_class)(C).
 
-<a id="default_run"></a>`default_run`(C, D, G) if all of:
+<a id="runs_default"></a>`runs_default`(C, G, D) if [`runs`](js-callgraph.rofl.md#runs)(dc(C, D), G) in the walk.
+
+<a id="way_code"></a>`way_code`(C, G) if all of:
   - [`many_ways`](#many_ways)(C);
-  - [`runs`](js-callgraph.rofl.md#runs)(dc(C, D), G) in the walk;
   - [`enters`](js-walk.rofl.md#enters)(C, G);
-  - [`at`](#at)(C, File, something);
-  - [`at`](#at)(D, File, something);
   - unless [`in_tests`](js-walk-tables.rofl.md#in_tests)(G).
+
+<a id="default_run"></a>`default_run`(C, D, G) if all of:
+  - [`way_code`](#way_code)(C, G);
+  - [`runs_default`](#runs_default)(C, G, D);
+  - [`at`](#at)(C, File, something);
+  - [`at`](#at)(D, File, something).
 
 > (`this.lookup = opts.lookup ?? this.#ask`, a method of its own)
 
@@ -941,11 +946,12 @@ A node D is asked a job E either:
 <a id="held_run"></a>`held_run`(O, C, G) either:
 
 1. if [`ran_on`](js-walk-objects.rofl.md#ran_on)(O, C, G);
-2. if all of:
-   - [`made_with`](js-taint.rofl.md#made_with)(O, CD, G) in the walk;
-   - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, G);
-   - [`x_fn`](js-text.rofl.md#x_fn)(C, F);
-   - [`of_class`](#of_class)(CD, F).
+2. if [`made_with`](js-taint.rofl.md#made_with)(O, CD, G) in the walk and [`calls_from`](#calls_from)(CD, G, C).
+
+<a id="calls_from"></a>`calls_from`(CD, G, C) if all of:
+  - [`of_class`](#of_class)(CD, F);
+  - [`x_fn`](js-text.rofl.md#x_fn)(C, F);
+  - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, G).
 
 `made_with`(O, X, G), in the walk if all of:
   - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(E, something, G) in the walk;
@@ -1222,11 +1228,16 @@ A node D is asked a job E either:
 <a id="promise_in"></a>`promise_in`(T, G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)).
 
 `promise_in`(U, G) if all of:
-  - [`promise_in`](#promise_in)(T, G);
-  - [`w_goes`](#w_goes)(T, U);
-  - unless [`from_pool`](#from_pool)(U).
+ - [`promise_in`](#promise_in)(T, G);
+ - [`w_goes`](#w_goes)(T, U);
+ - unless [`from_pool`](#from_pool)(U);
+ - unless [`from_next`/`into_next`](#from_next)(U).
 
-`promise_in`(U, G) if [`promise_in`](#promise_in)(T, G) and [`w_goes`](#w_goes)(T, U), unless [`pooled`](#pooled)(G).
+`promise_in`(U, G) if all of:
+ - [`promise_in`](#promise_in)(T, G);
+ - [`w_goes`](#w_goes)(T, U);
+ - unless [`into_pool`](#into_pool)(G);
+ - unless [`from_next`/`into_next`](#from_next)(U).
 
 <a id="w_goes"></a>`w_goes`(T, U) either:
 
@@ -1234,8 +1245,9 @@ A node D is asked a job E either:
 2. if [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(w(U))).
 
 > WHERE PROMISES OF MANY GO ROUND TOGETHER (a queue, a disposable that waits) they are kept once and not at every place they
-> come to: the ring is known by its `pool`, the place most ways go through, `pooled(G)`: G's promise comes into it,
+> come to: the ring is known by its `pool`, the place most ways go through, `pooled(G, first)`: G's promise comes into it,
 > `from_pool(T)`: what is in it comes to T. An await fed from it is open, so at least two must be in it.
+> The widest place beside that ring is the `next` pool: vscode with its tests has two such rings, and 4425 awaits by 1350 promises in the second.
 
 <a id="w_way"></a>`w_way`(T, W) if all of:
   - [`w_goes`](#w_goes)(something, T);
@@ -1255,22 +1267,54 @@ A node D is asked a job E either:
 1. if [`pool`](#pool)(T);
 2. if [`to_pool`](#to_pool)(U) and [`w_goes`](#w_goes)(T, U).
 
-<a id="pooled"></a>`pooled`(G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)) and [`to_pool`](#to_pool)(T).
+<a id="into_pool"></a>`into_pool`(G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)) and [`to_pool`](#to_pool)(T).
 
-<a id="many_pooled"></a>`many_pooled`(T) if [`pool`](#pool)(T), N is the number of G such that ([`pooled`](#pooled)(G)), and N > 1.
+<a id="pooled"></a>`pooled`(G, `first`) if [`into_pool`](#into_pool)(G).
+
+<a id="many_pooled"></a>`many_pooled`(T) if [`pool`](#pool)(T), N is the number of G such that ([`into_pool`](#into_pool)(G)), and N > 1.
 
 <a id="from_pool"></a>`from_pool`(T) if [`many_pooled`](#many_pooled)(T).
 
 `from_pool`(U) if [`from_pool`](#from_pool)(T) and [`w_goes`](#w_goes)(T, U).
 
-<a id="waits_pool"></a>`waits_pool`(X) if all of:
-  - [`from_pool`](#from_pool)(T);
-  - [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(X));
-  - [`does_it`](#does_it)(X, something).
+<a id="next_way"></a>`next_way`(T, W) if [`one_way`](#one_way)(W) and [`w_way`](#w_way)(T, W), unless [`on_ring`](#on_ring)(T).
+
+<a id="on_ring"></a>`on_ring`(T) if [`to_pool`](#to_pool)(T) and [`from_pool`](#from_pool)(T).
+
+<a id="next_pool"></a>`next_pool`(T) if W is the greatest V such that ([`next_way`](#next_way)(something, V)) and [`next_way`](#next_way)(T, W).
+
+<a id="to_next"></a>`to_next`(T) either:
+
+1. if [`next_pool`](#next_pool)(T);
+2. if [`to_next`](#to_next)(U) and [`w_goes`](#w_goes)(T, U).
+
+<a id="into_next"></a>`into_next`(G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)) and [`to_next`](#to_next)(T).
+
+`pooled`(G, `next`) if [`into_next`](#into_next)(G).
+
+<a id="from_next"></a>`from_next`(T) if all of:
+  - [`next_pool`](#next_pool)(T);
+  - N is the number of G such that ([`into_next`](#into_next)(G));
+  - N > 1.
+
+`from_next`(U) if [`from_next`](#from_next)(T) and [`w_goes`](#w_goes)(T, U).
+
+<a id="waits_pool"></a>`waits_pool`(X, N) either:
+
+1. if all of:
+   - [`from_pool`](#from_pool)(T);
+   - [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(A));
+   - [`does_it`](#does_it)(A, something);
+   - N is `first`;
+2. if all of:
+   - [`from_next`](#from_next)(T);
+   - [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(A));
+   - [`does_it`](#does_it)(A, something);
+   - N is `next`.
 
 <a id="open_wait"></a>`open_wait`(X) either:
 
-1. if [`waits_pool`](#waits_pool)(X);
+1. if [`waits_pool`](#waits_pool)(X, something);
 2. if all of:
    - [`awaited`](#awaited)(X, something);
    - N is the number of G such that ([`awaited`](#awaited)(X, G));
