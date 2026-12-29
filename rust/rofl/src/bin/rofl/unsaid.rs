@@ -13,9 +13,10 @@ const LINES: usize = 12;
 /// A file longer than this holds facts of a scan, not a model's rules.
 const RULES: u64 = 1 << 20;
 const SAYS: &str = "short_by[fixpointplan](";
+const DRAWS: &str = "tree_of[fixpointplan](";
 
-/// A question asked beside an answer, and what its rows are.
-pub struct Unsaid { pub q: String, what: String }
+/// A question asked beside an answer, and what its rows are; `draws` where they are the roots of the tree the answer is.
+pub struct Unsaid { pub q: String, what: String, pub draws: Option<crate::tree::Draws> }
 
 /// The arguments of a literal's text, from after its `(`: cut at the commas outside quotes and brackets.
 fn args(rest: &str) -> Vec<String> {
@@ -43,11 +44,14 @@ pub fn beside(q: &str, files: &[String]) -> Vec<Unsaid> {
     let mut out: Vec<Unsaid> = Vec::new();
     for f in files.iter().filter(|f| std::fs::metadata(f).is_ok_and(|m| m.len() < RULES)) {
         let Ok(t) = std::fs::read_to_string(f) else { continue };
-        for l in t.lines().filter_map(|l| l.strip_prefix(SAYS)) {
-            let [r, b, p, what] = &args(l)[..] else { continue };
+        for (l, drawn) in t.lines().filter_map(|l| l.strip_prefix(SAYS).map(|r| (r, false)).or_else(|| l.strip_prefix(DRAWS).map(|r| (r, true)))) {
+            let said = args(l);
+            let [r, b, .., p, what] = &said[..] else { continue };
             if r != rel || b != book { continue; }
+            let draws = if drawn { crate::tree::Draws::of(&said[2..said.len() - 1], &asked) } else { None };
+            let (p, what) = if drawn { (what, "") } else { (p, what.trim_matches('"')) };
             let q = (1..=asked.len()).rev().fold(p.trim_matches('"').to_string(), |p, i| p.replace(&format!("${i}"), &asked[i - 1]));
-            if !q.contains('$') && out.iter().all(|u| u.q != q) { out.push(Unsaid { q, what: what.trim_matches('"').to_string() }); }
+            if !q.contains('$') && out.iter().all(|u| u.q != q) { out.push(Unsaid { q, what: what.to_string(), draws }); }
         }
     }
     out

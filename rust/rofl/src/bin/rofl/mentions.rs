@@ -266,7 +266,7 @@ fn tell(root: &Path, rel: &str, word: &str, total: usize, files: usize, in_rows:
     out
 }
 
-fn is_test(f: &str) -> bool {
+pub fn is_test(f: &str) -> bool {
     f.contains(".test.") || f.contains(".spec.") || f.contains("_test.") || f.split('/').any(|d| matches!(d, "test" | "tests" | "__tests__" | "__mocks__" | "e2e"))
 }
 

@@ -1,0 +1,32 @@
+-- js-callers-all-check.rofl — EVERYBODY ABOVE A FUNCTION, ASKED ONCE (world js_callers_all), over examples/checks/callers-all/src:
+-- `callers_all[code](Name, Fn, How, Site, Caller)` (domains/cs/software/code/js/rules/js-answers.rofl). `leaf` is reached through a
+-- ring (ring, turn), a getter (`this.size`), a function a wrapper was handed (`update = batched(fn)`: `f(x)` in the wrapper is one_of_many,
+-- and the climb does not go on from every user of the wrapper) and one handed to `setTimeout`; two functions are named `save`, and each is asked apart by its type or by its place.
+--   ca_missing, ca_extra(Name, Fn, How, Site, Caller)  a step not said, or said and not there; each at p(File, Line)
+--   ca_first(Name, Site, Caller)  the first steps of the climb and `callers[code]` differ
+ca_asked("leaf"). ca_asked("Store.save"). ca_asked(at("src/a.ts", 14)). ca_asked("update").
+ca_want("leaf", p(a, 2), runs, p(a, 3), p(a, 3)).
+ca_want("leaf", p(a, 2), runs, p(b, 3), p(b, 3)).
+ca_want("leaf", p(a, 3), runs, p(a, 4), p(a, 4)).
+ca_want("leaf", p(a, 3), runs, p(a, 10), p(a, 10)).
+ca_want("leaf", p(a, 3), runs, p(a, 12), p(a, 12)).
+ca_want("leaf", p(a, 4), runs, p(a, 5), p(a, 5)).
+ca_want("leaf", p(a, 5), runs, p(a, 4), p(a, 4)).
+ca_want("leaf", p(a, 10), later, p(a, 11), p(a, 11)).
+ca_want("leaf", p(a, 11), runs, p(a, 16), p(a, 1)).
+ca_want("leaf", p(a, 12), runs, p(a, 13), p(a, 13)).
+ca_want("leaf", p(a, 12), hands_over, p(a, 13), p(a, 13)).
+ca_want("leaf", p(a, 12), one_of_many, p(b, 7), p(b, 7)).
+ca_want("leaf", p(b, 3), runs, p(b, 4), p(b, 4)).
+ca_want("leaf", p(b, 4), runs, p(a, 8), p(a, 6)).
+ca_want("Store.save", p(b, 4), runs, p(a, 8), p(a, 6)).
+ca_want(at("src/a.ts", 14), p(a, 14), runs, p(a, 15), p(a, 15)).
+ca_want("update", p(a, 12), runs, p(a, 13), p(a, 13)).
+ca_file("src/a.ts", a). ca_file("src/b.ts", b).
+ca_at(N, p(K, L)) :- at[tree](N, File, L), ca_file(File, K).
+ca_said(Q, G, How, S, X) :- ca_asked(Q), callers_all[code](Q, F, How, C, Y), ca_at(F, G), ca_at(C, S), ca_at(Y, X).
+ca_missing(Q, G, How, S, X) :- ca_want(Q, G, How, S, X), not ca_said(Q, G, How, S, X).
+ca_extra(Q, G, How, S, X)   :- ca_said(Q, G, How, S, X), not ca_want(Q, G, How, S, X).
+ca_step(Q, C, X)  :- ca_asked(Q), led_from[code](Q, G), callers_all[code](Q, G, runs, C, X).
+ca_first(Q, C, X) :- ca_asked(Q), callers[code](Q, C, X), not ca_step(Q, C, X).
+alarm(ca_missing). alarm(ca_extra). alarm(ca_first).

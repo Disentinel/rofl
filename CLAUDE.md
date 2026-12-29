@@ -17,7 +17,8 @@ several lines `whole`, with the `if`, `match` or closure it stands `under`. Same
 - what f calls: `rofl ask 'callees[rust]("cut_why", Site, Callee)' models/engine/code.world.rofl`; where f or a type is, with its text: `rofl ask 'defined[rust]("cut_why", D)' models/engine/code.world.rofl`
 
 `rofl` is on PATH from the npm package, or it is rust/target/release/rofl. TypeScript (src/, scripts/): `npm run scan -- src --out /tmp/ts/code.rofl`,
-then the same with `[code]` for `[rust]` and `@js /tmp/ts/code.rofl` after the question (guide/AGENTS.md).
+then the same with `[code]` for `[rust]` and `@js /tmp/ts/code.rofl` after the question (guide/AGENTS.md); every function above f is
+`callers_all[code]("f", Fn, How, Site, Caller)`, a tree by place.
 
 Where a change of yours may lose data or stand still, ask the checks (docs/cli.md, *Checks of code*):
 `rofl ask 'check[check](What, At, With)' @rust_checks models/engine/code.world.rofl` (`@js_checks` for TypeScript).
