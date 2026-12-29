@@ -38,6 +38,7 @@ mod render;
 mod sarif;
 mod seed;
 mod scale;
+mod tree;
 mod unsaid;
 mod serve;
 
@@ -133,7 +134,7 @@ fn of_the_project(files: &[String]) -> bool {
 
 /// The function name a question asks by, where it asks by one.
 fn name_asked(q: &str) -> Option<&str> {
-    const BY_NAME: [&str; 11] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
+    const BY_NAME: [&str; 12] = ["callers[code](\"", "callers_all[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
         "throw_caught[error](\"", "caught_by[error](\"", "would_catch[error](\"", "throw_out[error](\"", "passes[field](\"", "fn_label[flow]("];
     let rest = BY_NAME.iter().find_map(|r| q.trim().strip_prefix(r))?;
     let rest = if q.starts_with("fn_label") { rest.split_once('"')?.1 } else { rest };

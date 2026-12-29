@@ -182,6 +182,29 @@ its calls (`transitive_effect[effect]`), at its declaration; a function that run
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
 378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
 
+**Everybody above a function is one question**, `rofl ask 'callers_all[code]("f", Fn, How, Site, Caller)' @js code.rofl`: at Site, in
+Caller, Fn is run, and Fn is f or a function that leads to f, any number of calls up. How is `runs`; `later` where Fn is
+handed on to be run after the call (`setTimeout(Fn)`, `p.then(Fn)`); `hands_over` where it is handed to code of the program that runs it;
+`one_of_many` where the call runs whatever its function was handed or keeps (`new ctor(...args)` of a factory, `listener(e)` of an emitter):
+the climb goes on from the one who handed Fn over and not from there, or above most functions of vscode stood 17 000 others. f is what `callers[code]` takes (`"StorageDriver.delete"`, a
+global), or the place of one function, `at("src/a.ts", 12)`. The answer is a tree: each root a function so named, under it
+the calls of it, under each the calls of the function that call stands in (`<-`). A function is opened once, at its fewest steps
+from the root, and `(^ said elsewhere in the tree)` where it is met again; tests come after the program's own code:
+
+```
+src/unify.ts:398  export function fromJson(text: string): any {
+  src/store.ts:1149  const d = fromJson(json);  <- 1148  static restore(json: string): Store {
+    src/api.ts:229  r.store = Store.restore(json);  <- 226  static fromSnapshot(json: string,
+```
+
+The tree is cut at 12 calls of one function and 120 lines, the nearest steps kept. It says so: `… 4 more above it` where a branch was cut,
+and under the tree `CUT: 120 of 1962 branches are said`, with the functions nothing calls (the tops) and how to go on, by a place.
+`--json` has every row. Calls that may run one of these by the type of their receiver alone are under NOT KNOWN
+(`callers_all_unsure[code]`). Over 2405 files of vscode the first question takes 84 s, the evaluation of the world, and the next ones, of any
+function, 3 s from the kept world. A model declares such a tree of its own relation, `tree_of[fixpointplan](callers_all, code, 1, 4, runs,
+one_of_many, "led_from[code]($1, F)").`: the relation, its book, the columns (from 0) a branch grows from and leads to, the value that goes unsaid,
+the one the climb stops at, and the question that names the roots.
+
 **What grep would add is said under the answer.** An agent that has the rows greps the name all the same, to see that
 they are all (8 of 12 fresh agents, 2026-12-24; facts/findings.rofl, f_an_answer_says_what_grep_would_add). So
 `callers`, `uses` and `callers_unsure` of `@js`, `@rust` and `@cs/software/code/graph` close with it: every line of the git repository

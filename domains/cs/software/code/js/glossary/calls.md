@@ -14,9 +14,10 @@
 
 Only functions of the program are callees: a call of `fetch` or `setTimeout` is in [outside.md](outside.md).
 
-The callers of what a call of f leads to, upwards (all the call chains above f):
+All the call chains above f, up to the functions nothing calls, are one question, `callers_all[code](Name, Fn, How, Site, Caller)`:
+at Site, in Caller, Fn (f itself or a function that leads to f) is run (`How` = runs), handed on to be run later
+(`setTimeout(Fn)`, `p.then(Fn)`: later) or to code that runs it (hands_over); `one_of_many` is a call of whatever was handed, not climbed. Name may be the place of one function, `at("src/a.ts", 12)`. In a rule, the files above f:
 
-    up(C) :- callers[code]("insertElementsAtIndex", C, _).
-    up(C2) :- up(C), nearest_fn[code](F, C), runs_now[code](C2, F).
+    above_in(File) :- callers_all[code]("insertElementsAtIndex", _, _, C, _), at[tree](C, File, _).
 
 Impact of a change of f: the files of `uses[code]("arrayToMap", S, _)`, its calls and where it is handed on.

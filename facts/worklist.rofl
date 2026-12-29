@@ -5481,7 +5481,9 @@ work_state(w_what_if_it_threw, done).
 work_closed_by(w_what_if_it_threw, "domains/cs/software/code/js/rules/js-errors.rofl").
 work(w_callers_go_one_level,
   "A CHAIN OF CALLERS IS ASKED A LEVEL AT A TIME (2026-12-24, tasks X3 and G3): up to the Sink methods G3 asked callers of 18 functions in three rounds, and picked same-named ones apart by hand. Next: the callers of f all the way up, as a tree by place, stopped at a width.").
-work_state(w_callers_go_one_level, open).
+work_state(w_callers_go_one_level, done).
+work_closed_by(w_callers_go_one_level, "domains/cs/software/code/js/rules/js-answers.rofl").
+work_closed_by(w_callers_go_one_level, "examples/checks/js-callers-all-check.rofl").
 work(w_js_jsx_two_runtimes,
   "EVERY ELEMENT OF A RUNTIME OF THE PROGRAM'S OWN IS ONE OBJECT (2026-12-24, measured again 2026-12-27). hono has two runtimes, `jsx` and `jsx/dom`, and a component drawn by one is named at the renderer of the other: about 670 names no test saw at the two calls of jsx/dom/render.ts:355 and 357. Not for want of `/** @jsxImportSource ../dom */`: with the runtime of jsx/dom left out by hand not one of the 9551 names went. All elements end at the same `new JSXFunctionNode(tag, props)`, so each holds under `tag` what any of them is of. TRIED: the element holds its own tag and props (`made_with` through that `new`, and the parameter of the runtime asked no more by the call that made it): 163 of the false names go and 43 real calls with them, those of elements drawn as children of others. Next: with w_js_what_a_copy_is_made_with and the objects of one class told apart, not by a rule of JSX alone. MEASURED 2026-12-27: 1661 of the 5869 names no test saw in hono stand at the five calls that draw a component (jsx/base.ts:401 and :402, jsx/dom/render.ts:355 and :357). An object is told apart by its call now, but the element is drawn by a method run on whatever lies in `children`, and the walk runs a method on the class, not on the elements that came there. Next: a method run only on the objects it is called on, for a class whose `new` stands in a function called often.").
 work_state(w_js_jsx_two_runtimes, done).

@@ -166,6 +166,10 @@ pub struct Walk<'f, F: Facts> {
     /// the calls unfolded whole since the question was last unfolded, no unknown read below them: met again, each is
     /// read from its table, so that a call many paths lead to is unfolded once
     done: HashSet<String>,
+    /// a call that is being unfolded and asks itself: the answers its last round added, which the next round goes on from
+    fresh: HashMap<String, Vec<Lit>>,
+    /// the wall such a call met
+    wall: Option<AskWall>,
     /// negations being decided: a call met again under one cannot read a table not yet whole
     negs: usize,
     /// ANSWERING, the question asked: an unknown read below it leaves it unknown under the solution then at hand
@@ -337,10 +341,14 @@ pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Answers, Beyond> {
     answers_from(f, lit, &mut 0)
 }
 
+/// The wall `rows` answers of calls are past, of the steps and the rows a question may take.
+fn past(rows: usize, (steps, space): (usize, usize)) -> Option<AskWall> {
+    if rows > space { Some(AskWall::Rows) } else if rows > steps { Some(AskWall::Steps) } else { None }
+}
+
 /// `answers`, its variables numbered on from `counter`, which it leaves where it stopped.
 fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Answers, Beyond> {
     let mut w = Walk::new(f, *counter).asking(lit);
-    let (steps, space) = w.f.walls();
     let mut out: Vec<Subst>;
     let mut held = 0usize;
     loop {
@@ -348,6 +356,7 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
         w.done.clear();
         out = match w.find(lit, &Subst::default(), usize::MAX) {
             Ok((_, found)) => found.into_iter().map(|x| x.0).collect(),
+            Err(_) if w.wall.is_some() => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: w.wall }),
             Err(Beyond(m)) if m == DEPTH_WALL => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: Some(AskWall::Depth) }),
             Err(b) => return Err(b),
         };
@@ -357,7 +366,7 @@ fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Ans
             break;
         }
         // (a recursion whose answers do not end meets the world's wall, which the evaluator says)
-        let wall = if now > space { Some(AskWall::Rows) } else if now > steps { Some(AskWall::Steps) } else { None };
+        let wall = past(now, w.f.walls());
         if wall.is_some() {
             return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall });
         }
@@ -435,7 +444,7 @@ pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst
 
 impl<'f, F: Facts> Walk<'f, F> {
     fn new(f: &'f mut F, counter: u64) -> Self {
-        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, done: HashSet::new(), negs: 0, top: None, unknowns: Vec::new(), rule: None, read: Vec::new(), any_unknown: false, proofs: None, vols: None, parted: false }
+        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, done: HashSet::new(), fresh: HashMap::new(), wall: None, negs: 0, top: None, unknowns: Vec::new(), rule: None, read: Vec::new(), any_unknown: false, proofs: None, vols: None, parted: false }
     }
 
     /// The rule's body, in the order written, under each solution that concludes `lit`.
@@ -605,7 +614,9 @@ impl<'f, F: Facts> Walk<'f, F> {
         let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
         let within = self.calls.contains(&call);
         if within || self.negs == 0 && self.done.contains(&call) {
-            let known = if self.table.is_none() {
+            let known = if let (true, Some(new)) = (self.calls.last() == Some(&call), self.fresh.get(&call)) {
+                new.clone()
+            } else if self.table.is_none() {
                 // (demonstrating, a call met again is answered whole, tabled apart from the walk)
                 let c = self.instantiate(l, s);
                 let got = answers_from(&mut *self.f, &c, &mut self.counter.clone())?;
@@ -651,46 +662,66 @@ impl<'f, F: Facts> Walk<'f, F> {
         let noted = (self.read.len(), self.unknowns.len(), self.faulted);
         let mut out: Vec<(String, Subst)> = Vec::new();
         let mut seen: HashSet<String> = HashSet::new();
-        for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
-            let k = self.counter;
-            self.counter += 1;
-            let h = self.f.h();
-            let mut rn = r.clause.clone();
-            rename_lit(h, &mut rn.head, k);
-            rename_body(h, &mut rn.body, k);
-            if rn.head.args.len() != l.args.len() {
-                continue;
-            }
-            let mut s0 = unify(h, rn.head.persp, l.persp, s);
-            for (a, b) in rn.head.args.iter().zip(&l.args) {
-                let Some(cur) = s0.take() else { break };
-                s0 = unify(h, *a, *b, &cur);
-            }
-            let Some(s0) = s0 else { continue };
-            let plan = called_plan(h, &rn);
-            let mut sols = Vec::new();
-            let above = self.rule.replace(r.id);
-            let solved = self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols);
-            self.rule = above;
-            if let Err(b) = solved {
-                self.calls.pop();
-                return Err(b);
-            }
-            for (s2, _) in sols {
-                let key = { let c = self.instantiate(l, &s2); self.anon_key(&c) };
-                if self.proofs.is_some() {
-                    let body = rn.body.iter().map(|b| self.resolved(b, &s2)).collect::<Result<Vec<_>, _>>()?;
-                    let said = body.iter().filter_map(BodyElem::lit).map(|p| self.anon_key(p)).collect::<Vec<_>>().join(",");
-                    let ps = self.proofs.as_mut().unwrap().entry(key.clone()).or_default();
-                    if !ps.iter().any(|p| p.rule == r.id && p.said == said) {
-                        ps.push(Firing { rule: r.id, body, said });
+        // a call whose rules each ask it once goes on from what its last round added, and not from all of it again at every
+        // step of its depth: a climb over a call graph is as long as the graph is
+        let itself = |r: &ERule| r.clause.body.iter().map(|b| match b { BodyElem::Pos(p) => usize::from(p.rel == l.rel), BodyElem::Neg(p) => 2 * usize::from(p.rel == l.rel), _ => 0 }).sum::<usize>();
+        let onward = self.table.is_some() && self.proofs.is_none() && self.negs == 0 && !self.any_unknown && drs.iter().any(|r| itself(r) == 1) && drs.iter().all(|r| itself(r) < 2);
+        if onward { self.fresh.insert(call.clone(), Vec::new()); }
+        let (mut first, mut taken) = (true, 0);
+        loop {
+            for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next && (first || itself(r) == 1)) {
+                let k = self.counter;
+                self.counter += 1;
+                let h = self.f.h();
+                let mut rn = r.clause.clone();
+                rename_lit(h, &mut rn.head, k);
+                rename_body(h, &mut rn.body, k);
+                if rn.head.args.len() != l.args.len() {
+                    continue;
+                }
+                let mut s0 = unify(h, rn.head.persp, l.persp, s);
+                for (a, b) in rn.head.args.iter().zip(&l.args) {
+                    let Some(cur) = s0.take() else { break };
+                    s0 = unify(h, *a, *b, &cur);
+                }
+                let Some(s0) = s0 else { continue };
+                let plan = called_plan(h, &rn);
+                let mut sols = Vec::new();
+                let above = self.rule.replace(r.id);
+                let solved = self.solve(&plan, 0, s0, &mut Vec::new(), &mut sols);
+                self.rule = above;
+                if let Err(b) = solved {
+                    self.calls.pop();
+                    self.fresh.remove(&call);
+                    return Err(b);
+                }
+                for (s2, _) in sols {
+                    let key = { let c = self.instantiate(l, &s2); self.anon_key(&c) };
+                    if self.proofs.is_some() {
+                        let body = rn.body.iter().map(|b| self.resolved(b, &s2)).collect::<Result<Vec<_>, _>>()?;
+                        let said = body.iter().filter_map(BodyElem::lit).map(|p| self.anon_key(p)).collect::<Vec<_>>().join(",");
+                        let ps = self.proofs.as_mut().unwrap().entry(key.clone()).or_default();
+                        if !ps.iter().any(|p| p.rule == r.id && p.said == said) {
+                            ps.push(Firing { rule: r.id, body, said });
+                        }
+                    }
+                    if seen.insert(key.clone()) {
+                        out.push((key, s2));
                     }
                 }
-                if seen.insert(key.clone()) {
-                    out.push((key, s2));
-                }
             }
+            first = false;
+            if !onward || out.len() == taken { break }
+            if let Some(w) = past(self.table.iter().flat_map(|t| t.values()).map(Vec::len).sum::<usize>() + out.len(), self.f.walls()) {
+                self.wall = Some(w);
+                self.calls.pop();
+                return Err(Beyond("the answers of a call go past the wall".into()));
+            }
+            let new = out[taken..].iter().map(|(_, s2)| self.instantiate(l, s2)).collect();
+            taken = out.len();
+            self.fresh.insert(call.clone(), new);
         }
+        self.fresh.remove(&call);
         self.calls.pop();
         out.sort_by(|a, b| cmp_js(&a.0, &b.0));
         if self.table.is_some() {
