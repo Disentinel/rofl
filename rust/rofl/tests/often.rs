@@ -62,3 +62,26 @@ fn questions_asked_at_once_evaluate_their_world_once() {
     assert_eq!(said.iter().map(|(o, _)| o.lines().next().unwrap_or("")).collect::<Vec<_>>(), ["true", "Y = 8", "true", "Y = 9"]);
     assert_eq!(said.iter().filter(|(_, e)| !e.contains("nothing evaluated")).count(), 1, "{said:?}");
 }
+
+/// A question by a fact is answered over the rows its model names: of the world kept for another question, evaluating
+/// nothing of it, the same after an edit, and said as short where the rows are.
+#[test]
+fn a_question_by_a_fact_is_answered_over_the_kept_rows() {
+    let d = Dir::new("over", 5);
+    let rules = std::fs::read_to_string(d.0.join("rules.rofl")).unwrap();
+    std::fs::write(d.0.join("rules.rofl"), rules + "imports(main, search). imports(search, m). imports(search, main).\nasked_often[fixpointplan](does, search).\nword[m](X, W) :- e(X), W is X * 2.\n").unwrap();
+    // (a file of its own, evaluated alone: the count is of the rows given, and the code is not there)
+    std::fs::write(d.0.join("search.rofl"), "imports(search, m). imports(m, main).\nasked_over[fixpointplan](does, search, \"word[m](X, W)\").\nedb(word).\ndoes[search](Q, N, all) :- seek[search](Q), N is count(X : word[m](X, _)).\n").unwrap();
+    let ask = |l: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl"));
+        Dir::said(c.args(["ask", l, "rules.rofl", "search.rofl", "facts.rofl"]).current_dir(&d.0).env("HOME", &d.0).env_remove("XDG_CACHE_HOME").stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap())
+    };
+    ask("p[m](1)");
+    let (out, err) = ask("does[search](\"x\", N, F)");
+    assert!(out.starts_with("N = 5, F = all") && err.contains("nothing evaluated"), "{out}{err}");
+    std::fs::write(d.0.join("facts.rofl"), "e(1).\ne(2).\n").unwrap();
+    for _ in 0..2 {
+        let (out, err) = ask("does[search](\"x\", N, F)");
+        assert!(out.starts_with("N = 2, F = all"), "{out}{err}");
+    }
+}

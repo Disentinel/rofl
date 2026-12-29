@@ -84,7 +84,7 @@ follow (`--json`: `places` has `"line"`, `"end"` and the lines in `"text"`):
 **A function found by what it does: ask before you grep.** Put the question in words into
 `does[search]`: each function's bag is its name, its parameters and locals, the names it calls and the members it
 reaches, its types, strings and operators, cut into words (`hashFontFamily` is hash, font, family), and the best ten
-come with their text; the next question takes about 0.1 s.
+come with their text, in about half a second.
 
     $ rofl ask 'does[search]("hash string", Rank, F)' @js code.rofl
     Rank = 1, F = n4d81…_78rk0de5an9ma

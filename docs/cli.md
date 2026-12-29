@@ -238,21 +238,27 @@ and how many lines follow; `--json` carries `"end"` beside `"line"` in `places`,
 **A function is found by what its body does** (domains/cs/software/code/js/rules/js-search.rofl). The question is a
 fact the asker writes, `seek[search]("hash string").`, in a file of the world; `rofl ask 'does[search](Q, Rank, F)'
 @js code.rofl q.rofl` is the ten functions whose words best match it, each said whole as a definition is
-(`whole[fixpointplan](does, search, span, tree)`). A function's words are those of its name, the names it binds, reads
+(`whole[fixpointplan](does, search, sr_span, search)`). A function's words are those of its name, the names it binds, reads
 and reaches as members, its types, its strings and its operators, cut at a change of case and at any sign; a word
 weighs about log2 of the functions over those that hold it, three times in the name and twice as a binding. No
 embedding: what is not written in the code is not found (a comment is not yet in the bag). The question is not a
 constant of the asked literal because an aggregate cannot be unfolded at a call site; `rofl ask 'does[search]("hash
-string", Rank, F)'` writes the fact by itself, in `.rofl/near.rofl`; a file of questions is taken by
-delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
+string", Rank, F)'` says the fact by itself, and `word_in[search]("hash string", Word, F, From)` which words each holds.
+
+**A question answered over rows of the kept world.** The rules that weigh a new question against every function would
+need a world of their own, evaluated for the question's fact. A model says instead what they read of the code,
+`asked_over[fixpointplan](does, search, "sr_key[search](S, I, N, C)").`, a line for each relation: `rofl ask` writes those
+rows out of the kept world, whichever question it was evaluated for, and evaluates the file that says so alone, over them
+and the fact. Nothing of the code is evaluated, and no second world is kept. Named `asked_often` as well, its rows are ready
+behind the scan. The first search over Actual's 977 files takes 0.5 s, where it took 13.7 and kept 1.9 GB more; over
+excalidraw's 845 0.6 s for 30; every further one 0.4 to 0.7 s. The rows cost the common world 1.2 s of evaluation, 60 MB at
+the peak and 93 MB on disk (excalidraw: nothing measurable, 130 MB, 127 MB).
 
 **A name misspelt** (same file): `rofl ask 'near_name[code]("handelRequest", Name, D)'` is the function, class or type
 names that share most pairs of letters with it (Dice, ties all; no bar to pass), each at its definition, and nothing
-where it is itself a name. `rofl ask` writes the name as the fact `near[search]` into `near.rofl` beside the project's
-world (or in the temp folder). A question by name (`callers`, `callees`, `uses`, `defined`, `fn_label`, `effect_why`,
+where it is itself a name. `rofl ask` says the fact `near[search]("handelRequest")` by itself. A question by name (`callers`, `callees`, `uses`, `defined`, `fn_label`, `effect_why`,
 `throw_caught`, `throw_out`, `passes`) that finds nothing says the near names by itself under `(empty)`, each with its
-line; not with `--json`. It asks the kept world for its names and runs the rules of js-search.rofl over them alone, so a
-miss evaluates nothing of the code: 1.2 s over 977 files.
+line; not with `--json`. Both are answered over rows of the kept world, as a search is: 0.6 s over 977 files.
 
 Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
 copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
@@ -627,7 +633,7 @@ unless it would lose more than an eighth of its facts.
 `asked_often[fixpointplan](callers, code).`, and the first question of one evaluates the rules of them all, with what
 `rofl ask` says beside each (`NOT KNOWN`, `text:`): no later one is the first of its kind. In `@js`: `callers`, `callees`,
 `uses`, `defined`, `unused_export`, `writes_field`, `passes`, `sends`, `throw_caught`, `throw_out`, `caught_by`,
-`effect_why`, `effect_of`; in `@rust`: `callers`, `callers_unsure`, `callees`, `uses`, `defined`, `needed_by`, `needs`,
+`effect_why`, `effect_of`, `does`; in `@rust`: `callers`, `callers_unsure`, `callees`, `uses`, `defined`, `needed_by`, `needs`,
 `crosses`. A model of your own says its own; a question of none of them evaluates only what it needs, as before. `rofl scan`
 of JS or Rust into `.rofl/` asks the first one itself, in a process it leaves behind (said on stderr with its number), and a
 run that finds another evaluating its world waits for it (`another run is evaluating this world: its rows are waited for`),

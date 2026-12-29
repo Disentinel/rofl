@@ -18741,6 +18741,12 @@ finding_note(f_the_common_questions_are_one_cone, "THE KINDS OF QUESTION AGENTS 
 addressed_by(f_the_common_questions_are_one_cone, "rust/rofl/src/bin/rofl/unsaid.rs").
 addressed_by(f_the_common_questions_are_one_cone, "rust/rofl/tests/often.rs").
 addressed_by(f_the_common_questions_are_one_cone, "domains/cs/software/code/js/rules/js-answers.rofl").
+finding(f_a_question_by_a_fact_needs_rows_not_a_world, measure).
+recorded(f_a_question_by_a_fact_needs_rows_not_a_world, "2026-12-29").
+finding_note(f_a_question_by_a_fact_needs_rows_not_a_world, "A SEARCH BY WORDS READ FOUR RELATIONS OF THE CODE AND WAS PAID FOR WITH A WORLD OF ITS OWN. does[search] takes its question as a fact (its aggregates cannot be unfolded at a call site), a fact is a file, a file more is another world: 13.7 s, 1.9 GB on disk and 3.2 GB live over Actual. What depends on the question is a few thousand rows over 189 000 given ones: the functions' texts, operators and lines, and the texts cut into words. The model now says what it is answered over (asked_over[fixpointplan]), rofl ask writes those rows out of the kept world as a volume (0.2 s) and evaluates js-search.rofl alone over them (0.2 s). First search 13.7 -> 0.5 s on Actual, 30 -> 0.6 s on excalidraw, a further one 1.0 -> 0.4 s; seven questions on excalidraw, those of bench task A3 among them, give the same ten functions with the same ranks and text. The rows cost the common world about 1.2 s, 60 MB at the peak, 93 MB on disk. The nearest names to a misspelt one go the same way, and their own code in the engine is gone. The traps: the texts must be cut in the big world only (sr_code), else the small one cuts all 17 000 again, 0.6 s for 0.16; and a relation the small world counts must be given to it, or every word weighs the same with no error (sr_fns was 0).").
+addressed_by(f_a_question_by_a_fact_needs_rows_not_a_world, "rust/rofl/src/bin/rofl/unsaid.rs").
+addressed_by(f_a_question_by_a_fact_needs_rows_not_a_world, "rust/rofl/tests/often.rs").
+addressed_by(f_a_question_by_a_fact_needs_rows_not_a_world, "domains/cs/software/code/js/rules/js-search.rofl").
 
 finding(f_js_a_mark_tells_whose_thing_it_is, measure).
 recorded(f_js_a_mark_tells_whose_thing_it_is, "2026-12-29").

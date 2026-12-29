@@ -134,7 +134,8 @@ asked_often[fixpointplan](caught_by, error).
 asked_often[fixpointplan](effect_why, effect).
 asked_often[fixpointplan](effect_of, effect).
 -- (and the names, for the nearest to one misspelt)
-asked_often[fixpointplan](nn_name, code).
+asked_often[fixpointplan](near_name, code).
+asked_often[fixpointplan](does, search).
 
 -- WHAT MAKES AN ANSWER SHORT is said under it (`short_by[fixpointplan]`, src/bin/rofl/unsaid.rs): an empty answer about a call the
 -- model lost would read as "there is none". `callees_unknown[code]("f", C, Why)`: C is written in f and what it runs is not known, or

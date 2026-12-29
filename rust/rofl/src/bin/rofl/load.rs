@@ -107,20 +107,24 @@ pub static ANSWERED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::
 static MISSED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// A question by a name that found nothing says the names near it, each with where it is (nothing where the name is
-/// one): the names are asked of the world kept, and which of them is near by the rules of js-search.rofl over a world of
-/// the names alone, so that a miss evaluates nothing of the code again.
+/// one), where the model says how a near name is found over the world kept (`over`).
 fn say_near(o: &Opts) {
     let Some(name) = MISSED.lock().unwrap().take() else { return };
     if o.json { return }
     crate::kept::end_turn();
-    let Some(near) = near_names(o, &name).filter(|n| !n.is_empty()) else { return };
+    let q = format!("near_name[code]({}, Name, D)", serde_json::Value::from(name.as_str()));
+    let Some(a) = crate::unsaid::over(&q, &o.files).and_then(|_| kept_answer(o, &q)) else { return };
+    let mut near: Vec<(&str, Vec<&serde_json::Value>)> = Vec::new();
+    for r in a["rows"].as_array().into_iter().flatten() {
+        let (Some(n), Some(d)) = (r[0].as_str(), r[1].as_str()) else { continue };
+        if near.last().is_none_or(|(m, _)| *m != n) { near.push((n, Vec::new())); }
+        if let Some((_, at)) = near.last_mut() { at.push(&a["places"][d]); }
+    }
+    if near.is_empty() { return }
     println!("nothing is named \"{name}\"; the nearest names:");
-    for n in &near[..near.len().min(NEAR)] {
-        println!("Name = \"{n}\"");
-        let Some(a) = kept_answer(o, &format!("defined[code](\"{n}\", D)")) else { continue };
-        for p in a["places"].as_object().into_iter().flat_map(|p| p.values()) {
-            println!("  D: {}:{}  {}", p["file"].as_str().unwrap_or(""), p["line"], p["text"].as_str().and_then(|t| t.lines().next()).unwrap_or(""));
-        }
+    for (n, at) in &near[..near.len().min(NEAR)] {
+        println!("Name = {n}");
+        for p in at { println!("  D: {}:{}  {}", p["file"].as_str().unwrap_or(""), p["line"], p["text"].as_str().and_then(|t| t.lines().next()).unwrap_or("")); }
     }
     if near.len() > NEAR { println!("and {} more", near.len() - NEAR); }
     println!();
@@ -135,20 +139,27 @@ fn kept_answer(o: &Opts, q: &str) -> Option<serde_json::Value> {
     serde_json::from_slice(&out.stdout).ok().filter(|a: &serde_json::Value| a["ok"] == true)
 }
 
-/// The names near `name`, by the rules of the files' own js-search.rofl.
-fn near_names(o: &Opts, name: &str) -> Option<Vec<String>> {
-    let rules = o.files.iter().find(|f| f.ends_with("js-search.rofl"))?;
-    let boot = o.files.iter().find(|f| f.ends_with("boot.rofl"))?;
-    let names = kept_answer(o, "nn_name[code](N)")?;
-    let quoted = serde_json::Value::from(name).to_string();
-    if names["rows"].as_array()?.iter().any(|r| r[0].as_str() == Some(&quoted)) { return None; }
-    let mut world = format!("asks(near_name). near[search]({name:?}).\n");
-    for n in names["rows"].as_array()?.iter().filter_map(|r| r[0].as_str()) { world.push_str(&format!("fn_name[code](f, {n}). defined[code]({n}, f).\n")); }
-    let mut s = Session::fresh(o.budget);
-    s.load_all(&[&std::fs::read_to_string(boot).ok()?, &std::fs::read_to_string(rules).ok()?, &world], None).ok()?;
-    s.evaluate().ok()?;
-    let a = s.ask(&format!("near_name[code]({name:?}, Name, f)")).ok()?;
-    Some(a.rows.iter().filter_map(|r| serde_json::from_str(&r[0]).ok()).collect())
+/// `q`, asked by the fact `fact`, answered over what its model says it is answered over (`unsaid::over`): the rows of the
+/// world of `files` written as a volume, and a small world of the model's file `rules`, those rows and the fact.
+pub fn over(q: &str, fact: &str, (rules, inputs): (String, Vec<String>), args: &[String]) -> ! {
+    let dir = std::env::temp_dir().join(format!("rofl-over-{}", std::process::id()));
+    let (rows, asked) = (dir.join("rows.rofl"), dir.join("asked.rofl"));
+    let said_as = |a: &&String| matches!(a.as_str(), "--json" | "--sarif");
+    let (said, world): (Vec<&String>, Vec<&String>) = args.iter().partition(said_as);
+    let ran = || -> std::io::Result<i32> {
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(&asked, format!("{}{fact}\n", crate::place::Sources::heads(args)))?;
+        let first = rofl::md::this_command()?.arg("ask").arg(&inputs[0]).args(inputs[1..].iter().flat_map(|q| ["--ask", q])).arg("--out").arg(&rows).args(&world).status()?;
+        let short = first.code() == Some(PARTIAL);
+        if !first.success() && !short {
+            if !said.is_empty() { fail(true, first.code().unwrap_or(FILE_REFUSED), "the world of the files gave no rows to answer over; stderr says why"); }
+            return Ok(first.code().unwrap_or(FILE_REFUSED));
+        }
+        let then = rofl::md::this_command()?.args(["load", "--ask", q]).args(&said).arg(&rules).arg(&rows).arg(&asked).status()?;
+        Ok(match then.code() { Some(0) if short => PARTIAL, c => c.unwrap_or(FILE_REFUSED) })
+    }();
+    let _ = std::fs::remove_dir_all(&dir);
+    std::process::exit(ran.unwrap_or_else(|e| fail(!said.is_empty(), FILE_REFUSED, &format!("{q}: {e}"))))
 }
 
 /// The first line of a partial answer (src/repl.ts says the same).
@@ -603,8 +614,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // (nor one whose rules read the cells of its aggregates, where it can not say them again)
         let cells = || rofl::mesh::image::read(&image_path(p)).is_ok_and(|i| i.reads_cells() && !i.apart);
         let seen = crate::kept::written(&image_path(p));
-        let live = || asks && !o.state && o.out.is_none() && from_live(&o, p, false);
-        let ready = || live() || from_image(&o, p) || !held() && refuse_unknown(&o) || (seen.is_some() && asks && !o.state && o.out.is_none() && own() && !unknowns() && !cells() && from_live(&o, p, true));
+        let live = || asks && !o.state && from_live(&o, p, false);
+        let ready = || live() || from_image(&o, p) || !held() && refuse_unknown(&o) || (seen.is_some() && asks && !o.state && own() && !unknowns() && !cells() && from_live(&o, p, true));
         // (what another run of this world is evaluating is waited for and answered from, not evaluated beside it)
         if ready() || { rows_first(&o, &args, p); crate::kept::turn(&image_path(p), seen) } && { RESUME_FROM.lock().unwrap().take(); live() || from_image(&o, p) } {
             let mut s = Session::fresh(o.budget);
@@ -1600,6 +1611,16 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         };
         let at = a["at"].as_array().map(|xs| xs.iter().filter_map(|x| Some((x[0].as_str()?.to_string(), strs(&x[1])))).collect()).unwrap_or_default();
         told.push((l.to_string(), answer, at));
+    }
+    if let Some(f) = &o.out {
+        let answers = || told.iter().skip(1).map(|(_, a, _)| a);
+        let facts: Vec<&str> = answers().flat_map(|a| a.keys.iter().map(String::as_str)).collect();
+        let wrote = std::fs::write(f, facts.iter().flat_map(|k| [k, ".\n"]).collect::<String>());
+        match &wrote {
+            Ok(()) => eprintln!("wrote {f}: {} rows", facts.len()),
+            Err(e) => eprintln!("error: {f}: {e}"),
+        }
+        *VOLUME_WRITTEN.lock().unwrap() = Some((wrote.is_err(), answers().any(|a| !a.shrugs.is_empty())));
     }
     *rofl::mesh::HANDED_ASK.lock().unwrap() = told;
     true

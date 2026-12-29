@@ -38,7 +38,9 @@ sr_op[search](F, Op) :- unary[value](N, Op, _), nearest_v[flow](F, N).
 -- one or a digit, and at the last upper case letter of a run followed by a lower case one (`URLParser`: URL, Parser)
 -- A text is cut in one step, each place of it by its length, not one place a round: a text longer than 99 signs (a
 -- type written out whole, a generated name) is no word of a bag, and a question is asked in fewer
-sr_src[search](S) :- sr_text[search](_, S, _), string is type_of(S), L is str_len(S), L < 100.
+-- (the texts are cut in the world of the code, once: `asked_over` below)
+sr_src[search](S) :- sr_code[search](yes), sr_text[search](_, S, _), string is type_of(S), L is str_len(S), L < 100.
+sr_code[search](yes) :- fn_node[code](_).
 sr_src[search](S) :- seek[search](S), L is str_len(S), L < 100.
 sr_ix[search](S, I) :- sr_src[search](S), L is str_len(S), sr_below(L, I).
 sr_ch[search](S, I, K) :- sr_ix[search](S, I), C is str_char(S, I), sr_class(C, K).
@@ -81,7 +83,7 @@ sr_q_op[search](Q, I, Op) :- seek[search](Q), sr_op_word(Op), N is str_segs(Q, O
 sr_holds[search](Q, I, F, K) :- sr_meets[search](Q, I, S), sr_text[search](F, S, K).
 sr_holds[search](Q, I, F, op) :- sr_meets_op[search](Q, I, Op), sr_op[search](F, Op).
 sr_df[search](Q, I, N) :- sr_holds[search](Q, I, _, _), N is count(F : sr_holds[search](Q, I, F, _)).
-sr_fns[search](N) :- N is count(F : fn_node[code](F)).
+sr_fns[search](N) :- N is count(F : sr_span[search](F, _, _, _, _)).
 sr_log[search](N, B) :- sr_df[search](_, _, N), B is count(P : sr_pow(P), P <= N).
 sr_log[search](N, B) :- sr_fns[search](N), B is count(P : sr_pow(P), P <= N).
 sr_idf[search](Q, I, D) :- sr_df[search](Q, I, N), sr_log[search](N, A), sr_fns[search](T), sr_log[search](T, B),
@@ -90,8 +92,9 @@ sr_best[search](Q, I, F, W) :- sr_holds[search](Q, I, F, _), W is max(X : sr_hol
 sr_part[search](Q, I, F, P) :- sr_best[search](Q, I, F, W), sr_idf[search](Q, I, D), P is W * D.
 sr_score[search](Q, F, S) :- sr_part[search](Q, _, F, _), S is sum(P ; I : sr_part[search](Q, I, F, P)).
 -- of two functions that hold the words alike, the shorter is first: its body is more about them
-sr_lines[search](F, N) :- fn_node[code](F), span[tree](F, _, L, _, E), N is E - L + 1, N < 1000.
-sr_lines[search](F, 999) :- fn_node[code](F), span[tree](F, _, L, _, E), N is E - L + 1, N >= 1000.
+sr_lines[search](F, N) :- sr_span[search](F, _, L, _, E), N is E - L + 1, N < 1000.
+sr_lines[search](F, 999) :- sr_span[search](F, _, L, _, E), N is E - L + 1, N >= 1000.
+sr_span[search](F, File, L, B, E) :- fn_node[code](F), span[tree](F, File, L, B, E).
 sr_neg[search](Q, F, V) :- sr_score[search](Q, F, S), sr_lines[search](F, N), V is N - S * 1000.
 sr_neg[search](Q, F, V) :- sr_score[search](Q, F, S), not sr_lines[search](F, _), V is 999 - S * 1000.
 -- the ten best, and those tied with the tenth unless the tie is wide (a word held by hundreds of functions alike)
@@ -127,8 +130,26 @@ nn_best[search](Q, V) :- nn_score[search](Q, _, _), V is max(X : nn_score[search
 near_name[code](Q, Name, D) :- nn_best[search](Q, V), nn_score[search](Q, Name, V), Name != Q,
                                defined[code](Name, D).
 
+nn_at[search](D, File, L, B, E) :- defined[code](_, D), span[tree](D, File, L, B, E).
+
 -- an answer says each function whole (bin/rofl/place.rs)
-whole[fixpointplan](does, search, span, tree).
+whole[fixpointplan](does, search, sr_span, search).
+whole[fixpointplan](near_name, code, nn_at, search).
+
+-- WHAT EACH IS ANSWERED OVER, so that a new question evaluates nothing of the code: `rofl ask` writes these rows out of
+-- the kept world and evaluates this file alone over them and the question's fact (bin/rofl/unsaid.rs, `over`). What is
+-- asked for here is what the rules above read of the code and what they cut of it before any question is known.
+asked_over[fixpointplan](does, search, "sr_text[search](F, S, K)").
+asked_over[fixpointplan](does, search, "sr_op[search](F, Op)").
+asked_over[fixpointplan](does, search, "sr_key[search](S, I, N, C)").
+asked_over[fixpointplan](does, search, "sr_span[search](F, File, L, B, E)").
+asked_over[fixpointplan](word_in, search, "sr_text[search](F, S, K)").
+asked_over[fixpointplan](word_in, search, "sr_op[search](F, Op)").
+asked_over[fixpointplan](word_in, search, "sr_key[search](S, I, N, C)").
+asked_over[fixpointplan](word_in, search, "sr_span[search](F, File, L, B, E)").
+asked_over[fixpointplan](near_name, code, "nn_name[code](N)").
+asked_over[fixpointplan](near_name, code, "defined[code](N, D)").
+asked_over[fixpointplan](near_name, code, "nn_at[search](D, File, L, B, E)").
 
 -- TABLES
 edb(near). edb(sr_digit). edb(sr_lower). edb(sr_ending). edb(sr_from). edb(sr_pow). edb(sr_len). edb(sr_op_word). edb(sr_d).
