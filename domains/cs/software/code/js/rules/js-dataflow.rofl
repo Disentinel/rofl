@@ -412,7 +412,10 @@ sw_covers[flow](D, C)  :- sw_written[flow](D, S), sw_case[code](S, C), nth[tree]
                           How != break, not sw_broken[code](C, I).
 sw_covers[flow](D, C)  :- sw_written[flow](D, S), sw_case[code](S, C), not nth[tree](C, _, _).
 sw_open[flow](D, S)    :- sw_written[flow](D, S), sw_case[code](S, C), not sw_covers[flow](D, C).
-overwrites[flow](D, A, E, B, I, J) :- sure_step[flow](D, A, B, I), rstep[flow](D, E, B, J), I < J.
+-- a `finally` and a handler run too when the block before them threw, before its write or after
+overwrites[flow](D, A, E, B, I, J) :- sure_step[flow](D, A, B, I), rstep[flow](D, E, B, J), I < J, not after_throw[code](B, J).
+after_throw[code](B, J) :- finalizes[value](S, _), nth[tree](B, J, S).
+after_throw[code](B, J) :- executes_if[value](S, _, thrown), nth[tree](B, J, S).
 sure_step[flow](D, A, B, I) :- surely[flow](D, A), nth[tree](B, I, A), strict[tree](B).
 -- where a write W and a read E of the binding stand in the lists of steps around them, each found once: the rules below, and
 -- (c), compare the numbers
@@ -1298,6 +1301,53 @@ fold[code](E, B)    :- slot_says[code](E, P, _, C), bin_op[code](E, Op, _, _), s
                        at_least(N, G : slot_says[code](E, P, G, C)).
 edb(strict_as).
 strict_as("===", true, true). strict_as("===", false, false). strict_as("!==", true, false). strict_as("!==", false, true).
+
+-- A NAME WRITTEN MORE THAN ONCE. A test that reads it is decided when every write that may reach the read decides it one way.
+-- ORDER above, said without what reads the tests themselves: a write on a later line with no loop around both, and one another
+-- write of the same list comes after, do not reach it (`put_past`); nor does a write in an arm that never runs.
+-- `put_event(D, W)`: W writes the name D, its declaration and a parameter's own arrival among them; `put_gives(D, W, X)`: it
+-- leaves there what X gives. A write that gives nothing in sight (`x += v`, `x ||= v`, an argument) keeps the read silent as
+-- long as it may reach it
+put_name[code](E, D)      :- fold_ask[code](E), read_of[flow](D, E), not apart_writes[code](D), not named_elsewhere[code](D), not param_apart[code](D).
+param_apart[code](P)      :- param_node[flow](F, _, Name, P), param_use[flow](F, Name, U), taken_apart[code](U).
+param_apart[code](P)      :- param_node[flow](F, _, _, P), arguments_written[flow](F).
+put_event[code](D, D)     :- reassigned[flow](D).
+put_event[code](D, W)     :- write_of[flow](D, W).
+put_count[code](D, N)     :- reassigned[flow](D), N is count(W : put_event[code](D, W)).
+put_gives[code](D, W, X)  :- write_of[flow](D, W), gives[value](W, X), not open_write[code](W, _), not logical[value](W, _, _, _).
+put_gives[code](D, D, X)  :- reassigned[flow](D), binder[code](D, _, X, _), decl[value](D, let).
+put_void[code](D)         :- reassigned[flow](D), undef_binder[code](D), decl[value](D, let).
+put_here[code](E, W, X)   :- put_name[code](E, D), put_gives[code](D, W, X).
+-- a `var` holds what its line gives only past it
+put_here[code](E, D, X)   :- put_name[code](E, D), binder[code](D, _, X, _), past_var[code](E, D).
+past_var[code](E, D)      :- put_name[code](E, D), decl[value](D, var), not two_binders[code](E), parent[tree](S, D), seq_at[code](B, I, S),
+                             seq_at[code](B, J, T), I < J, inside[tree](T, E), not hoisted[value](T, _).
+put_past[code](E, W)      :- put_name[code](E, D), own_read[flow](D, E), own_write[flow](D, W), W != D, at[tree](W, _, LW), at[tree](E, _, LE), LW > LE, not loop_holds[flow](W, E).
+put_past[code](E, W)      :- put_name[code](E, D), own_read[flow](D, E), own_write[flow](D, W), W != D, inside[tree](W, E), not loop_holds[flow](W, E).
+put_past[code](E, W)      :- put_name[code](E, D), closure_write[flow](D, W, X), own_read[flow](D, E), at[tree](X, _, LX), at[tree](E, _, LE), LX > LE, not closure_loop[flow](X, E).
+put_past[code](E, W)      :- put_passed[code](E, D, A, B, _, _), own_write[flow](D, W), W != A, not inside[tree](B, W).
+put_past[code](E, W)      :- put_passed[code](E, D, A, B, I, _), wstep[flow](D, W, B, K), K <= I, W != A, not inside[tree](A, W).
+put_past[code](E, W)      :- put_passed[code](E, D, _, B, _, J), wstep[flow](D, W, B, K), J < K.
+put_passed[code](E, D, A, B, I, J) :- put_name[code](E, D), overwrites[flow](D, A, E, B, I, J), not repeats[value](B, _).
+put_past[code](E, W)      :- put_name[code](E, D), put_event[code](D, W), dead_in[code](_, W).
+fold_ask[code](X)         :- put_here[code](_, _, X).
+put_way[code](E, W, B)    :- put_here[code](E, W, X), decided[code](X, B).
+put_way[code](E, D, false) :- put_name[code](E, D), put_void[code](D).
+put_lit[code](E, W, V)    :- put_here[code](E, W, X), fold[code](X, V).
+put_lit[code](E, D, undefined) :- put_name[code](E, D), put_void[code](D).
+put_all[code](E, W, B)    :- put_way[code](E, W, B).
+put_all[code](E, W, B)    :- put_way[code](E, _, B), put_past[code](E, W).
+put_same[code](E, W, V)   :- put_lit[code](E, W, V).
+put_same[code](E, W, V)   :- put_lit[code](E, _, V), put_past[code](E, W).
+-- `v = v`, `v = true && v`: a write that leaves what was there brings nothing new where all the others, wherever they stand, agree
+put_copy[code](E, W)      :- put_here[code](E, W, X), put_name[code](E, D), put_kept[code](X, D).
+put_kept[code](X, D)       :- put_name[code](X, D).
+put_kept[code](X, D)       :- fold_from[code](X, Y), put_kept[code](Y, D).
+put_any[code](E, W, B)    :- put_way[code](E, W, B).
+put_any[code](E, W, B)    :- put_way[code](E, _, B), put_copy[code](E, W).
+decided[code](E, B)       :- put_way[code](E, _, B), put_name[code](E, D), put_count[code](D, N), at_least(N, W : put_any[code](E, W, B)).
+decided[code](E, B)       :- put_way[code](E, _, B), put_name[code](E, D), put_count[code](D, N), at_least(N, W : put_all[code](E, W, B)).
+fold[code](E, V)          :- put_lit[code](E, _, V), put_name[code](E, D), put_count[code](D, N), at_least(N, W : put_same[code](E, W, V)).
 
 -- WHAT STANDS AFTER A STEP THAT ALWAYS LEAVES never runs; a function declared there is there from the start
 left_for_good[code](B, I) :- completes_abruptly[code](S), seq_at[code](B, I, S), not repeats[value](B, S), not label_escaped[code](S).

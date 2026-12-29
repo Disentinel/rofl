@@ -1043,7 +1043,22 @@ In the flow:
   - [`sw_case`](#sw_case)(S, C);
   - unless [`sw_covers`](#sw_covers)(D, C).
 
-<a id="overwrites"></a>`overwrites`(D, X, E, B, I, J) if [`sure_step`](#sure_step)(D, X, B, I), [`rstep`](#rstep)(D, E, B, J), and I < J.
+> a `finally` and a handler run too when the block before them threw, before its write or after
+
+<a id="overwrites"></a>`overwrites`(D, X, E, B, I, J) if all of:
+  - [`sure_step`](#sure_step)(D, X, B, I);
+  - [`rstep`](#rstep)(D, E, B, J);
+  - I < J;
+  - unless [`after_throw`](#after_throw)(B, J).
+
+In the code:
+
+<a id="after_throw"></a>`after_throw`(B, J) either:
+
+1. if [`finalizes`](#finalizes)(S, something) and [`nth`](#nth)(B, J, S);
+2. if [`executes_if`](#executes_if)(S, something, `thrown`) and [`nth`](#nth)(B, J, S).
+
+In the flow:
 
 <a id="sure_step"></a>`sure_step`(D, X, B, I) if all of:
   - [`surely`](#surely)(D, X);
@@ -3694,6 +3709,180 @@ Declared as facts:
 Declared as facts:
 
 - <a id="strict_as"></a>`strict_as` — rows in this file
+
+> A NAME WRITTEN MORE THAN ONCE. A test that reads it is decided when every write that may reach the read decides it one way.
+> ORDER above, said without what reads the tests themselves: a write on a later line with no loop around both, and one another
+> write of the same list comes after, do not reach it (`put_past`); nor does a write in an arm that never runs.
+> `put_event(D, W)`: W writes the name D, its declaration and a parameter's own arrival among them; `put_gives(D, W, X)`: it
+> leaves there what X gives. A write that gives nothing in sight (`x += v`, `x ||= v`, an argument) keeps the read silent as
+> long as it may reach it
+
+<a id="put_name"></a>`put_name`(E, D) if all of:
+  - [`fold_ask`](#fold_ask)(E);
+  - a node D [is read at](#read_of) a node E;
+  - unless [`apart_writes`](#apart_writes)(D);
+  - unless [`named_elsewhere`](#named_elsewhere)(D);
+  - unless [`param_apart`](#param_apart)(D).
+
+<a id="param_apart"></a>`param_apart`(P) either:
+
+1. if all of:
+   - [`param_node`](#param_node)(F, something, Name, P);
+   - F [uses](#param_use) Name at a node U;
+   - [`taken_apart`](#taken_apart)(U);
+2. if [`param_node`](#param_node)(F, something, something, P) and [`arguments_written`](#arguments_written)(F).
+
+<a id="put_event"></a>`put_event`(D, N) either:
+
+1. if [`reassigned`](#reassigned)(D) and N is D;
+2. if D [is written at](#write_of) N.
+
+<a id="put_count"></a>`put_count`(D, N) if [`reassigned`](#reassigned)(D) and N is the number of W such that ([`put_event`](#put_event)(D, W)).
+
+<a id="put_gives"></a>`put_gives`(D, W, X) either:
+
+1. if all of:
+   - a node D [is written at](#write_of) a node W;
+   - [`gives`](js-walk-effects.rofl.md#gives)(W, X) in the value;
+   - unless [`open_write`](js-structure.rofl.md#open_write)(W, something);
+   - unless [`logical`](#logical)(W, something, something, something);
+2. if all of:
+   - [`reassigned`](#reassigned)(D);
+   - D [binds](#binder) some name to X in some file;
+   - [`decl`](#decl)(D, `let`);
+   - W is D.
+
+<a id="put_void"></a>`put_void`(D) if [`reassigned`](#reassigned)(D), [`undef_binder`](#undef_binder)(D), and [`decl`](#decl)(D, `let`).
+
+<a id="put_here"></a>`put_here`(E, W, X) if [`put_name`](#put_name)(E, D) and [`put_gives`](#put_gives)(D, W, X).
+
+> a `var` holds what its line gives only past it
+
+`put_here`(E, D, X) if all of:
+  - [`put_name`](#put_name)(E, D);
+  - D [binds](#binder) some name to a node X in some file;
+  - [`past_var`](#past_var)(E, D).
+
+<a id="past_var"></a>`past_var`(E, D) if all of:
+  - [`put_name`](#put_name)(E, D);
+  - [`decl`](#decl)(D, `var`);
+  - [`parent`](#parent)(S, D);
+  - a node B [runs in order](js-structure.rofl.md#seq_at) at an index I a step S;
+  - B [runs in order](js-structure.rofl.md#seq_at) at an index J a step T;
+  - I < J;
+  - [`inside`](#inside)(T, E);
+  - unless [`two_binders`](#two_binders)(E);
+  - unless [`hoisted`](#hoisted)(T, something).
+
+<a id="put_past"></a>`put_past`(E, W) either:
+
+1. if all of:
+   - [`put_name`](#put_name)(E, D);
+   - a node D [is read by its own function at](#own_read) a node E;
+   - D [is written by its own function at](#own_write) a node W;
+   - W differs from D;
+   - [`at`](#at)(W, something, LW);
+   - [`at`](#at)(E, something, LE);
+   - LW > LE;
+   - unless [`loop_holds`](#loop_holds)(W, E);
+2. if all of:
+   - [`put_name`](#put_name)(E, D);
+   - a node D [is read by its own function at](#own_read) a node E;
+   - D [is written by its own function at](#own_write) a node W;
+   - W differs from D;
+   - [`inside`](#inside)(W, E);
+   - unless [`loop_holds`](#loop_holds)(W, E);
+3. if all of:
+   - [`put_name`](#put_name)(E, D);
+   - [`closure_write`](#closure_write)(D, W, X);
+   - a node D [is read by its own function at](#own_read) a node E;
+   - [`at`](#at)(X, something, LX);
+   - [`at`](#at)(E, something, LE);
+   - LX > LE;
+   - unless [`closure_loop`](#closure_loop)(X, E);
+4. if all of:
+   - [`put_passed`](#put_passed)(E, D, Y, B, something, something);
+   - a node D [is written by its own function at](#own_write) a node W;
+   - W differs from Y;
+   - unless [`inside`](#inside)(B, W);
+5. if all of:
+   - [`put_passed`](#put_passed)(E, D, Y, B, I, something);
+   - [`wstep`](#wstep)(D, W, B, K);
+   - K <= I;
+   - W differs from Y;
+   - unless [`inside`](#inside)(Y, W);
+6. if all of:
+   - [`put_passed`](#put_passed)(E, D, something, B, something, J);
+   - [`wstep`](#wstep)(D, W, B, K);
+   - J < K.
+
+<a id="put_passed"></a>`put_passed`(E, D, X, B, I, J) if all of:
+  - [`put_name`](#put_name)(E, D);
+  - [`overwrites`](#overwrites)(D, X, E, B, I, J);
+  - unless [`repeats`](#repeats)(B, something).
+
+`put_past`(E, W) if all of:
+  - [`put_name`](#put_name)(E, D);
+  - [`put_event`](#put_event)(D, W);
+  - [`dead_in`](#dead_in)(something, W).
+
+`fold_ask`(X) if [`put_here`](#put_here)(something, something, X).
+
+<a id="put_way"></a>`put_way`(E, W, B) either:
+
+1. if [`put_here`](#put_here)(E, W, X) and [`decided`](#decided)(X, B);
+2. if [`put_name`](#put_name)(E, W), [`put_void`](#put_void)(W), and B is `false`.
+
+<a id="put_lit"></a>`put_lit`(E, W, V) either:
+
+1. if [`put_here`](#put_here)(E, W, X) and [`fold`](#fold)(X, V);
+2. if [`put_name`](#put_name)(E, W), [`put_void`](#put_void)(W), and V is `undefined`.
+
+<a id="put_all"></a>`put_all`(E, W, B) either:
+
+1. if [`put_way`](#put_way)(E, W, B);
+2. if [`put_way`](#put_way)(E, something, B) and [`put_past`](#put_past)(E, W).
+
+<a id="put_same"></a>`put_same`(E, W, V) either:
+
+1. if [`put_lit`](#put_lit)(E, W, V);
+2. if [`put_lit`](#put_lit)(E, something, V) and [`put_past`](#put_past)(E, W).
+
+> `v = v`, `v = true && v`: a write that leaves what was there brings nothing new where all the others, wherever they stand, agree
+
+<a id="put_copy"></a>`put_copy`(E, W) if all of:
+  - [`put_here`](#put_here)(E, W, X);
+  - [`put_name`](#put_name)(E, D);
+  - [`put_kept`](#put_kept)(X, D).
+
+<a id="put_kept"></a>`put_kept`(X, D) either:
+
+1. if [`put_name`](#put_name)(X, D);
+2. if [`fold_from`](#fold_from)(X, Y) and [`put_kept`](#put_kept)(Y, D).
+
+<a id="put_any"></a>`put_any`(E, W, B) either:
+
+1. if [`put_way`](#put_way)(E, W, B);
+2. if [`put_way`](#put_way)(E, something, B) and [`put_copy`](#put_copy)(E, W).
+
+`decided`(E, B) either:
+
+1. if all of:
+   - [`put_way`](#put_way)(E, something, B);
+   - [`put_name`](#put_name)(E, D);
+   - [`put_count`](#put_count)(D, N);
+   - at least N of W such that ([`put_any`](#put_any)(E, W, B));
+2. if all of:
+   - [`put_way`](#put_way)(E, something, B);
+   - [`put_name`](#put_name)(E, D);
+   - [`put_count`](#put_count)(D, N);
+   - at least N of W such that ([`put_all`](#put_all)(E, W, B)).
+
+`fold`(E, V) if all of:
+  - [`put_lit`](#put_lit)(E, something, V);
+  - [`put_name`](#put_name)(E, D);
+  - [`put_count`](#put_count)(D, N);
+  - at least N of W such that ([`put_same`](#put_same)(E, W, V)).
 
 > WHAT STANDS AFTER A STEP THAT ALWAYS LEAVES never runs; a function declared there is there from the start
 

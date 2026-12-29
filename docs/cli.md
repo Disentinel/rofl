@@ -1592,7 +1592,8 @@ time. A test is decided (`decided[code](T, B)`, js-dataflow.rofl) only by what i
 comparison of them, a place of an object or a list (`{ on: false }.on`, `[1, 0][1]`, `xs.length`) that nobody writes, renames or hands on,
 what a function called where it is written returns, and a parameter all calls hand one way: a flag nobody passes, `trace(x, false)`
 everywhere, an option no caller names (`{ loud }`, `o.loud`), `mode === 'c'` where the calls say 'a' and 'b'. All calls are known only of a
-function or class whose name is called and nothing else in its file, never exported, stored or handed on. A field of an instance and a name written again decide nothing.
+function or class whose name is called and nothing else in its file, never exported, stored or handed on. A name written again is decided where
+every write that may reach the test decides it one way (`let t; if (x) t = undefined; if (t)`); `finally` and a handler are taken to run before the block's writes too. A field of an instance decides nothing.
 
 **Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
 `rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
@@ -1963,8 +1964,8 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). Whose panic
 it is says `panics_by[error](F, Who)`, `panic_from[error](N, Who)`: `author` wrote it (`assert!`, `panic!`, an unwrap), or it is one any
 `operation` of the kind has (an index, a division, a method that says it panics). An operation the text proves safe is not named;
-`ruled_out[error](N, Why)` lists it: `array`, `guard`, `again` (the same list was read at that index or a higher one before, and
-nothing changed either since), `whole`, `nonzero`, `set`, `null` (a name a JSON does not have) (`std/panics.rofl`;
+`ruled_out[error](N, Why)` lists it: `array`, `guard`, `again` (the same list, or one made as long, was read at that index or a higher one before, and
+nothing changed either since), `whole`, `nonzero`, `as_long` (`a[..n].copy_from_slice(&b[..n])`), `set`, `null` (a name a JSON does not have) (`std/panics.rofl`;
 `examples/rust/panics` runs its look-alikes). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
 (`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 810, 0, 89).
