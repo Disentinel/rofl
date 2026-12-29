@@ -43,3 +43,22 @@ export async function lendsIt_stdout() {
   app.use(() => { writeSync(1, 'y'); });
   await ask(app);
 }
+
+// `next` gives back `done()` on its last turn, and does more on every other: it is no `done()`.
+class Runner {
+  hook(fn: () => void) {
+    writeSync(1, 'z');
+    fn();
+  }
+  hooks(names: string[], done: () => void) {
+    const next = (name?: string): void => {
+      if (!name) return done();
+      this.hook(() => next(names.pop()));
+    };
+    next(names.pop());
+  }
+}
+
+export function runsHooks_stdout() {
+  new Runner().hooks(['a', 'b'], () => {});
+}

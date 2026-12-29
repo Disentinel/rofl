@@ -181,7 +181,17 @@ Declared as facts:
   - [`callee`](js-jsx.rofl.md#callee)(K, N) in the value;
   - F [uses](js-dataflow.rofl.md#param_use) some name at a node N;
   - F differs from B;
-  - unless [`has_arg`](#has_arg)(K).
+  - unless [`has_arg`](#has_arg)(K);
+  - unless [`more_in`](#more_in)(B, K).
+
+> (one that does more than that is no `f()`: `function next(s) { if (!s) { return f(); } hook(next); }`)
+
+<a id="more_in"></a>`more_in`(B, K) if all of:
+  - B [returns](js-dataflow.rofl.md#returns) a node K;
+  - [`callee`](js-jsx.rofl.md#callee)(K, something) in the value;
+  - B [is nearest to](#nearest_v) a node C;
+  - [`callee`](js-jsx.rofl.md#callee)(C, something) in the value;
+  - C differs from K.
 
 <a id="only_passes"></a>`only_passes`(X) if a node X [holds the node](js-dataflow.rofl.md#node_of) B and [`passes_on`](#passes_on)(B, something, something).
 

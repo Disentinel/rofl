@@ -4494,6 +4494,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", store_r
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", a_store).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", in_store).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", passes_on).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", more_in).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", only_passes).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", has_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", handed_as).
