@@ -152,6 +152,7 @@ lost_said[walk](R) :- lost_at[walk](R, _).
 -- WHAT AGENTS ASK MOST: a world evaluated for one of these holds them all (src/bin/rofl/unsaid.rs), so that no first
 -- question of its kind waits
 asked_often[fixpointplan](callers, code).
+asked_often[fixpointplan](callers_all, code).
 asked_often[fixpointplan](callees, code).
 asked_often[fixpointplan](uses, code).
 asked_often[fixpointplan](defined, code).
