@@ -1586,7 +1586,12 @@ ask what another turn let go while this one waited (an `await`, or a callback of
 `close() { this.sock = null }`); `made_after_gone[task](W, A, C)`: behind the wait A, W makes a thing where C has already let the old one
 go, and nobody will let this one go (`await poll(); this.t = setTimeout(..)`, and elsewhere `clearTimeout(this.t)`). Neither is said where the
 woken turn looks first (`if (this.closed) return`, `token.isCancellationRequested`), or the closer drops the timer the turn hangs on. The order
-is of lines. Not followed: which of several objects of one pool a turn holds, a flag asked before a wait and not after it, and events of
+is of lines. Three ask what two turns do that both found the same and both waited: `filled_twice[task](W, A, T)`: T finds the place empty,
+A waits, W fills it with a thing that has to be let go, so the first one never is (`if (!this.ref) this.ref = await open()`, and elsewhere
+`this.ref?.dispose()`), or T asks whether a whole table is empty and W adds to it; `added_twice[task](W, A, C)`: C empties a list, A waits,
+W adds to it (`this.xs = []; for (const x of await get()) this.xs.push(x)`); `wiped_newer[task](W, A, R)`: R hands on what lies in a place, and
+W empties the place behind the wait, though a newer thing may have been put there. An answer kept for later (`if (!this.tags) this.tags =
+await read()`) is not said: the second work is only spent. Not followed: which of several objects of one pool a turn holds, a flag asked before a wait and not after it, and events of
 the program around (`w_js_races_by_the_order_of_events`, `w_js_races_mended_in_packages`).
 
 **Code that never runs**: `rofl ask 'dead_site[code](C)' @js code.rofl`, every call in an arm no run enters or after a step that
