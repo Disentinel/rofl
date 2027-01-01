@@ -5155,6 +5155,16 @@ impl Worker {
         }
     }
 
+    /// What the change told of what it moved let go, its room too: the next begins with none of it.
+    pub fn forget(&mut self) {
+        let c = &mut self.cx;
+        for x in [&mut c.over, &mut c.held, &mut c.retracted, &mut c.broken, &mut c.counted] {
+            *x = Default::default();
+        }
+        (c.nbroken, c.gone_rows, c.over_rows, c.touched, c.reseed) = Default::default();
+        (c.spare_ins, c.spare_news) = Default::default();
+    }
+
     /// What each relation held before change `e`, taken before the first row of it comes, from here or another worker.
     fn enter_epoch(&mut self, e: u64) {
         if e > self.cx.epoch {

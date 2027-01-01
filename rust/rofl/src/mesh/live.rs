@@ -21,6 +21,7 @@ use super::files::{self, stamp, text_hash, Files, Part, Stamp, EDB};
 use super::{delta, val, world};
 use crate::phase::{enter, Phase};
 use std::collections::VecDeque;
+use std::io::BufRead as _;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Condvar, Mutex};
 
@@ -408,6 +409,8 @@ pub struct Live {
     pub rules: Vec<String>,
     pub base: Arc<Facts>,
     pub evals: u64,
+    /// How many of them it had taken when it last looked at what they took out.
+    pub renewed: u64,
     pub vols: Reading,
     /// how often the files were read alone again
     pub again: u8,
@@ -486,7 +489,13 @@ impl Live {
         let mut temps: Vec<std::path::PathBuf> = Vec::new();
         match socket {
             None => {
-                self.session(std::io::stdin().lock(), std::io::stdout(), &mut temps);
+                for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+                    self.session(line.as_bytes(), std::io::stdout(), &mut temps);
+                    if self.broken {
+                        break;
+                    }
+                    self.renew();
+                }
             }
             #[cfg(unix)]
             Some(p) => self.listen(p, idle, &mut temps),
@@ -498,6 +507,26 @@ impl Live {
         for t in temps {
             let _ = std::fs::remove_file(t);
         }
+    }
+
+    /// What the changes took out let go, nobody waiting for an answer.
+    fn renew(&mut self) {
+        let mut sets = self.sets.lock().unwrap();
+        // (what the cells are is told by the places of the rows: read whole again after it)
+        if self.evals == self.renewed || self.broken || self.cells.is_some() && !super::resume::worn(&sets) {
+            return;
+        }
+        self.renewed = self.evals;
+        at("letting go of what was taken out".into());
+        let t0 = std::time::Instant::now();
+        if super::resume::renew(&mut sets, &self.shards) && super::eval::trace() {
+            eprintln!("live: its sets made anew in {:.3} s", t0.elapsed().as_secs_f64());
+        }
+        // (what the change worked with is free too)
+        if let Some(f) = crate::engine::GIVE_BACK.get() {
+            f();
+        }
+        at(IDLE.into());
     }
 
     #[cfg(unix)]
@@ -524,6 +553,7 @@ impl Live {
                     if let Ok(r) = c.try_clone() {
                         self.session(std::io::BufReader::new(r), c, temps);
                     }
+                    self.renew();
                     last = std::time::Instant::now();
                     at(IDLE.into());
                 }
