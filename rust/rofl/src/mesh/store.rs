@@ -50,6 +50,8 @@ pub struct Set {
     pub forms: Arc<Forms>,
     /// How many derivations `wits` holds.
     wit_n: usize,
+    /// Whether a derivation was unlinked from its row's chain, and lies in `wits` for nobody.
+    unlinked: bool,
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
     pub lat: Option<Order>,
     cells: HashTable<u32>,
@@ -728,6 +730,7 @@ impl Set {
             return;
         }
         self.wit_n -= places.len() - kept.len();
+        self.unlinked = true;
         self.touch(i);
         self.heads.set(i, kept.first().copied().unwrap_or(0));
         for (k, &p) in kept.iter().enumerate().filter(|x| *x.1 >= SAID) {
@@ -915,6 +918,93 @@ impl std::ops::Index<usize> for Shard<'_> {
 }
 
 impl Set {
+    /// The set as it would be had it held no row but those it holds now, in the order they came, and no derivation but
+    /// theirs, each as it is told; None where nothing it holds is left of a change.
+    pub fn standing(&self) -> Option<Set> {
+        if !self.left_over() || brk!("kept_keeps_what_went" => true; false) {
+            return None;
+        }
+        let (w, n) = (self.w, self.n - self.dead_n);
+        let words = n * w + n / 2 + self.wits.words.len();
+        Some(crate::mesh::spill::copy(words * 8, || {
+            let mut to = Set { w, n, lat: self.lat, forms: Arc::clone(&self.forms), late: Some(Default::default()), late_n: n, ..Default::default() };
+            to.rows.own.reserve_exact(n * w);
+            to.heads.words.vec().reserve_exact(self.heads.n.min(n).div_ceil(2));
+            to.wits.words.vec().reserve_exact(self.wits.words.len());
+            // (of a lattice, where each row is now)
+            let (mut now, mut next, mut chain) = (Vec::new(), 0, Vec::new());
+            for i in 0..self.n {
+                let stands = !bit(&self.dead, i);
+                if self.lat.is_some() { now.push(if stands { next } else { u32::MAX }) }
+                if !stands { continue }
+                next += 1;
+                if w > 0 { to.rows.own.extend_from_slice(self.row(i)) }
+                if let Some(f) = &self.first {
+                    to.first.get_or_insert_default().push(f.get(i).copied().unwrap_or(0));
+                }
+                if i < self.heads.n { self.chain_to(i, &mut to, &mut chain) }
+            }
+            self.cells_to(&now, &mut to);
+            to
+        }))
+    }
+
+    /// Whether it holds rows, or derivations, that a change took out.
+    pub fn left_over(&self) -> bool {
+        self.dead_n > 0 || self.unlinked
+    }
+
+    /// The derivations of row `i`, first to last, put in `to` as its next row's.
+    fn chain_to(&self, i: usize, to: &mut Set, chain: &mut Vec<u32>) {
+        let mut last = 0;
+        chain.clear();
+        chain.extend(self.places(i));
+        for &at in chain.iter().rev() {
+            to.wit_n += 1;
+            if at < SAID {
+                last = at;
+                continue;
+            }
+            let a = (at - SAID) as usize;
+            let h = self.wits.get(a);
+            let from = a + 1 + (h & BEFORE != 0) as usize;
+            let len = if h & WHOLE == 0 { 2 * self.forms[(h & !BEFORE) as usize].as_ref().expect("a derivation told by its rule's form").len() } else { 1 + 2 * self.wits.get(from) as usize };
+            let now = to.wits.n as u32 + SAID;
+            to.wits.push(h & !BEFORE | if last > 0 { BEFORE } else { 0 });
+            if last > 0 { to.wits.push(last) }
+            (from..from + len).for_each(|k| to.wits.push(self.wits.get(k)));
+            last = now;
+        }
+        to.heads.push(last);
+    }
+
+    /// The cells of a lattice in `to`, whose rows are where `now` says: each at the last value it held that stands.
+    fn cells_to(&self, now: &[u32], to: &mut Set) {
+        let w = self.w;
+        let stands = |mut j: u32| {
+            while j != u32::MAX && now[j as usize] == u32::MAX {
+                j = self.prev.get(j as usize).copied().unwrap_or(u32::MAX);
+            }
+            j
+        };
+        let Set { cells, rows, prev, .. } = to;
+        for &j in self.cells.iter() {
+            let mut j = stands(j);
+            if j == u32::MAX { continue }
+            let i = now[j as usize];
+            cells.insert_unique(crate::mesh::val::hash_row(2, rows.key(i as usize, w, w - 1)), i, |&j| crate::mesh::val::hash_row(2, rows.key(j as usize, w, w - 1)));
+            while j != u32::MAX {
+                let before = stands(self.prev.get(j as usize).copied().unwrap_or(u32::MAX));
+                if before != u32::MAX {
+                    let i = now[j as usize] as usize;
+                    if prev.len() <= i { prev.resize(i + 1, u32::MAX) }
+                    prev[i] = now[before as usize];
+                }
+                j = before;
+            }
+        }
+    }
+
     /// Its state as words, for a world kept to be taken on by delta (mesh/resume.rs): the rows, the derivations, the
     /// rows taken out. The tables are made again from the rows.
     /// Each piece is handed to `put` as it comes.

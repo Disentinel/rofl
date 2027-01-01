@@ -4026,9 +4026,16 @@ work(w_dict_written_whole_when_a_name_comes,
 work_state(w_dict_written_whole_when_a_name_comes, done).
 
 work(w_overlay_chain_grows_by_every_edit,
-  "An edit of a world kept by volumes writes the core as an overlay over the volume it was opened from and the overlays before (kept::keep_capped_over), and none is ever let go: one file of about 45 KB more on disk every edit at 300 vscode files (31 files after 20 edits), and the chain an opening maps grows with the edits (f_an_edit_writes_its_units_as_what_moved). Fold the chain as the texts' segments are folded.").
-work_state(w_overlay_chain_grows_by_every_edit, open).
+  "CLOSED 2026-12-29: no question keeps an overlay any more. Since 2.0 a question's world is one file of mesh's rows (`.mesh`), written whole; `ask`, `why`, `whynot` leave no `.vol`, and `excise` keeps none. What grew in that file by each edit was another thing, mended in f_a_kept_world_grew_by_its_edits. WAS: An edit of a world kept by volumes writes the core as an overlay over the volume it was opened from and the overlays before (kept::keep_capped_over), and none is ever let go: one file of about 45 KB more on disk every edit at 300 vscode files (31 files after 20 edits), and the chain an opening maps grows with the edits (f_an_edit_writes_its_units_as_what_moved). Fold the chain as the texts' segments are folded.").
+work_state(w_overlay_chain_grows_by_every_edit, done).
+work_closed_by(w_overlay_chain_grows_by_every_edit, "rust/rofl/src/mesh/store.rs").
+work_closed_by(w_overlay_chain_grows_by_every_edit, "rust/rofl/tests/kept_layers.rs").
 work_spawned(w_overlay_chain_grows_by_every_edit, f_an_edit_writes_its_units_as_what_moved).
+
+work(w_a_live_world_keeps_what_its_edits_took_out,
+  "A LIVE WORLD'S HEAP GROWS BY EACH EDIT (2026-12-29): a ring of 250 nodes (62 500 rows), an edge out and back, 24 edits: 17, 24, 32, 36 MB after 6, 12, 18 and 24. The rows an edit took out and their derivations stay in its sets; mesh/live.rs never looks at `resume::worn`. The kept file no longer holds them (Set::standing), so a live world lowered and raised again is as large as a fresh one. Next: past `worn` a live world makes its sets anew between two questions, as `resume::fit` does; what points at rows by their place (the indexes, `gone_rows`) is made again with them.").
+work_state(w_a_live_world_keeps_what_its_edits_took_out, open).
+work_spawned(w_a_live_world_keeps_what_its_edits_took_out, f_a_kept_world_grew_by_its_edits).
 
 work(w_levels_drop_answers_beside_a_one_file_relation,
   "Levels answer out(X) with z3 alone where the world whole answers go, k0, k1, k2, z3 (f_levels_drop_answers_beside_a_one_file_relation): find what in the plan of levels sees no rule where units meet, and make the world of 12 files a world of npm test.").
