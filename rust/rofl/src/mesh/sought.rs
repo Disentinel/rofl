@@ -145,7 +145,7 @@ impl<'a> Sought<'a> {
         by.cx.hunt = None;
         let mut out = by.cx.sought.take().unwrap();
         // (only one of a recursion says which it was founded on)
-        let on = set.first.as_ref().and_then(|x| x.get(i)).copied().unwrap_or(0);
+        let on = set.first.as_ref().map_or(0, |x| x.get(i));
         if let Some(k) = out.iter().position(|x| x.0 == on) {
             out[..=k].rotate_right(1);
         }

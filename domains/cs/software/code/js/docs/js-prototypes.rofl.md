@@ -36,7 +36,7 @@ Reads:
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_piece](js-walk-lists.rofl.md#a_piece)
 - from js-walk-literals: [filled_with](js-walk-literals.rofl.md#filled_with), [in_literal](js-walk-literals.rofl.md#in_literal)
-- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new), [out](js-walk-objects.rofl.md#out)
+- from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [look](js-walk-objects.rofl.md#look), [need_any](js-walk-objects.rofl.md#need_any), [obj_new](js-walk-objects.rofl.md#obj_new), [out](js-walk-objects.rofl.md#out)
 - from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [does_few](js-walk-questions.rofl.md#does_few), [does_full](js-walk-questions.rofl.md#does_full), [does_rd](js-walk-questions.rofl.md#does_rd), [lit_full](js-walk-questions.rofl.md#lit_full), [of_this](js-walk-questions.rofl.md#of_this)
 - from js-walk-rows: [lent_well](js-walk-rows.rofl.md#lent_well)
 - from js-walk-sources: [from_call](js-walk-sources.rofl.md#from_call)
@@ -123,6 +123,15 @@ Phrases this file defines in one step, each by the sentence it stands for:
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node P at an index I;
   - C [resolves to](js-callgraph.rofl.md#resolves) F;
   - [`param`](js-named-calls.rofl.md#param)(U, F, I).
+
+> `Base.prototype.save.apply(this, arguments)`: the method Base says, or has from above it
+
+`hands_q`(N, F) if all of:
+  - [`proto`](#proto)(P, CD);
+  - a node N [reads a key of](js-structure.rofl.md#object_of) a node P;
+  - N [names the key](js-structure.rofl.md#prop_name) of some node a key K;
+  - [`look`](js-walk-objects.rofl.md#look)(CD, K, F);
+  - unless [`assign`](#assign)(something, N, something).
 
 <a id="on_proto"></a>`on_proto`(CD, K, V) either:
 

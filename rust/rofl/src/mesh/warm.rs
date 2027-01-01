@@ -669,17 +669,16 @@ fn broken(prog: &Program, sets: &[Vec<Set>], moved: &Moved) -> Option<usize> {
 impl Held {
     /// The rows relation `r` holds, one after another, and how many: in the sets, or a closure walked off its tree.
     pub(super) fn rows_held(&self, sets: &[Vec<Set>], r: usize) -> (usize, Vec<u64>) {
-        let rel = &self.prog.rels[r];
-        let mut rows = Vec::new();
+        self.rows_among(sets, r, None)
+    }
+
+    pub(super) fn rows_among(&self, sets: &[Vec<Set>], r: usize, of: Option<&super::ask::Wanted>) -> (usize, Vec<u64>) {
         if let Some(t) = self.prog.trees.iter().position(|d| d.rel == r) {
+            let mut rows = Vec::new();
             self.prog.closure(t, &Shard::of(sets)).each(None, None, None, |p, d| rows.extend([p, d]));
             return (rows.len() / 2, rows);
         }
-        if rel.arity == 0 {
-            return (sets.iter().any(|sh| sh[r].n > sh[r].dead_n) as usize, rows);
-        }
-        sets.iter().flat_map(|sh| sh[r].held()).filter(|row| rel.open || !row.contains(&eval::any())).for_each(|row| rows.extend_from_slice(row));
-        (rows.len() / rel.arity, rows)
+        super::ask::held_in(sets, r, self.prog.rels[r].open, of)
     }
 
     /// What the last change it took itself moved of the relation `rel`, in its book or in any: each book with the rows

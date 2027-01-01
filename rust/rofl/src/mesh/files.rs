@@ -120,7 +120,7 @@ impl Files {
     }
 }
 
-fn by_key(facts: &Facts) -> BTreeMap<(&str, usize), &[Val]> {
+pub fn by_key(facts: &Facts) -> BTreeMap<(&str, usize), &[Val]> {
     let mut at = BTreeMap::new();
     for (n, a, rows) in facts {
         at.entry((n.as_str(), *a)).or_insert(rows.as_slice());
@@ -182,21 +182,25 @@ impl Kept {
 /// The facts come and gone since the world was kept: `was` and `now` the facts it evaluated then and now, `read` those
 /// its files gave now, `kept` and `files` what each file stated. A relation every row of which a file states is told
 /// from the files read again alone, but where a cone's cut left some of its rows out.
-pub fn moved(kept: &Kept, was: &Facts, files: &Files, read: &Facts, now: &Facts) -> (Facts, Facts) {
+pub fn moved(kept: &Kept, was: &[(&str, usize, &[Val])], files: &Files, read: &Facts, now: &Facts) -> (Facts, Facts) {
     let at = by_key(read);
     let whole = files.whole(read);
-    let lens = |fs: &Facts| fs.iter().fold(BTreeMap::new(), |mut m: BTreeMap<(String, usize), usize>, (n, a, rows)| {
-        *m.entry((n.clone(), *a)).or_default() += rows.len();
+    let now: Vec<(&str, usize, &[Val])> = now.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.as_slice())).collect();
+    let lens = |fs: &[(&str, usize, &[Val])]| fs.iter().fold(BTreeMap::new(), |mut m: BTreeMap<(String, usize), usize>, (n, a, rows)| {
+        *m.entry((n.to_string(), *a)).or_default() += rows.len();
         m
     });
-    let (was_len, now_len) = (lens(was), lens(now));
+    let (was_len, now_len) = (lens(was), lens(&now));
     let told = |n: &str, a: usize| {
         let k = (n.to_string(), a);
         let same = |of: &BTreeMap<(String, usize), usize>, had: &BTreeMap<(String, usize), usize>| had.get(&k).copied().unwrap_or(0) == of.get(&k).copied().unwrap_or(0);
         a > 0 && !super::shapes(n) && same(&kept.whole, &was_len) && same(&whole, &now_len)
     };
-    let rest = |fs: &Facts| -> Facts { fs.iter().filter(|f| !told(&f.0, f.1)).cloned().collect() };
-    let (mut come, mut went) = super::diff(&rest(was), &rest(now));
+    let rest = |fs: &[(&str, usize, &[Val])]| -> Facts { fs.iter().filter(|f| !told(f.0, f.1)).map(|&(n, a, rows)| {
+        super::image::sound(rows);
+        (n.to_string(), a, rows.to_vec())
+    }).collect() };
+    let (mut come, mut went) = super::diff(&rest(was), &rest(&now));
     let same: std::collections::HashSet<usize> = files.of.iter().filter_map(|f| f.kept).collect();
     let mut sides: BTreeMap<(&str, usize), [Vec<&[Val]>; 2]> = BTreeMap::new();
     for (n, a, rows) in kept.of.iter().enumerate().filter(|(i, _)| !same.contains(i)).flat_map(|(_, f)| &f.rows) {
@@ -206,10 +210,12 @@ pub fn moved(kept: &Kept, was: &Facts, files: &Files, read: &Facts, now: &Facts)
     for &(n, a, rows) in read.iter().flatten() {
         sides.entry((n, a)).or_default()[1].push(rows);
     }
-    for ((n, a), [old, new]) in sides.into_iter().filter(|((n, a), _)| told(n, *a)) {
+    let sides: Vec<_> = sides.into_iter().filter(|((n, a), _)| told(n, *a)).collect();
+    let sides = super::image::threads(sides.len(), |i| {
+        let ((n, a), [old, new]) = (sides[i].0, &sides[i].1);
         let stays = |r: &mut dyn FnMut(&[Val])| same.iter().flat_map(|&i| &kept.of[i].rows).filter(|x| x.0 == n && x.1 == a).for_each(|x| r(x.2));
         let set = |of: &[&[Val]]| -> crate::mesh::HashSet<Vec<Val>> { of.iter().flat_map(|r| r.chunks(a)).map(<[Val]>::to_vec).collect() };
-        let (old, new) = (set(&old), set(&new));
+        let (old, new) = (set(old), set(new));
         let (mut c, mut g): (crate::mesh::HashSet<&[Val]>, crate::mesh::HashSet<&[Val]>) = (new.difference(&old).map(Vec::as_slice).collect(), old.difference(&new).map(Vec::as_slice).collect());
         // (a fact a file unread states too neither came nor went)
         if !c.is_empty() || !g.is_empty() {
@@ -218,13 +224,15 @@ pub fn moved(kept: &Kept, was: &Facts, files: &Files, read: &Facts, now: &Facts)
                 g.remove(r);
             }));
         }
-        for (rows, to) in [(c, &mut come), (g, &mut went)] {
-            if !rows.is_empty() {
-                let mut rows: Vec<&[Val]> = rows.into_iter().collect();
-                rows.sort_unstable();
-                to.push((n.to_string(), a, rows.concat()));
-            }
-        }
+        [c, g].map(|rows| {
+            let mut rows: Vec<&[Val]> = rows.into_iter().collect();
+            rows.sort_unstable();
+            (n.to_string(), a, rows.concat())
+        })
+    });
+    for (c, g) in sides.into_iter().map(Into::into) {
+        come.extend(Some(c).filter(|f: &(String, usize, Vec<Val>)| !f.2.is_empty()));
+        went.extend(Some(g).filter(|f: &(String, usize, Vec<Val>)| !f.2.is_empty()));
     }
     (come, went)
 }

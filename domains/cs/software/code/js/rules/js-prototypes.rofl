@@ -22,6 +22,9 @@ proto[walk](P, CD)         :- proto_read[walk](P, X), stands_for[walk](X, CD).
 proto[walk](E, CD)         :- proto[walk](P, CD), decl_value[flow](D, P), sees_binder[code](E, D).
 proto[walk](U, CD)         :- proto[walk](P, CD), arg_at[flow](C, I, P), resolves[code](C, F), param[walk](U, F, I).
 
+-- `Base.prototype.save.apply(this, arguments)`: the method Base says, or has from above it
+hands_q[walk](N, F)        :- proto[walk](P, CD), object_of[code](N, P), prop_name[code](N, _, K), not assign[value](_, N, _), look[walk](CD, K, F).
+
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), mwrite_at[flow](P, K, V).
 on_proto[walk](CD, K, V)   :- proto[walk](P, CD), object_of[code](L, P), computed_key[code](L, KN), key_text_of[walk](KN, K), assign[value](A, L, V), plain_assign[flow](A).
 -- ...where the function is handed the class, the name and what goes under it, all three of one call: `register(P, 'run', f)`

@@ -20,7 +20,7 @@ Reads:
 - from js-callgraph, in the flow: [handed_fn](js-callgraph.rofl.md#handed_fn), [literal_part](js-callgraph.rofl.md#literal_part)
 - from js-controlflow, in the code: [after_abrupt](js-controlflow.rofl.md#after_abrupt), [after_exit](js-controlflow.rofl.md#after_exit), [guard_arm](js-controlflow.rofl.md#guard_arm)
 - from js-dataflow, in the code: [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_in](js-dataflow.rofl.md#pat_in)
-- from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
 - from js-fields, in the field: [handed_at](js-fields.rofl.md#handed_at)
 - from js-guards, in the gate: [may](js-guards.rofl.md#may)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
@@ -30,7 +30,7 @@ Reads:
 - from js-named-calls: [could_enter](js-named-calls.rofl.md#could_enter), [element_of](js-named-calls.rofl.md#element_of), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
 - from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed), [made_with](js-taint.rofl.md#made_with)
-- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
+- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
@@ -249,13 +249,40 @@ A key K is asked for either:
    - [`loaned`](#loaned)(X, something);
    - [`a_mem`](js-walk-sources.rofl.md#a_mem)(C);
    - unless some invocation [calls what is at](js-jsx.rofl.md#callee) C;
-3. if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and [`loaned`](#loaned)(N, `handed`);
-4. if all of:
+3. if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and [`loaned`](#loaned)(N, `handed`).
+
+> `const job = this.jobs.shift(); job(done)`, `const builder = this.command.builder; builder(yargs)`: what others left with its
+> object, called under a name or a cast, `(this.found as Found)(word)` (`this.ask.bind(this)` is its own, and no such)
+
+`loaned_call`(C) if all of:
+  - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - [`left_with`](#left_with)(N);
+  - unless [`a_mem`](js-walk-sources.rofl.md#a_mem)(N).
+
+<a id="left_with"></a>`left_with`(X) either:
+
+1. if a node X [reads the key](js-bundles.rofl.md#mem) of a node Y some key and [`loaned`](#loaned)(Y, `own`);
+2. if all of:
+   - an invocation X [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - N [reads the key](js-bundles.rofl.md#mem) of a node Y some key;
+   - [`own_key`](js-dataflow.rofl.md#own_key)(something, Y, something) in the walk;
+   - [`of_own`](js-walk-sources.rofl.md#of_own)(X);
+3. if all of:
+   - a node X [is the value of](js-bundles.rofl.md#takes) a node Y;
+   - [`own_key`](js-dataflow.rofl.md#own_key)(something, Y, something) in the walk;
+   - Y [reads the key](js-bundles.rofl.md#mem) of some node some key;
+   - unless X [calls what is at](js-jsx.rofl.md#callee) some node;
+4. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`left_with`](#left_with)(Y);
+5. if [`same`](js-libraries.rofl.md#same)(X, Y) and [`left_with`](#left_with)(Y).
+
+`loaned_call`(C) either:
+
+1. if all of:
    - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
    - [`own_key`](js-dataflow.rofl.md#own_key)(something, N, something) in the walk;
    - [`enters`](js-walk.rofl.md#enters)(C, G);
    - unless [`member_or_fn`](js-walk-objects.rofl.md#member_or_fn)(G);
-5. if [`cb_loaned`](#cb_loaned)(C, something).
+2. if [`cb_loaned`](#cb_loaned)(C, something).
 
 > `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
 
@@ -1064,6 +1091,21 @@ A node D is asked a job E either:
 
 <a id="might_at"></a>`might_at`(O) if [`might`](#might)(something, O, something).
 
+> the maker who hands it to a helper: `head(app, '/stream')`
+
+`might`(X, O, E) if all of:
+  - an invocation X [gets](js-jsx.rofl.md#arg) at some index a node Y;
+  - [`local_lent`](#local_lent)(Y, O);
+  - [`enters`](js-walk.rofl.md#enters)(X, M);
+  - [`may`](js-guards.rofl.md#may)(M, E) in the walk.
+
+<a id="local_lent"></a>`local_lent`(Y, O) if all of:
+  - some invocation [gets](js-jsx.rofl.md#arg) at some index a node Y;
+  - Y [is the value of](js-bundles.rofl.md#takes) a node O;
+  - O [makes an object of](js-jsx.rofl.md#new) some class;
+  - [`does_it`](#does_it)(O, F);
+  - F [is a function](js-text.rofl.md#is_fn).
+
 <a id="put_into"></a>`put_into`(O, G) if all of:
   - [`might_at`](#might_at)(O);
   - [`on_local`](#on_local)(X, O);
@@ -1078,6 +1120,23 @@ A node D is asked a job E either:
    - [`runs`](js-callgraph.rofl.md#runs)(Y, H) in the walk;
    - [`x_ret`](js-text.rofl.md#x_ret)(H, G);
    - G [is a function](js-text.rofl.md#is_fn).
+
+> and with it what that one was made with: `app.use(csrf({ origin: check }))`
+
+`hands_in`(X, G) if all of:
+  - an invocation X [gets](js-jsx.rofl.md#arg) at some index a node Y;
+  - [`runs`](js-callgraph.rofl.md#runs)(Y, H) in the walk;
+  - [`x_ret`](js-text.rofl.md#x_ret)(H, R);
+  - R [is a function](js-text.rofl.md#is_fn);
+  - [`made_of`](js-dataflow.rofl.md#made_of)(Y, G) in the walk.
+
+`made_of`(X, G), in the walk either:
+
+1. if some invocation [gets](js-jsx.rofl.md#arg) at some index a node X and [`handed_fn`](js-callgraph.rofl.md#handed_fn)(X, something, G) in the walk;
+2. if all of:
+   - some invocation [gets](js-jsx.rofl.md#arg) at some index a node X;
+   - X [calls what is at](js-jsx.rofl.md#callee) a node B;
+   - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(B, something, G) in the walk.
 
 > AN ELEMENT IS MADE OF WHAT IT IS OF: `const page = <Page><Clock/></Page>; page.toString()`, under a runtime of the program's own. Whose
 > function the runtime runs is open there; who wrote the element and has it shown knows them all
@@ -1215,7 +1274,29 @@ A node D is asked a job E either:
 `does_too`(X, F, G) if all of:
   - [`awaited`](#awaited)(X, G);
   - [`sits_out`](#sits_out)(X, F);
-  - unless [`open_wait`](#open_wait)(X).
+  - unless [`open_wait`](#open_wait)(X);
+  - unless [`lent_wait`](#lent_wait)(X, G).
+
+> nor is it known where the promise was made by one of the several a call on the way may run: `await app.request(url)`, any app's handler
+
+<a id="lent_wait"></a>`lent_wait`(X, G) if all of:
+  - [`awaited`](#awaited)(X, G);
+  - [`made_open`](#made_open)(G, H);
+  - unless [`waits_on`](#waits_on)(X, H).
+
+<a id="made_open"></a>`made_open`(G, H) if all of:
+  - [`born_of`](js-libraries.rofl.md#born_of)(G, something);
+  - [`x_exec`](js-text.rofl.md#x_exec)(something, G);
+  - H [is nearest to](#nearest_v) a node G;
+  - [`answer`](#answer)(C, H);
+  - [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
+
+<a id="waits_on"></a>`waits_on`(Y, H) if all of:
+  - [`x_await`](js-text.rofl.md#x_await)(Y, X);
+  - [`enters`](js-walk.rofl.md#enters)(X, H);
+  - [`opens_wait`](#opens_wait)(H).
+
+<a id="opens_wait"></a>`opens_wait`(H) if [`made_open`](#made_open)(something, H).
 
 <a id="awaited"></a>`awaited`(X, G) either:
 

@@ -60,6 +60,14 @@ answer[walk](C, G)  :- cb_loaned[walk](C, I), hruns[walk](C, I, G).
 loaned_call[walk](C)  :- mem[walk](N, X, _), loaned[walk](X, _), callee[walk](C, N).
 loaned_call[walk](N)  :- mem[walk](N, X, _), loaned[walk](X, _), a_mem[walk](N), not callee[walk](_, N).
 loaned_call[walk](C)  :- callee[walk](C, N), loaned[walk](N, handed).
+-- `const job = this.jobs.shift(); job(done)`, `const builder = this.command.builder; builder(yargs)`: what others left with its
+-- object, called under a name or a cast, `(this.found as Found)(word)` (`this.ask.bind(this)` is its own, and no such)
+loaned_call[walk](C)  :- callee[walk](C, N), left_with[walk](N), not a_mem[walk](N).
+left_with[walk](X)    :- mem[walk](X, Y, _), loaned[walk](Y, own).
+left_with[walk](C)    :- callee[walk](C, N), mem[walk](N, Y, _), own_key[walk](_, Y, _), of_own[walk](C).
+left_with[walk](X)    :- takes[walk](X, Y), own_key[walk](_, Y, _), mem[walk](Y, _, _), not callee[walk](X, _).
+left_with[walk](X)    :- takes[walk](X, Y), left_with[walk](Y).
+left_with[walk](X)    :- same[walk](X, Y), left_with[walk](Y).
 loaned_call[walk](C)  :- callee[walk](C, N), own_key[walk](_, N, _), enters[walk](C, G), not member_or_fn[walk](G).
 loaned_call[walk](C)  :- cb_loaned[walk](C, _).
 -- `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
@@ -304,9 +312,16 @@ on_local[walk](X, O) :- callee[walk](X, N), mem[walk](N, Y, _), local_new[walk](
 local_new[walk](Y, O) :- mem[walk](_, Y, _), takes[walk](Y, O), new[walk](O, _), does_it[walk](O, F), is_fn[walk](F).
 might[walk](Y, O, E) :- on_local[walk](Y, O), enters[walk](Y, M), may[walk](M, E).
 might_at[walk](O)    :- might[walk](_, O, _).
+-- the maker who hands it to a helper: `head(app, '/stream')`
+might[walk](X, O, E) :- arg[walk](X, _, Y), local_lent[walk](Y, O), enters[walk](X, M), may[walk](M, E).
+local_lent[walk](Y, O) :- arg[walk](_, _, Y), takes[walk](Y, O), new[walk](O, _), does_it[walk](O, F), is_fn[walk](F).
 put_into[walk](O, G) :- might_at[walk](O), on_local[walk](X, O), hands_in[walk](X, G), not hands_run[walk](X, G).
 hands_in[walk](X, G)   :- handed_fn[walk](X, _, G).
 hands_in[walk](X, G)   :- arg[walk](X, _, A), runs[walk](A, H), x_ret[walk](H, G), is_fn[walk](G).
+-- and with it what that one was made with: `app.use(csrf({ origin: check }))`
+hands_in[walk](X, G)   :- arg[walk](X, _, A), runs[walk](A, H), x_ret[walk](H, R), is_fn[walk](R), made_of[walk](A, G).
+made_of[walk](A, G)    :- arg[walk](_, _, A), handed_fn[walk](A, _, G).
+made_of[walk](A, G)    :- arg[walk](_, _, A), callee[walk](A, B), handed_fn[walk](B, _, G).
 -- AN ELEMENT IS MADE OF WHAT IT IS OF: `const page = <Page><Clock/></Page>; page.toString()`, under a runtime of the program's own. Whose
 -- function the runtime runs is open there; who wrote the element and has it shown knows them all
 on_local[walk](X, E) :- shows_el[walk](X, E).
@@ -349,7 +364,12 @@ does_too[walk](C, F, G) :- hruns[walk](C, I, G), x_cb[walk](C, I, at_once_caught
 -- what is waited for is done by the one who waits (`await p`; `p.catch(h)` alone only hears how it ended, `await p.catch(h)` waits)
 -- the promise of G itself (`const p = save(); .. await p`), not every promise that came through the same place; and where the
 -- promises of several come to one await (`await Promise.all(this._pending)`), it is open as a call is
-does_too[walk](A, F, G) :- awaited[walk](A, G), not open_wait[walk](A), sits_out[walk](A, F).
+does_too[walk](A, F, G) :- awaited[walk](A, G), not open_wait[walk](A), not lent_wait[walk](A, G), sits_out[walk](A, F).
+-- nor is it known where the promise was made by one of the several a call on the way may run: `await app.request(url)`, any app's handler
+lent_wait[walk](A, G) :- awaited[walk](A, G), made_open[walk](G, H), not waits_on[walk](A, H).
+made_open[walk](G, H) :- born_of[walk](G, _), x_exec[walk](_, G), nearest_v[flow](H, G), answer[walk](C, H), open_call[walk](C).
+waits_on[walk](A, H)  :- x_await[walk](A, X), enters[walk](X, H), opens_wait[walk](H).
+opens_wait[walk](H)   :- made_open[walk](_, H).
 awaited[walk](A, G) :- born_of[walk](G, A), sits_out[walk](A, _).
 awaited[walk](A, G) :- promise_in[walk](T, G), w_in[walk](T, wait(A)), does_it[walk](A, _).
 promise_in[walk](T, G) :- born_of[walk](G, w(T)).

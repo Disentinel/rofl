@@ -1618,7 +1618,7 @@ switch_site("rule_named_as_written_only", "rust/rofl/src/program.rs").
 switch_site("rule_out_unprepared", "rust/rofl/src/bin/rofl/serve.rs").
 switch_site("rule_row_out_alone", "rust/rofl/src/session.rs").
 switch_site("scan_inherited_answers_fresh", "rust/rofl/src/session.rs").
-switch_site("scan_previous_ignored", "rust/rofl/src/session.rs").
+switch_site("scan_previous_ignored", "rust/rofl/src/scan_parts.rs").
 switch_site("served_other_session", "rust/rofl/src/adapter.rs").
 switch_site("set_pattern_admitted", "rust/rofl/src/engine.rs").
 switch_site("set_pattern_admitted", "rust/rofl/src/program.rs").

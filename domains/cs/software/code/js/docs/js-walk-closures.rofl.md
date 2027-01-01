@@ -152,6 +152,10 @@ What this file calls a node, and what each word stands for:
 1. if [`free_this`](#free_this)(CD, call(K), J), N is any(CD), and E is back(J);
 2. if [`free_this`](#free_this)(CD, read(K), E) and N is any(CD).
 
+> (`this.ensure(cb)`, where `ensure(f) { f(this) }`: the object itself)
+
+Any(CD) asks of the object J if [`free_this`](#free_this)(CD, `it`, T) and a job T [hands on](js-libraries.rofl.md#jobs) J.
+
 `lands`(X, T), in the walk if [`onward`](#onward)(X, `it`, T).
 
 > so what is done with the result is done to the argument of the same call

@@ -254,23 +254,23 @@ fn from_state(prog: &Program, img: &Image, workers: usize, kept: &[bool]) -> Res
 /// The sets of the workers of a world kept as rows alone: the rows of the relations the layers above read (a walked
 /// closure holds none, its tree is made again of its edges).
 pub fn from_rows(prog: &Program, img: &Image, workers: usize, kept: &[bool], from: u64, whole: bool) -> (Vec<Vec<Set>>, Vec<Held>) {
-    let rows = img.rows_of(|_| true);
-    let rows = &rows;
     let placed = |r: usize| kept[r] && prog.rels[r].tree.is_none() && (whole || read_above(prog, r, from));
+    let rows: Vec<&[u64]> = (0..prog.rels.len()).map(|r| if placed(r) { img.at(r) } else { &[] }).collect();
+    let rows = &rows;
     // (each row in its set, in the set's table, and in every arrangement of it)
-    super::spill::ahead((0..prog.rels.len()).filter(|&r| placed(r)).map(|r| rows[r].rows.len() * 8 * (2 + prog.rels[r].stores.len())).sum());
+    super::spill::ahead((0..prog.rels.len()).filter(|&r| placed(r)).map(|r| rows[r].len() * 8 * (2 + prog.rels[r].stores.len())).sum());
     let sets = std::thread::scope(|sc| {
         let ts: Vec<_> = (0..workers).map(|me| sc.spawn(move || {
             let mut sets = eval::fresh_sets(prog);
             for (r, set) in sets.iter_mut().enumerate().filter(|(r, _)| placed(*r)) {
-                let x = &rows[r];
-                if x.arity == 0 {
-                    if x.n > 0 && fact_owner(prog, r, &[], workers) == me {
+                let arity = prog.rels[r].arity;
+                if arity == 0 {
+                    if img.rows_at(r) > 0 && fact_owner(prog, r, &[], workers) == me {
                         set.insert(&[]);
                     }
                     continue;
                 }
-                for row in x.rows.chunks(x.arity).filter(|row| fact_owner(prog, r, row, workers) == me) {
+                for row in rows[r].chunks(arity).filter(|row| fact_owner(prog, r, row, workers) == me) {
                     set.insert(row);
                 }
                 if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {

@@ -537,7 +537,13 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     let mut stated: Vec<(Stated, States)> = Vec::new();
     let kept = files::KEPT.lock().unwrap().clone().filter(|_| native && retract.is_empty() && tick.is_none());
     let find: std::collections::HashMap<&str, usize> = kept.iter().flat_map(|k| k.of.iter().enumerate()).filter(|(_, f)| f.plain).map(|(i, f)| (f.path.as_str(), i)).collect();
-    let still: Vec<bool> = super::image::threads(files.len(), |i| find.get(files[i].as_str()).is_some_and(|&k| kept.as_ref().unwrap().of[k].still()));
+    // (by its place, or by its text alone: a scan's answer is told again in files of its own)
+    let texts_kept: std::collections::HashMap<u64, usize> = find.values().map(|&i| (kept.as_ref().unwrap().of[i].hash, i)).collect();
+    let still: Vec<Option<usize>> = super::image::threads(files.len(), |i| match find.get(files[i].as_str()) {
+        Some(&k) => kept.as_ref().unwrap().of[k].still().then_some(k),
+        None if texts_kept.is_empty() => None,
+        None => std::fs::read(&files[i]).ok().and_then(|t| texts_kept.get(&files::text_hash(&t)).copied()),
+    });
     let mut read = |p: &std::path::Path, states: &mut States, hash: &mut u64| -> Result<String, String> {
         let at = |e: &dyn std::fmt::Display| format!("{}: {e}", p.display());
         if native {
@@ -567,10 +573,10 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     // a world written as Markdown is read into its rules, after the worlds it reads, as `rofl load` reads it
     let mut names: Vec<String> = Vec::new();
     let mut texts: Vec<String> = Vec::new();
-    let mut unread: Vec<usize> = Vec::new();
+    let mut unread: Vec<(String, usize)> = Vec::new();
     for (f, still) in files.iter().zip(still) {
-        if still {
-            unread.push(find[f.as_str()]);
+        if let Some(k) = still {
+            unread.push((f.clone(), k));
             continue;
         }
         if !f.ends_with(".rofl.md") {
@@ -604,7 +610,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
         }
     }
     if let Some(k) = kept.as_ref().filter(|_| !unread.is_empty()) {
-        for i in unread {
+        for (path, i) in unread {
             let f = &k.of[i];
             let mut st = States { edb: f.edb.iter().copied().collect(), ..Default::default() };
             by.entry((EDB.to_string(), 1)).or_default().extend(f.edb);
@@ -613,7 +619,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 st.rows.entry((n.clone(), *a)).or_default().push(ent.len()..ent.len() + rows.len());
                 ent.extend_from_slice(rows);
             }
-            stated.push((Stated { path: f.path.clone(), stamp: f.stamp, hash: f.hash, plain: true, ticked: f.ticked, kept: Some(i), ..Default::default() }, st));
+            stated.push((Stated { stamp: if path == f.path { f.stamp } else { files::stamp(std::path::Path::new(&path)) }, path, hash: f.hash, plain: true, ticked: f.ticked, kept: Some(i), ..Default::default() }, st));
         }
     }
     let files = &names;

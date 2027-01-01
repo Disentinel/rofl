@@ -47,6 +47,8 @@ pub struct Held {
 
 pub struct State {
     pub base: Facts,
+    /// Those of the facts given that lie in the image, no rule concluding their relations.
+    pub lies: Vec<(String, usize, &'static [u64])>,
     pub sets: Vec<Vec<Set>>,
     pub held: Vec<Held>,
     /// The rules come and gone since the world was kept.
@@ -82,6 +84,11 @@ const UNSAID: &str = "?$unsaid";
 const CELLS: &str = "?$cells ";
 
 impl State {
+    /// The facts the world was given.
+    pub fn given(&self) -> Vec<(&str, usize, &[u64])> {
+        self.base.iter().map(|(n, a, rows)| (n.as_str(), *a, rows.as_slice())).chain(self.lies.iter().map(|(n, a, rows)| (n.as_str(), *a, *rows))).collect()
+    }
+
     /// The unknowns kept among the facts given, taken from them: why a change can not say them again, where it can not.
     pub fn tell_unknown(&mut self, prog: &Program) -> Result<(), String> {
         let (unknown, base): (Facts, Facts) = std::mem::take(&mut self.base).into_iter().partition(|f| f.0.starts_with('?'));
@@ -222,7 +229,7 @@ pub fn rows_state(prog: &Program, base: &Facts, sets: &[Vec<Set>], order: &[usiz
         let told = of.iter().all(|(_, s)| s.first.is_some());
         out.push(told as u64);
         if told {
-            let first: Vec<u16> = of.iter().flat_map(|(_, s)| (0..s.n).filter(|&i| !s.dead(i)).map(|i| s.first.as_ref().unwrap().get(i).copied().unwrap_or(0))).collect();
+            let first: Vec<u16> = of.iter().flat_map(|(_, s)| (0..s.n).filter(|&i| !s.dead(i)).map(|i| s.first.as_ref().unwrap().get(i))).collect();
             out.extend(first.chunks(4).map(|c| c.iter().rev().fold(0u64, |a, &x| a << 16 | x as u64)));
         }
     }
@@ -265,7 +272,7 @@ pub fn rows_in_place(prog: &Program, img: &super::image::Image) -> Result<(Vec<S
         c.take(2 * k)?;
         let n = img.rows_at(r);
         let told = if k > 0 && c.word()? == 1 { Some(c.take(n.div_ceil(4))?) } else { None };
-        let first = told.map(|at| (0..n).map(|i| (c.0[at.start + i / 4] >> (16 * (i % 4))) as u16).collect());
+        let first = told.map(|at| super::store::Firsts::kept(&c.0[at.start..], 0, n));
         sets.push(if x.arity > 0 { Set::in_place(x.arity, img.at_in_place(r), first) } else {
             let mut s = Set::new(0);
             if n > 0 { s.insert(&[]); }
@@ -329,18 +336,20 @@ pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Res
     if rels.iter().enumerate().any(|(i, r)| prog.rels.get(i).is_none_or(|x| x.name != format!("$was{i}") && (x.name != r.0 || x.arity != r.1))) {
         return Err("its relations are placed otherwise".into());
     }
-    img.whole_of(|_| true)?;
+    // (rows read where they lie are looked through as they are first read)
+    let dealt: std::collections::HashSet<&str> = (0..prog.rels.len()).filter(|&r| parts.get(r).is_some_and(Option::is_none)).map(|r| img.name_at(r)).collect();
+    img.whole_of(|n| dealt.contains(n))?;
     let moved = moved(prog, &rels, &rules)?;
     // (what stands of a lattice's cell is told by the derivations it held on the way)
     if let Some(&r) = moved.lost.iter().find(|&&r| prog.rels[r].lat.is_some() || prog.rels[r].thr.is_some()) {
         return Err(format!("a rule gone concluded {}, a lattice or a threshold", prog.rels[r].name));
     }
     let at = |n: &str, a: usize| rels.iter().position(|r| r.0 == n && r.1 == a);
-    let mut base = Vec::new();
+    let (mut base, mut lies) = (Vec::new(), Vec::new());
     for _ in 0..c.word()? {
         let (n, a) = (c.text()?, c.word()? as usize);
         if let Some(r) = at(&n, a) {
-            base.push((n, a, img.at(r).to_vec()));
+            lies.push((n, a, img.at_in_place(r)));
         }
     }
     for _ in 0..c.word()? {
@@ -351,9 +360,11 @@ pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Res
     let vals = c.word()? as usize;
     let vals = c.take(vals)?;
     val::dict().define(&c.0[vals]);
-    // (what a rule of a lattice's own recursion read of the values it held on the way is not told by its rows)
-    if prog.rules.iter().any(|x| x.body.iter().any(|b| matches!(b, super::plan::B::Pos(a) if a.rel != x.head.rel && prog.rels[a.rel].lat.is_some() && prog.rels[a.rel].stratum == x.stratum))) {
-        return Err("a rule reads a lattice of its own recursion".into());
+    // (what a rule of a lattice's own recursion read of the values it held on the way is not told by its rows; that it
+    // held one is)
+    let of_way = |x: &super::plan::Rule, a: &super::plan::Atom| a.rel != x.head.rel && prog.rels[a.rel].lat.is_some() && prog.rels[a.rel].stratum == x.stratum && !super::plan::only_there(x, a);
+    if let Some(x) = prog.rules.iter().find(|x| x.body.iter().any(|b| matches!(b, super::plan::B::Pos(a) if of_way(x, a)))) {
+        return Err(format!("a rule reads the value of a lattice of its own recursion: {}", x.text));
     }
     let kept: Vec<bool> = (0..prog.rels.len()).map(|r| r < rels.len()).collect();
     let deal: Vec<bool> = (0..prog.rels.len()).map(|r| r < rels.len() && parts[r].is_none()).collect();
@@ -362,7 +373,7 @@ pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Res
         let (w, rows) = (prog.rels[r].arity, img.at_in_place(r));
         let mut from = 0;
         for &(o, n) in of {
-            let told = (!first.is_empty() && prog.stands.get(r) == Some(&true)).then(|| (from..from + n).map(|i| (c.0[first.start + i / 4] >> (16 * (i % 4))) as u16).collect());
+            let told = (!first.is_empty() && prog.stands.get(r) == Some(&true)).then(|| super::store::Firsts::kept(&c.0[first.start..], from, n));
             sets[o][r] = Set::in_place(w, &rows[from * w..(from + n) * w], told.or_else(|| sets[o][r].first.take()));
             from += n;
         }
@@ -394,7 +405,7 @@ pub fn of_rows(prog: &Program, workers: usize, img: &super::image::Image) -> Res
             super::eval::give(prog, r, rows);
         }
     }
-    Ok(State { base, sets, held, rules: (moved.come.len(), moved.to.iter().filter(|r| r.is_none()).count()), unknown: Vec::new() })
+    Ok(State { base, lies, sets, held, rules: (moved.come.len(), moved.to.iter().filter(|r| r.is_none()).count()), unknown: Vec::new() })
 }
 
 /// Whether what `ws` says before its sets is as it was written: all of a state of rows alone; of one with its
@@ -737,10 +748,10 @@ pub fn fit(prog: &Program, workers: usize, kept: Kept) -> Result<State, String> 
     }
     let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.len() == prog.rules.len() && rules.iter().zip(&prog.rules).all(|(t, r)| *t == instance(prog, r));
     if same && forms.starts_with(&prog.forms) {
-        return Ok(State { base, sets, held, rules: (0, 0), unknown: Vec::new() });
+        return Ok(State { base, lies: Vec::new(), sets, held, rules: (0, 0), unknown: Vec::new() });
     }
     let (sets, held, moved) = place(prog, workers, &rels, (&rules, &forms), sets, held)?;
-    Ok(State { base, sets, held, rules: moved, unknown: Vec::new() })
+    Ok(State { base, lies: Vec::new(), sets, held, rules: moved, unknown: Vec::new() })
 }
 
 /// The state in `ws`, its values defined again. `mapped`: the same words where they stay for the rest of the
