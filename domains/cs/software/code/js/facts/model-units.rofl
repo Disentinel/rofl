@@ -4148,6 +4148,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", puts_by)
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", part).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", returned).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", gives_back_its).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", could_reject).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", may_back).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", run_by_host).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", rejects_to).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-throws.rofl", taken_there).

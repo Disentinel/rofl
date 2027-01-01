@@ -206,7 +206,26 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 
 `returned`(F, Y) if [`returned`](#returned)(F, X) and [`part`](js-types.rofl.md#part)(X, Y) in the walk.
 
-<a id="gives_back_its"></a>`gives_back_its`(C, F) if [`returned`](#returned)(F, C) and [`sync`](#sync)(F), unless [`run_by_host`](#run_by_host)(F).
+<a id="gives_back_its"></a>`gives_back_its`(C, F) if all of:
+  - [`returned`](#returned)(F, C);
+  - [`could_reject`](#could_reject)(C);
+  - [`sync`](#sync)(F);
+  - unless [`run_by_host`](#run_by_host)(F).
+
+> (a call that gives a promise: a plain function that returns what a plain function gives has no such way)
+
+<a id="could_reject"></a>`could_reject`(C) either:
+
+1. if [`refuses`](#refuses)(C);
+2. if [`x_exec`](js-text.rofl.md#x_exec)(C, something);
+3. if [`x_then`](js-text.rofl.md#x_then)(C, something, something);
+4. if [`enters`](js-walk.rofl.md#enters)(C, G) and [`may_back`](#may_back)(G);
+5. if [`hruns`](js-walk.rofl.md#hruns)(C, something, G) and [`may_back`](#may_back)(G).
+
+<a id="may_back"></a>`may_back`(G) either:
+
+1. if [`x_async`](js-text.rofl.md#x_async)(G);
+2. if [`gives_back_its`](#gives_back_its)(something, G).
 
 <a id="run_by_host"></a>`run_by_host`(F) if [`hruns`](js-walk.rofl.md#hruns)(M, something, F), unless [`x_then`](js-text.rofl.md#x_then)(M, something, something).
 
@@ -261,6 +280,7 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 
 `gives_back_its`(C, F) if all of:
   - [`named_ret`](#named_ret)(C, something, F);
+  - [`could_reject`](#could_reject)(C);
   - [`sync`](#sync)(F);
   - unless [`run_by_host`](#run_by_host)(F).
 

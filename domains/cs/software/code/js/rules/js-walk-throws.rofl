@@ -58,7 +58,15 @@ part[walk](X, Y)       :- x_then[walk](X, Y, _), not k_catch[walk](X).
 part[walk](X, Y)       :- x_comb[walk](X, _), arg[walk](X, 0, L), array[value](L), elem[walk](L, Y).
 returned[walk](F, X)   :- x_ret[walk](F, X).
 returned[walk](F, Y)   :- returned[walk](F, X), part[walk](X, Y).
-gives_back_its[walk](C, F) :- returned[walk](F, C), sync[walk](F), not run_by_host[walk](F).
+gives_back_its[walk](C, F) :- returned[walk](F, C), could_reject[walk](C), sync[walk](F), not run_by_host[walk](F).
+-- (a call that gives a promise: a plain function that returns what a plain function gives has no such way)
+could_reject[walk](C)      :- refuses[walk](C).
+could_reject[walk](C)      :- x_exec[walk](C, _).
+could_reject[walk](C)      :- x_then[walk](C, _, _).
+could_reject[walk](C)      :- enters[walk](C, G), may_back[walk](G).
+could_reject[walk](C)      :- hruns[walk](C, _, G), may_back[walk](G).
+may_back[walk](G)          :- x_async[walk](G).
+may_back[walk](F)          :- gives_back_its[walk](_, F).
 run_by_host[walk](F)   :- hruns[walk](M, _, F), not x_then[walk](M, _, _).
 rejects_to[walk](C, N)       :- stands_over[walk](A, C), lands_at[walk](A, N).
 rejects_to[walk](C, F)       :- returned[walk](F, C), x_async[walk](F), not x_gen[walk](F).
@@ -73,7 +81,7 @@ named_ret[walk](C, E, F)   :- returned[walk](F, E), takes[walk](E, C), not taken
 named_ret[walk](C, E, F)   :- named_ret[walk](D, E, F), part[walk](D, C), callee[walk](C, _).
 rejects_to[walk](C, F)     :- named_ret[walk](C, _, F), x_async[walk](F), not x_gen[walk](F).
 rejects_to[walk](C, N)     :- named_ret[walk](C, E, _), takes[walk](E, D), takes[walk](U, D), stands_over[walk](A, U), lands_at[walk](A, N).
-gives_back_its[walk](C, F) :- named_ret[walk](C, _, F), sync[walk](F), not run_by_host[walk](F).
+gives_back_its[walk](C, F) :- named_ret[walk](C, _, F), could_reject[walk](C), sync[walk](F), not run_by_host[walk](F).
 taken_here[walk](C)        :- named_ret[walk](C, E, F), x_async[walk](F), not x_gen[walk](F), not strays[walk](E).
 taken_here[walk](C)        :- named_ret[walk](C, E, F), sync[walk](F), not run_by_host[walk](F), not strays[walk](E).
 strays[walk](E)            :- same_kept[walk](E, U), arg[walk](_, _, U).
