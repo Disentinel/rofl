@@ -46,8 +46,10 @@ up[walk](G, F) :- comes[walk](X, F), not tried[walk](X), x_fn[walk](X, G), not g
 -- (kept, handed on, put in a list) is looked for by the walk, by who waits for it: `later(C)`.
 stands_over[walk](A, X)       :- x_await[walk](A, X).
 stands_over[walk](M, X)       :- k_catch[walk](M), x_then[walk](M, X, _).
-stands_over[walk](drop(X), X) :- dropped[walk](X).
+stands_over[walk](drop(X), X) :- dropped[walk](X), not puts_by[walk](X).
 stands_over[walk](A, Y)       :- stands_over[walk](A, X), part[walk](X, Y).
+-- (`this.p = g();` keeps the promise, and drops none)
+puts_by[walk](X)       :- assign[value](X, _, _).
 part[walk](X, Y)       :- passes[value](X, Y).
 part[walk](X, Y)       :- gives[value](X, Y).
 part[walk](X, Y)       :- assign[value](X, _, Y).
@@ -88,11 +90,18 @@ late[walk](C, back(F)) :- brings_f[walk](C, F), backs[walk](F), not givers_later
 brings_f[walk](C, F)   :- enters[walk](C, F), callee[walk](C, _).
 brings_f[walk](C, F)   :- hruns[walk](C, _, F), x_then[walk](C, _, _).
 backs[walk](F)         :- gives_back_its[walk](_, F).
+-- nobody here calls it: the error gets out of F itself
+up[walk](F, back(F))   :- backs[walk](F), not asked_back[walk](F).
+asked_back[walk](F)    :- brings_f[walk](_, F).
 up[walk](N, G)         :- late[walk](C, G), rejects_to[walk](C, N).
 up[walk](later(C), G)  :- late[walk](C, G), not taken_here[walk](C).
 up[walk](N, later(C))  :- waited_later[walk](C, A), lands_at[walk](A, N).
 up[walk](w(T), later(C)) :- waited_later[walk](C, w(T)).
 waited_later[walk](C, A) :- late[walk](C, _), waited[walk](C, A), not taken_here[walk](C).
+-- (`this.p = g()`, `this.m.set(k, g())`: who waits for the field)
+waited_later[walk](C, w(fd(P))) :- late[walk](C, _), not taken_here[walk](C), src[walk](P, C), waits[walk](fd(P)).
+-- (`m.set(url, (async () => ..)())`: run where it is written, so who waits for the function waits for this call)
+waited_later[walk](C, A) :- callee[walk](C, F), x_async[walk](F), born_of[walk](F, A), not taken_here[walk](C).
 -- WHAT A FUNCTION THROWS THAT WAS HANDED OVER goes to him who handed it. `function w(f) { return f() }`: what f throws there comes out of w
 -- at the call that gave w that f, and at no other call of w. `out_of(F, M, I, C, When, How)`: what M's parameter I throws at the call C
 -- (`at_once`, or `later`, its promise) comes out of F, M itself or a function written in M, as a throw or by the promise F gives.
