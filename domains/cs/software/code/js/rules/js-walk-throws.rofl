@@ -167,7 +167,10 @@ stops_at[walk](M, I, C, When, T) :- passed_on[walk](X, M, I, C, When, reject), r
 stops_at[walk](M, I, C, When, T) :- out_of[walk](H, M, I, C, When, By), run_at[walk](X, H, By, throw), x_try[walk](X, T).
 stops_at[walk](M, I, C, When, T) :- out_of[walk](H, M, I, C, When, By), run_at[walk](X, H, By, reject), rejects_to[walk](X, T), is_try[walk](T).
 -- ...or it comes out of a function made there and given back, `return () => f()`, to whoever calls that one
-stops_at[walk](M, I, C, When, H) :- out_of[walk](H, M, I, C, When, By), H != M, not run_near[walk](H, By).
+stops_at[walk](M, I, C, When, T) :- out_of[walk](H, M, I, C, When, By), H != M, not run_near[walk](H, By), leaves_as[walk](H, By, T).
+leaves_as[walk](H, throw, H)        :- is_fn[walk](H).
+leaves_as[walk](H, reject, H)       :- x_async[walk](H).
+leaves_as[walk](H, reject, back(H)) :- sync[walk](H).
 run_near[walk](H, By)        :- run_at[walk](_, H, By, _).
 stopped[walk](C, G, When, T)  :- hands_fn[walk](_, M, I, G), stops_at[walk](M, I, C, When, T), run_when[walk](C, G, When).
 stopped[walk](C, back(G), later, T) :- hands_fn[walk](_, M, I, G), stops_at[walk](M, I, C, later, T), run_when[walk](C, back(G), later).
