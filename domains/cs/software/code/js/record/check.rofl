@@ -94,6 +94,11 @@ not_its_own[seen](C, G)   :- handed_run[walk](C, G).
 not_its_own[seen](C, G)   :- heard[walk](C, G).
 shown[seen](effect_elsewhere, F, E) :- elsewhere[seen](F, E).
 shown[seen](effect_unsure, F, E)    :- shown[seen](effect_missed, F, E), leads[seen](F, E).
+-- `effect_silent`, of the missed: neither so, nor does the model name, at F or below, a call it does not know that led to the effect in the run
+shown[seen](effect_silent, F, E)    :- shown[seen](effect_missed, F, E), not leads[seen](F, E), not owns_up[seen](F, E).
+owns_up[seen](F, E)                 :- unsaid[seen](F, E), unknown_below[effect](F, C), led_to[seen](C, E).
+led_to[seen](C, E)                  :- run[ran](C, G, How), How != outside, did_e[seen](G, E, direct).
+led_to[seen](C, E)                  :- did_here[seen](C, E).
 
 -- WHY A CALL WAS MISSED, by its form and by the form of the function it ran
 shown[seen](missed_site, C, C) :- shown[seen](call_missed, C, _).

@@ -519,6 +519,16 @@ own_value[walk](O)         :- key_name[code](M, "valueOf"), obj_method[code](O, 
 stream_runs("write", "_write"). stream_runs("write", "_transform"). stream_runs("end", "_final"). stream_runs("end", "_flush").
 stream_runs("read", "_read"). stream_runs("destroy", "_destroy").
 field[walk](CD, K, M)      :- class_method[code](CD, M), key_name[code](M, P), stream_runs(K, P), on_a_host[walk](CD), not names_method[walk](CD, K).
+-- ...and so where no class is written: `const d = new Duplex(); d._final = f`, `new Writable({ final(cb) {..} })`
+stream_opt("write", "write"). stream_opt("write", "transform"). stream_opt("end", "final"). stream_opt("end", "flush").
+stream_opt("read", "read"). stream_opt("destroy", "destroy").
+stream_new[walk](E)        :- construct[value](E), callee[value](E, N), node_of[flow](N, X), builtin_member[flow](X, "node:stream", _).
+stream_does[walk](E, K, F) :- stream_new[walk](E), arg_node[flow](E, 0, O), stream_opt(K, P), has[walk](O, P, F).
+stream_does[walk](E, K, F) :- stream_new[walk](E), does[walk](E, put(P, F)), stream_runs(K, P).
+known[walk](K)             :- stream_does[walk](_, K, _).
+born[walk](E)              :- stream_does[walk](E, _, _).
+lands[walk](F, J)          :- stream_does[walk](E, K, F), does[walk](E, at(K, J)).
+lands[walk](F, J)          :- stream_does[walk](E, K, F), obj_new[walk](E, O), need[walk](O, K, J).
 on_a_host[walk](CD)        :- extends[value](CD, _), not super_of[flow](CD, _).
 names_method[walk](CD, K)  :- class_method[code](CD, M), key_name[code](M, K), stream_runs(K, _).
 field[walk](CD, Q, M)      :- class_method[code](CD, M), key_name[code](M, K), for_text(K, Q).

@@ -83,6 +83,7 @@ console.log(`  besides, effects the model says of the one who handed over the fu
 console.log(`effects missed though the model names every call on the way (it says there: one of several): ${c('effect_unsure')} of ${c('effect_missed')}`);
 console.log(`effects missed only because a call on the way to them was: ${c('effect_by_a_call')} of ${c('effect_missed')}`);
 console.log(`effects missed, and said at a call of the function as another's (a listener, one of several it was handed): ${c('effect_by_other')}; an unknown call at it or below is named: ${c('effect_open')}`);
+console.log(`effects missed in silence (no unknown call that led there is named either): ${c('effect_silent')} of ${c('effect_missed')}`);
 const extra = c('strange') + c('untried'), named = c('call_found') + c('handed_found') + extra;
 console.log(`what the model names at the calls that ran: ${named}; seen by no test: ${extra} (${pc(extra, named)}), of them the function ran elsewhere ${c('strange')}, never ran at all ${c('untried')}; false whatever the tests did: ${c('impossible')}${c('unrecorded') ? `; ${c('unrecorded')} more name functions of files the run did not record, of which it says nothing` : ''}`);
 console.log(`at the calls that ran 100 times and more: ${c('named_often')}; the function ran, but not from there: ${c('strange_often')} (${pc(c('strange_often'), c('named_often'))})`);

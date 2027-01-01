@@ -107,6 +107,9 @@ takes_el[walk](J)       :- list_deep[walk](J), j_at[walk](J, each, _).
 takes_el[walk](J)       :- list_deep[walk](J), j_tok[walk](J, U), takes_el[walk](U).
 kind_at(list_deep, as). kind_at(list_deep, rt). kind_at(list_deep, fd). kind_at(list_deep, lo).
 list_deep[walk](J) :- tok_b[walk](J), Kind is functor_of(J), kind_at(list_deep, Kind).
+-- (`if (Array.isArray(s)) return this.each(s)`: a list goes through that test with all that is asked of its elements)
+list_deep[walk](gd(U))  :- past_guard[walk](U, gd(U)), guard[walk](U, truthy, list).
+list_deep[walk](gu(U))  :- past_guard[walk](U, gd(U)), guard[walk](U, truthy, list).
 ea_of[walk](J)          :- need[walk](_, _, ea(J)).
 ea_of[walk](J)          :- of[walk](_, _, ea(J)).
 ea_of[walk](J)          :- does[walk](_, ea(J)).
@@ -116,6 +119,12 @@ jobs[walk](ea(J), X)    :- ea_jobs[walk](J, at(each, T)), jobs[walk](T, X).
 -- (`table.get(m)[0]`: by its place only where a method hands the list out; asked everywhere it doubled the walk of vscode)
 jobs[walk](ea(J), X)    :- asks_nth[walk](J, T), jobs_to[walk](T, X).
 asks_nth[walk](J, T)    :- by_nth[walk](J), jobs[walk](J, at(nth(_), T)).
+-- (`run(b.toSQL())`, where `run(list) { list[0].h() }`: handed on, the list is taken by its place in the function it came to)
+asks_nth[walk](J, T)    :- by_nth[walk](J), jobs[walk](J, U), nth_of[walk](U, T).
+nth_from[walk](U)       :- by_nth[walk](J), jobs[walk](J, U), list_deep[walk](U).
+nth_from[walk](V)       :- nth_from[walk](U), j_tok[walk](U, V), list_deep[walk](V).
+nth_of[walk](U, T)      :- nth_from[walk](U), j_at[walk](U, nth(_), T).
+nth_of[walk](U, T)      :- nth_from[walk](U), j_tok[walk](U, V), nth_of[walk](V, T).
 by_nth[walk](J)         :- direct[walk](J), of[walk](_, ret(F), J), hands_list[walk](F).
 hands_list[walk](F)     :- ret[walk](F, E), list_use[walk](E, _, _).
 jobs[walk](ea(J), ea(U)) :- ea_jobs[walk](J, U), takes_el[walk](U).
