@@ -122,6 +122,8 @@ pub struct Warm {
     /// The arrangements and the changes they took, from the first change on.
     shards: Option<(Shards, u64)>,
     promises: Option<Arc<Vec<world::Promise>>>,
+    /// It took a change since it was last looked at for what its changes took out.
+    due: bool,
     /// Its rules read the cells of its aggregates as facts: each change is followed by what it moved of them.
     cells: Option<super::why::Cells>,
 }
@@ -215,7 +217,7 @@ fn since(mut base: Facts, since: Vec<[Facts; 2]>) -> Facts {
 impl Warm {
     pub fn new(base: Facts, held: Vec<resume::Held>, books: world::Books, cells: Option<Rounds>) -> Warm {
         let given = base.iter().map(|f| (f.0.clone(), f.1)).collect();
-        Warm { n: count(&base), base, outside: Default::default(), since: Vec::new(), given, books, held, shards: None, promises: world::PROMISES.get(), cells: cells.map(super::why::Cells::new) }
+        Warm { n: count(&base), base, outside: Default::default(), since: Vec::new(), given, books, held, shards: None, due: false, promises: world::PROMISES.get(), cells: cells.map(super::why::Cells::new) }
     }
 }
 
@@ -245,6 +247,24 @@ impl Held {
         let forms = sets.iter().flatten().map(|s| &s.forms).fold(&prog.forms, |a, b| if b.len() > a.len() { b } else { a }).clone();
         let kept = resume::Kept { rels: prog.rels.iter().map(|r| (r.name.clone(), r.arity)).collect(), rules: prog.rules.iter().map(|r| resume::instance(prog, r)).collect(), forms, base, sets, held };
         Left { kept, kinds: prog.rels.iter().map(|r| resume::kind(prog, r)).collect(), aged: self.aged, moved: None, outside }
+    }
+
+    /// What its changes took out let go, while nothing is asked. Every row may have another place after it.
+    pub fn renew(&mut self) {
+        let Some(w) = self.warm.as_mut().and_then(|w| std::mem::take(&mut w.due).then_some(w)) else { return };
+        if w.since.iter().flatten().map(count).sum::<usize>() * 16 > w.n {
+            w.base = since(std::mem::take(&mut w.base), std::mem::take(&mut w.since));
+        }
+        let Some((shards, _)) = &w.shards else { return };
+        let mut sets = self.sets.lock().unwrap();
+        // (the cells are read whole again after it)
+        if (w.cells.is_none() || resume::worn(&sets)) && resume::renew(&mut sets, shards) {
+            *self.index.get_mut().unwrap() = None;
+        }
+        if eval::trace() {
+            let (gone, all) = resume::gone(&sets, shards);
+            eprintln!("at rest: {gone} words of the {all} it holds are of what its changes took out");
+        }
     }
 
     /// The world with `gone` out of the facts it was given and `come` among them.
@@ -290,6 +310,7 @@ impl Held {
         w.n = w.n + count(&come) - count(&gone);
         w.given.extend(come.iter().map(|f| (f.0.clone(), f.1)));
         w.since.push([gone, come]);
+        w.due = true;
         self.rows = None;
         Ok(())
     }

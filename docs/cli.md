@@ -834,6 +834,7 @@ it was. A live world writes no file: while it takes the edits, the kept file sta
 Its memory does not grow by them either (f_a_live_world_grew_by_its_edits): once an edit is answered, and before the next
 question, a relation of which an edit took out a part worth the while is made anew of what stands, and the room goes back to the
 system. Twelve edits of Budibase, 2973 files, held 4.7 GB of heap and hold 1.9; what is read where the kept file lies is no heap.
+A world of `rofl serve` lets go so too, once nothing was asked for a second.
 
 It evaluates whole instead, the reason after `not by delta:` in the stale line,
 when a declaration changed, the world was not

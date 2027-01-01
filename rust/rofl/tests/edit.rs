@@ -211,3 +211,28 @@ fn an_edit_naming_no_fact_is_refused_and_touches_nothing() {
     let rows = read(&mut s, id, &["edge", "reach"]);
     assert_eq!(rows.values().map(|r| r.len()).sum::<usize>(), 4, "{rows:?}");
 }
+
+/// FACTS TAKEN OUT IN ONE PASS go with what each alone takes: the marks a load wrote for the last of a relation or a book.
+#[test]
+fn facts_out_in_one_pass_leave_what_each_alone_does() {
+    let text = "q(X) :- a(X).\nr(X) :- b[k1](X), not a(X).\na(x1). a(x2). b[k1](x1). b[k1](x2). b[k1](x3). c[k2](x1).\n";
+    for out in [&["a(x1)", "a(x2)"][..], &["a(x1)", "b[k1](x1)"], &["b[k1](x1)", "b[k1](x2)", "b[k1](x3)", "c[k2](x1)"]] {
+        let state = |once: bool| {
+            let mut s = rofl::session::Session::fresh(1_000_000);
+            s.load(text, None).unwrap();
+            if once {
+                assert!(s.retract_plain(out), "{out:?}");
+            } else {
+                out.iter().for_each(|q| s.retract(q).unwrap());
+            }
+            s.evaluate().unwrap();
+            s.eval.canonical_state()
+        };
+        assert_eq!(state(true), state(false), "{out:?}");
+    }
+    let mut s = rofl::session::Session::fresh(1_000_000);
+    s.load(text, None).unwrap();
+    for out in [&["a(x1)", "a(x1)"][..], &["a(x1)", "q(x2)"], &["a(x1)", "a(x9)"]] {
+        assert!(!s.retract_plain(out), "{out:?}");
+    }
+}
