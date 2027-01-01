@@ -121,7 +121,8 @@ rejects_of[walk](X, F)     :- asked_way[walk](X), rejects_to[walk](X, back(F)).
 asked_way[walk](X)         :- runs_given[walk](X, _, _).
 asked_way[walk](X)         :- handed_along[walk](X, _, _, _).
 asked_way[walk](X)         :- run_at[walk](X, _, _, _).
-passed_on[walk](X, M, I, C, When, How) :- handed_along[walk](X, J, M, I), enters[walk](X, N), out_of[walk](N, N, J, C, When, How).
+passed_on[walk](X, M, I, C, When, How) :- out_of[walk](N, N, J, C, When, How), along_to[walk](N, J, X, M, I).
+along_to[walk](N, J, X, M, I) :- handed_along[walk](X, J, M, I), enters[walk](X, N).
 -- `hands_at(X, C, G, When, How)`: G was handed over at the call X, is run at C, and what it throws comes back at X
 hands_at[walk](X, C, G, When, How) :- hands_fn[walk](X, M, I, G), out_of[walk](M, M, I, C, When, How), run_when[walk](C, G, When).
 hands_at[walk](X, C, back(G), later, How) :- hands_fn[walk](X, M, I, G), out_of[walk](M, M, I, C, later, How), run_when[walk](C, back(G), later).
