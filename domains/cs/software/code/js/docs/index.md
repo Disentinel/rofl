@@ -62,13 +62,13 @@
 | [js-walk-rows](js-walk-rows.rofl.md) | 172 | 96 | 5 | 90 | 0 | 416 | 31 | 1 | 10 | 0 |
 | [js-walk-sources](js-walk-sources.rofl.md) | 176 | 76 | 15 | 59 | 0 | 432 | 32 | 1 | 9 | 0 |
 | [js-walk-tables](js-walk-tables.rofl.md) | 367 | 207 | 9 | 195 | 0 | 888 | 76 | 0 | 18 | 0 |
-| [js-walk-throws](js-walk-throws.rofl.md) | 124 | 44 | 4 | 39 | 0 | 250 | 27 | 1 | 1 | 0 |
+| [js-walk-throws](js-walk-throws.rofl.md) | 262 | 93 | 4 | 87 | 0 | 557 | 57 | 1 | 3 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 93 | 41 | 6 | 34 | 0 | 160 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 18 | 3 | 15 | 0 | 83 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 271 | 103 | 15 | 84 | 0 | 508 | 53 | 4 | 19 | 0 |
-| [js-would-catch](js-would-catch.rofl.md) | 25 | 5 | 0 | 3 | 0 | 28 | 2 | 2 | 0 | 0 |
+| [js-would-catch](js-would-catch.rofl.md) | 36 | 5 | 0 | 3 | 0 | 50 | 4 | 2 | 0 | 0 |
 
-3557 heads without a phrase across these files.
+3601 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2255,6 +2255,10 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `tried` in the flow and in the walk
 - `comes` in the taint and in the walk
 - `up` in the typed and in the walk
+- `part` in the typed and in the walk
+- `given_fn` in the code and in the walk
+- `written_here` in the taint and in the walk
+- `hands_fn` in the taint and in the walk
 - `settles` in the taint and in the walk
 - `says` in the taint and in the walk
 - `returns` in the flow and in the walk

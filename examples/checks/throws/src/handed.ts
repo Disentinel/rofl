@@ -27,12 +27,26 @@ export async function taken1_calm() { try { return await taken_caught() } catch 
 function held_caught() { throw new Error('held') }
 function keeps(f: any) { try { return f() } catch { return 0 } }
 export function held1_calm() { return keeps(held_caught) }
+function held2_caught() { throw new Error('held2') }
+function keeps_far(f: any) { try { return w(f) } catch { return 0 } }
+export function held2_calm() { return keeps_far(held2_caught) }
+function held3_caught() { throw new Error('held3') }
+function keeps_each(xs: any[], f: any) { try { xs.forEach(f) } catch { return 0 } }
+export function held3_calm() { return keeps_each([1], held3_caught) }
+function held4_caught() { throw new Error('held4') }
+function keeps_arrow(xs: any[], f: any) { try { xs.forEach((x) => f(x)) } catch { return 0 } }
+export function held4_calm() { return keeps_arrow([1], held4_caught) }
+async function held5_caught() { throw new Error('held5') }
+async function keeps_late(f: any) { try { return await aw(f) } catch { return 0 } }
+export async function held5_calm() { return keeps_late(held5_caught) }
 // a promise kept under a name and given back, and one kept in a field
 function named<T>(f: () => T) { const r = f(); if (r instanceof Promise) { return r.finally(() => 1) } return r }
 async function named_both() { throw new Error('named') }
 export async function named1_calm() { try { await named(async () => named_both()) } catch { return 0 } }
 export async function named2_calm() { return named(() => 1) }
 export async function named3_lets() { const q = named(() => named_both()); return q }
+async function chain_out() { throw new Error('chain') }
+export async function chain1_lets() { const p = chain_out().then(() => 1); if (!p) return 0; return p }
 async function field_caught() { throw new Error('field') }
 class Kept {
   p: any = null

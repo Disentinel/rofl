@@ -25,7 +25,7 @@ Reads:
 - from js-guards, in the gate: [may](js-guards.rofl.md#may)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [jsx_value](js-jsx.rofl.md#jsx_value), [new](js-jsx.rofl.md#new), [own_call](js-jsx.rofl.md#own_call), [props_of](js-jsx.rofl.md#props_of), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
-- from js-libraries: [born_of](js-libraries.rofl.md#born_of), [gives_member](js-libraries.rofl.md#gives_member), [jobs](js-libraries.rofl.md#jobs), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
+- from js-libraries: [gives_member](js-libraries.rofl.md#gives_member), [jobs](js-libraries.rofl.md#jobs), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
 - from js-modules, in the code: [makes_require](js-modules.rofl.md#makes_require)
 - from js-named-calls: [could_enter](js-named-calls.rofl.md#could_enter), [element_of](js-named-calls.rofl.md#element_of), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
@@ -40,7 +40,7 @@ Reads:
 - from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_tok](js-walk-questions.rofl.md#does_tok), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [jobs_few](js-walk-questions.rofl.md#jobs_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [plain_door](js-walk-questions.rofl.md#plain_door), [reader](js-walk-questions.rofl.md#reader), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [a_mem](js-walk-sources.rofl.md#a_mem), [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own)
 - from js-walk-tables: [in_tests](js-walk-tables.rofl.md#in_tests)
-- from js-walk-throws: [k_catch](js-walk-throws.rofl.md#k_catch), [w_in](js-walk-throws.rofl.md#w_in), [waited](js-walk-throws.rofl.md#waited), [waits](js-walk-throws.rofl.md#waits)
+- from js-walk-throws: [born_of](js-walk-throws.rofl.md#born_of), [k_catch](js-walk-throws.rofl.md#k_catch), [w_in](js-walk-throws.rofl.md#w_in), [waited](js-walk-throws.rofl.md#waited), [waits](js-walk-throws.rofl.md#waits)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -1285,7 +1285,7 @@ A node D is asked a job E either:
   - unless [`waits_on`](#waits_on)(X, H).
 
 <a id="made_open"></a>`made_open`(G, H) if all of:
-  - [`born_of`](js-libraries.rofl.md#born_of)(G, something);
+  - [`born_of`](js-walk-throws.rofl.md#born_of)(G, something);
   - [`x_exec`](js-text.rofl.md#x_exec)(something, G);
   - H [is nearest to](#nearest_v) a node G;
   - [`answer`](#answer)(C, H);
@@ -1300,13 +1300,13 @@ A node D is asked a job E either:
 
 <a id="awaited"></a>`awaited`(X, G) either:
 
-1. if [`born_of`](js-libraries.rofl.md#born_of)(G, X) and [`sits_out`](#sits_out)(X, something);
+1. if [`born_of`](js-walk-throws.rofl.md#born_of)(G, X) and [`sits_out`](#sits_out)(X, something);
 2. if all of:
    - [`promise_in`](#promise_in)(T, G);
    - [`w_in`](js-walk-throws.rofl.md#w_in)(T, wait(A));
    - [`does_it`](#does_it)(A, something).
 
-<a id="promise_in"></a>`promise_in`(T, G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)).
+<a id="promise_in"></a>`promise_in`(T, G) if [`born_of`](js-walk-throws.rofl.md#born_of)(G, w(T)).
 
 `promise_in`(U, G) if all of:
  - [`promise_in`](#promise_in)(T, G);
@@ -1348,7 +1348,7 @@ A node D is asked a job E either:
 1. if [`pool`](#pool)(T);
 2. if [`to_pool`](#to_pool)(U) and [`w_goes`](#w_goes)(T, U).
 
-<a id="into_pool"></a>`into_pool`(G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)) and [`to_pool`](#to_pool)(T).
+<a id="into_pool"></a>`into_pool`(G) if [`born_of`](js-walk-throws.rofl.md#born_of)(G, w(T)) and [`to_pool`](#to_pool)(T).
 
 <a id="pooled"></a>`pooled`(G, `first`) if [`into_pool`](#into_pool)(G).
 
@@ -1371,7 +1371,7 @@ A node D is asked a job E either:
 1. if [`next_pool`](#next_pool)(T);
 2. if [`to_next`](#to_next)(U) and [`w_goes`](#w_goes)(T, U).
 
-<a id="into_next"></a>`into_next`(G) if [`born_of`](js-libraries.rofl.md#born_of)(G, w(T)) and [`to_next`](#to_next)(T).
+<a id="into_next"></a>`into_next`(G) if [`born_of`](js-walk-throws.rofl.md#born_of)(G, w(T)) and [`to_next`](#to_next)(T).
 
 `pooled`(G, `next`) if [`into_next`](#into_next)(G).
 
