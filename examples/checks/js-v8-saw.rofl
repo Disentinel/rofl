@@ -1281,6 +1281,58 @@ saw[v8]("scope.js", "tdz", "ReferenceError").
 saw[v8]("scope.js", "through", "e1").
 saw[v8]("scope.js", "typeErr", true).
 saw[v8]("scope.js", "varUndef", undefined).
+saw[v8]("setter-handed-on.js", "a", "alone still").
+saw[v8]("setter-handed-on.js", "a", "alone").
+saw[v8]("setter-handed-on.js", "b", "b").
+saw[v8]("setter-handed-on.js", "b", "b2").
+saw[v8]("setter-handed-on.js", "bound", "d").
+saw[v8]("setter-handed-on.js", "bound", "d2").
+saw[v8]("setter-handed-on.js", "by Reflect", "i").
+saw[v8]("setter-handed-on.js", "by Reflect", "i2").
+saw[v8]("setter-handed-on.js", "by a closure", "a").
+saw[v8]("setter-handed-on.js", "by a closure", "a2").
+saw[v8]("setter-handed-on.js", "by a promise", "f").
+saw[v8]("setter-handed-on.js", "by a table", "g").
+saw[v8]("setter-handed-on.js", "by a table", "g2").
+saw[v8]("setter-handed-on.js", "by an object", "c").
+saw[v8]("setter-handed-on.js", "by an object", "c2").
+saw[v8]("setter-handed-on.js", "c", "c").
+saw[v8]("setter-handed-on.js", "c", "c2").
+saw[v8]("setter-handed-on.js", "from a list", "j").
+saw[v8]("setter-handed-on.js", "from a list", "j2").
+saw[v8]("setter-handed-on.js", "g", "g").
+saw[v8]("setter-handed-on.js", "g", "g2").
+saw[v8]("setter-handed-on.js", "g", "g3").
+saw[v8]("setter-handed-on.js", "h", "h").
+saw[v8]("setter-handed-on.js", "h", "h2").
+saw[v8]("setter-handed-on.js", "its result used", "b").
+saw[v8]("setter-handed-on.js", "its result used", "b2").
+saw[v8]("setter-handed-on.js", "k", "k").
+saw[v8]("setter-handed-on.js", "k", "other").
+saw[v8]("setter-handed-on.js", "l", "l").
+saw[v8]("setter-handed-on.js", "l", "l2").
+saw[v8]("setter-handed-on.js", "m", "m").
+saw[v8]("setter-handed-on.js", "m", "m2").
+saw[v8]("setter-handed-on.js", "n", "n").
+saw[v8]("setter-handed-on.js", "n", "n2").
+saw[v8]("setter-handed-on.js", "old g", "g2").
+saw[v8]("setter-handed-on.js", "or another", "h").
+saw[v8]("setter-handed-on.js", "or another", "h2").
+saw[v8]("setter-handed-on.js", "p", "p").
+saw[v8]("setter-handed-on.js", "p", "p2").
+saw[v8]("setter-handed-on.js", "past a test", "k").
+saw[v8]("setter-handed-on.js", "past a test", "k2").
+saw[v8]("setter-handed-on.js", "q", "q").
+saw[v8]("setter-handed-on.js", "q", "q2").
+saw[v8]("setter-handed-on.js", "r", "r").
+saw[v8]("setter-handed-on.js", "r", "r2").
+saw[v8]("setter-handed-on.js", "w", "w").
+saw[v8]("setter-handed-on.js", "w", "w2").
+saw[v8]("setter-handed-on.js", "was", "r").
+saw[v8]("setter-handed-on.js", "was", "r2").
+saw[v8]("setter-handed-on.js", "within", "e").
+saw[v8]("setter-handed-on.js", "within", "e2").
+saw[v8]("setter-handed-on.js", "z", "z").
 saw[v8]("shared-map.js", "mock", "mock-pool").
 saw[v8]("shared-map.js", "plain", "pool").
 saw[v8]("slots-of-a-hook.js", "a", "a").
