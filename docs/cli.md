@@ -831,6 +831,9 @@ the kept world took 1 file by delta: flow.rofl, 1 rule out (0 facts out, 71972 o
 the file is written whole, as large as that of the world evaluated anew from the same files, however many edits came
 before. A row an edit took out goes with its derivations as the file is written, and a derivation is written as short as
 it was. A live world writes no file: while it takes the edits, the kept file stays as it was when the world was raised.
+Its memory does not grow by them either (f_a_live_world_grew_by_its_edits): once an edit is answered, and before the next
+question, a relation of which an edit took out a part worth the while is made anew of what stands, and the room goes back to the
+system. Twelve edits of Budibase, 2973 files, held 4.7 GB of heap and hold 1.9; what is read where the kept file lies is no heap.
 
 It evaluates whole instead, the reason after `not by delta:` in the stale line,
 when a declaration changed, the world was not

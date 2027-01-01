@@ -867,6 +867,25 @@ pub fn worn(sets: &[Vec<Set>]) -> bool {
     dead * 2 > n - dead
 }
 
+/// What a world that goes on in this process holds of rows and derivations taken out goes, once it is a sixteenth of what
+/// it holds: its sets and their arrangements are made anew of what stands, each the worse for it. Between two changes:
+/// every place of a row may be another after it. Whether any was.
+pub fn renew(sets: &mut [Vec<Set>], shards: &super::eval::Shards) -> bool {
+    if brk!("live_keeps_what_went" => true; false) {
+        return false;
+    }
+    let mut g: Vec<_> = shards.iter().map(|l| l.write().unwrap()).collect();
+    let worn = sets.iter().flatten().map(Set::worn).chain(g.iter().flat_map(|a| a.iter()).map(|a| a.worn()));
+    let (gone, all) = worn.fold((0, 0), |(g, n), x| (g + x.0, n + x.1));
+    if gone * 16 <= all {
+        return false;
+    }
+    let bad = |(gone, all): (usize, usize)| gone * 32 > all;
+    sets.iter_mut().flatten().filter(|s| bad(s.worn())).for_each(Set::renew);
+    g.iter_mut().flat_map(|a| a.iter_mut()).filter(|a| bad(a.worn())).for_each(|a| a.renew());
+    true
+}
+
 /// What the rules of this run are to those a world was kept by.
 struct Moved {
     /// Of each rule kept, the one it is now.

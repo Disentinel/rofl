@@ -215,3 +215,53 @@ fn a_busy_world_is_named_and_lowered() {
     assert_eq!(String::from_utf8_lossy(&answer.stdout).lines().filter(|l| l.starts_with("X = ")).count(), 1300, "{}", String::from_utf8_lossy(&answer.stderr));
     assert!(left.is_none(), "{left:?}");
 }
+
+/// A LIVE WORLD HOLDS WHAT A FRESH ONE DOES: after two dozen edits that take an edge of a ring out and put it back, half of
+/// all the paths each time, its memory is that of the world evaluated from its files, and so are its rows. What an edit took
+/// out stayed in its sets with its derivations, and the world held twice as much by the last of them.
+#[test]
+fn a_live_world_does_not_grow_by_its_edits() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+    const N: usize = 500;
+    let dir = std::env::temp_dir().join(format!("rofl-live-grows-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "p(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n").unwrap();
+    let facts = |cut: usize| (0..N).filter(|i| *i != cut).map(|i| format!("e(n{i}, n{}).\n", (i + 1) % N)).collect::<String>();
+    std::fs::write(dir.join("facts.rofl"), facts(N)).unwrap();
+    let sock = dir.join("world").to_string_lossy().into_owned();
+    let mut c = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "--live", "--socket", &sock, "-w", "2", "--world", "rules.rofl", "facts.rofl"]).current_dir(&dir).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    let say = |sock: &str, line: String| -> Option<serde_json::Value> {
+        let mut s = UnixStream::connect(sock).ok()?;
+        writeln!(s, "{line}").ok()?;
+        let mut l = String::new();
+        BufReader::new(s).read_line(&mut l).ok()?;
+        serde_json::from_str(&l).ok()
+    };
+    let t = std::time::Instant::now();
+    while say(&sock, r#"{"op":"steps"}"#.into()).is_none() {
+        assert!(t.elapsed().as_secs() < 60, "waited a minute");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    // (a question is taken once the world is done with what it does after the one before)
+    let held = || -> i64 {
+        say(&sock, r#"{"op":"steps"}"#.into()).unwrap();
+        let said = say(&format!("{sock}.at"), String::new()).unwrap()["held"].as_str().unwrap().to_string();
+        said.split(", ").find_map(|x| x.strip_suffix(" MB heap")).unwrap_or("0").parse().unwrap()
+    };
+    let census = || say(&sock, r#"{"op":"census"}"#.into()).unwrap()["census"].clone();
+    let fresh = (held(), census());
+    let after: Vec<i64> = (0..24).map(|k| {
+        let cut = if k % 2 == 0 { k * 37 % N } else { N };
+        let a = say(&sock, serde_json::json!({ "op": "edit", "path": "facts.rofl", "rofl": facts(cut) }).to_string()).unwrap();
+        assert_eq!(a["ok"], true, "{a}");
+        held()
+    }).collect();
+    let now = census();
+    say(&sock, r#"{"op":"close"}"#.into());
+    let _ = c.wait();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(now, fresh.1);
+    // (a megabyte: what each thread allocated and has not told yet)
+    assert!(after.iter().all(|&h| h <= fresh.0 * 11 / 10 + 1), "{} MB fresh, after each edit {after:?}", fresh.0);
+}

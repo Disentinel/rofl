@@ -3147,6 +3147,7 @@ pub fn main(args: Vec<String>) {
                                         if resident && epoch_of(t) > 0 {
                                             resid.late.lock().unwrap().append(&mut late);
                                             kept_sets.lock().unwrap()[me] = std::mem::take(&mut wk.cx.sets);
+                                            wk.forget();
                                             parked = true;
                                             resid.done();
                                             break;
@@ -3356,7 +3357,7 @@ pub fn main(args: Vec<String>) {
         ds_cycle();
         let shrugs = live::Shrugs { rules: rules.clone(), undefined: wfs_undefined.clone(), stated: stated.clone() };
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs, cells: None };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, renewed: 1, vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, until: 0, session, shrugs, cells: None };
         live.say_unknown(&late_holes.lock().unwrap());
         if let Some(by) = by_file.take().filter(|b| b.of.len() == files.len()) {
             live.vols = live::stated(by, &files, &live.base, kept_files);

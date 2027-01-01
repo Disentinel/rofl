@@ -58,6 +58,8 @@ pub struct Set {
     wit_n: usize,
     /// Whether a derivation was unlinked from its row's chain, and lies in `wits` for nobody.
     unlinked: bool,
+    /// The half words of its own in `wits` whose derivation is of no row any more: of one taken out, or unlinked.
+    spent: usize,
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
     pub lat: Option<Order>,
     cells: HashTable<u32>,
@@ -115,6 +117,12 @@ impl Firsts {
         self.over.get(&i).copied().unwrap_or_else(|| (self.kept[k / 4] >> (16 * (k % 4))) as u16)
     }
 
+    /// Those of the first `lent` rows, or none.
+    fn upto(&self, lent: usize) -> Firsts {
+        let n = self.n.min(lent);
+        Firsts { kept: self.kept, skip: self.skip, n, over: self.over.iter().filter(|x| *x.0 < n).map(|x| (*x.0, *x.1)).collect(), own: (n..lent).map(|i| self.get(i)).collect() }
+    }
+
     fn set(&mut self, i: usize, x: u16) {
         if i < self.n {
             self.over.insert(i, x);
@@ -145,42 +153,73 @@ fn rule_of(code: u32) -> u64 {
     if code > KERNEL - 3 { AXIOM - (KERNEL - code) as u64 } else { code as u64 }
 }
 
-/// Half words, two to a word.
+/// Room in a column for `more` words: twice what it has while its relation is concluded; once that is `whole`, for what a
+/// change brings, a sixteenth more, or a world that lives on holds twice what it needs.
+fn roomier(of: &mut Vec<u64>, more: usize, whole: bool) {
+    if whole {
+        of.reserve_exact(more.max(of.len() / 16).max(64));
+    } else {
+        of.reserve(more);
+    }
+}
+
+/// Half words, two to a word: those read in place from a kept world's image, what a change said of one of them since
+/// (`over`), and after them its own. A derivation that comes copies none of the others.
 #[derive(Default, Clone)]
 struct Halves {
-    words: Words,
+    lent: Words,
+    lent_n: usize,
+    over: HashMap<usize, u32>,
+    own: Vec<u64>,
     n: usize,
+}
+
+fn put_half(w: &mut u64, i: usize, x: u32) {
+    *w = *w & !(0xffff_ffff << (i % 2 * 32)) | (x as u64) << (i % 2 * 32);
 }
 
 impl Halves {
     fn of(words: Words) -> Halves {
-        Halves { n: words.len() * 2, words }
+        let n = words.len() * 2;
+        match words {
+            Words::Own(own) => Halves { n, own, ..Default::default() },
+            lent => Halves { n, lent_n: n, lent, ..Default::default() },
+        }
     }
 
     #[inline]
     fn get(&self, i: usize) -> u32 {
-        (self.words[i / 2] >> (i % 2 * 32)) as u32
+        if i >= self.lent_n {
+            return (self.own[(i - self.lent_n) / 2] >> (i % 2 * 32)) as u32;
+        }
+        self.over.get(&i).copied().unwrap_or_else(|| (self.lent[i / 2] >> (i % 2 * 32)) as u32)
     }
 
     fn set(&mut self, i: usize, x: u32) {
-        let w = &mut self.words[i / 2];
-        *w = *w & !(0xffff_ffff << (i % 2 * 32)) | (x as u64) << (i % 2 * 32);
+        if i >= self.lent_n {
+            return put_half(&mut self.own[(i - self.lent_n) / 2], i, x);
+        }
+        self.over.insert(i, x);
+        // (more of them than a copy of them all takes)
+        if self.over.len() > self.lent_n / 8 {
+            *self = Halves { n: self.n, own: self.words().into_owned(), ..Default::default() };
+        }
     }
 
-    /// Room for `more` half words.
-    fn room(&mut self, more: usize) {
+    /// Room for `more` half words, its relation `whole` once (`roomier`).
+    fn room(&mut self, more: usize, whole: bool) {
         let more = more / 2 + 1;
-        if self.words.capacity() < self.words.len() + more {
-            crate::mesh::spill::column(|| self.words.vec().reserve(more));
+        if self.own.capacity() < self.own.len() + more {
+            crate::mesh::spill::column(|| roomier(&mut self.own, more, whole));
         }
     }
 
     #[inline]
     fn push(&mut self, x: u32) {
         if self.n.is_multiple_of(2) {
-            self.words.vec().push(x as u64);
+            self.own.push(x as u64);
         } else {
-            *self.words.vec().last_mut().unwrap() |= (x as u64) << 32;
+            *self.own.last_mut().unwrap() |= (x as u64) << 32;
         }
         self.n += 1;
     }
@@ -193,6 +232,38 @@ impl Halves {
     fn push_word(&mut self, x: u64) {
         self.push(x as u32);
         self.push((x >> 32) as u32);
+    }
+
+    /// How many words they take.
+    fn len(&self) -> usize {
+        self.lent.len() + self.own.len()
+    }
+
+    /// The words of the heap they take.
+    fn held(&self) -> usize {
+        self.own.capacity() + 2 * self.over.capacity()
+    }
+
+    /// All of them as words, one after the other: copied so where some are lent and something came since.
+    fn words(&self) -> std::borrow::Cow<'_, [u64]> {
+        if self.own.is_empty() && self.over.is_empty() {
+            return (&self.lent[..]).into();
+        }
+        if self.lent_n == 0 {
+            return (&self.own[..]).into();
+        }
+        let mut all = crate::mesh::spill::copy(self.len() * 8, || [&self.lent[..], &self.own].concat());
+        self.over.iter().for_each(|(&i, &x)| put_half(&mut all[i / 2], i, x));
+        all.into()
+    }
+
+    /// `words`, its own given and not copied.
+    fn whole(self) -> Words {
+        match (self.own.is_empty() && self.over.is_empty(), self.lent_n) {
+            (true, _) => self.lent,
+            (_, 0) => Words::Own(self.own),
+            _ => Words::Own(self.words().into_owned()),
+        }
     }
 }
 
@@ -379,9 +450,9 @@ impl Set {
     /// `row` put at the end of the rows: a column, which past the memory wall grows on disk.
     #[inline]
     fn grow(&mut self, row: &[Val]) {
-        let own = &mut self.rows.own;
+        let (own, whole) = (&mut self.rows.own, self.late.is_some());
         if own.capacity() < own.len() + row.len() {
-            crate::mesh::spill::column(|| own.reserve(row.len()));
+            crate::mesh::spill::column(|| roomier(own, row.len(), whole));
         }
         own.extend_from_slice(row);
     }
@@ -396,11 +467,8 @@ impl Set {
 
     /// Its derivations alone given to `f`: a relation still read, and concluded no more.
     pub fn spill_derivations(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
-        for w in [&mut self.heads.words, &mut self.wits.words] {
-            if let Words::Own(v) = w {
-                f(v);
-            }
-        }
+        f(&mut self.heads.own);
+        f(&mut self.wits.own);
     }
 
     pub fn new(w: usize) -> Set {
@@ -545,11 +613,8 @@ impl Set {
             }
         };
         give_back(&mut self.rows.own);
-        for w in [&mut self.heads.words, &mut self.wits.words] {
-            if let Words::Own(v) = w {
-                give_back(v);
-            }
-        }
+        give_back(&mut self.heads.own);
+        give_back(&mut self.wits.own);
         if !self.table.is_empty() && self.frozen.is_empty() {
             self.table = HashTable::new();
             self.late = Some(Default::default());
@@ -622,13 +687,13 @@ impl Set {
     /// Bytes held: (rows, table).
     pub fn bytes(&self) -> (usize, usize) {
         let rows = if let Words::Lent(..) = self.rows.lent { self.rows.lent_n } else { 0 } + self.rows.own.capacity();
-        (rows * 8 + self.heads.words.capacity() * 8 + self.wits.words.capacity() * 8 + self.frozen_n() * 16, self.table.capacity() * 5 + self.late_bytes())
+        (rows * 8 + self.wit_bytes() + self.frozen_n() * 16, self.table.capacity() * 5 + self.late_bytes())
     }
 
     /// Bytes in the heap (not on disk): (columns, tables).
     pub fn heap(&self) -> (usize, usize) {
         let h = |v: &[u64], c: usize| if crate::engine::on_disk(v.as_ptr() as *const u8) { 0 } else { c * 8 };
-        (h(&self.rows.own, self.rows.own.capacity()) + h(&self.heads.words, self.heads.words.capacity()) + h(&self.wits.words, self.wits.words.capacity()), self.places_bytes() + self.dead.capacity() * 8)
+        (h(&self.rows.own, self.rows.own.capacity()) + h(&self.heads.own, self.heads.held()) + h(&self.wits.own, self.wits.held()), self.places_bytes() + self.dead.capacity() * 8)
     }
 
     /// Bytes of what finds a row, in the heap.
@@ -638,16 +703,16 @@ impl Set {
 
     /// Bytes held, in the heap or on disk, by what they are: the rows, their derivations, what finds a row.
     pub fn kinds(&self) -> [usize; 3] {
-        [self.rows.own.capacity() * 8, (self.heads.words.capacity() + self.wits.words.capacity()) * 8, self.places_bytes() + self.frozen_n() * 16]
+        [self.rows.own.capacity() * 8, self.wit_bytes(), self.places_bytes() + self.frozen_n() * 16]
     }
 
     /// How many words `put_words` puts.
     pub fn words(&self) -> usize {
-        self.rows.len() + self.heads.words.len() + self.wits.words.len() + self.dead.len() + self.cells.len() + self.prev.len() + 9
+        self.rows.len() + self.heads.len() + self.wits.len() + self.dead.len() + self.cells.len() + self.prev.len() + 9
     }
 
     pub fn wit_bytes(&self) -> usize {
-        (self.heads.words.capacity() + self.wits.words.capacity()) * 8
+        (self.heads.held() + self.wits.held()) * 8
     }
 
     /// How many derivations are kept.
@@ -668,7 +733,7 @@ impl Set {
         self.wit_n += 1;
         self.touch(i);
         if self.heads.n <= i {
-            self.heads.room(i + 1 - self.heads.n);
+            self.heads.room(i + 1 - self.heads.n, self.late.is_some());
             (self.heads.n..=i).for_each(|_| self.heads.push(0));
         }
         let (rule, before) = (w[0] & 0xffff_ffff, self.heads.get(i));
@@ -678,7 +743,7 @@ impl Set {
         }
         // (a relation of one worker of 16 GB of derivations: more workers cut it)
         let at = u32::try_from(self.wits.n).ok().and_then(|n| n.checked_add(SAID)).unwrap_or_else(|| panic!("a worker holds more derivations of one relation than it can number: give the world more workers"));
-        self.wits.room(3 + 2 * w.len());
+        self.wits.room(3 + 2 * w.len(), self.late.is_some());
         self.wits.push(code_of(rule) | if brief { 0 } else { WHOLE } | if before > 0 { BEFORE } else { 0 });
         if before > 0 {
             self.wits.push(before);
@@ -706,6 +771,14 @@ impl Set {
         }
         let n = self.wits.get(from) as usize;
         std::iter::once(rule_of(code) | (n as u64) << 32).chain(words(from + 1, n)).collect()
+    }
+
+    /// How many half words of its own the derivation `at` takes.
+    fn length(&self, at: u32) -> usize {
+        let Some(a) = at.checked_sub(SAID).map(|a| a as usize).filter(|&a| a >= self.wits.lent_n) else { return 0 };
+        let h = self.wits.get(a);
+        let from = 1 + (h & BEFORE != 0) as usize;
+        from + if h & WHOLE == 0 { 2 * self.forms[(h & !BEFORE) as usize].as_ref().expect("a derivation told by its rule's form").len() } else { 1 + 2 * self.wits.get(a + from) as usize }
     }
 
     /// The derivation found before `at` of the same row.
@@ -793,6 +866,7 @@ impl Set {
         }
         self.wit_n -= places.len() - kept.len();
         self.unlinked = true;
+        self.spent += places.iter().filter(|p| !kept.contains(p)).map(|&p| self.length(p)).sum::<usize>();
         self.touch(i);
         self.heads.set(i, kept.first().copied().unwrap_or(0));
         for (k, &p) in kept.iter().enumerate().filter(|x| *x.1 >= SAID) {
@@ -829,6 +903,7 @@ impl Set {
             e.remove();
         }
         if i < self.heads.n {
+            self.spent += self.places(i).map(|p| self.length(p)).sum::<usize>();
             self.heads.set(i, 0);
         }
         set_bit(self.dead.vec(), i);
@@ -987,30 +1062,94 @@ impl Set {
         if !self.left_over() || brk!("kept_keeps_what_went" => true; false) {
             return None;
         }
+        Some(self.standing_past(0))
+    }
+
+    /// `standing`, its first `lent` rows left where they lie, those of them taken out marked so.
+    fn standing_past(&self, lent: usize) -> Set {
         crate::mesh::image::sound(&self.rows.lent);
-        let (w, n) = (self.w, self.n - self.dead_n);
-        let words = n * w + n / 2 + self.wits.words.len();
-        Some(crate::mesh::spill::copy(words * 8, || {
-            let mut to = Set { w, n, lat: self.lat, forms: Arc::clone(&self.forms), late: Some(Default::default()), late_n: n, ..Default::default() };
-            to.rows.own.reserve_exact(n * w);
-            to.heads.words.vec().reserve_exact(self.heads.n.min(n).div_ceil(2));
-            to.wits.words.vec().reserve_exact(self.wits.words.len());
+        let w = self.w;
+        let dead: Vec<u64> = below(&self.dead, lent).collect();
+        let gone = dead.iter().map(|x| x.count_ones() as usize).sum();
+        let n = self.n - self.dead_n + gone;
+        let more = n - lent;
+        let words = more * w + n / 2 + self.wits.len();
+        crate::mesh::spill::copy(words * 8, || {
+            let mut to = Set { w, n, lat: self.lat, forms: Arc::clone(&self.forms), late: Some(Default::default()), late_n: if lent > 0 { lent } else { n }, ..Default::default() };
+            if lent > 0 {
+                (to.rows.lent, to.rows.lent_n) = (self.rows.lent.clone(), lent * w);
+                (to.dead, to.dead_n) = (Words::Own(dead), gone);
+            }
+            to.rows.own.reserve_exact(more * w);
+            // (the derivations an image holds stay there with its rows)
+            let stay = lent > 0 && self.heads.lent_n >= lent && (self.wits.lent_n > 0 || self.wits.own.is_empty());
+            if stay {
+                to.unlinked = self.unlinked;
+                for (to, of) in [(&mut to.heads, &self.heads), (&mut to.wits, &self.wits)] {
+                    *to = Halves { lent: of.lent.clone(), lent_n: of.lent_n, n: of.lent_n, over: of.over.clone(), own: Vec::new() };
+                }
+                to.heads.over.retain(|&i, _| i < lent);
+            }
+            to.heads.own.reserve_exact((self.heads.n.min(n) + 1).saturating_sub(to.heads.n).div_ceil(2));
+            to.wits.own.reserve_exact((self.wits.n - to.wits.n).saturating_sub(self.spent).div_ceil(2));
+            let mut chain = Vec::new();
+            if stay {
+                let own = |i: usize| self.heads.get(i) as usize >= self.wits.lent_n + SAID as usize;
+                self.heads.over.keys().filter(|&&i| i < lent && own(i)).for_each(|&i| self.chain_to(i, i, &mut to, &mut chain));
+            }
+            if let Some(f) = &self.first {
+                to.first = Some(f.upto(lent));
+            }
             // (of a lattice, where each row is now)
-            let (mut now, mut next, mut chain) = (Vec::new(), 0, Vec::new());
-            for i in 0..self.n {
-                let stands = !bit(&self.dead, i);
-                if self.lat.is_some() { now.push(if stands { next } else { u32::MAX }) }
-                if !stands { continue }
+            let from = if stay && self.lat.is_none() { lent } else { 0 };
+            let (mut now, mut next) = (Vec::new(), from);
+            for i in from..self.n {
+                let (stands, stays) = (!bit(&self.dead, i), i < lent);
+                if self.lat.is_some() { now.push(if stands { next as u32 } else { u32::MAX }) }
+                if !stands && !stays { continue }
+                if !(stay && stays) && i < self.heads.n { self.chain_to(i, next, &mut to, &mut chain) }
                 next += 1;
+                if stays { continue }
                 if w > 0 { to.rows.own.extend_from_slice(self.row(i)) }
                 if let Some(f) = &self.first {
-                    to.first.get_or_insert_default().own.push(f.get(i));
+                    to.first.as_mut().expect("told of each row").own.push(f.get(i));
                 }
-                if i < self.heads.n { self.chain_to(i, &mut to, &mut chain) }
             }
             self.cells_to(&now, &mut to);
+            to.wit_n = if stay { self.wit_n } else { to.wit_n };
             to
-        }))
+        })
+    }
+
+    /// The words of it that are of no row it holds, and those it holds of its own: what it reads in an image is not
+    /// counted, for it takes no memory there.
+    pub fn worn(&self) -> (usize, usize) {
+        let lent = self.rows.lent_n / self.w.max(1);
+        let own = self.rows.own.len() + self.heads.own.len() + self.wits.own.len();
+        if !self.left_over() {
+            return (0, own);
+        }
+        let gone = self.dead_n - below(&self.dead, lent).map(|x| x.count_ones() as usize).sum::<usize>();
+        (gone * self.w + gone.min(self.heads.own.len() * 2) / 2 + self.spent / 2, own)
+    }
+
+    /// The set made anew of what stands, the rows it reads in an image left there. Every row after those may have
+    /// another place from here.
+    pub fn renew(&mut self) {
+        let lent = self.rows.lent_n / self.w.max(1);
+        let mut to = self.standing_past(lent);
+        if lent > 0 {
+            // (what finds the rows of the image stays, and the table is of those come since)
+            if self.late_n == lent && self.frozen.is_empty() {
+                to.late = self.late.take();
+            }
+            (to.beside, to.beside_at, to.beside_e) = (std::mem::take(&mut self.beside), self.beside_at, self.beside_e);
+            let (w, rows) = (self.w, &to.rows);
+            let hash = |&i: &u32| crate::mesh::val::hash_row(0, rows.row(i as usize, w));
+            to.table.reserve(to.n - lent, hash);
+            (lent as u32..to.n as u32).for_each(|i| _ = to.table.insert_unique(hash(&i), i, hash));
+        }
+        *self = to;
     }
 
     /// Whether it holds rows, or derivations, that a change took out.
@@ -1018,14 +1157,15 @@ impl Set {
         self.dead_n > 0 || self.unlinked
     }
 
-    /// The derivations of row `i`, first to last, put in `to` as its next row's.
-    fn chain_to(&self, i: usize, to: &mut Set, chain: &mut Vec<u32>) {
+    /// The derivations of row `i`, first to last, put in `to` as its row `j`'s; those an image holds are there already where
+    /// `to` reads it.
+    fn chain_to(&self, i: usize, j: usize, to: &mut Set, chain: &mut Vec<u32>) {
         let mut last = 0;
         chain.clear();
         chain.extend(self.places(i));
+        to.wit_n += chain.len();
         for &at in chain.iter().rev() {
-            to.wit_n += 1;
-            if at < SAID {
+            if at < SAID || ((at - SAID) as usize) < to.wits.lent_n {
                 last = at;
                 continue;
             }
@@ -1039,7 +1179,8 @@ impl Set {
             (from..from + len).for_each(|k| to.wits.push(self.wits.get(k)));
             last = now;
         }
-        to.heads.push(last);
+        (to.heads.n..=j).for_each(|_| to.heads.push(0));
+        to.heads.set(j, last);
     }
 
     /// The cells of a lattice in `to`, whose rows are where `now` says: each at the last value it held that stands.
@@ -1076,7 +1217,7 @@ impl Set {
         // (each piece is summed as it is put, so the rows are put as one)
         let rows = self.rows.parts();
         let rows = if rows[0].is_empty() || rows[1].is_empty() { std::borrow::Cow::from(rows[rows[0].is_empty() as usize]) } else { crate::mesh::spill::copy(self.rows.len() * 8, || rows.concat()).into() };
-        for v in [&rows, &self.heads.words[..], &self.wits.words, &self.dead] {
+        for v in [&rows[..], &self.heads.words(), &self.wits.words(), &self.dead[..]] {
             put(&[v.len() as u64]);
             put(v);
         }
@@ -1095,7 +1236,7 @@ impl Set {
         let mut out = Vec::with_capacity(13);
         let cells = row(self.cells.iter().map(|&j| j as u64).collect());
         drop(self.cells);
-        for v in [self.rows.whole(), self.heads.words, self.wits.words, self.dead] {
+        for v in [self.rows.whole(), self.heads.whole(), self.wits.whole(), self.dead] {
             out.extend([row(vec![v.len() as u64]), v]);
         }
         out.push(row(vec![self.n as u64, self.wit_n as u64, self.dead_n as u64]));
@@ -1362,6 +1503,16 @@ impl Batch {
     #[inline]
     fn gone(&self, i: usize, before: Option<u64>) -> bool {
         bit(&self.dead, i) || bit(&self.dying, i) && before != Some(self.dying_e)
+    }
+
+    /// The words it has room for and no row.
+    fn spare(&self) -> usize {
+        self.rows.capacity() - self.rows.len()
+    }
+
+    /// How many of its rows were taken out.
+    fn gone_n(&self) -> usize {
+        (0..self.dead.len().max(self.dying.len())).map(|k| (self.dead.get(k).unwrap_or(&0) | self.dying.get(k).unwrap_or(&0)).count_ones() as usize).sum()
     }
 
     fn longest(&self, w: usize, cols: (usize, usize)) -> Option<i64> {
@@ -1970,6 +2121,35 @@ impl Arrangement {
         of.push(batch);
     }
 
+    /// The words its batches hold for no row, room to spare or a row a change took out, and all they hold.
+    pub fn worn(&self) -> (usize, usize) {
+        let w = self.w.max(1);
+        self.made().iter().chain(&self.beside).fold((0, 0), |(g, n), b| (g + b.gone_n() * w + b.spare(), n + b.rows.capacity()))
+    }
+
+    /// Its batches without the rows taken out, between two changes: each of `tag` still, for what comes reads them all as
+    /// older than it.
+    pub fn renew(&mut self) {
+        let (w, ks) = (self.w, &self.ks);
+        // (the rows of the image, once copied out of it, are held with those come since)
+        if self.batches.get().is_some() {
+            (self.beside, self.out) = Default::default();
+        }
+        let of = self.batches.get_mut().into_iter().flatten().chain(&mut self.beside);
+        for b in of {
+            if b.spare() * 8 > b.rows.len() {
+                crate::mesh::spill::column(|| b.rows.shrink_to_fit());
+            }
+            if b.gone_n() == 0 {
+                continue;
+            }
+            let was = std::mem::replace(b, Batch::new(b.tag, Vec::new(), w, ks));
+            *b = Batch::new(was.tag, was.held(w), w, ks);
+        }
+        self.batches.get_mut().into_iter().for_each(|of| of.retain(|b| !b.rows.is_empty()));
+        self.beside.retain(|b| !b.rows.is_empty());
+    }
+
     /// The hashes of a new batch's keys, by key length, put in the filters, grown first where they would pass their
     /// room.
     fn note_keys(&mut self, by: Vec<Vec<u64>>) {
@@ -2254,6 +2434,11 @@ fn bit(bits: &[u64], i: usize) -> bool {
     bits.get(i / 64).is_some_and(|b| b >> (i % 64) & 1 == 1)
 }
 
+/// The words of the first `n` bits.
+fn below(bits: &[u64], n: usize) -> impl Iterator<Item = u64> + '_ {
+    bits.iter().take(n.div_ceil(64)).enumerate().map(move |(k, x)| if (k + 1) * 64 > n { x & ((1 << (n % 64)) - 1) } else { *x })
+}
+
 fn set_bit(bits: &mut Vec<u64>, i: usize) {
     if bits.len() <= i / 64 {
         bits.resize(i / 64 + 1, 0);
@@ -2261,3 +2446,59 @@ fn set_bit(bits: &mut Vec<u64>, i: usize) {
     bits[i / 64] |= 1 << (i % 64);
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A set read where an image holds it, changed at random: made anew it holds the same rows, each with its derivations,
+    /// and finds them; and what the image holds is not copied for a few that come.
+    #[test]
+    fn a_set_made_anew_holds_what_it_held() {
+        for seed in 0..60u64 {
+            let mut x = seed * 7919 + 1;
+            let mut some = |n: u64| {
+                x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                (x >> 33) % n
+            };
+            let wit = |k: u64, n: u64| -> Vec<u64> { std::iter::once((k % 7) | (n << 32)).chain((0..n).map(|i| k * 31 + i)).collect() };
+            let lattice = seed % 3 == 2;
+            let fresh = || if lattice { Set::lattice(2, Order::Max) } else { Set::new(2) };
+            let mut set = fresh();
+            for k in 0..200 + seed {
+                if let Ins::New(i) | Ins::Held(i) = set.insert(&[some(60), some(40)]) {
+                    set.witness(i, &if k % 9 == 0 { vec![AXIOM] } else { wit(k, k % 4) });
+                }
+            }
+            if seed % 2 == 0 {
+                let mut words = Vec::new();
+                set.put_words(&mut |w| words.extend_from_slice(w));
+                set = fresh();
+                set.read_mapped(Box::leak(words.into_boxed_slice())).unwrap();
+            }
+            let said = |s: &Set| -> Vec<_> { (0..s.n).filter(|&i| !s.dead(i)).map(|i| (s.row(i).to_vec(), s.witnesses(i), s.superseded(i))).collect() };
+            for turn in 0..4 {
+                for k in 0..30 {
+                    let row = [some(70), some(45)];
+                    match (some(3), set.find(&row)) {
+                        // (a cell goes whole: the values beaten before go with the one that beat them)
+                        (0, Some(i)) => (0..set.n).filter(|&j| j == i || lattice && !set.dead(j) && set.row(j)[0] == row[0]).collect::<Vec<_>>().into_iter().for_each(|j| set.kill(j)),
+                        (1, Some(i)) => set.retain_witnesses(i, || some(2) == 0),
+                        _ => {
+                            if let Ins::New(i) | Ins::Held(i) = set.insert(&row) {
+                                set.witness(i, &wit(k + 1000, k % 5));
+                            }
+                        }
+                    }
+                }
+                let was = said(&set);
+                if seed % 2 == 0 && turn == 0 {
+                    assert!(set.wits.own.len() * 2 < set.wits.lent.len(), "{} words of its own beside {}", set.wits.own.len(), set.wits.lent.len());
+                }
+                set.renew();
+                assert_eq!(said(&set), was, "seed {seed}, turn {turn}");
+                assert_eq!(set.worn().0, 0, "seed {seed}, turn {turn}");
+                assert!((0..set.n).all(|i| (set.find(set.row(i)) == Some(i)) != set.dead(i)), "seed {seed}, turn {turn}");
+            }
+        }
+    }
+}
