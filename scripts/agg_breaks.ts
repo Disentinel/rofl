@@ -89,9 +89,9 @@ export const BREAKS: Break[] = [
   "what": "mesh: a live world keeps the rows its changes took out and their derivations",
   "expect": {
    "live_grows": "a_live_world_does_not_grow_by_its_edits"
-   }
-  },
-  {
+  }
+ },
+ {
   "id": "stands_forgotten",
   "what": "mesh: a set told by name is made whole again without which derivation its rows stand on",
   "expect": {

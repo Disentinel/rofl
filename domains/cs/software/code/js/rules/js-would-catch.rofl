@@ -9,7 +9,14 @@ imports(error, code). imports(error, walk). imports(error, main).
 -- at the entry nothing above catches it in
 edb(began_to_throw).
 would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), x_try[walk](C, N).
-would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), not tried[walk](C), x_fn[walk](C, N).
+would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), comes[walk](C, F), not tried[walk](C), x_fn[walk](C, N), not givers_own[walk](C, F).
+-- f was handed over, `w(f)`: its error comes out of w at the call that handed it, or a try on the way in w takes it
+would_go[error](Fn, X, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), by_hander[walk](X, F, throw), x_try[walk](X, N).
+would_go[error](Fn, X, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), by_hander[walk](X, F, throw), not tried[walk](X), x_fn[walk](X, N).
+would_go[error](Fn, C, T) :- began_to_throw[error](Fn), fn_name[code](F, Fn), stopped[walk](C, F, _, T).
+-- f is async: the promise of its call, to where the text takes it, or to who waits for it
+would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), late[walk](C, F), rejects_to[walk](C, N).
+would_go[error](Fn, C, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), late[walk](C, F), not taken_here[walk](C), up[walk](N, later(C)).
 would_go[error](Fn, A, N) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](A, F), lands_at[walk](A, N).
 would_go[error](Fn, A, N) :- would_wait[error](Fn, T), jobs[walk](T, wait(A)), lands_at[walk](A, N).
 would_wait[error](Fn, T) :- began_to_throw[error](Fn), fn_name[code](F, Fn), rejects[walk](w(T), F).
@@ -24,6 +31,12 @@ asked_over[fixpointplan](would_catch, error, "comes[walk](C, F)").
 asked_over[fixpointplan](would_catch, error, "x_try[walk](C, N)").
 asked_over[fixpointplan](would_catch, error, "x_fn[walk](C, N)").
 asked_over[fixpointplan](would_catch, error, "tried[walk](C)").
+asked_over[fixpointplan](would_catch, error, "givers_own[walk](C, F)").
+asked_over[fixpointplan](would_catch, error, "by_hander[walk](X, F, How)").
+asked_over[fixpointplan](would_catch, error, "stopped[walk](C, F, When, T)").
+asked_over[fixpointplan](would_catch, error, "late[walk](C, F)").
+asked_over[fixpointplan](would_catch, error, "rejects_to[walk](C, N)").
+asked_over[fixpointplan](would_catch, error, "taken_here[walk](C)").
 asked_over[fixpointplan](would_catch, error, "rejects[walk](A, F)").
 asked_over[fixpointplan](would_catch, error, "lands_at[walk](A, N)").
 asked_over[fixpointplan](would_catch, error, "jobs[walk](T, wait(A))").
