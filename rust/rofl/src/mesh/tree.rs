@@ -3,35 +3,19 @@
 
 use crate::mesh::store::Arrangement;
 use crate::mesh::val::{self, Val};
+use hashbrown::HashTable;
 use std::hash::{BuildHasherDefault, Hasher};
 
-/// Values are hashes already: a key is spread once more and taken as its own hash.
-#[derive(Default)]
-struct Spread(u64);
-
-impl Hasher for Spread {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-    fn write(&mut self, _: &[u8]) {
-        unreachable!("a value is hashed as one word")
-    }
-    fn write_u64(&mut self, v: u64) {
-        self.0 = val::fin(v);
-    }
-}
-
-type HashMap<K, V> = std::collections::HashMap<K, V, BuildHasherDefault<Spread>>;
-
 pub struct Tree {
-    up: HashMap<Val, Val>,
-    /// Each node's place in `order` and the end of its subtree there.
-    pos: HashMap<Val, (u32, u32)>,
+    /// Its nodes in pre-order, and of each the place of its parent (`ROOT` where it has none) and the end of its subtree.
     order: Vec<Val>,
-    /// A change of the edges, in change `ov`: the parent and place each node it moved had before. A component it
-    /// touched is laid out again at the end of `order`; its old range stays, read as before the change.
-    old_up: HashMap<Val, Option<Val>>,
-    old_pos: HashMap<Val, Option<(u32, u32)>>,
+    up: Vec<u32>,
+    end: Vec<u32>,
+    /// The place of each node, by its value.
+    at: HashTable<u32>,
+    /// A change of the edges, in change `ov`: the place each node it moved had before. A component it touched is laid
+    /// out again at the end of `order`; its old range stays, read as before the change.
+    was: crate::mesh::HashMap<Val, Option<u32>>,
     ov: u64,
     /// Places of `order` no node holds any more.
     stale: usize,
@@ -40,6 +24,8 @@ pub struct Tree {
     pub come: Vec<(Val, Val)>,
     gone_set: std::collections::HashSet<(Val, Val), BuildHasherDefault<Spread2>>,
 }
+
+const ROOT: u32 = u32::MAX;
 
 /// A pair hashed as the mix of its two values.
 #[derive(Default)]
@@ -97,98 +83,97 @@ impl Tree {
     /// The tree of the edges (child, parent) every shard holds; refused, loudly, where the edges are no forest.
     /// As before change `before` where it is Some.
     pub fn build(name: &str, shards: &[&Vec<Arrangement>], store: usize, perm: &[usize], before: Option<u64>) -> Tree {
-        let mut up: HashMap<Val, Val> = HashMap::default();
         let mut kids: Vec<(Val, Val)> = Vec::new();
-        for sh in shards {
-            let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
-            for e in sh[store].held_rows(before) {
-                {
-                    let (c, p) = (e[cc], e[pc]);
-                    // an edge open at an end is read beside the tree (`eval::tree_open`)
-                    if c == crate::mesh::eval::any() || p == crate::mesh::eval::any() {
-                        continue;
-                    }
-                    if let Some(&q) = up.get(&c) {
-                        if q != p {
-                            // a promise broken refuses the world, loudly
-                            refuse(name, shards, store, perm, &format!("{} has two parents, {} and {}", show(c), show(q), show(p)));
-                        }
-                        continue;
-                    }
-                    up.insert(c, p);
-                    kids.push((p, c));
-                }
-            }
-        }
-        let mut t = Tree::over(up);
-        if !t.lay_out(kids) {
-            refuse(name, shards, store, perm, "a node is its own ancestor");
-        }
-        t
+        let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
+        let of: Vec<&Arrangement> = shards.iter().map(|sh| &sh[store]).collect();
+        // (an edge open at an end is read beside the tree, `eval::tree_open`)
+        Arrangement::held_of(&of, before, |e| kids.extend(Some((e[pc], e[cc])).filter(closed)));
+        // (a promise broken refuses the world, loudly)
+        Tree::over(kids).unwrap_or_else(|how| refuse(name, shards, store, perm, &how))
     }
 
-    fn over(up: HashMap<Val, Val>) -> Tree {
-        Tree { up, pos: HashMap::default(), order: Vec::new(), old_up: HashMap::default(), old_pos: HashMap::default(), ov: 0, stale: 0, gone: Vec::new(), come: Vec::new(), gone_set: Default::default() }
+    fn over(kids: Vec<(Val, Val)>) -> Result<Tree, String> {
+        let mut t = Tree { order: Vec::new(), up: Vec::new(), end: Vec::new(), at: HashTable::new(), was: Default::default(), ov: 0, stale: 0, gone: Vec::new(), come: Vec::new(), gone_set: Default::default() };
+        t.lay_out(kids).map(|()| t)
     }
 
     /// The tree of the edges (parent, child) of a world evaluated, whose promise held.
     pub fn of_edges<'a>(edges: impl Iterator<Item = &'a [Val]>) -> Tree {
-        let kids: Vec<(Val, Val)> = edges.map(|e| (e[0], e[1])).filter(|(p, c)| ![*p, *c].contains(&crate::mesh::eval::any())).collect();
-        let mut t = Tree::over(kids.iter().map(|&(p, c)| (c, p)).collect());
-        t.lay_out(kids);
-        t
+        Tree::over(edges.map(|e| (e[0], e[1])).filter(closed).collect()).unwrap_or_else(|how| super::quit(2, format!("refused: a tree is broken: {how}")))
     }
 
     pub fn nodes(&self) -> impl Iterator<Item = Val> + '_ {
-        self.up.keys().copied()
+        (0..self.order.len()).filter(|&i| self.up[i] != ROOT && self.lives(i, false)).map(|i| self.order[i])
     }
 
-    /// Lays the components of edges `kids` (parent, child) out at the end of `order`; false where a node is its own
-    /// ancestor.
-    fn lay_out(&mut self, mut kids: Vec<(Val, Val)>) -> bool {
-        let up = &self.up;
-        let base = self.order.len();
-        let mut n_nodes = 0usize;
+    /// Whether the node at place `i` is there still.
+    fn lives(&self, i: usize, b: bool) -> bool {
+        self.stale == 0 || self.place(self.order[i], b) == Some(i as u32)
+    }
+
+    /// Lays the components of edges `kids` (parent, child) out at the end of `order`; Err where they are no forest.
+    fn lay_out(&mut self, mut kids: Vec<(Val, Val)>) -> Result<(), String> {
         kids.sort_unstable();
-        let mut first: HashMap<Val, (u32, u32)> = HashMap::default();
-        let mut i = 0;
+        kids.dedup();
+        let mut by_child: Vec<(Val, u32)> = kids.iter().zip(0..).map(|(k, i)| (k.1, i)).collect();
+        by_child.sort_unstable();
+        if let Some(w) = by_child.windows(2).find(|w| w[0].0 == w[1].0) {
+            return Err(two_parents(w[0].0, kids[w[0].1 as usize].0, kids[w[1].1 as usize].0));
+        }
+        // the edges under each child, and those under a node that is no child
+        let mut under = vec![(0u32, 0u32); kids.len()];
+        let mut roots: Vec<(Val, u32, u32)> = Vec::new();
+        let (mut i, mut of) = (0, 0);
         while i < kids.len() {
-            let j = i + kids[i..].iter().take_while(|k| k.0 == kids[i].0).count();
-            first.insert(kids[i].0, (i as u32, j as u32));
+            let p = kids[i].0;
+            let j = i + kids[i..].iter().take_while(|k| k.0 == p).count();
+            of += by_child[of..].iter().take_while(|c| c.0 < p).count();
+            match by_child.get(of).filter(|c| c.0 == p) {
+                Some(c) => under[c.1 as usize] = (i as u32, j as u32),
+                None => roots.push((p, i as u32, j as u32)),
+            }
             i = j;
         }
-        let mut roots: Vec<Val> = first.keys().copied().filter(|p| !up.contains_key(p)).collect();
-        roots.sort_unstable();
-        let order = &mut self.order;
-        let pos = &mut self.pos;
-        order.reserve(kids.len() + roots.len());
-        pos.reserve(kids.len() + roots.len());
-        let mut stack: Vec<(Val, u32, u32)> = Vec::new();
-        for r in roots {
-            let enter = |n: Val, order: &mut Vec<Val>, stack: &mut Vec<(Val, u32, u32)>| {
-                let (a, b) = first.get(&n).copied().unwrap_or((0, 0));
-                order.push(n);
-                stack.push((n, a, b));
-            };
-            pos.insert(r, (order.len() as u32, 0));
-            enter(r, order, &mut stack);
-            n_nodes += 1;
+        drop(by_child);
+        let (base, more) = (self.order.len(), kids.len() + roots.len());
+        if self.order.capacity() < base + more {
+            let more = more + (base + more) / 16;
+            self.order.reserve_exact(more);
+            self.up.reserve_exact(more);
+            self.end.reserve_exact(more);
+        }
+        let mut stack: Vec<(u32, u32, u32)> = Vec::new();
+        for (r, a, b) in &roots {
+            stack.push((self.enter(*r, ROOT), *a, *b));
             while let Some(top) = stack.last_mut() {
                 if top.1 < top.2 {
-                    let c = kids[top.1 as usize].1;
+                    let k = top.1 as usize;
                     top.1 += 1;
-                    pos.insert(c, (order.len() as u32, 0));
-                    enter(c, order, &mut stack);
-                    n_nodes += 1;
+                    let up = top.0;
+                    stack.push((self.enter(kids[k].1, up), under[k].0, under[k].1));
                 } else {
-                    let (n, _, _) = stack.pop().unwrap();
-                    let end = order.len() as u32;
-                    pos.get_mut(&n).unwrap().1 = end;
+                    self.end[top.0 as usize] = self.order.len() as u32;
+                    stack.pop();
                 }
             }
         }
-        // every child laid out: none is its own ancestor
-        n_nodes == roots_len(&first, up) + kids.len() && order.len() - base == n_nodes
+        // (every child laid out: none is its own ancestor)
+        if self.order.len() - base != more {
+            return Err("a node is its own ancestor".into());
+        }
+        let order = &self.order;
+        self.at.reserve(more, |&i| val::fin(order[i as usize]));
+        for i in base..order.len() {
+            self.at.insert_unique(val::fin(order[i]), i as u32, |&i| val::fin(order[i as usize]));
+        }
+        Ok(())
+    }
+
+    fn enter(&mut self, n: Val, up: u32) -> u32 {
+        self.order.push(n);
+        self.up.push(up);
+        self.end.push(0);
+        self.order.len() as u32 - 1
     }
 
     /// The change whose pairs `gone` and `come` are.
@@ -196,26 +181,31 @@ impl Tree {
         self.ov
     }
 
-    fn at(&self, before: Option<u64>) -> bool {
+    fn before(&self, before: Option<u64>) -> bool {
         before.is_some_and(|e| e == self.ov && e > 0)
     }
 
-    fn up_of(&self, n: Val, b: bool) -> Option<Val> {
-        if b {
-            if let Some(&o) = self.old_up.get(&n) {
-                return o;
-            }
+    /// The place of node `n`, as before the change where `b`.
+    fn place(&self, n: Val, b: bool) -> Option<u32> {
+        match self.was.get(&n).filter(|_| b) {
+            Some(&was) => was,
+            None => self.at.find(val::fin(n), |&i| self.order[i as usize] == n).copied(),
         }
-        self.up.get(&n).copied()
+    }
+
+    fn up_of(&self, n: Val, b: bool) -> Option<Val> {
+        let up = self.up[self.place(n, b)? as usize];
+        (up != ROOT).then(|| self.order[up as usize])
     }
 
     fn pos_of(&self, n: Val, b: bool) -> Option<(u32, u32)> {
-        if b {
-            if let Some(&o) = self.old_pos.get(&n) {
-                return o;
-            }
-        }
-        self.pos.get(&n).copied()
+        self.place(n, b).map(|i| (i, self.end[i as usize]))
+    }
+
+    /// The ancestors of node `d`, the nearest first.
+    fn above(&self, d: Val, b: bool) -> impl Iterator<Item = Val> + '_ {
+        let up = |i: u32| Some(self.up[i as usize]).filter(|&u| u != ROOT);
+        std::iter::successors(self.place(d, b).and_then(up), move |&i| up(i)).map(|i| self.order[i as usize])
     }
 
     /// Whether the pair (ancestor, descendant) of the closure was taken out by the change now evaluated.
@@ -227,63 +217,48 @@ impl Tree {
     /// is laid out again; the pairs of the closure that went and came are kept in `gone` and `come`. Err where the
     /// edges are then no forest.
     pub fn update(&mut self, e: u64, out: &[(Val, Val)], add: &[(Val, Val)]) -> Result<(), String> {
-        self.old_up.clear();
-        self.old_pos.clear();
+        self.was.clear();
         self.gone.clear();
         self.come.clear();
         self.gone_set.clear();
         self.ov = e;
         if self.stale > self.order.len() / 2 {
-            let kids: Vec<(Val, Val)> = self.up.iter().map(|(&c, &p)| (p, c)).collect();
-            self.order.clear();
-            self.pos.clear();
-            self.stale = 0;
-            if !self.lay_out(kids) {
-                return Err("a node is its own ancestor".into());
-            }
+            let kids = (0..self.order.len()).filter(|&i| self.up[i] != ROOT && self.lives(i, false)).map(|i| (self.order[self.up[i] as usize], self.order[i])).collect();
+            *self = Tree { ov: e, ..Tree::over(kids)? };
         }
         // the nodes of every component the change touches, as it stood
         let mut nodes: crate::mesh::HashSet<Val> = Default::default();
         let mut roots: crate::mesh::HashSet<Val> = Default::default();
         for &(c, p) in out.iter().chain(add) {
             for n in [c, p] {
-                let mut r = n;
-                while let Some(&u) = self.up.get(&r) {
-                    r = u;
-                }
-                roots.insert(r);
+                roots.insert(self.above(n, false).last().unwrap_or(n));
                 nodes.insert(n);
             }
         }
         for &r in &roots {
-            if let Some(&(a, b)) = self.pos.get(&r) {
+            if let Some((a, b)) = self.pos_of(r, false) {
                 nodes.extend(&self.order[a as usize..b as usize]);
                 self.stale += (b - a) as usize;
             }
         }
-        let gone_edges: Vec<(Val, Val)> = out.iter().copied().filter(|&(c, p)| self.up.get(&c) == Some(&p)).collect();
-        for &(c, _) in &gone_edges {
-            self.old_up.entry(c).or_insert(self.up.get(&c).copied());
-            self.up.remove(&c);
-        }
+        let gone_edges: Vec<(Val, Val)> = out.iter().copied().filter(|&(c, p)| self.parent(c) == Some(p)).collect();
+        let mut now: crate::mesh::HashMap<Val, Option<Val>> = gone_edges.iter().map(|&(c, _)| (c, None)).collect();
         let mut new_edges = Vec::new();
         for &(c, p) in add {
-            match self.up.get(&c) {
-                Some(&q) if q == p => continue,
-                Some(&q) => return Err(format!("{} has two parents, {} and {}", show(c), show(q), show(p))),
+            match now.get(&c).copied().unwrap_or_else(|| self.parent(c)) {
+                Some(q) if q == p => continue,
+                Some(q) => return Err(two_parents(c, q, p)),
                 None => {}
             }
-            self.old_up.entry(c).or_insert(None);
-            self.up.insert(c, p);
+            now.insert(c, Some(p));
             new_edges.push((c, p));
         }
+        let kids = nodes.iter().filter_map(|&c| now.get(&c).copied().unwrap_or_else(|| self.parent(c)).map(|p| (p, c))).collect();
         for &n in &nodes {
-            self.old_pos.insert(n, self.pos.remove(&n));
+            let held = self.at.find_entry(val::fin(n), |&i| self.order[i as usize] == n);
+            self.was.insert(n, held.ok().map(|x| x.remove().0));
         }
-        let kids: Vec<(Val, Val)> = nodes.iter().filter_map(|&c| self.up.get(&c).map(|&p| (p, c))).collect();
-        if !self.lay_out(kids) {
-            return Err("a node is its own ancestor".into());
-        }
+        self.lay_out(kids)?;
         // a pair that went crosses an edge taken out, one that came an edge brought
         let mut seen: crate::mesh::HashSet<(Val, Val)> = Default::default();
         for &(c, p) in &gone_edges {
@@ -317,31 +292,24 @@ impl Tree {
 
     /// The node and every ancestor of it.
     pub fn and_up(&self, n: Val, before: Option<u64>) -> Vec<Val> {
-        let b = self.at(before);
-        let mut out = vec![n];
-        let mut x = n;
-        while let Some(u) = self.up_of(x, b) {
-            out.push(u);
-            x = u;
-        }
-        out
+        std::iter::once(n).chain(self.above(n, self.before(before))).collect()
     }
 
     /// The node and every descendant of it.
     pub fn and_down(&self, n: Val, before: Option<u64>) -> Vec<Val> {
-        match self.pos_of(n, self.at(before)) {
+        match self.pos_of(n, self.before(before)) {
             Some((a, b)) => self.order[a as usize..b as usize].to_vec(),
             None => vec![n],
         }
     }
 
     pub fn parent(&self, n: Val) -> Option<Val> {
-        self.up.get(&n).copied()
+        self.up_of(n, false)
     }
 
     /// Each pair (ancestor, descendant) of the closure that agrees with what is known.
     pub fn each(&self, p: Option<Val>, d: Option<Val>, before: Option<u64>, mut f: impl FnMut(Val, Val)) {
-        let bv = self.at(before);
+        let bv = self.before(before);
         match (p, d) {
             (Some(p), Some(d)) => {
                 if let (Some((a, b)), Some((x, _))) = (self.pos_of(p, bv), self.pos_of(d, bv)) {
@@ -351,11 +319,7 @@ impl Tree {
                 }
             }
             (None, Some(d)) => {
-                let mut x = d;
-                while let Some(u) = self.up_of(x, bv) {
-                    f(u, d);
-                    x = u;
-                }
+                self.above(d, bv).for_each(|u| f(u, d));
             }
             (Some(p), None) => {
                 if let Some((a, b)) = self.pos_of(p, bv) {
@@ -365,24 +329,22 @@ impl Tree {
                 }
             }
             (None, None) => {
-                for (i, &d) in self.order.iter().enumerate() {
-                    if self.stale > 0 && self.pos_of(d, bv).is_none_or(|(a, _)| a as usize != i) {
-                        continue;
-                    }
-                    let mut x = d;
-                    while let Some(u) = self.up_of(x, bv) {
-                        f(u, d);
-                        x = u;
-                    }
+                for i in (0..self.order.len()).filter(|&i| self.lives(i, bv)) {
+                    let d = self.order[i];
+                    self.above(d, bv).for_each(|u| f(u, d));
                 }
             }
         }
     }
 }
 
-/// The roots of a layout: parents that are no child.
-fn roots_len(first: &HashMap<Val, (u32, u32)>, up: &HashMap<Val, Val>) -> usize {
-    first.keys().filter(|p| !up.contains_key(p)).count()
+fn two_parents(c: Val, q: Val, p: Val) -> String {
+    format!("{} has two parents, {} and {}", show(c), show(q), show(p))
+}
+
+/// Whether an edge is open at neither end.
+fn closed(e: &(Val, Val)) -> bool {
+    ![e.0, e.1].contains(&crate::mesh::eval::any())
 }
 
 fn show(v: Val) -> String {

@@ -432,7 +432,7 @@ in ~23 GB): a world kept pushes out the older ones, least recently used first;
 the volume is written no further than the cap and than the disk can give above
 a 5 GB floor. The scans kept beside them (`rofl/scans`) are under the same cap,
 pushed out with the worlds and run again when asked; what a live world said on
-stderr (`<slot>.mesh.live.err`), and the answers of the scans it was given
+stderr (`<slot>.mesh.live.err`), and when its scans were last answered
 (`<slot>.mesh.live.scanN.rofl`), go once that world has ended.
 
 **What a run leaves in the temporary directory.** A process keeps its
@@ -717,11 +717,15 @@ together (next paragraph). A relation answered on demand (a rule guarded by
 `_ is type_of(X)`) is unfolded over the rows as they lie, live or kept:
 2405 files of vscode, 4 cores, 238 s from the files, 29 s the first edit, 6 to 8 s each next. A world that seals its
 derivations takes an edit so too: what rested on a row gone is found by reading the rules backwards. All of vscode's src,
-7166 files of JS and TypeScript, on 4 cores and 13 GB (`@js`, sealed, fast build): 526 s from the files, 2 s the question
-repeated, 180 s the first edit of a file, then 56 and 27 s, 286 s a rule edited; the kept file is 8.6 GB. The first edit
-writes nothing beside it: the kept rows are read where they lie, and the indexes an edit makes over them are let go, where
-memory runs short, once the last layer that reads them is past (7216 files, 2026-12-27: 75 s and 8.1 GB held at the most, where
-it was 100 s, 10.2 GB and 9.8 GB written). `MESH_TRACE=1` names the widest as each layer starts, `index 255 MB: child[ast_oxc]
+7216 files of JS and TypeScript, on 4 cores and 16 GB (`@js`, sealed): 15 minutes from the files, then 30 s the
+first edit with the world raised for it, 9 to 13 s the second, 2 to 4 s each next, and 0.5 s a question no edit came before.
+The kept rows are read where they lie, each relation summed when it is first read (a file damaged is said and the world
+evaluated from the files), and the edit writes nothing beside them. The indexes it makes over them stay for the next edit; where
+the memory the engine may use is three quarters full, those asked for longest ago go first, no more of them than bring it to
+eleven sixteenths. **What an edit takes away can cost far more than what it brings**: a call taken out of code whose
+receiver has no known type (`x.dispose()`, `x: any`) withdraws all that rested on it before it is looked at what still stands,
+and had not ended in four minutes there (w_an_edit_that_takes_a_call_out_withdraws_the_wave).
+`MESH_TRACE=1` names the widest as each layer starts, `index 255 MB: child[ast_oxc]
 by [1, 2, 3, 4] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
 columns, its last reader. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the
 rules that met a fault. A lattice's cell with an unknown among its values is derived again from what is left. Only where an
@@ -2969,14 +2973,16 @@ the scanner again when one does not. The world cannot tell the two apart. On
 `examples/checks/scan-world.rofl` the second run is 2.4 -> 1.7 s, the rest
 being the model's evaluation.
 
-A file scanned again for a kept world (`rofl ask` after an edit) is handed
-its previous output, the stale kept one, in `ROFL_SCAN_PREVIOUS` (and in `ROFL_SCAN_STALE` what of the paths it read has
-changed, a line each: `rofl scan` parses those alone), and
-`domains/cs/software/code/js/scanner/cli.ts` gives a node it matches there its old id: a local renamed
-moves the facts that hold its name, not those of every statement naming it.
-What it prints then is kept marked `-- inherited` and answers only such a
-rescan; a world evaluated from its files (`rofl load`, `npm test`) scans from
-nothing and gets the same ids whatever ran before it.
+A scan run again for a kept world (`rofl ask` after an edit) is held in parts, a part a source file, in the folder
+`KEY.parts/` beside its first answer, and what the scanner and the engine tell each other then is the change: the
+scanner is handed in `ROFL_SCAN_PREVIOUS` the parts that are stale, each after a line `-- of: NAME`, and a line
+`-- same: NAME` for each of the others, and in `ROFL_SCAN_STALE` what of the paths it read has changed, a line each; it
+answers with the parts it scanned anew and `-- same: NAME` for each that stands as it was. A scanner that names no part
+answers whole, as ever. `domains/cs/software/code/js/scanner/cli.ts` parses the stale files alone and gives a node it
+matches in the part before its old id: a local renamed moves the facts that hold its name, not those of every statement
+naming it. What is held so answers only such a rescan; a world evaluated from its files (`rofl load`, `npm test`) scans
+from nothing and gets the same ids whatever ran before it. Over 3283 files of vscode (170 MB of facts) the scan after an
+edit is 7 -> 1.5 s.
 
 **Between two rounds the world goes cold.** While the scanners of a round run,
 the evaluated world is kept as a volume in the temporary directory and mapped

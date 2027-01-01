@@ -386,6 +386,13 @@ pub struct Program {
     pub stands: Vec<bool>,
     /// Of each rule, a number its text gives, and the variables its positive premises and its head bind.
     pub said: Vec<(u64, Vec<u16>)>,
+    /// Of each rule's premises of a layer below, the columns nothing else of the rule reads (`loose`): a row a change
+    /// swaps for one apart from it in those alone moves nothing the rule concludes. Empty where derivations are kept.
+    pub loose: Vec<Vec<u64>>,
+    /// The relations such a premise reads, and of those the rows the change now evaluated swapped (`eval::swapped`).
+    pub loosed: Vec<bool>,
+    pub swaps: std::sync::Mutex<crate::mesh::eval::Swaps>,
+    pub let_go: std::sync::Mutex<crate::mesh::eval::LetGo>,
     /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
     pub rec: Vec<bool>,
     /// The cells are reflected as facts: each aggregate's evaluation says which groups it was asked for.
@@ -857,6 +864,27 @@ pub(crate) fn pos_binds(b: &RB, out: &mut Vec<u16>) {
         RB::Agg(a) => a.result.vars(out),
         _ => {}
     }
+}
+
+/// The columns of premise `a` of rule `r` nothing else of the rule reads, a bit each: it asks only that a row is there.
+pub fn loose(r: &Rule, a: &Atom) -> u64 {
+    let mut all = Vec::new();
+    r.head.args.iter().for_each(|t| t.vars(&mut all));
+    for b in &r.body {
+        match b {
+            B::Pos(x) | B::Neg(x) => x.args.iter().for_each(|t| t.vars(&mut all)),
+            B::Op(_, l, x) => [l, x].into_iter().for_each(|t| t.vars(&mut all)),
+            B::Agg(_, args) => args.iter().for_each(|t| t.vars(&mut all)),
+        }
+    }
+    let once = |t: &T| matches!(t, T::Var(v) if all.iter().filter(|x| *x == v).count() == 1);
+    a.args.iter().take(64).enumerate().filter(|(_, t)| once(t)).fold(0, |m, (i, _)| m | 1 << i)
+}
+
+/// Whether rule `r` asks of its premise `a` only that the lattice cell is there: nothing else of it reads the value.
+pub fn only_there(r: &Rule, a: &Atom) -> bool {
+    let n = a.args.len();
+    (1..=64).contains(&n) && loose(r, a) >> (n - 1) & 1 == 1
 }
 
 fn const_ints(c: Val, out: &mut std::collections::BTreeSet<i64>) {
@@ -1731,12 +1759,21 @@ impl Program {
     }
 
     /// Each fact of a recursion says from now on which derivation it stands on.
-    pub fn standing(&mut self) {
+    pub fn standing(&mut self, loosely: bool) {
         self.stands = self.rec.clone();
-        self.said = self.rules.iter().map(|r| {
+        self.loosed = vec![false; self.rels.len()];
+        self.loose = self.rules.iter().map(|r| r.body.iter().map(|b| match b {
+            // (a hole comes from any layer, also from one evaluated after the layer the holes are of)
+            B::Pos(a) if loosely && self.hole != Some(a.rel) && self.rels[a.rel].stratum < r.stratum && !self.rels[a.rel].open && self.rels[a.rel].tree.is_none() => loose(r, a),
+            _ => 0,
+        }).collect()).collect();
+        for (r, ls) in self.rules.iter().zip(&self.loose) {
+            r.body.iter().zip(ls).for_each(|(b, &l)| if let (B::Pos(a), true) = (b, l != 0) { self.loosed[a.rel] = true });
+        }
+        self.said = self.rules.iter().zip(&self.loose).map(|(r, ls)| {
             let mut vs = Vec::new();
             r.head.args.iter().for_each(|t| t.vars(&mut vs));
-            r.body.iter().for_each(|b| if let B::Pos(a) = b { a.args.iter().for_each(|t| t.vars(&mut vs)) });
+            r.body.iter().zip(ls).for_each(|(b, l)| if let B::Pos(a) = b { a.args.iter().enumerate().filter(|(i, _)| l >> i.min(&63) & 1 == 0).for_each(|(_, t)| t.vars(&mut vs)) });
             vs.sort_unstable();
             vs.dedup();
             (r.text.bytes().fold(0xcbf2_9ce4_8422_2325, |h: u64, b| (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3)), vs)
