@@ -19,6 +19,8 @@ brk("cell_held_no_more_lost"). brk_kind("cell_held_no_more_lost", switch).
 brk_expects("cell_held_no_more_lost", "unknown_cell").
 brk("kept_keeps_what_went"). brk_kind("kept_keeps_what_went", switch).
 brk_expects("kept_keeps_what_went", "kept_grows").
+brk("live_keeps_what_went"). brk_kind("live_keeps_what_went", switch).
+brk_expects("live_keeps_what_went", "live_grows").
 brk("rule_come_holds_what_a_fact_blocks"). brk_kind("rule_come_holds_what_a_fact_blocks", switch).
 brk_expects("rule_come_holds_what_a_fact_blocks", "kept_rule_and_fact").
 brk("hole_gone_unread"). brk_kind("hole_gone_unread", switch).
@@ -1537,6 +1539,7 @@ switch_site("lattice_whynot_plain", "rust/rofl/src/wn.rs").
 switch_site("lattice_whynot_tuple_plain", "rust/rofl/src/wn.rs").
 switch_site("ledger_unread_in_aggregate", "rust/rofl/src/mesh/plan.rs").
 switch_site("left_out_unsaid", "rust/rofl/src/mesh/eval.rs").
+switch_site("live_keeps_what_went", "rust/rofl/src/mesh/resume.rs").
 switch_site("login_verifier_dropped", "rust/rofl/src/login.rs").
 switch_site("max", "rust/rofl/src/cell.rs").
 switch_site("max", "rust/rofl/src/mesh/eval.rs").

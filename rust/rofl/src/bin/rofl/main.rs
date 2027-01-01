@@ -350,6 +350,7 @@ pub fn give_back() {
 
 fn main() {
     hold_freed(true);
+    let _ = rofl::engine::GIVE_BACK.set(give_back);
     #[cfg(unix)]
     let _ = rofl::engine::LARGE_TO_DISK.set(seed::large_to_disk);
     #[cfg(unix)]

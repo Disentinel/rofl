@@ -453,6 +453,9 @@ pub static MEMORY_FULL: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 /// anywhere, stay in the heap.
 pub static LARGE_TO_DISK: std::sync::OnceLock<fn() -> usize> = std::sync::OnceLock::new();
 
+/// What was freed given back to the system, by the binary that owns the allocator (bin/rofl/main.rs).
+pub static GIVE_BACK: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
 /// Whether the block at a pointer lives in a file on disk; set by the binary that owns the allocator (bin/rofl/seed.rs).
 pub static ON_DISK: std::sync::OnceLock<fn(*const u8) -> bool> = std::sync::OnceLock::new();
 
