@@ -75,6 +75,8 @@ pub struct Set {
     /// Its rows known by name alone, the rows themselves held until they were read as new: the stores of the relation
     /// hold them (`eval::Worker::by_name`).
     names: Option<Names>,
+    /// Of a set told by name that is made whole again, its rows' `first`: 48 bits of a row's hash, then the number.
+    told: Option<Vec<u64>>,
 }
 
 /// The names of the rows a set holds: 96 bits of hash, where a row has 64 a column and a place in the table besides.
@@ -461,6 +463,9 @@ impl Set {
     /// world's image is there already.
     pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
         f(&mut self.rows.own);
+        if let Some(t) = &mut self.told {
+            f(t);
+        }
         self.spill_derivations(f);
         self.freeze();
     }
@@ -478,6 +483,11 @@ impl Set {
     /// A set told by the names of its rows.
     pub fn by_name(w: usize) -> Set {
         Set { w, names: Some(Names::default()), ..Default::default() }
+    }
+
+    /// The same, which says too on which derivation each row stands.
+    pub fn by_name_told(w: usize) -> Set {
+        Set { told: Some(Vec::new()), ..Set::by_name(w) }
     }
 
     pub fn told_by_name(&self) -> bool {
@@ -507,7 +517,7 @@ impl Set {
     /// Every row it holds let go, but for their names where `ask` says they are asked for still.
     pub fn read_all(&mut self, ask: bool) {
         if !ask {
-            *self = Set::by_name(self.w);
+            *self = Set { told: self.told.take(), ..Set::by_name(self.w) };
         }
         self.rows = Rows { lent_n: self.n * self.w, ..Default::default() };
     }
@@ -533,6 +543,23 @@ impl Set {
         if let Some(f) = &mut self.first {
             f.set(i, h);
         }
+        if let Some(x) = self.told.as_mut().filter(|_| i + 1 == self.n).and_then(|t| t.last_mut()) {
+            *x = *x & !0xffff | h as u64;
+        }
+    }
+
+    /// Which derivation each row stands on, from `was`, the set as it was told by name. Two rows told alike stand on
+    /// none told.
+    pub fn stand_as(&mut self, was: Set) {
+        let Some(mut told) = was.told else { return };
+        told.sort_unstable();
+        let own = (0..self.n).map(|i| {
+            let h = crate::mesh::val::hash_row(0, self.row(i)) & !0xffff;
+            let at = told.partition_point(|&x| x < h);
+            let alike = |k: usize| told.get(k).is_some_and(|&x| x & !0xffff == h);
+            if alike(at) && !alike(at + 1) { told[at] as u16 } else { 0 }
+        }).collect();
+        self.first = Some(Firsts { own, ..Default::default() });
     }
 
     pub fn contains(&self, row: &[Val]) -> bool {
@@ -687,13 +714,13 @@ impl Set {
     /// Bytes held: (rows, table).
     pub fn bytes(&self) -> (usize, usize) {
         let rows = if let Words::Lent(..) = self.rows.lent { self.rows.lent_n } else { 0 } + self.rows.own.capacity();
-        (rows * 8 + self.wit_bytes() + self.frozen_n() * 16, self.table.capacity() * 5 + self.late_bytes())
+        (rows * 8 + self.wit_bytes() + self.told.as_ref().map_or(0, |t| t.capacity() * 8) + self.frozen_n() * 16, self.table.capacity() * 5 + self.late_bytes())
     }
 
     /// Bytes in the heap (not on disk): (columns, tables).
     pub fn heap(&self) -> (usize, usize) {
         let h = |v: &[u64], c: usize| if crate::engine::on_disk(v.as_ptr() as *const u8) { 0 } else { c * 8 };
-        (h(&self.rows.own, self.rows.own.capacity()) + h(&self.heads.own, self.heads.held()) + h(&self.wits.own, self.wits.held()), self.places_bytes() + self.dead.capacity() * 8)
+        (h(&self.rows.own, self.rows.own.capacity()) + h(&self.heads.own, self.heads.held()) + h(&self.wits.own, self.wits.held()) + self.told.as_ref().map_or(0, |t| h(t, t.capacity())), self.places_bytes() + self.dead.capacity() * 8)
     }
 
     /// Bytes of what finds a row, in the heap.
@@ -703,7 +730,7 @@ impl Set {
 
     /// Bytes held, in the heap or on disk, by what they are: the rows, their derivations, what finds a row.
     pub fn kinds(&self) -> [usize; 3] {
-        [self.rows.own.capacity() * 8, self.wit_bytes(), self.places_bytes() + self.frozen_n() * 16]
+        [self.rows.own.capacity() * 8, self.wit_bytes() + self.told.as_ref().map_or(0, |t| t.capacity() * 8), self.places_bytes() + self.frozen_n() * 16]
     }
 
     /// How many words `put_words` puts.
@@ -954,6 +981,12 @@ impl Set {
             }
             self.grow(row);
             self.n += 1;
+            if let Some(t) = &mut self.told {
+                if t.len() == t.capacity() {
+                    crate::mesh::spill::column(|| t.reserve(1));
+                }
+                t.push(h & !0xffff);
+            }
             let names = self.names.as_mut().unwrap();
             names.of.insert_unique(h, name(h, row), named);
             if !row.contains(&super::eval::any()) {

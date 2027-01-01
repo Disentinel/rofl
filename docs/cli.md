@@ -722,9 +722,11 @@ first edit with the world raised for it, 9 to 13 s the second, 2 to 4 s each nex
 The kept rows are read where they lie, each relation summed when it is first read (a file damaged is said and the world
 evaluated from the files), and the edit writes nothing beside them. The indexes it makes over them stay for the next edit; where
 the memory the engine may use is three quarters full, those asked for longest ago go first, no more of them than bring it to
-eleven sixteenths. **What an edit takes away can cost far more than what it brings**: a call taken out of code whose
-receiver has no known type (`x.dispose()`, `x: any`) withdraws all that rested on it before it is looked at what still stands,
-and had not ended in four minutes there (w_an_edit_that_takes_a_call_out_withdraws_the_wave).
+eleven sixteenths. What an edit takes
+away costs what rested on it alone: in a recursion a row goes where the derivation it stands on went, and it says which that is
+in two bytes; where a rule reads of a premise only that there is one, the row stays while another is there. The first derivation of a
+row that much of a recursion rests on still withdraws all of that before it is looked at what stands
+(w_an_edit_that_takes_a_call_out_withdraws_the_wave): `d.dispose()` taken out of vscode's lifecycle.ts had not ended in nine minutes.
 `MESH_TRACE=1` names the widest as each layer starts, `index 255 MB: child[ast_oxc]
 by [1, 2, 3, 4] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
 columns, its last reader. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the

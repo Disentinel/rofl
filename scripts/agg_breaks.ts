@@ -89,6 +89,20 @@ export const BREAKS: Break[] = [
   "what": "mesh: a live world keeps the rows its changes took out and their derivations",
   "expect": {
    "live_grows": "a_live_world_does_not_grow_by_its_edits"
+   }
+  },
+  {
+  "id": "stands_forgotten",
+  "what": "mesh: a set told by name is made whole again without which derivation its rows stand on",
+  "expect": {
+   "kept_hub": "a_call_that_goes_does_not_withdraw_what_others_hold"
+  }
+ },
+ {
+  "id": "alike_goes_alone",
+  "what": "mesh: a row gone withdraws what stands on it though another alike in all a rule reads of it stands",
+  "expect": {
+   "kept_hub": "a_call_that_goes_does_not_withdraw_what_others_hold"
   }
  },
  {
@@ -6143,6 +6157,7 @@ export const TESTS: Record<string, string> = {
   unknown_late: 'unknown what_is_unknown_is_asked_once_every_rule_has_said_it',
   kept_grows: 'kept_layers a_kept_world_does_not_grow_by_its_edits',
   live_grows: 'live_one a_live_world_does_not_grow_by_its_edits',
+  kept_hub: 'kept_delta a_call_that_goes_does_not_withdraw_what_others_hold',
   kept_rule_and_fact: 'kept_layers a_rule_edited_beside_the_fact_that_stops_it',
   kept_random_asks: 'kept_random worlds_whose_rules_ask_what_is_unknown',
   one_answer_fold: 'one_answer a_group_loses_its_value_to_a_member_unknown_and_has_it_back',
