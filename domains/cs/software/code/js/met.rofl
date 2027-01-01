@@ -770,8 +770,7 @@ shape_met(r684ba5fe, 23, 2, 12).  -- copy_of[walk](V, F, I) :- takes[walk](V, X)
 shape_met(r6858ee1c, 1, 2, 0).  -- listed_in[walk](X, Q) :- listed_in[walk](X, Y), takes[walk](Y, Q).
 shape_met(r687b476c, 0, 0, 0).  -- run_on_object[walk](M) :- class_method[code](_, M), not a_ctor[walk](M).
 shape_met(r6883e245, 2, 13, 9).  -- key_copy[walk](F, T, Q, I) :- key_store[walk](F, T, Q, V), computed_key[code](V, KN), object_of[code](V, S), param[walk](S, F, I), param[walk](KN, F, 
-shape_met(r68c3fdaa, 223, 1, 0).  -- hands_made[walk](Y, C, M, J, Q, L, G) :- hands_turned[walk](Y, L, C, G, X), as_param[walk](X, M, J), goes_into[walk](Y, Q), runs_its[walk](Q, L).
-shape_met(r68c3fdaa, 229, 1, 0).  -- hands_made[walk](Y, C, M, J, Q, L, G) :- hands_turned[walk](Y, L, C, G, X), as_param[walk](X, M, J), goes_into[walk](Y, Q), runs_its[walk](Q, L).
+shape_met(r68c3fdaa, 230, 1, 0).  -- hands_made[walk](Y, C, M, J, Q, L, G) :- hands_turned[walk](Y, L, C, G, X), as_param[walk](X, M, J), goes_into[walk](Y, Q), runs_its[walk](Q, L).
 shape_met(r68cbeb70, 167, 2, 0).  -- from_value[flow](N, R) :- private_binds[code](N, M), private_written[code](M, R).
 shape_met(r68df7575, 0, 0, 0).  -- export_internal_homeless[audit](Sp) :- export_binding[code](_, Sp, _, _), not has_internal_home[audit](Sp).
 shape_met(r68f84f85, 0, 0, 0).  -- plain_text[walk](X) :- no_object[walk](X).
