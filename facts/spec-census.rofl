@@ -273,6 +273,7 @@ check[checks]("rust/rofl/tests/live_one.rs", "an_edit_while_a_live_world_is_rais
 check[checks]("rust/rofl/tests/live_one.rs", "a_world_of_one_project_is_not_turned_into_anothers", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_live_world_reads_the_tree_the_command_was_called_in", test).
 check[checks]("rust/rofl/tests/live_one.rs", "a_busy_world_is_named_and_lowered", test).
+check[checks]("rust/rofl/tests/live_one.rs", "a_live_world_does_not_grow_by_its_edits", test).
 check[checks]("rust/rofl/tests/login.rs", "a_person_signs_in_once_and_the_token_is_renewed_when_refused", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_the_changed_tool", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
