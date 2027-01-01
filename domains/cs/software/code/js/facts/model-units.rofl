@@ -4594,6 +4594,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", wraps_i
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", puts_aside).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", answer).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", loaned_call).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", left_with).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", by_default).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", default_does).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", does_out).

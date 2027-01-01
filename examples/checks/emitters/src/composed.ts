@@ -62,3 +62,39 @@ class Runner {
 export function runsHooks_stdout() {
   new Runner().hooks(['a', 'b'], () => {});
 }
+
+// What others left with an object, called there under a name or a cast: which of them it is, nobody says.
+class Jobs {
+  jobs: Handler[] = [];
+  found: unknown;
+  add(job: Handler) {
+    this.jobs.push(job);
+  }
+  onFound(f: unknown) {
+    this.found = f;
+  }
+  next_handed() {
+    const job = this.jobs.shift()!;
+    job();
+  }
+  tell_handed() {
+    (this.found as Handler)();
+  }
+}
+
+const jobs = new Jobs();
+
+export function leavesTwo_none() {
+  jobs.add(() => { fetch('http://b'); });
+  jobs.add(() => { writeSync(1, 'j'); });
+  jobs.onFound(() => { fetch('http://c'); });
+  jobs.onFound(() => { writeSync(1, 'f'); });
+}
+
+export function runsNext_none() {
+  jobs.next_handed();
+}
+
+export function tellsFound_none() {
+  jobs.tell_handed();
+}
