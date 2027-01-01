@@ -105,12 +105,21 @@ waited_later[walk](C, A) :- callee[walk](C, F), x_async[walk](F), born_of[walk](
 -- WHAT A FUNCTION THROWS THAT WAS HANDED OVER goes to him who handed it. `function w(f) { return f() }`: what f throws there comes out of w
 -- at the call that gave w that f, and at no other call of w. `out_of(F, M, I, C, When, How)`: what M's parameter I throws at the call C
 -- (`at_once`, or `later`, its promise) comes out of F, M itself or a function written in M, as a throw or by the promise F gives.
-out_of[walk](F, M, I, C, at_once, How)  :- runs_given[walk](C, M, I), leaves_by[walk](C, F, How).
-out_of[walk](F, M, I, C, at_once, How)  :- param_given[walk](C, J, M, I), x_cb[walk](C, J, at_once), leaves_by[walk](C, F, How).
-out_of[walk](F, M, I, C, later, reject) :- runs_given[walk](C, M, I), rejects_of[walk](C, F).
-out_of[walk](F, M, I, C, later, reject) :- param_given[walk](C, _, M, I), x_then[walk](C, _, _), rejects_of[walk](C, F).
+out_of[walk](F, M, I, C, at_once, How)  :- run_as_given[walk](C, M, I), leaves_by[walk](C, F, How).
+out_of[walk](F, M, I, C, at_once, How)  :- cb_handed[walk](C, J, M, I), x_cb[walk](C, J, at_once), leaves_by[walk](C, F, How).
+out_of[walk](F, M, I, C, later, reject) :- run_as_given[walk](C, M, I), rejects_of[walk](C, F).
+out_of[walk](F, M, I, C, later, reject) :- cb_handed[walk](C, _, M, I), x_then[walk](C, _, _), rejects_of[walk](C, F).
 runs_given[walk](C, M, I) :- param_run[walk](C, M, I).
 runs_given[walk](C, M, I) :- callee[walk](C, N), takes[walk](N, B), mem[walk](B, P, _), is_param[walk](P, M, I).
+-- (asked only of a parameter that some call hands a function, and of a call that runs one that was handed: a method called on a parameter,
+-- `model.getLine()`, is no such call, and there are a hundred times more of them)
+run_as_given[walk](C, M, I)   :- given_to[walk](M, I), runs_given[walk](C, M, I), runs_lent[walk](C).
+cb_handed[walk](C, J, M, I)  :- given_to[walk](M, I), param_given[walk](C, J, M, I), runs_lent[walk](C).
+given_to[walk](M, I)   :- hands_fn[walk](_, M, I, _).
+given_to[walk](N, J)   :- along_to[walk](N, J, _, _, _).
+runs_lent[walk](C)     :- given_fn[walk](G), enters[walk](C, G).
+runs_lent[walk](C)     :- given_fn[walk](G), hruns[walk](C, _, G).
+given_fn[walk](G)       :- hands_it[walk](_, _, G).
 -- M handed it on, to a function that lets it out
 out_of[walk](F, M, I, C, When, How)     :- passed_on[walk](X, M, I, C, When, throw), leaves_by[walk](X, F, How).
 out_of[walk](F, M, I, C, When, reject)  :- passed_on[walk](X, M, I, C, When, reject), rejects_of[walk](X, F).
@@ -138,7 +147,7 @@ asked_way[walk](X)         :- runs_given[walk](X, _, _).
 asked_way[walk](X)         :- handed_along[walk](X, _, _, _).
 asked_way[walk](X)         :- run_at[walk](X, _, _, _).
 passed_on[walk](X, M, I, C, When, How) :- out_of[walk](N, N, J, C, When, How), along_to[walk](N, J, X, M, I).
-along_to[walk](N, J, X, M, I) :- handed_along[walk](X, J, M, I), enters[walk](X, N).
+along_to[walk](N, J, X, M, I) :- given_to[walk](M, I), handed_along[walk](X, J, M, I), enters[walk](X, N).
 -- `hands_at(X, C, G, When, How)`: G was handed over at the call X, is run at C, and what it throws comes back at X
 hands_at[walk](X, C, G, When, How) :- hands_fn[walk](X, M, I, G), out_of[walk](M, M, I, C, When, How), run_when[walk](C, G, When).
 hands_at[walk](X, C, back(G), later, How) :- hands_fn[walk](X, M, I, G), out_of[walk](M, M, I, C, later, How), run_when[walk](C, back(G), later).
@@ -165,9 +174,9 @@ by_hander[walk](X, G, How)    :- hands_at[walk](X, _, G, _, How).
 givers_own[walk](C, G)        :- hands_at[walk](_, C, G, at_once, _).
 givers_later[walk](C, G)      :- hands_at[walk](_, C, G, later, _).
 -- ...or a try, or a `.catch`, on the way takes it: `stops_at(M, I, C, When, T)`
-stops_at[walk](M, I, C, at_once, T) :- runs_given[walk](C, M, I), x_try[walk](C, T).
-stops_at[walk](M, I, C, at_once, T) :- param_given[walk](C, J, M, I), x_cb[walk](C, J, at_once), x_try[walk](C, T).
-stops_at[walk](M, I, C, later, T) :- runs_given[walk](C, M, I), rejects_to[walk](C, T), is_try[walk](T).
+stops_at[walk](M, I, C, at_once, T) :- run_as_given[walk](C, M, I), x_try[walk](C, T).
+stops_at[walk](M, I, C, at_once, T) :- cb_handed[walk](C, J, M, I), x_cb[walk](C, J, at_once), x_try[walk](C, T).
+stops_at[walk](M, I, C, later, T) :- run_as_given[walk](C, M, I), rejects_to[walk](C, T), is_try[walk](T).
 stops_at[walk](M, I, C, When, T) :- passed_on[walk](X, M, I, C, When, throw), x_try[walk](X, T).
 stops_at[walk](M, I, C, When, T) :- passed_on[walk](X, M, I, C, When, reject), rejects_to[walk](X, T), is_try[walk](T).
 stops_at[walk](M, I, C, When, T) :- out_of[walk](H, M, I, C, When, By), run_in[walk](M, X, H, By, throw), x_try[walk](X, T).

@@ -1569,8 +1569,11 @@ above: an exported one, a callback the event loop runs (`setTimeout`), or one no
 `reject(e)` in the executor of a `new Promise` f makes, or a throw there, and `Promise.reject(e)`, is one of f's throws.
 A promise is followed as any value is, through names, fields, patterns, arguments and results, to the place that waits
 for it: a try around the `await`, `.catch(h)` or `.then(f, h)` takes the rejection; a promise dropped on the floor lets
-it out. A generator throws where its elements are asked for: the loop, `yield*`, `.next()`. A function handed to a call the model does
-not see into is claimed neither way. What if f began to throw: `rofl ask
+it out. A generator throws where its elements are asked for: the loop, `yield*`, `.next()`. A promise an `async` function returns
+(`return g()`) goes to who called it, past any try around the `return`. What a function throws that was handed over, `w(f)`, comes out
+at the call that handed it, through any number of helpers, and at no other caller of `w`; a try inside `w` takes it there
+(`hands_at[walk]`, `stopped[walk]`). A function handed to a call the model does
+not see into, a package's or the body of a test, is claimed neither way. What if f began to throw: `rofl ask
 'would_catch[error]("f", Call, Catch, Then)'` (`rofl ask` says the name as the fact `began_to_throw[error]("f").`; a
 world of your own writes it itself): for each call of f, the handler a throw would come to from there and what
 it does, or the entry it `gets out` of. The way up is kept once for all throws (`up[walk]`, js-walk-throws.rofl), and
