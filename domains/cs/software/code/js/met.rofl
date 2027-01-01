@@ -1105,7 +1105,7 @@ shape_met(r9f82ecc2, 0, 0, 0).  -- site[walk](S) :- throws[value](S, _).
 shape_met(r9fe87559, 26, 1, 0).  -- site_test[gate](X, T, How) :- gate_src[gate](X, F), arm_under[code](X, T, How), gate_flip(How, _), nearest_v[flow](F, T).
 shape_met(r9fed893a, 1, 8, 0).  -- lays_run[walk](H, G, I, N, J) :- lays_get[walk](H, G, I, KN), param[walk](KN, H, N), got_by[walk](G, E), callee[value](E, X), is_param[walk](X, H, J).
 shape_met(r9fffdbc0, 28, 244, 0).  -- handed_in[flow](S, X) :- input_param[flow](S, F, I), may_run[code](C, F), arg_at[flow](C, I, X).
-shape_met(ra01eb909, 55, 1, 2).  -- need[walk](any(CD), K, to(N)) :- key_came[walk](N, K), object_of[code](N, O), in_class[walk](O, CD), busy[walk](N).
+shape_met(ra01eb909, 56, 1, 2).  -- need[walk](any(CD), K, to(N)) :- key_came[walk](N, K), object_of[code](N, O), in_class[walk](O, CD), busy[walk](N).
 shape_met(ra05bed78, 200, 1, 1).  -- two_ints[walk](E, Op, A, B) :- goes(Op, _), int_operand[walk](E, Op, 0, A), int_operand[walk](E, Op, 1, B).
 shape_met(ra070ae1c, 86, 94, 2).  -- does[walk](X, at(each, J)) :- moves_list[walk](C, X), open[walk](C, T), j_at[walk](T, nth(_), J).
 shape_met(ra0a5489e, 1, 24, 0).  -- key_gate[task](F, D, X) :- key_race[task](_, _, C, _, _, _), home_of[flow](C, F), write_of[flow](D, X), home_of[flow](X, F), assign[value](X, _, V), a

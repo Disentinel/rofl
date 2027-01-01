@@ -249,13 +249,40 @@ A key K is asked for either:
    - [`loaned`](#loaned)(X, something);
    - [`a_mem`](js-walk-sources.rofl.md#a_mem)(C);
    - unless some invocation [calls what is at](js-jsx.rofl.md#callee) C;
-3. if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and [`loaned`](#loaned)(N, `handed`);
-4. if all of:
+3. if an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N and [`loaned`](#loaned)(N, `handed`).
+
+> `const job = this.jobs.shift(); job(done)`, `const builder = this.command.builder; builder(yargs)`: what others left with its
+> object, called under a name or a cast, `(this.found as Found)(word)` (`this.ask.bind(this)` is its own, and no such)
+
+`loaned_call`(C) if all of:
+  - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
+  - [`left_with`](#left_with)(N);
+  - unless [`a_mem`](js-walk-sources.rofl.md#a_mem)(N).
+
+<a id="left_with"></a>`left_with`(X) either:
+
+1. if a node X [reads the key](js-bundles.rofl.md#mem) of a node Y some key and [`loaned`](#loaned)(Y, `own`);
+2. if all of:
+   - an invocation X [calls what is at](js-jsx.rofl.md#callee) a node N;
+   - N [reads the key](js-bundles.rofl.md#mem) of a node Y some key;
+   - [`own_key`](js-dataflow.rofl.md#own_key)(something, Y, something) in the walk;
+   - [`of_own`](js-walk-sources.rofl.md#of_own)(X);
+3. if all of:
+   - a node X [is the value of](js-bundles.rofl.md#takes) a node Y;
+   - [`own_key`](js-dataflow.rofl.md#own_key)(something, Y, something) in the walk;
+   - Y [reads the key](js-bundles.rofl.md#mem) of some node some key;
+   - unless X [calls what is at](js-jsx.rofl.md#callee) some node;
+4. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`left_with`](#left_with)(Y);
+5. if [`same`](js-libraries.rofl.md#same)(X, Y) and [`left_with`](#left_with)(Y).
+
+`loaned_call`(C) either:
+
+1. if all of:
    - an invocation C [calls what is at](js-jsx.rofl.md#callee) a node N;
    - [`own_key`](js-dataflow.rofl.md#own_key)(something, N, something) in the walk;
    - [`enters`](js-walk.rofl.md#enters)(C, G);
    - unless [`member_or_fn`](js-walk-objects.rofl.md#member_or_fn)(G);
-5. if [`cb_loaned`](#cb_loaned)(C, something).
+2. if [`cb_loaned`](#cb_loaned)(C, something).
 
 > `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
 

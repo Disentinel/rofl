@@ -60,6 +60,14 @@ answer[walk](C, G)  :- cb_loaned[walk](C, I), hruns[walk](C, I, G).
 loaned_call[walk](C)  :- mem[walk](N, X, _), loaned[walk](X, _), callee[walk](C, N).
 loaned_call[walk](N)  :- mem[walk](N, X, _), loaned[walk](X, _), a_mem[walk](N), not callee[walk](_, N).
 loaned_call[walk](C)  :- callee[walk](C, N), loaned[walk](N, handed).
+-- `const job = this.jobs.shift(); job(done)`, `const builder = this.command.builder; builder(yargs)`: what others left with its
+-- object, called under a name or a cast, `(this.found as Found)(word)` (`this.ask.bind(this)` is its own, and no such)
+loaned_call[walk](C)  :- callee[walk](C, N), left_with[walk](N), not a_mem[walk](N).
+left_with[walk](X)    :- mem[walk](X, Y, _), loaned[walk](Y, own).
+left_with[walk](C)    :- callee[walk](C, N), mem[walk](N, Y, _), own_key[walk](_, Y, _), of_own[walk](C).
+left_with[walk](X)    :- takes[walk](X, Y), own_key[walk](_, Y, _), mem[walk](Y, _, _), not callee[walk](X, _).
+left_with[walk](X)    :- takes[walk](X, Y), left_with[walk](Y).
+left_with[walk](X)    :- same[walk](X, Y), left_with[walk](Y).
 loaned_call[walk](C)  :- callee[walk](C, N), own_key[walk](_, N, _), enters[walk](C, G), not member_or_fn[walk](G).
 loaned_call[walk](C)  :- cb_loaned[walk](C, _).
 -- `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
