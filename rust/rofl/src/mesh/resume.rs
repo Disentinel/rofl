@@ -469,7 +469,8 @@ impl Index {
     }
 
     fn add(&mut self, worker: usize, rel: usize, set: &Set) {
-        for i in 0..set.n {
+        // (the place of a row among those that stand, which alone are kept)
+        for (at, i) in (0..set.n).filter(|&i| !set.dead(i)).enumerate() {
             let row = if set.w == 0 { &[][..] } else { set.row(i) };
             let id = super::eval::fid(rel, row) << 1 | set.superseded(i) as u64;
             let part = &mut self.parts[(id >> 56) as usize];
@@ -480,7 +481,7 @@ impl Index {
             if last.len() == last.capacity() {
                 super::spill::column(|| last.reserve_exact(last.len().max(4).min(self.block - last.len())));
             }
-            last.push([id, (worker as u64) << 56 | (rel as u64) << 32 | i as u64]);
+            last.push([id, (worker as u64) << 56 | (rel as u64) << 32 | at as u64]);
         }
     }
 
@@ -547,7 +548,7 @@ fn head(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values: b
 
 fn values_of(base: &Facts, sets: &[&[Set]], held: &[&Held]) -> Vec<u64> {
     let mut vals = Vec::new();
-    let named = base.iter().flat_map(|f| f.2.iter()).chain(sets.iter().flat_map(|s| s.iter()).flat_map(|s| s.rows.words()));
+    let named = base.iter().flat_map(|f| f.2.iter()).chain(sets.iter().flat_map(|s| s.iter()).flat_map(|s| s.held().flatten()));
     let groups = held.iter().flat_map(|h| h.folded.iter().flat_map(|((_, k), v)| k.iter().chain(v)).chain(h.counts.keys().flat_map(|(_, k)| k)));
     name_values(named.chain(groups), &mut vals);
     vals
@@ -576,6 +577,8 @@ fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&
     put_base(base, out);
     for (sh, h) in sets.iter().zip(held) {
         for s in sh.iter() {
+            let stands = s.standing();
+            let s = stands.as_ref().unwrap_or(s);
             let mut acc = 0;
             let from = n.get();
             s.put_words(&mut |p| {
@@ -682,6 +685,7 @@ impl Given {
         for (worker, (sh, h)) in sets.into_iter().zip(held).enumerate() {
             for (rel, s) in sh.into_iter().enumerate() {
                 at.add(worker, rel, &s);
+                let s = s.standing().unwrap_or(s);
                 let mut acc = 0;
                 for p in s.into_words() {
                     acc = set_sum(acc, &p);
@@ -738,9 +742,12 @@ fn otherwise(name: &str) -> String {
 /// The state read, its sets and what its workers held placed as this run's relations and rules place them where these
 /// are not the ones it was kept by.
 pub fn fit(prog: &Program, workers: usize, kept: Kept) -> Result<State, String> {
-    let Kept { rels, rules, forms, base, sets, held } = kept;
+    let Kept { rels, rules, forms, base, mut sets, held } = kept;
+    if worn(&sets) {
+        sets.iter_mut().flatten().for_each(|s| *s = s.standing().unwrap_or_else(|| std::mem::take(s)));
+    }
     let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.len() == prog.rules.len() && rules.iter().zip(&prog.rules).all(|(t, r)| *t == instance(prog, r));
-    if same && forms.starts_with(&prog.forms) && !worn(&sets) {
+    if same && forms.starts_with(&prog.forms) {
         return Ok(State { base, lies: Vec::new(), sets, held, rules: (0, 0), unknown: Vec::new() });
     }
     let (sets, held, moved) = place(prog, workers, &rels, (&rules, &forms), sets, held)?;
@@ -913,8 +920,7 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], (rules, forms
     let held_for = |r: usize| prog.rels.get(r).is_some_and(|x| x.name == format!("$was{r}")).then_some(r);
     let rel_to: Vec<Option<usize>> = rels.iter().enumerate().map(|(r, (n, a))| prog.rel_ix.get(&(n.clone(), *a)).copied().or_else(|| held_for(r))).collect();
     let Moved { to: rule_to, come, fresh, .. } = moved(prog, rels, rules)?;
-    // (rows a change took out are kept as places: past half as many as stand, the rows are placed anew without them)
-    let in_place = !worn(&sets) && sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len();
+    let in_place = sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len();
     // (a lattice's cells and a threshold's counts are kept by the rows and groups they were: a program placed
     // anew would have to make them again)
     if !(in_place && come.is_empty() && rule_to.iter().all(Option::is_some)) && prog.rels.iter().any(|r| r.lat.is_some() || r.thr.is_some()) {

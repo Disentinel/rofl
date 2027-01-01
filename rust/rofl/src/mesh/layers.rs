@@ -14,7 +14,7 @@ use super::ask::Told;
 use super::image::Image;
 use super::plan::{components, Program, B};
 use super::resume::{self, Facts, Held};
-use super::store::{Ins, Set};
+use super::store::Set;
 use super::{val, world};
 
 /// Why no relation of this world may be told whole by its hash alone, where it may not.
@@ -227,10 +227,8 @@ fn from_state(prog: &Program, img: &Image, workers: usize, kept: &[bool]) -> Res
                         sh.push(fresh);
                         continue;
                     };
-                    // (a layer that starts reads every row of a set: those a change took out are left behind)
-                    if s.dead_n > 0 {
-                        s = standing(&s, fresh, lost);
-                    }
+                    // (a layer that starts reads every row of a set)
+                    debug_assert_eq!(s.dead_n, 0, "a kept world holds the rows that stand");
                     // (what a change took out names the rules of a run before: nothing reads it)
                     let gone = resume::rename(&mut s, r, moves, &was, &mut h.founded);
                     lost.fetch_or(!gone.is_empty(), std::sync::atomic::Ordering::Relaxed);
@@ -251,17 +249,6 @@ fn from_state(prog: &Program, img: &Image, workers: usize, kept: &[bool]) -> Res
         h.counts = c.into_iter().filter(|x| kept.get(x.0 .0) == Some(&true)).collect();
     }
     Ok((sets, held))
-}
-
-/// The rows of `s` no change took out, with their derivations, put in `to`.
-fn standing(s: &Set, mut to: Set, lost: &std::sync::atomic::AtomicBool) -> Set {
-    for i in (0..s.n).filter(|&i| !s.dead(i)) {
-        match to.insert(if s.w == 0 { &[] } else { s.row(i) }) {
-            Ins::New(j) => s.witnesses(i).iter().for_each(|w| to.witness(j, w)),
-            _ => lost.store(true, std::sync::atomic::Ordering::Relaxed),
-        }
-    }
-    to
 }
 
 /// The sets of the workers of a world kept as rows alone: the rows of the relations the layers above read (a walked
