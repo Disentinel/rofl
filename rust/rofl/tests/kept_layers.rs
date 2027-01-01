@@ -161,3 +161,53 @@ fn a_sealed_world_withdraws_what_is_dominated() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A rule edited, and in the same edit the fact that stops it: the row the rule said before goes. It was held by the rule as
+/// it reads now, asked of the world before the fact.
+#[test]
+fn a_rule_edited_beside_the_fact_that_stops_it() {
+    let w = |r: &str, more: &str| format!("edb(e).\nedb(p).\np(z).\nq(X) :- p(X).\ne(a).\ne(b).\nout(X) :- e(X), not q(X), X != {r}.\nseen(X) :- out(X).\n{more}\n");
+    let said = steps("stops", &[w("r1", ""), w("r2", "p(a)."), w("r3", ""), w("r4", "p(b).")], &["seen(X)", "--state"]);
+    assert!(said[1..].iter().all(|s| s.contains("by delta")), "{said:?}");
+}
+
+/// THE FILE OF A KEPT WORLD HOLDS WHAT THE WORLD HOLDS: after each of ten edits, of facts and of rules, it is as large as
+/// that of the world evaluated anew. The rows an edit took out and their derivations stayed in it, a wave of them each time an
+/// edge of the ring went and came back; and a rule edited after one row went wrote each derivation of its relation twice as long.
+#[test]
+fn a_kept_world_does_not_grow_by_its_edits() {
+    const N: usize = 60;
+    for keeps in ["kept(provenance).", ""] {
+        let dir = std::env::temp_dir().join(format!("rofl-layers-grows-{}-{}", keeps.len(), std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let size = |cache: &str| -> u64 {
+            std::fs::read_dir(dir.join(cache).join("rofl/worlds")).unwrap().flatten().filter(|f| f.path().extension().is_some_and(|x| x == "mesh")).map(|f| f.metadata().unwrap().len()).sum()
+        };
+        let size_of = |cache: &str| {
+            rofl(&dir, cache, &["ask", "pair(n0, Y)", "w.rofl"]);
+            size(cache)
+        };
+        let mut said = Vec::new();
+        for i in 0..=10 {
+            // (an edge of the ring goes at each odd edit, another each time; a rule beside the lattice is edited at each third)
+            let edges: String = (0..N).filter(|&k| i % 2 == 0 || k != 5 * i).map(|k| format!("e(n{k}, n{}).\n", (k + 1) % N)).collect();
+            let text = format!("{LATTICE}{keeps}\nedb(e).\nedb(far).\nfar(n0, n1).\nreach(X, Y) :- e(X, Y).\nreach(X, Z) :- reach(X, Y), e(Y, Z).\npair(X, Y) :- reach(X, Y), reach(Y, X).\nout(X) :- e(X, _), not pair(X, X), X != r{}.\nlow(A) :- best(A, C), C < 3.\n{edges}", i / 3);
+            std::fs::write(dir.join("w.rofl"), text).unwrap();
+            // (a whynot is answered by the run that takes the edit, and the world is written again)
+            let args = ["whynot", "reach(n0, nowhere)", "w.rofl"];
+            let (_, got, how) = rofl(&dir, "cache", &args);
+            let (_, want, _) = rofl(&dir, &format!("fresh-{i}"), &args);
+            assert_eq!(got, want, "edit {i}: {how}");
+            let (_, got, _) = rofl(&dir, "cache", &["ask", "pair(n0, Y)", "--state", "w.rofl"]);
+            let (_, want, _) = rofl(&dir, &format!("fresh-{i}"), &["ask", "pair(n0, Y)", "--state", "w.rofl"]);
+            assert_eq!(got, want, "edit {i}, the world");
+            // (a question waits for the world the one before left to be written)
+            let both = [size_of("cache"), size_of(&format!("fresh-{i}"))];
+            said.push((i, both[0], both[1], how));
+        }
+        assert!(said.iter().filter(|s| s.3.contains("by delta")).count() > 6, "{said:#?}");
+        assert!(said.iter().all(|s| s.1 * 100 <= s.2 * 105), "{said:#?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
