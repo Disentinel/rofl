@@ -111,6 +111,10 @@ enum Of {
     Hole,
     Asks,
     Cells,
+    /// A lattice whose own recursion asks whether a cell of it is there, under `sealed(provenance)`.
+    There,
+    /// Rules that ask of a row only that it is there (`w(X, _)`), and edits that change what they do not read of it.
+    Swaps,
 }
 
 fn fact(r: &mut Rng) -> String {
@@ -132,12 +136,31 @@ fn rule(r: &mut Rng, of: Of) -> String {
     if of == Of::Asks {
         return if r.chance(45) { faulty(r) } else { asking(r) };
     }
+    if of == Of::There && r.chance(45) {
+        return ["best(X, C) :- w(X, C).", "best(Y, D) :- best(X, C), e(X, Y), D is C + 1.", "some(all) :- n(X), best(X, _).", "some(X) :- e(X, Y), best(Y, _).", "best(X, 0) :- e(X, _), some(all).", "best(Y, 0) :- some(X), e(X, Y), n(Y).", "p0(X, C) :- best(X, C), some(X)."][r.below(7)].into();
+    }
     let h = r.below(6);
     let to = format!("p{h}");
+    if of == Of::Swaps && r.chance(70) {
+        let below = |r: &mut Rng, n: usize| match r.below(n + 2) { 0 => "e".to_string(), 1 => "w".to_string(), i => format!("p{}", i - 2) };
+        let (b, c, low, low2) = (below(r, h + 1), below(r, h + 1), below(r, h), below(r, h));
+        return match r.below(11) {
+            0 | 1 => format!("{to}(X, Y) :- {b}(X, Y), {low}(X, _)."),
+            2 => format!("{to}(X, Y) :- {low}(X, _), {b}(X, Y), {low2}(Y, _)."),
+            3 => format!("{to}(X, Z) :- {b}(X, Y), w(Y, _), {c}(Y, Z)."),
+            4 => format!("{to}(X, Y) :- w(X, _), e(X, Y), not {low}(Y, _)."),
+            5 => format!("{to}(X, N) :- n(X), N is count(Y : e(X, Y), {low}(Y, _))."),
+            6 => "best(X, C) :- w(X, C).".into(),
+            7 => format!("best(Y, C) :- best(X, C), e(X, Y), {low}(Y, _)."),
+            8 => format!("{to}(X, Y) :- best(X, _), e(X, Y), not {low}(X, Y)."),
+            9 => format!("{to}(X, Y) :- {low}(X, _), {low2}(X, _), {b}(Y, X)."),
+            _ => format!("{to}(X, X) :- {low}(X, _), {low2}(_, X)."),
+        };
+    }
     // (a negation and a count read what is below, so that every world made has its strata)
     let upto = |r: &mut Rng, n: usize| match r.below(n + 1) { 0 => "e".to_string(), i => format!("p{}", i - 1) };
     let (b, c, low) = (upto(r, h + 1), upto(r, h + 1), upto(r, h));
-    match r.below(if [Of::Plain, Of::Sealed, Of::Cells].contains(&of) { 13 } else { 17 }) {
+    match r.below(if [Of::Plain, Of::Sealed, Of::Cells, Of::There, Of::Swaps].contains(&of) { 13 } else { 17 }) {
         0 => format!("{to}(X, Y) :- {b}(X, Y)."),
         1 => format!("{to}(X, Z) :- {b}(X, Y), {c}(Y, Z)."),
         2 => format!("{to}(X, Y) :- {b}(Y, X)."),
@@ -255,6 +278,14 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
         }
         let mut parent = [None; NAMES.len()];
         for step in 0..6 {
+            for _ in 0..if step == 0 || of != Of::Swaps { 0 } else { r.below(4) } {
+                let f = &mut facts[r.below(2)];
+                let ws: Vec<usize> = (0..f.len()).filter(|&i| f[i].starts_with("w(")).collect();
+                if !ws.is_empty() {
+                    let i = ws[r.below(ws.len())];
+                    f[i] = format!("{}, {}).", f[i].split(',').next().unwrap(), 1 + r.below(5));
+                }
+            }
             for _ in 0..if step == 0 { 0 } else { r.below(3) } {
                 match r.below(10) {
                     0..=4 => {
@@ -271,6 +302,7 @@ fn made_in(of: Of, seed: u64, worlds: u64, short: bool) {
             match of {
                 Of::Lattice => head += "lattice best(A, min C).\n",
                 Of::Sealed => head += "sealed(provenance).\n",
+                Of::There | Of::Swaps => head += "lattice best(A, min C).\nsealed(provenance).\n",
                 Of::Tree => {
                     head += "edb(par).\ntree par(P, C) closure anc.\n";
                     let x = 1 + r.below(NAMES.len() - 1);
@@ -359,6 +391,16 @@ fn worlds_edited_in_short_memory() {
     }
 }
 
+#[test]
+fn worlds_that_ask_a_cell_of_their_own_recursion_is_there() {
+    made(Of::There, 8000, 30);
+}
+
+#[test]
+fn worlds_whose_edits_change_what_no_rule_reads() {
+    made(Of::Swaps, 9000, 40);
+}
+
 /// One `rofl serve`, asked line by line.
 struct Serve {
     child: std::process::Child,
@@ -438,6 +480,7 @@ fn served(of: Of, seed: u64, worlds: u64) {
         let head = match of {
             Of::Lattice => "edb(e).\nedb(n).\nedb(w).\nlattice best(A, min C).\n",
             Of::Sealed => "edb(e).\nedb(n).\nedb(w).\nsealed(provenance).\n",
+            Of::There | Of::Swaps => "edb(e).\nedb(n).\nedb(w).\nlattice best(A, min C).\nsealed(provenance).\n",
             Of::Tree => "edb(e).\nedb(n).\nedb(w).\nedb(par).\ntree par(P, C) closure anc.\npar(a, b).\npar(b, c).\n",
             Of::Cells => &cells(s),
             Of::Plain | Of::Unknown | Of::Hole | Of::Asks => "edb(e).\nedb(n).\nedb(w).\n",
