@@ -32,6 +32,7 @@ rejects[walk](A, F) :- born_of[walk](F, A), x_gen[walk](F).
 called_oddly[walk](F) :- x_async[walk](F), enters[walk](C, F), not callee[walk](C, _).
 called_oddly[walk](F) :- x_async[walk](F), not entered[walk](F).
 entered[walk](F) :- enters[walk](_, F).
+entered[walk](F) :- hruns[walk](C, _, F), x_then[walk](C, _, _).
 rejects[walk](A, T) :- passed[walk](T, A).
 up[walk](N, F) :- rejects[walk](A, F), lands_at[walk](A, N).
 lands_at[walk](M, M) :- k_catch[walk](M).
@@ -49,6 +50,7 @@ stands_over[walk](drop(X), X) :- dropped[walk](X).
 stands_over[walk](A, Y)       :- stands_over[walk](A, X), part[walk](X, Y).
 part[walk](X, Y)       :- passes[value](X, Y).
 part[walk](X, Y)       :- gives[value](X, Y).
+part[walk](X, Y)       :- assign[value](X, _, Y).
 part[walk](X, Y)       :- logic_op[code](X, _, Y, _).
 part[walk](X, Y)       :- x_then[walk](X, Y, _), not k_catch[walk](X).
 part[walk](X, Y)       :- x_comb[walk](X, _), arg[walk](X, 0, L), array[value](L), elem[walk](L, Y).
@@ -65,18 +67,20 @@ taken_there[walk](C)   :- returned[walk](F, C), sync[walk](F), not run_by_host[w
 taken_here[walk](C)    :- taken_there[walk](C).
 -- `const p = g(); if (p instanceof Promise) return p.finally(h); return p`: by the name it was kept under, in the same function. Where the name is
 -- also handed on or put into something, the walk looks for the rest.
-named_ret[walk](C, F)     :- returned[walk](F, E), takes[walk](E, C), not taken_there[walk](C), callee[walk](C, _), x_fn[walk](C, F).
-rejects_to[walk](C, F)    :- named_ret[walk](C, F), x_async[walk](F), not x_gen[walk](F).
-rejects_to[walk](C, N)    :- named_ret[walk](C, _), takes[walk](U, C), stands_over[walk](A, U), lands_at[walk](A, N).
-gives_back_its[walk](C, F) :- named_ret[walk](C, F), sync[walk](F), not run_by_host[walk](F).
-taken_here[walk](C)       :- named_ret[walk](C, F), x_async[walk](F), not x_gen[walk](F), not strays[walk](C).
-taken_here[walk](C)       :- named_ret[walk](C, F), sync[walk](F), not run_by_host[walk](F), not strays[walk](C).
-strays[walk](C)           :- named_ret[walk](C, _), takes[walk](U, C), arg[walk](_, _, U).
-strays[walk](C)           :- named_ret[walk](C, _), takes[walk](U, C), has[walk](_, _, U).
-strays[walk](C)           :- named_ret[walk](C, _), takes[walk](U, C), elem[walk](_, U).
+named_ret[walk](C, E, F)   :- returned[walk](F, E), takes[walk](E, C), not taken_there[walk](C), callee[walk](C, _), x_fn[walk](C, F).
+named_ret[walk](C, E, F)   :- named_ret[walk](D, E, F), part[walk](D, C), callee[walk](C, _).
+rejects_to[walk](C, F)     :- named_ret[walk](C, _, F), x_async[walk](F), not x_gen[walk](F).
+rejects_to[walk](C, N)     :- named_ret[walk](C, E, _), takes[walk](E, D), takes[walk](U, D), stands_over[walk](A, U), lands_at[walk](A, N).
+gives_back_its[walk](C, F) :- named_ret[walk](C, _, F), sync[walk](F), not run_by_host[walk](F).
+taken_here[walk](C)        :- named_ret[walk](C, E, F), x_async[walk](F), not x_gen[walk](F), not strays[walk](E).
+taken_here[walk](C)        :- named_ret[walk](C, E, F), sync[walk](F), not run_by_host[walk](F), not strays[walk](E).
+strays[walk](E)            :- same_kept[walk](E, U), arg[walk](_, _, U).
+strays[walk](E)            :- same_kept[walk](E, U), has[walk](_, _, U).
+strays[walk](E)            :- same_kept[walk](E, U), elem[walk](_, U).
+same_kept[walk](E, U)      :- named_ret[walk](_, E, _), takes[walk](E, D), takes[walk](U, D).
 -- `late(C, G)`: the promise C gives is rejected with what G is
 late[walk](C, G)       :- enters[walk](C, G), x_async[walk](G), not x_gen[walk](G), callee[walk](C, _), not givers_later[walk](C, G).
-late[walk](C, G)       :- hruns[walk](C, _, G), x_then[walk](C, _, _).
+late[walk](C, G)       :- hruns[walk](C, _, G), x_then[walk](C, _, _), not givers_later[walk](C, G).
 late[walk](C, G)       :- hruns[walk](C, _, G), x_exec[walk](C, _), not x_async[walk](G).
 late[walk](C, C)       :- refuses[walk](C).
 late[walk](C, G)       :- by_hander[walk](C, G, reject).
@@ -95,6 +99,7 @@ waited_later[walk](C, A) :- late[walk](C, _), waited[walk](C, A), not taken_here
 out_of[walk](F, M, I, C, at_once, How)  :- runs_given[walk](C, M, I), leaves_by[walk](C, F, How).
 out_of[walk](F, M, I, C, at_once, How)  :- param_given[walk](C, J, M, I), x_cb[walk](C, J, at_once), leaves_by[walk](C, F, How).
 out_of[walk](F, M, I, C, later, reject) :- runs_given[walk](C, M, I), rejects_of[walk](C, F).
+out_of[walk](F, M, I, C, later, reject) :- param_given[walk](C, _, M, I), x_then[walk](C, _, _), rejects_of[walk](C, F).
 runs_given[walk](C, M, I) :- param_run[walk](C, M, I).
 runs_given[walk](C, M, I) :- callee[walk](C, N), takes[walk](N, B), mem[walk](B, P, _), is_param[walk](P, M, I).
 -- M handed it on, to a function that lets it out
@@ -105,8 +110,8 @@ out_of[walk](F, M, I, C, When, How)     :- out_of[walk](H, M, I, C, When, By), r
 out_of[walk](F, M, I, C, When, reject)  :- out_of[walk](H, M, I, C, When, By), run_at[walk](X, H, By, reject), rejects_of[walk](X, F).
 run_at[walk](X, H, throw, throw)    :- written_here[walk](X, H), comes[walk](X, H).
 run_at[walk](X, H, reject, reject)  :- callee[walk](X, H), is_fn[walk](H).
-run_at[walk](X, H, By, reject)      :- hruns[walk](X, _, H), x_then[walk](X, _, _), both_ways(By).
-run_at[walk](X, H, throw, reject)   :- hruns[walk](X, _, H), x_exec[walk](X, _).
+run_at[walk](X, H, By, reject)      :- arg[walk](X, _, H), hruns[walk](X, _, H), x_then[walk](X, _, _), both_ways(By).
+run_at[walk](X, H, throw, reject)   :- arg[walk](X, _, H), hruns[walk](X, _, H), x_exec[walk](X, _).
 run_at[walk](X, H, throw, How)      :- hands_at[walk](X, _, H, at_once, How).
 run_at[walk](X, H, reject, How)     :- hands_at[walk](X, _, H, later, How).
 run_at[walk](X, H, reject, How)     :- hands_at[walk](X, _, back(H), later, How).
@@ -142,7 +147,8 @@ handed_along[walk](X, J, M, I)    :- arg[walk](X, J, A), takes[walk](A, B), mem[
 handed_along[walk](X, J, M, I)    :- arg[walk](X, J, O), has[walk](O, _, P), is_param[walk](P, M, I).
 run_when[walk](C, G, at_once) :- comes[walk](C, G).
 run_when[walk](C, G, later)   :- enters[walk](C, G), x_async[walk](G), not x_gen[walk](G).
-run_when[walk](C, back(G), later) :- enters[walk](C, G), backs[walk](G).
+run_when[walk](C, G, later)   :- hruns[walk](C, _, G), x_then[walk](C, _, _).
+run_when[walk](C, back(G), later) :- brings_f[walk](C, G), backs[walk](G).
 by_hander[walk](X, G, How)    :- hands_at[walk](X, _, G, _, How).
 givers_own[walk](C, G)        :- hands_at[walk](_, C, G, at_once, _).
 givers_later[walk](C, G)      :- hands_at[walk](_, C, G, later, _).
