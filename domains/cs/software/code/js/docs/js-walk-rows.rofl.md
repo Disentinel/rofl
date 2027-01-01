@@ -38,7 +38,7 @@ Reads:
 - from js-walk-lists: [lent_list](js-walk-lists.rofl.md#lent_list), [listed](js-walk-lists.rofl.md#listed)
 - from js-walk-literals: [per_call](js-walk-literals.rofl.md#per_call)
 - from js-walk-objects: [called](js-walk-objects.rofl.md#called), [obj_new](js-walk-objects.rofl.md#obj_new), [of_scope](js-walk-objects.rofl.md#of_scope), [own_mem](js-walk-objects.rofl.md#own_mem), [put_on](js-walk-objects.rofl.md#put_on), [ran](js-walk-objects.rofl.md#ran), [runs_on](js-walk-objects.rofl.md#runs_on)
-- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [does_few](js-walk-questions.rofl.md#does_few), [jobs_few](js-walk-questions.rofl.md#jobs_few), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [asks_by](js-walk-questions.rofl.md#asks_by), [does_few](js-walk-questions.rofl.md#does_few), [jobs_few](js-walk-questions.rofl.md#jobs_few), [jobs_in](js-walk-questions.rofl.md#jobs_in), [rd_at](js-walk-questions.rofl.md#rd_at), [rd_un](js-walk-questions.rofl.md#rd_un), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [a_ctor](js-walk-sources.rofl.md#a_ctor), [hands_inside](js-walk-sources.rofl.md#hands_inside)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
@@ -581,7 +581,9 @@ A node is the value of a node W if [`turn_at`](#turn_at)(it, L, D) and [`turn_pu
 > what `v` is, and what `f` of `set(f)` is handed, is what this very call was handed or what this very `set` was, and no other call's.
 >   hook_laid[walk](F, W)      W is a pair that F gives back
 >   hook_seen[walk](F, G, V)   V comes to its first place in G: F itself, or the function G laid beside it
->   hook_own[walk](D, C, F)    D takes apart what the call C of F gives, and its `set` is only called
+>   hook_own[walk](D, C, F)    D takes apart what the call C of F gives
+>   hook_hand[walk](D, U)      at U its `set` is not called but handed on, `props.give(set)`, `outer = set`, `{ set }`
+>   hook_run[walk](D, U, C)    the call C runs the `set` handed on at U
 >   hook_gets[walk](D, A)      A was handed to C, or to `set`: it, or what it gives when run, is `v`
 
 <a id="hook_back"></a>`hook_back`(F, W, N) either:
@@ -739,12 +741,11 @@ A node is the value of a node W if [`turn_at`](#turn_at)(it, L, D) and [`turn_pu
 
 <a id="hook_strays"></a>`hook_strays`(D) either:
 
-1. if [`hook_set`](#hook_set)(D, U), unless [`callee`](js-jsx.rofl.md#callee)(something, U) in the value;
-2. if all of:
+1. if all of:
    - [`hook_call`](#hook_call)(D, C, something);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - unless [`hook_laid`](#hook_laid)(F, something);
-3. if all of:
+2. if all of:
    - [`hook_call`](#hook_call)(D, C, something);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`hook_odd`](#hook_odd)(F).
@@ -764,6 +765,60 @@ A node is the value of a node W if [`turn_at`](#turn_at)(it, L, D) and [`turn_pu
    - [`hook_hands`](#hook_hands)(F, G, I);
    - G differs from F;
    - an invocation S [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
+
+> (a `set` handed on is followed as any function is, and each call that runs it lays its argument in this very pair)
+
+<a id="hook_hand"></a>`hook_hand`(D, U) if all of:
+  - [`hook_own`](#hook_own)(D, something, something);
+  - [`hook_set`](#hook_set)(D, U);
+  - unless [`callee`](js-jsx.rofl.md#callee)(something, U) in the value.
+
+<a id="hook_run"></a>`hook_run`(D, U, C) either:
+
+1. if all of:
+   - [`hook_hand`](#hook_hand)(D, U);
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(U, run(C));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
+2. if all of:
+   - [`hook_hand`](#hook_hand)(D, U);
+   - [`does_few`](js-walk-questions.rofl.md#does_few)(U, run_on(something, C));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
+3. if all of:
+   - [`hook_asks`](#hook_asks)(D, U, T);
+   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run(C));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
+4. if all of:
+   - [`hook_asks`](#hook_asks)(D, U, T);
+   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, run_on(something, C));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node.
+
+<a id="hook_asks"></a>`hook_asks`(D, U, T) if all of:
+  - [`hook_hand`](#hook_hand)(D, U);
+  - [`does_few`](js-walk-questions.rofl.md#does_few)(U, T);
+  - a job T [is a job of its own](js-walk-questions.rofl.md#tok).
+
+`looked`(T) if [`hook_asks`](#hook_asks)(something, something, T).
+
+`hook_gets`(D, X) if all of:
+  - [`hook_run`](#hook_run)(D, something, C);
+  - [`hook_own`](#hook_own)(D, something, F);
+  - [`hook_hands`](#hook_hands)(F, G, I);
+  - G differs from F;
+  - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.
+
+`few_e`(U) if [`hook_hand`](#hook_hand)(something, U).
+
+> (where no call is seen to run it, or the host runs it, what is in the pair is not all said)
+
+<a id="hook_open"></a>`hook_open`(D) either:
+
+1. if [`hook_hand`](#hook_hand)(D, U), unless [`hook_ran`](#hook_ran)(U);
+2. if [`hook_hand`](#hook_hand)(D, U) and [`does_few`](js-walk-questions.rofl.md#does_few)(U, hrun(something, something));
+3. if [`hook_asks`](#hook_asks)(D, something, T) and [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, hrun(something, something)).
+
+<a id="hook_ran"></a>`hook_ran`(U) if [`hook_run`](#hook_run)(something, U, something).
+
+`unsure`(hk(D)), in the walk if [`hook_open`](#hook_open)(D).
 
 <a id="hook_reads"></a>`hook_reads`(D, U) if all of:
   - [`hook_own`](#hook_own)(D, something, something);

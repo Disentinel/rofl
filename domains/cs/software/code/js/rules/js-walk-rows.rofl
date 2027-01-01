@@ -160,7 +160,9 @@ takes[walk](S, W)            :- turn_at[walk](S, L, D), turn_put[walk](L, D, W).
 -- what `v` is, and what `f` of `set(f)` is handed, is what this very call was handed or what this very `set` was, and no other call's.
 --   hook_laid[walk](F, W)      W is a pair that F gives back
 --   hook_seen[walk](F, G, V)   V comes to its first place in G: F itself, or the function G laid beside it
---   hook_own[walk](D, C, F)    D takes apart what the call C of F gives, and its `set` is only called
+--   hook_own[walk](D, C, F)    D takes apart what the call C of F gives
+--   hook_hand[walk](D, U)      at U its `set` is not called but handed on, `props.give(set)`, `outer = set`, `{ set }`
+--   hook_run[walk](D, U, C)    the call C runs the `set` handed on at U
 --   hook_gets[walk](D, A)      A was handed to C, or to `set`: it, or what it gives when run, is `v`
 hook_back[walk](F, W, W)   :- returns[flow](F, W), array[value](W).
 hook_back[walk](F, W, E)   :- returns[flow](F, E), turn_is[walk](E, L, D), turn_put[walk](L, D, W), array[value](W).
@@ -193,12 +195,27 @@ hook_bare[walk](G, X)      :- hook_seen[walk](_, G, V), callee[value](V, X), pas
 hook_on[walk](V)           :- hook_seen[walk](F, _, V), resolves[code](V, H), nearest_v[flow](F, H).
 hook_call[walk](D, C, F)   :- apart[walk](D, C), resolves[code](C, F), hook_laid[walk](F, _), not hook_odd[walk](F), nearest_v[flow](_, C), not spread_args[value](C, _, _).
 hook_set[walk](D, U)       :- hook_call[walk](D, _, _), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U), not inside[tree](D, U).
-hook_strays[walk](D)       :- hook_set[walk](D, U), not callee[value](_, U).
 hook_strays[walk](D)       :- hook_call[walk](D, C, _), resolves[code](C, F), not hook_laid[walk](F, _).
 hook_strays[walk](D)       :- hook_call[walk](D, C, _), resolves[code](C, F), hook_odd[walk](F).
 hook_own[walk](D, C, F)    :- hook_call[walk](D, C, F), not hook_strays[walk](D).
 hook_gets[walk](D, A)      :- hook_own[walk](D, C, F), hook_hands[walk](F, F, I), arg_at[flow](C, I, A).
 hook_gets[walk](D, A)      :- hook_own[walk](D, _, F), hook_set[walk](D, U), callee[value](S, U), hook_hands[walk](F, G, I), G != F, arg_at[flow](S, I, A).
+-- (a `set` handed on is followed as any function is, and each call that runs it lays its argument in this very pair)
+hook_hand[walk](D, U)      :- hook_own[walk](D, _, _), hook_set[walk](D, U), not callee[value](_, U).
+hook_run[walk](D, U, C)    :- hook_hand[walk](D, U), does_few[walk](U, run(C)), callee[walk](C, _).
+hook_run[walk](D, U, C)    :- hook_hand[walk](D, U), does_few[walk](U, run_on(_, C)), callee[walk](C, _).
+hook_run[walk](D, U, C)    :- hook_asks[walk](D, U, T), jobs_in[walk](T, run(C)), callee[walk](C, _).
+hook_run[walk](D, U, C)    :- hook_asks[walk](D, U, T), jobs_in[walk](T, run_on(_, C)), callee[walk](C, _).
+hook_asks[walk](D, U, T)   :- hook_hand[walk](D, U), does_few[walk](U, T), tok[walk](T).
+looked[walk](T)            :- hook_asks[walk](_, _, T).
+hook_gets[walk](D, A)      :- hook_run[walk](D, _, C), hook_own[walk](D, _, F), hook_hands[walk](F, G, I), G != F, arg[walk](C, I, A).
+few_e[walk](U)             :- hook_hand[walk](_, U).
+-- (where no call is seen to run it, or the host runs it, what is in the pair is not all said)
+hook_open[walk](D)         :- hook_hand[walk](D, U), not hook_ran[walk](U).
+hook_open[walk](D)         :- hook_hand[walk](D, U), does_few[walk](U, hrun(_, _)).
+hook_open[walk](D)         :- hook_asks[walk](D, _, T), jobs_in[walk](T, hrun(_, _)).
+hook_ran[walk](U)          :- hook_run[walk](_, U, _).
+unsure[walk](hk(D))        :- hook_open[walk](D).
 hook_reads[walk](D, U)     :- hook_own[walk](D, _, _), destructures_at[code](D, L, 0, File), binder_read[code](D, L, File, U).
 by_path[walk](U)           :- hook_reads[walk](_, U).
 few_e[walk](U)             :- hook_reads[walk](_, U).
