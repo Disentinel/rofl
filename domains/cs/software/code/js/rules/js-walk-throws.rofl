@@ -27,7 +27,7 @@ lands_at[walk](L, F) :- x_iter[walk](L, _), not tried[walk](L), x_fn[walk](L, F)
 comes[walk](X, F) :- enters[walk](X, F), sync[walk](F), not pkg_draws[walk](X, _).
 comes[walk](X, F) :- hruns[walk](X, I, F), sync[walk](F), x_cb[walk](X, I, at_once).
 rejects[walk](A, F) :- born_by_host[walk](F, A), not lost_in[walk](_, F).
-rejects[walk](A, F) :- born_of[walk](F, A), called_oddly[walk](F).
+rejects[walk](A, F) :- born_of[walk](F, A), called_oddly[walk](F), not lost_in[walk](_, F).
 rejects[walk](A, F) :- born_of[walk](F, A), x_gen[walk](F).
 called_oddly[walk](F) :- x_async[walk](F), enters[walk](C, F), not callee[walk](C, _).
 called_oddly[walk](F) :- x_async[walk](F), not entered[walk](F).
@@ -156,6 +156,7 @@ handed_along[walk](X, J, M, I)    :- param_given[walk](X, J, M, I).
 handed_along[walk](X, J, M, I)    :- arg[walk](X, J, A), mem[walk](A, P, _), is_param[walk](P, M, I).
 handed_along[walk](X, J, M, I)    :- arg[walk](X, J, A), takes[walk](A, B), mem[walk](B, P, _), is_param[walk](P, M, I).
 handed_along[walk](X, J, M, I)    :- arg[walk](X, J, O), has[walk](O, _, P), is_param[walk](P, M, I).
+handed_along[walk](X, J, M, I)    :- arg[walk](X, J, O), has[walk](O, _, A), mem[walk](A, P, _), is_param[walk](P, M, I).
 run_when[walk](C, G, at_once) :- comes[walk](C, G).
 run_when[walk](C, G, later)   :- enters[walk](C, G), x_async[walk](G), not x_gen[walk](G).
 run_when[walk](C, G, later)   :- hruns[walk](C, _, G), x_then[walk](C, _, _).
