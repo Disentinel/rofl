@@ -43,9 +43,10 @@ calls_self[walk](G, C)   :- answer[walk](C, G), x_fn[walk](C, G).
 maybe_calls[walk](G, C)  :- calls_self[walk](G, C), turns_at[walk](C).
 maybe_calls[walk](G, C)  :- calls_self[walk](G, C), inside[tree](A, C), turns_at[walk](A), inside[tree](G, A).
 maybe_calls[walk](G, C)  :- calls_self[walk](G, C), generator[value](G).
-turns_at[walk](A)        :- guard_arm[code](_, A).
-turns_at[walk](A)        :- executes_if[value](A, _, defined).
-turns_at[walk](A)        :- after_exit[code](A).
+under_test[walk](A)      :- guard_arm[code](_, A).
+under_test[walk](A)      :- executes_if[value](A, _, defined).
+under_test[walk](A)      :- after_exit[code](A).
+turns_at[walk](A)        :- under_test[walk](A).
 turns_at[walk](A)        :- after_abrupt[code](A).
 on_a_member[walk](C)     :- loaned_call[walk](C), callee[walk](C, N), a_mem[walk](N).
 class_says[walk](CD, G)  :- field[walk](CD, _, G), is_fn[walk](G).

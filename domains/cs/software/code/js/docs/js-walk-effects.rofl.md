@@ -22,7 +22,7 @@ Reads:
 - from js-dataflow, in the code: [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_in](js-dataflow.rofl.md#pat_in)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
 - from js-fields, in the field: [handed_at](js-fields.rofl.md#handed_at)
-- from js-guards, in the gate: [may](js-guards.rofl.md#may)
+- from js-guards, in the gate: [may](js-guards.rofl.md#may), [under_test](js-guards.rofl.md#under_test)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [jsx_value](js-jsx.rofl.md#jsx_value), [new](js-jsx.rofl.md#new), [own_call](js-jsx.rofl.md#own_call), [props_of](js-jsx.rofl.md#props_of), [result](js-jsx.rofl.md#result), [settled](js-jsx.rofl.md#settled)
 - from js-libraries: [born_of](js-libraries.rofl.md#born_of), [gives_member](js-libraries.rofl.md#gives_member), [jobs](js-libraries.rofl.md#jobs), [same](js-libraries.rofl.md#same), [x_cb](js-libraries.rofl.md#x_cb)
@@ -189,12 +189,16 @@ A key K is asked for either:
    - [`inside`](#inside)(G, X);
 3. if [`calls_self`](#calls_self)(G, C) and [`generator`](#generator)(G).
 
-<a id="turns_at"></a>`turns_at`(X) either:
+`under_test`(X), in the walk either:
 
 1. if a node X [is conditional on](js-controlflow.rofl.md#guard_arm) some node;
 2. if [`executes_if`](#executes_if)(X, something, `defined`);
-3. if [`after_exit`](js-controlflow.rofl.md#after_exit)(X);
-4. if a node X [follows an abrupt completion](js-controlflow.rofl.md#after_abrupt).
+3. if [`after_exit`](js-controlflow.rofl.md#after_exit)(X).
+
+<a id="turns_at"></a>`turns_at`(X) either:
+
+1. if [`under_test`](js-guards.rofl.md#under_test)(X) in the walk;
+2. if X [follows an abrupt completion](js-controlflow.rofl.md#after_abrupt).
 
 <a id="on_a_member"></a>`on_a_member`(C) if all of:
   - [`loaned_call`](#loaned_call)(C);

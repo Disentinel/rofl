@@ -44,7 +44,7 @@
 | [js-walk-container](js-walk-container.rofl.md) | 41 | 29 | 5 | 24 | 0 | 93 | 5 | 0 | 2 | 0 |
 | [js-walk-copies](js-walk-copies.rofl.md) | 39 | 23 | 0 | 23 | 0 | 99 | 8 | 0 | 3 | 0 |
 | [js-walk-derived](js-walk-derived.rofl.md) | 90 | 58 | 7 | 51 | 0 | 268 | 19 | 0 | 0 | 0 |
-| [js-walk-effects](js-walk-effects.rofl.md) | 362 | 159 | 6 | 153 | 0 | 861 | 69 | 0 | 12 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 363 | 160 | 6 | 154 | 0 | 862 | 70 | 0 | 12 | 0 |
 | [js-walk-forms](js-walk-forms.rofl.md) | 79 | 42 | 7 | 34 | 0 | 177 | 12 | 0 | 10 | 0 |
 | [js-walk-keys](js-walk-keys.rofl.md) | 49 | 30 | 1 | 29 | 0 | 94 | 9 | 0 | 2 | 0 |
 | [js-walk-language](js-walk-language.rofl.md) | 769 | 244 | 19 | 192 | 5 | 1355 | 106 | 11 | 38 | 0 |
@@ -53,7 +53,7 @@
 | [js-walk-made](js-walk-made.rofl.md) | 65 | 45 | 8 | 37 | 0 | 183 | 8 | 0 | 3 | 0 |
 | [js-walk-objects](js-walk-objects.rofl.md) | 306 | 150 | 19 | 131 | 2 | 731 | 51 | 0 | 9 | 0 |
 | [js-walk-options](js-walk-options.rofl.md) | 44 | 27 | 3 | 24 | 0 | 96 | 8 | 0 | 4 | 0 |
-| [js-walk-origins](js-walk-origins.rofl.md) | 156 | 91 | 6 | 84 | 3 | 416 | 25 | 1 | 11 | 0 |
+| [js-walk-origins](js-walk-origins.rofl.md) | 162 | 95 | 6 | 88 | 3 | 432 | 27 | 1 | 11 | 0 |
 | [js-walk-own-names](js-walk-own-names.rofl.md) | 44 | 22 | 1 | 19 | 0 | 100 | 8 | 0 | 3 | 0 |
 | [js-walk-paths](js-walk-paths.rofl.md) | 91 | 45 | 5 | 39 | 0 | 194 | 20 | 1 | 2 | 0 |
 | [js-walk-promises](js-walk-promises.rofl.md) | 38 | 25 | 4 | 21 | 0 | 98 | 4 | 0 | 2 | 0 |
@@ -68,7 +68,7 @@
 | [js-walk](js-walk.rofl.md) | 271 | 103 | 15 | 84 | 0 | 508 | 53 | 4 | 19 | 0 |
 | [js-would-catch](js-would-catch.rofl.md) | 25 | 5 | 0 | 3 | 0 | 28 | 2 | 2 | 0 | 0 |
 
-3557 heads without a phrase across these files.
+3561 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2206,6 +2206,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `put_back` in the taint and in the walk
 - `hands_over` in the task and in the walk
 - `promised` in the effect and in the walk
+- `under_test` in the gate and in the walk
 - `brought_in` in the taint and in the walk
 - `hands_key` in the main and in the walk
 - `given_run` in the code and in the walk

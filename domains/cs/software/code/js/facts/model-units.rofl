@@ -4495,6 +4495,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", a_store
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", in_store).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", passes_on).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", more_in).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", maybe_f).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", ways_beside).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", of_f).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", on_one_way).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", only_passes).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", has_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-origins.rofl", handed_as).
@@ -4587,6 +4591,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", answer_
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", always_calls).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", calls_self).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", maybe_calls).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", under_test).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", turns_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", on_a_member).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", class_says).
