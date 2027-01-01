@@ -31,7 +31,7 @@ Reads:
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype), [lib_member](js-dataflow.rofl.md#lib_member)
 - from js-es-effects, in the main: [host_calls_back](js-es-effects.rofl.md#host_calls_back)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
-- from js-globals: [es_global](js-globals.rofl.md#es_global), [es_static](js-globals.rofl.md#es_static)
+- from js-globals: [es_global](js-globals.rofl.md#es_global), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
 - from js-host: [host_site](js-host.rofl.md#host_site)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
@@ -825,7 +825,8 @@ A call
    - [the callee](#callee_of) of C is a node M;
    - [`member_key`](js-dataflow.rofl.md#member_key)(M, G, Key);
    - a node G [refers to the free](js-dataflow.rofl.md#free_global) P in some file;
-   - P [is a global](#lib_global) since some release with some form.
+   - P [is a global](#lib_global) since some release with some form;
+5. if C [calls the static](js-globals.rofl.md#es_static_call) Key of P from some release.
 
 <a id="calls_back"></a>A call C calls back a node F a when When either:
 

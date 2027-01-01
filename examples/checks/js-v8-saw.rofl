@@ -113,6 +113,17 @@ ran[v8]("fields.js", "obs.ma").
 ran[v8]("fields.js", "obs.ma2").
 ran[v8]("fields.js", "obs.mb").
 ran[v8]("fields.js", "obs.mb2").
+ran[v8]("handed-further.js", "_final put on").
+ran[v8]("handed-further.js", "assert.doesNotThrow").
+ran[v8]("handed-further.js", "assert.throws").
+ran[v8]("handed-further.js", "by place").
+ran[v8]("handed-further.js", "each past isArray").
+ran[v8]("handed-further.js", "final in options").
+ran[v8]("handed-further.js", "handed the object").
+ran[v8]("handed-further.js", "lent this").
+ran[v8]("handed-further.js", "private gives a field").
+ran[v8]("handed-further.js", "prototype apply").
+ran[v8]("handed-further.js", "taken assign").
 ran[v8]("handed.js", "df.a").
 ran[v8]("handed.js", "df.b").
 ran[v8]("handed.js", "df.c").
@@ -692,6 +703,7 @@ saw[v8]("flow.js", "varAfter", "lv").
 saw[v8]("flow.js", "varBefore", undefined).
 saw[v8]("flow.js", "void", undefined).
 saw[v8]("flow.js", "while", 2).
+saw[v8]("handed-further.js", "private gives a field", "gone").
 saw[v8]("handed.js", "df.k", 1).
 saw[v8]("handed.js", "df.k", 2).
 saw[v8]("handed.js", "df.k", 3).

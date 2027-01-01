@@ -377,6 +377,7 @@ callback_site[code](C, Origin, Key)   :- host_site[code](C, _, Origin, Key).
 callback_site[code](C, Name, itself)  :- callee[value](C, N), free_global[code](N, Name, _), lib_global(Name, _, _).
 callback_site[code](C, Name, Key)     :- callee_of[code](C, M), member_key[flow](M, G, Key), free_global[code](G, Name, _),
                                          lib_global(Name, _, _).
+callback_site[code](C, Name, Key)     :- es_static_call[code](C, Name, Key, _).
 calls_back[code](C, F, When) :- callback_site[code](C, O, Key), host_calls_back(O, Key, I, When),
                                 arg_node[flow](C, I, F), fn_value[flow](F).
 calls_back[code](C, F, When) :- callback_site[code](C, O, Key), host_calls_back(O, Key, last, When),
