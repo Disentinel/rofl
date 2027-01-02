@@ -894,7 +894,7 @@ impl Live {
     fn give_change(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
         let held = if let Reading::Done(v) = &self.vols { v.held } else { count(&self.base) };
         if super::resume::too_many(count(add), held) {
-            return Err(serde_json::json!({ "ok": false, "error": format!("{} facts come to the {held} it holds: dearer by delta than anew", count(add)) }));
+            return Err(serde_json::json!({ "ok": false, "error": format!("{} facts come to the {held} it holds: {}", count(add), super::resume::DEARER) }));
         }
         self.evaluate(out, add, false)?;
         self.rebase(out, add);

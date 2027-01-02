@@ -1386,9 +1386,11 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         asked.push("--keep-state".into());
         if o.kept.is_none() { asked.push("--seek".into()); }
     }
-    let from = RESUME_FROM.lock().unwrap().take();
+    // (a world whose change is dearer than it gives next to nothing, and where the spill is short of disk, its own)
+    let dearer = DEARER.load(std::sync::atomic::Ordering::Relaxed);
+    let from = RESUME_FROM.lock().unwrap().take().filter(|_| !dearer);
     // (a world not taken on by delta takes what no change reached from the kept one all the same)
-    let own = slot.as_deref().map(image_path).filter(|p| mesh_keeps(o, slot) && std::path::Path::new(p).exists());
+    let own = slot.as_deref().map(image_path).filter(|p| !dearer && mesh_keeps(o, slot) && std::path::Path::new(p).exists());
     if let Some(p) = from.as_ref().map(|r| r.0.clone()).or(own) {
         asked.extend(["--layers".into(), p]);
     }
@@ -1516,6 +1518,21 @@ fn kept_scans(img: &str) -> Vec<rofl::engine::ScanRec> {
 #[cfg(unix)]
 static LIVE_ENDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The change is dearer by delta than the world evaluated anew, or does not fit the memory, as the live world said: the
+/// kept one is not asked it again.
+static DEARER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the live world of `sock` ended saying so, which is noted.
+#[cfg(unix)]
+fn dearer(sock: &str) -> bool {
+    let said = std::fs::read_to_string(format!("{sock}.err")).unwrap_or_default();
+    let why = [(rofl::mesh::DEARER, "moves much of the world"), (crate::memory::ENDS, "does not fit the memory beside the world it moves")];
+    let Some((_, why)) = why.iter().find(|w| said.contains(w.0)) else { return false };
+    DEARER.store(true, std::sync::atomic::Ordering::Relaxed);
+    eprintln!("the change {why}, {}: the world is evaluated anew, and kept", rofl::mesh::DEARER);
+    true
+}
+
 /// The questions answered by the world of the slot kept live (`rofl mesh --live --socket`): one already running, or
 /// with `start`, where the kept image is stale, one started now that stays until it is idle; it takes the files edited
 /// since by delta. False where it can not answer them: the world is then evaluated as it would be.
@@ -1582,7 +1599,9 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                 if !matches!(ended, Ok(None)) {
                     // (refused, as the evaluation this question goes to says with its file and line)
                     if ended.ok().flatten().is_some_and(|c| c.code() == Some(FILE_REFUSED)) { return false }
-                    eprintln!("it ended before it was up, {sock}.err says why: the question goes to the world as it was kept");
+                    if !dearer(&sock) {
+                        eprintln!("it ended before it was up, {sock}.err says why: the question goes to the world as it was kept");
+                    }
                     return false;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
@@ -1603,6 +1622,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             Some(a) => a["error"].as_str().unwrap_or("no reason given").to_string(),
             None => {
                 LIVE_ENDED.store(true, std::sync::atomic::Ordering::Relaxed);
+                if dearer(&sock) { return None }
                 format!("it ended, {sock}.err says why")
             }
         };

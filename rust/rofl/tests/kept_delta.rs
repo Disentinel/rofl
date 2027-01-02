@@ -229,3 +229,55 @@ fn a_call_that_goes_does_not_withdraw_what_others_hold() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A conclusion whose derivation went is looked for another by the order that reads the fewest rows at each premise: here
+/// the ring a throw goes up by holds 2000 places, and the handler it is caught by stands at two of them.
+#[test]
+fn what_still_stands_is_looked_for_by_the_fewest_rows() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-fewest-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "sealed(provenance).\ncaught(F, S, H) :- throws(S, _, F), into(S, R), over(R, T), handler(T, H).\nover(R, T) :- ring(R), place(T).\nfar(S) :- caught(_, S, 1), caught(_, S, 2).\n").unwrap();
+    let facts = |rings: &str| (0..300).map(|s| format!("throws({s}, 0, f{s}).\ninto({s}, 1).\ninto({s}, 2).\n")).chain((0..2000).map(|t| format!("place({t}).\n"))).chain((0..4).map(|t| format!("handler({t}, {}).\n", t / 2 + 1))).chain([rings.to_string()]).collect::<String>();
+    let cache = dir.join("cache");
+    let asked = || {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "far(S)", "rules.rofl", "facts.rofl"]).current_dir(&dir).env("XDG_CACHE_HOME", &cache).env("MESH_TRACE", "1").output().unwrap();
+        String::from_utf8(o.stdout).unwrap()
+    };
+    std::fs::write(dir.join("facts.rofl"), facts("ring(1).\nring(2).\n")).unwrap();
+    let first = asked();
+    let of = |ends: &str| std::fs::read_dir(cache.join("rofl/worlds")).ok()?.map(|f| f.unwrap().path()).find(|f| f.extension().is_some_and(|x| x == ends));
+    (0..300).find(|_| of("mesh").is_some() || { std::thread::sleep(std::time::Duration::from_millis(100)); false }).expect("the world was not kept");
+    std::fs::write(dir.join("facts.rofl"), facts("ring(1).\n")).unwrap();
+    assert_eq!(asked(), first);
+    let said = std::fs::read_to_string(of("err").expect("the live world's own words")).unwrap();
+    let reads = said.split("live: raised").last().unwrap().lines().filter_map(|l| l.rsplit_once(" reads ")?.1.parse::<usize>().ok()).max().unwrap();
+    let _ = rofl(&dir, &cache, &["down"]);
+    assert!(reads < 50_000, "what still stands was looked for in {reads} rows");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An edit that puts much of the world in doubt is not carried through by delta: the run that meets it evaluates the world
+/// anew and keeps it, and the next edit goes by delta into that one.
+#[test]
+fn a_change_that_shakes_much_of_the_world_is_evaluated_anew() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-wide-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "sealed(provenance).\np(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n").unwrap();
+    std::fs::write(dir.join("ring.rofl"), (1..1500).map(|n| format!("e({n}, {}).\n", (n + 1) % 1500)).collect::<String>()).unwrap();
+    let cache = dir.join("cache");
+    let asked = |rest: &str, cache: &Path| {
+        std::fs::write(dir.join("rest.rofl"), rest).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "p(7, X)", "rules.rofl", "ring.rofl", "rest.rofl"]).current_dir(&dir).env("XDG_CACHE_HOME", cache).env("ROFL_JOBS", "1").output().unwrap();
+        (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+    };
+    for (i, (rest, anew)) in [("e(0, 1).\n", false), ("e(3, 3).\n", true), ("e(3, 3).\ne(4, 4).\n", false), ("e(0, 1).\n", false), ("e(3, 3).\n", true)].into_iter().enumerate() {
+        let (got, said) = asked(rest, &cache);
+        assert_eq!(got, asked(rest, &dir.join("fresh").join(i.to_string())).0, "{said}");
+        assert_eq!(said.contains("dearer by delta than anew"), anew, "edit {i}: {said}");
+        assert!(i == 0 || anew || by_delta(usize::from(i == 2), &said), "edit {i}: {said}");
+    }
+    let _ = rofl(&dir, &cache, &["down"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
