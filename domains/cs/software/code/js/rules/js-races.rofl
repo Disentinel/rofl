@@ -1,0 +1,551 @@
+-- js-races.rofl — WHICH RACE IT IS. js-concurrency.rofl says where a turn waits and what two turns share; this file names the
+-- shapes a race takes there, each read out of races that were found in real packages and mended. One answer:
+--
+--   turn_race[task](How, W, A, E)   W is the place that goes wrong, A the wait or the hand-over before it, E what the other
+--                                   turn does. How is one of:
+--
+--   a flag or an end that one turn does not hear
+--     state_set_back        W sets a state ("open") over the one E has just left for ("closing")
+--     stand_in_used         W uses as a thing the `true` another turn put in its place for the time of a wait
+--     added_after_sweep     W adds to a list E has gone through and closed already: nobody closes the new one
+--     loose_timer           W is a timer nobody keeps; what it runs makes anew (A) what E let go of
+--     put_off_outlives      W puts work off in a handler, and it runs after the subscription E has ended
+--     made_past_the_closer  W makes a thing behind a wait, after the closer E spoke to the one there was then
+--     pushed_after_end      W pushes into a stream E has ended
+--     one_turn_forgets      two turns behind one question: E asks whether all was called off, W does not
+--     begun_again           one listener settles the promise (E), another (A) begins the whole work again
+--     kept_callback         a function handed to a thing (A) uses at W what its owner has let go of at E
+--     told_too_soon         A tells the one who waits that all is done while the request W is under way, and it ends the client (E)
+--   a second asker
+--     timer_laid_twice      W lays a timer over one still running: the first is never cleared
+--     disk_work_twice       two turns see the flag down (A) and both begin work that writes the disk
+--     two_processes_make    W makes on the disk what A saw missing: another process may make it between
+--     closed_twice          the last of several under way is seen twice at zero, and the closing work begins twice
+--     filled_by_helper      a key is asked in a table, and a helper fills it behind a callback with no second look
+--     setting_shared        W sets something for all callers, E sets it back behind the wait A: two at once share one setting
+--     disk_change_unwaited  a change of the disk whose promise is dropped: what follows runs before it is done
+--   an older answer over a newer one
+--     read_as_own           a handler puts its own thing in a place, waits, and reads the place as if it were still its own
+--     request_laid_over     W lays a request in a table over one under way, and A takes the answer for its own
+--     answer_to_old_ask     W adds an answer to what E has emptied for a new question
+--     joined_other_ask      W joins work under way for another question and takes its answer for its own
+--     list_laid_over        W starts the parts of a list behind a wait, though a newer list may lie there by then
+--     word_of_older_ask     W uses the older question's own word where the object holds the word of the newest one
+--
+-- What is not said: a race that hangs on a package not in the scan, and a shape not in this list.
+
+imports(late, task). imports(late, value). imports(late, flow). imports(late, code). imports(late, tree).
+imports(late, walk). imports(late, effect). imports(late, error). imports(late, main). imports(task, late).
+imports(task, walk).
+
+edb(is_eq). is_eq("==="). is_eq("==").
+edb(err_word). err_word("err"). err_word("error"). err_word("e").
+-- H runs in a later turn C has put it off to: what the model of tasks says, and what `.then(..)` is handed on a receiver nobody knows
+later_fn[late](C, H) :- behind[task](C, H).
+later_fn[late](C, G) :- chain_hand[late](C, G).
+later_fn[late](C, H) :- chain_hand[late](C, G), inside[tree](G, H), fn_value[flow](H).
+chain_hand[late](C, G) :- said[late](C, _, K), chain_word(K), arg_at[flow](C, _, G), fn_value[flow](G).
+-- a call by one of the words this file asks for: read out of all the calls once, and not by every rule anew
+said[late](C, O, K) :- heard_word[late](K), member_key[flow](M, O, K), callee_of[code](C, M).
+picked[late](C, K) :- heard_word[late](K), selects[flow](M, K), callee_of[code](C, M).
+heard_word[late]("push"). heard_word[late]("bind"). heard_word[late]("then"). heard_word[late]("filter").
+heard_word[late](K) :- chain_word(K).
+heard_word[late](K) :- lets_go_by(K).
+heard_word[late](K) :- clears_timer(K).
+heard_word[late](K) :- event_word(K).
+heard_word[late](K) :- keeps_hearing(K).
+heard_word[late](K) :- hears_on(K).
+heard_word[late](K) :- breaks_if(K).
+heard_word[late](K) :- asks_if_there(K).
+heard_word[late](K) :- table_word(K).
+heard_word[late](K) :- ends_word(K).
+heard_word[late](K) :- begin_word(K).
+heard_word[late](K) :- ender_word[late](K).
+-- F asks a flag, or a place, with a way out before the wait; another turn raises it; F wakes and goes on
+flag_up[late](W, Q, G) :- raised[task](W, Q, G), not makes_it[task](G).
+ask_out[late](F, Q, T) :- flag_up[late](_, Q, G), asks_of[task](F, Q, T, N), quits[task](N), F != G.
+wake_f[late](A, F, F) :- ask_out[late](F, _, _), waits_in[task](A, F, _).
+wake_f[late](C, H, F) :- ask_out[late](F, _, _), later_fn[late](C, H), home_of[flow](C, F), not runs_it_now[task](C).
+deaf[late](H, Q, A, F, G) :- ask_out[late](F, Q, T), wake_f[late](A, H, F), flag_up[late](_, Q, G), G != H,
+                             at[tree](T, _, LT), at[tree](A, _, LA), LT <= LA, not hears_flag[late](H, A, Q),
+                             not later_fn[late](A, G), not own_flag[late](F, Q).
+own_flag[late](F, Q) :- flag_up[late](_, Q, F).
+hears_flag[late](H, A, Q) :- wake_f[late](A, H, F), asks_of[task](H, Q, _, _), later_fn[late](A, H).
+hears_flag[late](H, A, Q) :- wake_f[late](A, H, F), ask_out[late](F, Q, _), asks_of[task](H, Q2, _, N),
+                             not bhome[flow](Q2, H), quits[task](N), later_fn[late](A, H).
+hears_flag[late](H, A, Q) :- wake_f[late](A, H, F), ask_out[late](F, Q, _), asks_of[task](H, Q2, T, _),
+                             not bhome[flow](Q2, H), home_of[flow](A, H), at[tree](T, _, LT), at[tree](A, _, LA),
+                             LA <= LT.
+-- a timer laid over one still running
+timer_at[late](C, F) :- timer_set[task](C, F).
+timer_at[late](C, F) :- sets_timer(K), member_key[flow](X, _, K), callee[value](C, X), home_of[flow](C, F).
+timer_laid[late](W, C, P, F) :- timer_at[late](C, F), assign[value](W, L, C), field_at[task](L, P).
+timer_laid[late](W, C, D, F) :- timer_at[late](C, F), assign[value](W, _, C), write_of[flow](D, W),
+                                not bhome[flow](D, F).
+timer_drop[late](O) :- timer_cleared[task](O).
+timer_drop[late](O) :- said[late](C, _, K), clears_timer(K), arg_at[flow](C, 0, O).
+cleared_in[late](O, P, G) :- timer_drop[late](O), seen[task](O, P, G).
+-- cleared there, or by what it runs, two calls deep
+clears_by[late](O, P, G) :- cleared_in[late](O, P, G), timer_laid[late](_, _, P, _).
+clears_by[late](C, P, G) :- cleared_in[late](_, P, H), timer_laid[late](_, _, P, _), may_run[code](C, H), home_of[flow](C, G), G != H.
+clears_by[late](C, P, G) :- clears_through[late](P, H), may_run[code](C, H), home_of[flow](C, G), G != H.
+clears_through[late](P, G) :- cleared_in[late](_, P, H), timer_laid[late](_, _, P, _), may_run[code](C, H), home_of[flow](C, G), G != H.
+cleared_first[late](W) :- timer_laid[late](W, _, P, F), clears_by[late](O, P, F), at[tree](O, _, LO),
+                          at[tree](W, _, LW), LO <= LW.
+-- it hands another the function that clears it
+hands_clear[late](W) :- timer_laid[late](W, _, P, F), cleared_in[late](_, P, G), inside[tree](F, G).
+asked_first[late](W) :- timer_laid[late](W, _, P, F), seen[task](R, P, F), not timer_drop[late](R),
+                        at[tree](R, _, LO), at[tree](W, _, LW), LO <= LW.
+bare_lay[late](W, C, P, F) :- timer_laid[late](W, C, P, F), cleared_in[late](_, P, G), not cleared_first[late](W), not hands_clear[late](W),
+                              not asked_first[late](W), not makes_it[task](F).
+-- who runs F again: a call X in H, no part of the timer's own turn, that has not cleared it first
+runs_lay[late](X, H, W, P, C) :- bare_lay[late](W, C, P, F), may_run[code](X, F), home_of[flow](X, H),
+                                 not later_fn[late](C, H), not makes_it[task](H), not freed_before[late](X, P).
+freed_before[late](X, P) :- bare_lay[late](_, _, P, F), may_run[code](X, F), home_of[flow](X, H),
+                            clears_by[late](O, P, H), at[tree](O, _, LO), at[tree](X, _, LX), LO <= LX.
+freed_before[late](X, P) :- bare_lay[late](_, _, P, F), may_run[code](X, F), home_of[flow](X, H),
+                            clears_by[late](O, P, G), inside[tree](G, H), at[tree](O, _, LO), at[tree](X, _, LX), LO <= LX.
+many[late](W) :- lay_top[late](W, H), lay_top[late](W, H2), H != H2, not way_leads[late](W, H, H2),
+                 not way_leads[late](W, H2, H).
+-- two ways in are two only where neither is a step of the other
+lay_top[late](W, H) :- runs_lay[late](_, H, W, _, _), not inner_fn[late](H).
+lay_top[late](W, G) :- runs_lay[late](_, H, W, _, _), inner_fn[late](H), inside[tree](G, H), fn_value[flow](G),
+                       not inner_fn[late](G).
+-- a function in a function; a method is the top of its own, wherever its class is written
+inner_fn[late](H) :- runs_lay[late](_, H, _, _, _), inside[tree](G, H), fn_value[flow](G), not has_method[walk](_, _, H).
+inner_fn[late](G) :- runs_lay[late](_, H, _, _, _), inside[tree](G, H), fn_value[flow](G), inside[tree](G2, G),
+                     fn_value[flow](G2), not has_method[walk](_, _, G).
+way_leads[late](W, H, H2) :- lay_top[late](W, H), lay_top[late](W, H2), H != H2, may_run[code](X, H2),
+                             home_of[flow](X, G), within_f[late](H, G).
+within_f[late](H, H) :- lay_top[late](_, H).
+within_f[late](H, G) :- lay_top[late](_, H), inside[tree](H, G), fn_value[flow](G).
+turn_race[task](timer_laid_twice, W, C, C) :- bare_lay[late](W, C, P, _), many[late](W).
+-- a state set over the one another turn has just left for
+says_state[late](W, P, H, S) :- put[task](W, P, H), assign[value](W, _, V), literal[value](V, S), S != true,
+                                S != false, S != null.
+tests_state[late](T, P, G, S) :- seen[task](R, P, G), binary[value](T, Op, R, V), is_eq(Op),
+                                 literal[value](V, S).
+tests_state[late](T, P, G, S) :- seen[task](R, P, G), binary[value](T, Op, V, R), is_eq(Op),
+                                 literal[value](V, S).
+leaves_state[late](W, N, P, G, S) :- says_state[late](W, P, G, S2), tests_state[late](T, P, G, S), S != S2,
+                                     executes_if[value](N, Q, _), inside[tree](N, W), under_or[late](Q, T).
+leaves_state[late](W, W, P, G, S) :- says_state[late](W, P, G, S2), tests_state[late](T, P, G, S), S != S2,
+                                     executes_if[value](W, Q, _), under_or[late](Q, T).
+under_or[late](T, T) :- tests_state[late](T, _, _, _).
+under_or[late](Q, T) :- tests_state[late](T, _, _, _), inside[tree](Q, T).
+turn_race[task](state_set_back, W, W2, N) :- state_back[late](W, W2, N, P, _, H), late_state[late](H),
+                                             not caller_asks[late](H, P).
+caller_asks[late](H, P) :- state_back[late](_, _, _, P, _, H), may_run[code](X, H), home_of[flow](X, G),
+                           asks_of[task](G, P, _, N), inside[tree](N, X).
+state_back[late](W, W2, N, P, G, H) :- says_state[late](W, P, H, S), leaves_state[late](W2, N, P, G, S),
+                                       leaves_state[late](W2, N, P, G, S0), S0 != S, H != G, not makes_it[task](H),
+                                       not asks_st[late](W, P), not state_runs[late](H, G).
+asks_st[late](W, P) :- says_state[late](W, P, H, _), seen[task](R, P, H), at[tree](R, _, LR), at[tree](W, _, LW),
+                       LR <= LW.
+-- H runs in a turn of its own, by itself or under one that does
+state_up[late](H, H) :- state_back[late](_, _, _, _, _, H).
+state_up[late](H, G) :- state_up[late](H, X), may_run[code](C, X), home_of[flow](C, G), not makes_it[task](G).
+late_state[late](H) :- state_up[late](H, G), handed_later[late](_, G).
+handed_later[late](C, G) :- state_up[late](_, G), later_fn[late](C, G).
+handed_later[late](C, G) :- state_up[late](_, G), calls_back[code](C, G, later).
+state_runs[late](H, G) :- says_state[late](_, P, H, _), says_state[late](_, P, G, _), may_run[code](X, H),
+                          home_of[flow](X, G).
+-- a stand-in taken for the thing
+stand_in[late](W, P) :- raised[task](W, P, _).
+stood_in_for[late](P) :- stand_in[late](_, P), put[task](W2, P, _), assign[value](W2, _, V), not bare_value[late](V),
+                         not makes_w[late](W2).
+makes_w[late](W) :- stand_in[late](_, P), put[task](W, P, G), makes_it[task](G).
+bare_value[late](V) :- stand_in[late](_, P), put[task](W2, P, _), assign[value](W2, _, V), literal[value](V, _).
+bare_value[late](V) :- stand_in[late](_, P), put[task](W2, P, _), assign[value](W2, _, V), un_op[code](V, _, _).
+bare_value[late](V) :- stand_in[late](_, P), put[task](W2, P, _), assign[value](W2, _, V), bin_op[code](V, _, _, _).
+used_as_thing[late](U, P, G) :- stood_in_for[late](P), seen[task](U, P, G), object_of[code](M, U),
+                                callee[value](_, M).
+used_as_thing[late](U, P, G) :- stood_in_for[late](P), seen[task](U, P, G), arg_at[flow](_, _, U).
+knows_stand_in[late](P, G) :- stood_in_for[late](P), seen[task](R, P, G), binary[value](_, _, R, V),
+                              literal[value](V, _).
+knows_stand_in[late](P, G) :- stood_in_for[late](P), seen[task](R, P, G), un_op[code](_, "typeof", R).
+turn_race[task](stand_in_used, U, W, W) :- stand_in[late](W, P), used_as_thing[late](U, P, G),
+                                           not knows_stand_in[late](P, G), asks_of[task](G, P, T, N),
+                                           inside[tree](N, U), not stood_in_here[late](P, G).
+stood_in_here[late](P, G) :- stand_in[late](W, P), home_of[flow](W, G).
+-- added to a list already swept
+sweeps[late](O, P, G) :- said[late](_, O, K), lets_go_by(K), sees_binder[code](O, D),
+                         iterates[value](_, X, V), loop_name[task](X, D), ranges_over[task](V, P),
+                         home_of[flow](V, G).
+turn_race[task](added_after_sweep, W, A, O) :- swept_add[late](W, A, O, LA), not later_wait[late](W, LA).
+later_wait[late](W, LA) :- swept_add[late](W, _, _, LA), swept_add[late](W, _, _, LB), LA < LB.
+swept_add[late](W, A, O, LA) :- sweeps[late](O, P, G), table_add[task](W, P, F, _),
+                                               wakes_at[task](A, F, LA), at[tree](W, _, LW), LA <= LW, F != G,
+                                               not aware[late](F, P, G), not home_of[flow](A, G).
+aware[late](F, P, G) :- sweeps[late](_, P, G), table_add[task](_, P, F, _), asks_of[task](F, Q, _, _),
+                        put[task](_, Q, G).
+aware[late](F, P, G) :- sweeps[late](_, P, G), table_add[task](_, P, F, _), stop_at[late](F).
+aware[late](F, P, G) :- sweeps[late](_, P, G), table_add[task](_, P, F, _), member_key[flow](X, _, K), says_gone(K), home_of[flow](X, F).
+edb(says_gone). says_gone("isDisposed"). says_gone("disposed"). says_gone("destroyed").
+stop_at[late](F) :- told_to_stop(K), member_key[flow](X, _, K), home_of[flow](X, F).
+-- a method handed on: `this.f`, `this.f.bind(this)`
+handed_on[late](X) :- on_an_event[late](C), arg_at[flow](C, _, X).
+handed_on[late](B) :- handed_on[late](X), said[late](X, B, "bind").
+own_fn[late](X, F) :- handed_on[late](X), member_key[flow](X, T, K), self_name[task](T, CD), has_method[walk](CD, K, F).
+own_fn[late](X, F) :- handed_on[late](X), said[late](X, B, "bind"), own_fn[late](B, F).
+hands_method[late](C, F) :- on_an_event[late](C), arg_at[flow](C, _, X), own_fn[late](X, F).
+on_an_event[late](C) :- picked[late](C, K), event_word(K).
+on_an_event[late](C) :- timer_at[late](C, _).
+edb(event_word). event_word("on"). event_word("once"). event_word("addListener"). event_word("addEventListener"). event_word("subscribe").
+handed_later[late](C, G) :- state_up[late](_, G), hands_method[late](C, G).
+-- a timer nobody keeps makes a thing anew behind the one who let go of it
+named_of[late](D, P, G) :- decl_value[flow](D, R), seen[task](R, P, G).
+ends_it[late](C, P, G) :- freed_call[task](C, P, G).
+ends_it[late](C, P, G) :- said[late](C, O, K), lets_go_by(K), sees_binder[code](O, D),
+                          named_of[late](D, P, G).
+ends_it[late](C, P, G) :- cleared_in[late](C, P, G).
+loose_at[late](C, F) :- timer_at[late](C, F), discards[value](_, C), arg_at[flow](C, 1, _).
+loose_runs[late](C, H) :- loose_at[late](C, _), hands_method[late](C, H).
+loose_runs[late](C, H) :- loose_at[late](C, _), later_fn[late](C, H).
+loose_runs[late](C, H) :- loose_at[late](C, _), later_fn[late](C, H0), may_run[code](X, H), home_of[flow](X, H0),
+                          not asks_outside[late](H0).
+asks_outside[late](H) :- loose_at[late](C, _), later_fn[late](C, H), asks_of[task](H, Q, _, _), not bhome[flow](Q, H).
+asks_outside[late](H) :- loose_at[late](C, _), later_fn[late](C, H), inside[tree](H2, H), asks_of[task](H2, Q, _, _), not bhome[flow](Q, H2).
+makes_new[late](W, P, H) :- loose_runs[late](_, H), put[task](W, P, H), assign[value](W, _, V), makes_thing[late](V).
+makes_thing[late](V) :- loose_runs[late](_, H), put[task](W, _, H), assign[value](W, _, V), construct[value](V).
+makes_thing[late](V) :- loose_runs[late](_, H), put[task](W, _, H), assign[value](W, _, V), call_site[code](V, _).
+makes_thing[late](V) :- loose_runs[late](_, H), put[task](W, _, H), assign[value](W, _, V), assign[value](V, _, V2),
+                        construct[value](V2).
+turn_race[task](loose_timer, C, W, E) :- loose_runs[late](C, H), makes_new[late](W, P, H), ends_it[late](E, P, G),
+                                         G != H, not home_of[flow](C, G), not hears_end[late](H, G),
+                                         not run_by_h[late](C, G).
+hears_end[late](H, G) :- makes_new[late](_, P, H), ends_it[late](_, P, G), asks_of[task](H, Q, _, _),
+                         put[task](_, Q, G).
+run_by_h[late](C, G) :- loose_runs[late](C, H), makes_new[late](_, P, H), ends_it[late](_, P, G), makes_it[task](G).
+-- what a handler puts off outlives its subscription
+sub_end[late](U) :- callee[value](_, R), read_of[flow](U, R), assign[value](W, _, _), write_of[flow](U, W).
+sub_of[late](S, U) :- sub_end[late](U), write_of[flow](U, W), assign[value](W, _, S), call_site[code](S, _).
+sub_of[late](S, U) :- sub_of[late](V, U), may_run[code](V, G), returns[flow](G, S), call_site[code](S, _).
+sub_handler[late](H, U) :- sub_of[late](S, U), arg_at[flow](S, _, H), fn_value[flow](H).
+edb(putter). putter("queueMicrotask"). putter("setTimeout"). putter("setImmediate"). putter("requestAnimationFrame").
+turn_race[task](put_off_outlives, C, R, W) :- sub_handler[late](H, U), putter(K), ref[value](X, K),
+                                              callee[value](C, X), home_of[flow](C, H), discards[value](_, C),
+                                              later_fn[late](C, H2), not asks_after_end[late](H2),
+                                              call_site[code](R, _), home_of[flow](R, H2), write_of[flow](U, W).
+asks_after_end[late](H2) :- sub_handler[late](H, _), home_of[flow](C, H), later_fn[late](C, H2),
+                            asks_of[task](H2, Q, _, _), not bhome[flow](Q, H2).
+-- made behind a wait where the closer spoke to the one before it, if there was one, and raised a flag
+closer_speaks[late](C, P, G) :- deaf[late](H, _, _, _, _), put[task](_, P, H), callee_of[code](C, M),
+                                object_of[code](M, O), seen[task](O, P, G), G != H.
+closes_on[late](G, Q) :- deaf[late](_, Q, _, _, G).
+closes_on[late](G2, Q) :- deaf[late](_, Q, _, _, G), may_run[code](C, G), home_of[flow](C, G2).
+turn_race[task](made_past_the_closer, W, A, C) :- deaf[late](H, Q, A, F, _), put[task](W, P, H),
+                                                  assign[value](W, _, V), call_site[code](V, _), at[tree](W, _, LW),
+                                                  at[tree](A, _, LA), LA < LW, closes_on[late](G2, Q),
+                                                  closer_speaks[late](C, P, G2), asks_if_there_is[late](C, P).
+asks_if_there_is[late](C, P) :- closer_speaks[late](C, P, G), executes_if[value](N, T, _), inside[tree](N, C),
+                                seen[task](T, P, G).
+asks_if_there_is[late](C, P) :- closer_speaks[late](C, P, G), executes_if[value](C, T, _), seen[task](T, P, G).
+-- pushed after the end
+ends_stream[late](C, G) :- said[late](C, T, "push"), self_name[task](T, _),
+                           arg_at[flow](C, 0, V), literal[value](V, null), home_of[flow](C, G).
+ends_stream_in[late](G, G) :- ends_stream[late](_, G).
+ends_stream_in[late](G, F) :- ends_stream_in[late](G, H), later_fn[late](C, H), home_of[flow](C, F).
+turn_race[task](pushed_after_end, C, A, E) :- deaf[late](H, Q, A, _, G), said[late](C, T, "push"), self_name[task](T, _),
+                                              home_of[flow](C, H), not ends_stream[late](C, H),
+                                              ends_stream_in[late](G3, G), ends_stream[late](E, G3).
+-- of two turns behind the same question one looks and the other forgets
+-- a flag of an object handed in: p(Param, Key)
+flag_of_param[late](N, q(P, K)) :- told_to_stop(K), member_key[flow](N, O, K), param_use[flow](F, Nm, O),
+                           param_node[flow](F, _, Nm, P).
+tests_param_flag[late](T, N, Q, F) :- flag_of_param[late](X, Q), executes_if[value](N, T, _), inside[tree](T, X), home_of[flow](X, F).
+tests_param_flag[late](X, N, Q, F) :- flag_of_param[late](X, Q), executes_if[value](N, X, _), home_of[flow](X, F).
+leaves_on_flag[late](T, Q, F) :- tests_param_flag[late](T, N, Q, F), leaves_arm[late](N).
+leaves_arm[late](N) :- tests_param_flag[late](_, N, _, _), quits[task](N).
+leaves_arm[late](N) :- tests_param_flag[late](_, N, _, _), parent[tree](N, J), exits[value](J, _).
+woken_by[late](C, K, H) :- later_fn[late](C, H), chained_call[late](C, X), callee_of[code](X, M), selects[flow](M, K).
+chained_call[late](C, X) :- callee_of[code](C, M), selects[flow](M, "then"), object_of[code](M, X),
+                            call_site[code](X, _).
+turn_race[task](one_turn_forgets, C, C2, T) :- woken_by[late](C2, K, H2), leaves_on_flag[late](T, Q, H2),
+                                               woken_by[late](C, K, H), H != H2, not tests_param_flag[late](_, _, Q, H), not on_error[late](H),
+                                               home_of[flow](C, F), leaves_on_flag[late](_, Q, F).
+on_error[late](H) :- woken_by[late](_, _, H), arg_at[flow](_, 1, H).
+-- a handler's own thing put at a place, a wait, and the place read as if it were still its own
+event_fn[late](F) :- handler_of[late](_, F).
+edb(keeps_hearing). keeps_hearing("on"). keeps_hearing("addListener"). keeps_hearing("addEventListener").
+event_call[late](C, H) :- said[late](C, _, K), keeps_hearing(K), arg_at[flow](C, 1, H),
+                       fn_value[flow](H).
+handler_of[late](H, H) :- event_call[late](_, H).
+handler_of[late](H, F) :- event_call[late](_, H), param_use[flow](H, _, U), arg_at[flow](X, _, U), home_of[flow](X, H),
+                          may_run[code](X, F).
+event_put[late](W, P, F) :- put[task](W, P, F), not bhome[flow](P, F), assign[value](W, _, V), event_fn[late](F),
+                            of_its_event[late](V, F).
+of_its_event[late](V, F) :- event_fn[late](F), param_use[flow](F, _, U), inside[tree](V, U), put[task](W, _, F),
+                            assign[value](W, _, V).
+read_back[late](R, A, W, P, F) :- event_put[late](W, P, F), waits_in[task](A, F, LA), at[tree](W, _, LW), LW <= LA,
+                                  not inside[tree](W, A), seen[task](R, P, F), not inside[tree](A, R),
+                                  at[tree](R, _, LR), LA < LR, not read_in_test[late](R).
+read_in_test[late](R) :- event_put[late](_, P, F), seen[task](R, P, F), executes_if[value](_, T, _),
+                         inside[tree](T, R).
+read_in_test[late](R) :- event_put[late](_, P, F), seen[task](R, P, F), executes_if[value](_, R, _).
+looks_mid[late](R, A) :- read_back[late](R, A, _, P, F), asks_of[task](F, Q, T, N), quits[task](N),
+                         not bhome[flow](Q, F), not test_waits[late](T, A), at[tree](T, _, LT), at[tree](A, _, LA),
+                         at[tree](R, _, LR), LA <= LT, LT <= LR.
+test_waits[late](T, A) :- read_back[late](_, A, _, _, _), executes_if[value](_, T, _), inside[tree](T, A).
+test_waits[late](A, A) :- read_back[late](_, A, _, _, _), executes_if[value](_, A, _).
+looks_mid[late](R, A) :- read_back[late](R, A, _, P, F), put[task](W2, P, F), at[tree](W2, _, L2),
+                         at[tree](A, _, LA), at[tree](R, _, LR), LA < L2, L2 <= LR.
+turn_race[task](read_as_own, R, A, W) :- read_back[late](R, A, W, _, _), not looks_mid[late](R, A).
+-- work that writes the disk, begun twice
+flag_low[late](T, P, F, A) :- asks_of[task](F, P, T, N), waits_in[task](A, F, _), inside[tree](N, A),
+                              unary[value](T, "!", X), seen[task](X, P, F).
+does_work[late](A, X, F) :- flag_low[late](_, _, F, A), awaits[value](A, X), call_site[code](X, _).
+raises_it[late](X, P) :- does_work[late](A, X, F), flag_low[late](_, P, F, A), raised[task](W, P, G),
+                         work_runs[late](X, G), G != F, waits_in[task](_, G, LA), at[tree](W, _, LW), LA < LW.
+work_runs[late](X, G) :- does_work[late](_, X, _), may_run[code](X, G).
+work_runs[late](X, G) :- does_work[late](_, X, _), may_run[code](X, H), call_site[code](Y, _), home_of[flow](Y, H),
+                         may_run[code](Y, G).
+writes_disk[late](X) :- work_runs[late](X, G), changes(E), effect_of[effect](G, E).
+turn_race[task](disk_work_twice, A, T, T) :- flag_low[late](T, P, F, A), does_work[late](A, X, F),
+                                             raises_it[late](X, P), writes_disk[late](X), not marked[late](F, A).
+marked[late](F, A) :- flag_low[late](T, _, F, A), put[task](W, _, F), at[tree](W, _, LW), at[tree](A, _, LA),
+                      LW <= LA.
+-- asked of the disk and changed in one turn, where another process may come between; the change breaks where the file is there
+edb(breaks_if). breaks_if("mkdirSync"). breaks_if("symlinkSync"). breaks_if("linkSync").
+edb(asks_if_there). asks_if_there("existsSync"). asks_if_there("statSync"). asks_if_there("lstatSync"). asks_if_there("accessSync").
+asked_on_disk[late](C, D) :- picked[late](C, K), asks_if_there(K), arg_at[flow](C, 0, X), path_name[late](X, D).
+makes_on_disk[late](C, D) :- picked[late](C, K), breaks_if(K), arg_at[flow](C, 0, X), path_name[late](X, D),
+                             not arg_at[flow](C, 1, _).
+path_name[late](X, D) :- disk_call[late](C), arg_at[flow](C, 0, X), sees_binder[code](X, D).
+path_name[late](X, p(F, N)) :- disk_call[late](C), arg_at[flow](C, 0, X), param_use[flow](F, N, X).
+disk_call[late](C) :- picked[late](C, K), asks_if_there(K).
+disk_call[late](C) :- picked[late](C, K), breaks_if(K).
+turn_race[task](two_processes_make, C, L, L) :- asked_on_disk[late](L, D), makes_on_disk[late](C, D),
+                                                executes_if[value](N, T, _), inside[tree](T, L), inside[tree](N, C),
+                                                home_of[flow](C, F), home_of[flow](L, F), not make_tried[late](C).
+make_tried[late](C) :- makes_on_disk[late](C, _), tries[value](_, B), inside[tree](B, C), executes_if[value](H, B, thrown),
+                       not throws_on[late](H).
+throws_on[late](H) :- executes_if[value](H, _, thrown), inside[tree](H, N), throws[value](N, _).
+-- a place some function of the program writes again
+moves[late](Q) :- put[task](_, Q, G), not makes_it[task](G).
+looks_out[late](H) :- starts_again[late](H), asks_of[task](H, Q, _, N), quits[task](N), moves[late](Q),
+                      not bhome[flow](Q, H).
+-- begun again after the promise was settled: one listener of X settles it, another runs the whole again
+listens[late](S, D, H, F) :- said[late](S, O, K), hears_on(K), sees_binder[code](O, D),
+                             arg_at[flow](S, 1, H), fn_value[flow](H), home_of[flow](S, F).
+edb(hears_on). hears_on("on"). hears_on("once"). hears_on("addListener").
+settles_at[late](C, H) :- listens[late](_, _, H, _), home_of[flow](C, H), callee[value](C, R), param_read[flow](E, I, R), I <= 1,
+                          arg_at[flow](P, 0, E), construct[value](P).
+starts_again[late](H2) :- listens[late](_, D, H1, F), settles_at[late](_, H1), listens[late](_, D, H2, F), H1 != H2,
+                          may_run[code](X, F), home_of[flow](X, H2).
+turn_race[task](begun_again, X, S, C) :- listens[late](_, D, H1, F), settles_at[late](C, H1),
+                                         listens[late](S, D, H2, F), H1 != H2, may_run[code](X, F),
+                                         home_of[flow](X, H2), not looks_out[late](H2).
+-- a function kept by a thing it was made for uses what the owner has let go of since
+fn_kept_by[late](C, H, F) :- construct[value](C), arg_node[flow](C, _, H), fn_value[flow](H), home_of[flow](C, F),
+                          inside[tree](F, H), not callback_site[code](C, "Promise", _).
+kept_use[late](R, H, F, P, C) :- fn_kept_by[late](C, H, F), seen[task](R, P, H), object_of[code](_, R),
+                                 asks_of[task](F, P, T, _), at[tree](T, _, LT), at[tree](C, _, LC), LT <= LC.
+turn_race[task](kept_callback, R, C, W) :- kept_use[late](R, H, F, P, C), puts_out[task](W, P, G), G != F,
+                                           not asks_kept[late](H, P).
+asks_kept[late](H, P) :- kept_use[late](_, H, _, P, _), asks_of[task](H, P, _, _).
+-- a request laid in a table over one under way, and its answer taken for the last
+table_cell[late](L, D, K) :- computed_key[code](L, X), object_of[code](L, O), table_id[late](O, D),
+                             key_id[late](X, K).
+table_id[late](O, D) :- computed_key[code](L, _), object_of[code](L, O), sees_binder[code](O, D).
+table_id[late](O, from(Fl, N)) :- computed_key[code](L, _), object_of[code](L, O), ref[value](O, N),
+                                  not sees_binder[code](O, _), not param_use[flow](_, N, O), at[tree](O, Fl, _).
+key_id[late](X, D) :- computed_key[code](_, X), sees_binder[code](X, D).
+key_id[late](X, p(F, N)) :- computed_key[code](_, X), param_use[flow](F, N, X).
+flight[late](W, D, K, F, A) :- table_cell[late](L, D, K), assign[value](W, L, V), call_site[code](V, _),
+                               home_of[flow](W, F), awaits[value](A, L2), table_cell[late](L2, D, K),
+                               home_of[flow](A, F), at[tree](W, _, LW), at[tree](A, _, LA), LW <= LA, L2 != L.
+-- asked with a way out, the question alone (`a && table[k]` leaves the way open where a does not hold), or filled under the question
+flight_asked[late](W) :- flight[late](W, D, K, F, _), table_cell[late](L, D, K), executes_if[value](N, T, _),
+                         same_or_sub[late](T, L), not half_asked[late](T, L), quits[task](N), home_of[flow](N, F),
+                         home_of[flow](L, F), at[tree](L, _, LL), at[tree](W, _, LW), LL <= LW.
+flight_asked[late](W) :- flight[late](W, D, K, F, _), table_cell[late](L, D, K), executes_if[value](N, T, _),
+                         same_or_sub[late](T, L), home_of[flow](L, F), at[tree](L, _, LL), at[tree](W, _, LW), LL <= LW,
+                         filled_under[late](N, W).
+half_asked[late](T, L) :- same_or_sub[late](T, L), and_part[late](T, L).
+and_part[late](A, L) :- table_cell[late](L, _, _), logical[value](A, "&&", L, _).
+and_part[late](A, L) :- table_cell[late](L, _, _), logical[value](A, "&&", _, L).
+flight_asked[late](W) :- flight[late](W, D, K, F, _), table_cell[late](L, D, K), decl_value[flow](B, L),
+                         home_of[flow](L, F), sees_binder[code](R, B), executes_if[value](_, R, _).
+filled_under[late](N, W) :- flight[late](W, _, _, F, _), executes_if[value](N, _, _), home_of[flow](N, F),
+                            assign[value](X, _, _), inside[tree](N, X), at[tree](X, _, LX), at[tree](W, _, LW), LX <= LW.
+same_or_sub[late](L, L) :- table_cell[late](L, _, _).
+same_or_sub[late](T, L) :- table_cell[late](L, _, _), executes_if[value](_, T, _), inside[tree](T, L).
+turn_race[task](request_laid_over, W, A, W) :- flight[late](W, _, _, _, A), not flight_asked[late](W).
+-- an answer added to what another function has emptied for a new asking
+empty_value[late](V) :- empty_table[task](V).
+empty_value[late](V) :- obj_lit[code](V), not has_props[late](V).
+has_props[late](V) :- obj_lit[code](V), parent[tree](V, _).
+blanks[late](W, P, G) :- put[task](W, P, G), assign[value](W, _, V), empty_value[late](V), not makes_it[task](G),
+                         not bhome[flow](P, G).
+answer_told[late](C, H, M, Y) :- then_cb[late](C, H), param_use[flow](H, _, U), arg_at[flow](Y, I, U),
+                                 home_of[flow](Y, H), may_run[code](Y, M).
+then_cb[late](C, H) :- said[late](C, _, "then"), arg_at[flow](C, 0, H),
+                       fn_value[flow](H).
+answer_laid[late](W, C, P, H, H) :- then_cb[late](C, H), puts_answer[late](W, P, H).
+answer_laid[late](W, C, P, M, H) :- answer_told[late](C, H, M, _), puts_answer[late](W, P, M).
+puts_answer[late](W, P, M) :- put[task](W, P, M), blanks[late](_, P, _), assign[value](W, _, V),
+                              not empty_value[late](V), not literal[value](V, _).
+puts_answer[late](W, P, M) :- table_add[task](W, P, M, K), blanks[late](_, P, _), K != key, K != "set".
+turn_race[task](answer_to_old_ask, W, C, E) :- answer_laid[late](W, C, P, M, H), blanks[late](E, P, G), G != M,
+                                               G != H, not home_of[flow](C, G), not asks_moved[late](M),
+                                               not asks_moved[late](H).
+asks_moved[late](H) :- answer_laid[late](_, _, _, H, _), asks_of[task](H, Q, _, _), moves[late](Q),
+                       not bhome[flow](Q, H).
+asks_moved[late](H) :- answer_laid[late](_, _, _, _, H), asks_of[task](H, Q, _, _), moves[late](Q),
+                       not bhome[flow](Q, H).
+-- the last of several under way starts the closing work, and nothing says it was started: two that see zero start it twice
+zero_ask[late](F, N, T, K) :- executes_if[value](N, T, _), binary[value](B, Op, L, R), is_eq(Op),
+                              literal[value](R, 0), member_key[flow](L, _, K), counted_down[late](K),
+                              zero_in[late](T, B), home_of[flow](N, F).
+counted_down[late](K) :- unary[value](_, "--", X), member_key[flow](X, _, K).
+zero_in[late](B, B) :- zero_test[late](B).
+zero_in[late](T, B) :- zero_test[late](B), executes_if[value](_, T, _), inside[tree](T, B).
+zero_test[late](B) :- binary[value](B, Op, L, R), is_eq(Op), literal[value](R, 0), member_key[flow](L, _, K),
+                      counted_down[late](K).
+starts_in[late](C, F, N) :- zero_ask[late](F, N, _, _), inside[tree](N, C), home_of[flow](C, F),
+                            takes_an_answer[late](C).
+takes_an_answer[late](C) :- callee_of[code](C, M), member_key[flow](M, _, _), arg_at[flow](C, _, G),
+                            fn_value[flow](G), param_node[flow](G, 0, E, _), err_word(E),
+                            not calls_back[code](C, G, at_once).
+zero_key[late](F, K) :- zero_ask[late](F, _, T, _), zero_part[late](T, L), member_key[flow](L, _, K).
+zero_key[late](F, K) :- zero_ask[late](F, _, _, _), executes_if[value](N, L, _), member_key[flow](L, _, K),
+                        quits[task](N), home_of[flow](N, F).
+zero_part[late](T, L) :- zero_ask[late](_, _, T, _), inside[tree](T, L), member_key[flow](L, _, _).
+zero_part[late](T, T) :- zero_ask[late](_, _, T, _).
+says_begun[late](F) :- zero_ask[late](F, _, _, _), zero_key[late](F, K), assign[value](W, L, _),
+                       member_key[flow](L, _, K), home_of[flow](W, F).
+ways_in[late](F, G) :- zero_ask[late](F, _, _, _), may_run[code](C, F), home_of[flow](C, G).
+turn_race[task](closed_twice, C, T, T) :- zero_ask[late](F, N, T, _), starts_in[late](C, F, N),
+                                          not says_begun[late](F), ways_in[late](F, G1), ways_in[late](F, G2),
+                                          G1 != G2.
+-- joined to a work under way for another question: its answer is handed on as the answer to this one
+joins_ask[late](C, F, N, T, CB) :- param_use[flow](F, CB, U), arg_at[flow](C, 1, U), callee_of[code](C, M),
+                                   member_key[flow](M, _, Kv), hears_on(Kv), home_of[flow](C, F),
+                                   executes_if[value](N, T, truthy), inside[tree](N, C), home_of[flow](N, F),
+                                   not unary[value](T, _, _).
+asked_for[late](F, K) :- joins_ask[late](_, F, _, _, _), computed_key[code](L, X), param_use[flow](F, K, X),
+                         home_of[flow](L, F), executes_if[value](_, L, _).
+same_ask[late](C, K) :- joins_ask[late](C, F, _, _, _), asked_for[late](F, K), param_use[flow](F, K, U),
+                        inside[tree](C, U).
+same_ask[late](C, K) :- joins_ask[late](C, F, _, T, _), asked_for[late](F, K), param_use[flow](F, K, U),
+                        inside[tree](T, U).
+turn_race[task](joined_other_ask, C, T, T) :- joins_ask[late](C, F, _, T, _), asked_for[late](F, K),
+                                              not same_ask[late](C, K).
+-- a change of the disk nobody waits for, in a package that gives a promise of it
+turn_race[task](disk_change_unwaited, C, C, C) :- disk_later[late](C), discards[value](_, C), not takes_a_fn[late](C).
+disk_later[late](C) :- api_at[effect](C, "fs-extra", K), api_effect(javascript, "fs/promises", K, E), changes(E).
+disk_later[late](C) :- api_at[effect](C, "fs/promises", K), api_effect(javascript, "fs/promises", K, E), changes(E).
+takes_a_fn[late](C) :- disk_later[late](C), arg_at[flow](C, _, G), fn_value[flow](G).
+-- a key asked in a table, and filled behind a callback by a helper that does not ask again
+key_call[late](C, H, P, X) :- said[late](C, O, H), table_word(H),
+                              member_key[flow](O, _, P), arg_at[flow](C, 0, X).
+edb(table_word). table_word("has"). table_word("get"). table_word("set").
+key_look[late](C, P, X) :- key_call[late](C, H, P, X), H != "set".
+has_ask[late](F, P, K, L) :- key_look[late](C, P, X), param_use[flow](F, K, X), home_of[flow](C, F),
+                             executes_if[value](N, C, _), quits[task](N), at[tree](C, _, L).
+fills_key[late](W, P, H, J) :- key_call[late](W, "set", P, X), param_use[flow](H, N, X), param_node[flow](H, J, N, _).
+looks_again[late](H, P) :- key_look[late](C, P, _), home_of[flow](C, H).
+helped_key[late](P) :- has_ask[late](_, P, _, _), fills_key[late](_, P, _, _).
+answer_cb[late](H) :- key_handed[late](_, _, F, _), inside[tree](F, G), arg_at[flow](C, _, G), fn_value[flow](G), param_node[flow](G, 0, E, _), err_word(E),
+                      not calls_back[code](C, G, at_once), inside[tree](G, H).
+answer_cb[late](G) :- key_handed[late](_, _, F, _), inside[tree](F, G), arg_at[flow](C, _, G), fn_value[flow](G), param_node[flow](G, 0, E, _), err_word(E),
+                      not calls_back[code](C, G, at_once).
+key_handed[late](P, C, G, J) :- has_ask[late](F, P, K, L), helped_key[late](P), param_use[flow](F, K, X),
+                                arg_at[flow](C, J, X), home_of[flow](C, F), may_run[code](C, G), at[tree](C, _, LC),
+                                L < LC.
+hands_key_late[late](P, C, G2, J2) :- key_handed[late](P, _, G, J), param_node[flow](G, J, N, _),
+                                      param_use[flow](G, N, X), arg_at[flow](C, J2, X), may_run[code](C, G2),
+                                      home_of[flow](C, H), answer_cb[late](H), inside[tree](G, H),
+                                      not looks_again[late](H, P).
+turn_race[task](filled_by_helper, W, C, C) :- hands_key_late[late](P, C, H, J), fills_key[late](W, P, H, J),
+                                              not looks_again[late](H, P).
+-- one list laid over another, those of the old one ended, and behind the wait those of the new begun, though a third may be laid by then
+list_laid[late](F, P, B, W) :- said[late](W, O, "set"), seen[task](O, P, F),
+                               arg_at[flow](W, 1, V), member_key[flow](V, R, _), sees_binder[code](R, B).
+list_part[late](X, B, K) :- list_laid[late](_, _, B, _), sees_binder[code](R, B), member_key[flow](X, R, K).
+works_on[late](C, B, F, L) :- list_part[late](X, B, _), callee_of[code](C, M), member_key[flow](M, X0, Kf),
+                              each_word(Kf), same_or_over[late](X0, X), home_of[flow](C, F), at[tree](C, _, L).
+edb(each_word). each_word("map"). each_word("forEach").
+same_or_over[late](X, X) :- list_part[late](X, _, _).
+same_or_over[late](C, X) :- list_part[late](X, _, _), callee_of[code](C, M), member_key[flow](M, X, "filter").
+ends_old[late](C, B, F, L) :- works_on[late](C, B, F, L), arg_at[flow](C, 0, G), fn_value[flow](G),
+                              param_use[flow](G, _, U), member_key[flow](M, U, E), ends_word(E),
+                              callee_of[code](_, M), inside[tree](G, M).
+edb(ends_word). ends_word("disable"). ends_word("dispose"). ends_word("close"). ends_word("stop"). ends_word("end"). ends_word("destroy"). ends_word("remove").
+turn_race[task](list_laid_over, C2, A, W) :- list_laid[late](F, P, B, W), ends_old[late](_, B, F, L1),
+                                             works_on[late](C2, B, F, L2), waits_in[task](A, F, LA),
+                                             at[tree](W, _, LW), LW < LA, L1 <= LA, LA < L2, begins_new[late](C2),
+                                             not looked_mid[late](F, P, LA, L2).
+begins_new[late](C) :- works_on[late](C, _, _, _), arg_at[flow](C, 0, G), fn_value[flow](G),
+                       param_use[flow](G, _, U), member_key[flow](M, U, E), begin_word(E), callee_of[code](_, M),
+                       inside[tree](G, M).
+edb(begin_word). begin_word("enable"). begin_word("start"). begin_word("open"). begin_word("connect"). begin_word("run").
+looked_mid[late](F, P, LA, L2) :- list_laid[late](F, P, B, _), works_on[late](_, B, F, L2), waits_in[task](_, F, LA),
+                                  seen[task](R, P, F), at[tree](R, _, L), LA < L, L <= L2.
+-- what an older ask brought is laid in the object by the older ask's own word, where the object holds the word of the newest ask
+own_word[late](G, J, P, K) :- param_wrap[code](G, J, Wr, _), assign[value](Wr, _, D), field_at[task](D, P), member[value](D, _, K).
+brings_word[late](C, G, M, P, K) :- own_word[late](G, J, P, K), may_run[code](C, G), arg_at[flow](C, J, X),
+                                     member_key[flow](X, U, K), param_use[flow](M, _, U), home_of[flow](C, H),
+                                     word_in_fn[late](M, H).
+word_in_fn[late](H, H) :- own_word[late](G, _, _, _), may_run[code](C, G), home_of[flow](C, H).
+word_in_fn[late](M, H) :- own_word[late](G, _, _, _), may_run[code](C, G), home_of[flow](C, H), inside[tree](M, H),
+                          fn_value[flow](M).
+lays_down[late](G) :- own_word[late](G, _, _, _), put[task](_, _, G).
+renewed[late](P) :- own_word[late](_, _, P, _), put[task](_, P, F), not makes_it[task](F).
+knows_word[late](M, P) :- brings_word[late](_, _, M, P, _), seen[task](_, P, M).
+knows_word[late](M, P) :- brings_word[late](_, _, M, P, _), inside[tree](M, H), seen[task](_, P, H).
+turn_race[task](word_of_older_ask, C, C2, C2) :- brings_word[late](C, G, M, P, _), lays_down[late](G),
+                                                 renewed[late](P), not knows_word[late](M, P),
+                                                 answer_up[late](M, H2), answer_fn[late](H2), may_run[code](C2, M).
+-- climbed from the function that takes the answer up to one a promise runs
+answer_up[late](M, M) :- brings_word[late](_, _, M, _, _).
+answer_up[late](M, G) :- answer_up[late](M, H), may_run[code](C, H), home_of[flow](C, G).
+answer_fn[late](H) :- answer_up[late](_, H), later_fn[late](_, H).
+answer_fn[late](H) :- answer_up[late](_, H), then_arg[late](H).
+then_arg[late](H) :- said[late](C, _, "then"), arg_node[flow](C, _, H).
+-- the one who waits is told it is done while a request of this function's own is under way, and, told, ends what the request runs on
+ender_word[late]("quit"). ender_word[late]("end"). ender_word[late]("close"). ender_word[late]("destroy"). ender_word[late]("disconnect").
+ends_key[late](E, K, G) :- said[late](E, O, W), ender_word[late](W),
+                           member_key[flow](O, _, K), home_of[flow](E, G).
+told_call[late](Y, F, FN) :- own_ask[late](_, _, F), home_of[flow](Y, F), callee[value](Y, R), param_use[flow](F0, FN, R),
+                             inside[tree](F0, F).
+told_call[late](Y, F, FN) :- own_ask[late](_, _, F), home_of[flow](Y, F), callee[value](Y, R), param_use[flow](F, FN, R).
+own_ask[late](C, K, F) :- asks_on[late](C, K), not takes_callback[late](C), home_of[flow](C, F), not may_run[code](C, _).
+asks_on[late](C, K) :- ends_key[late](_, K, _), member_key[flow](O, _, K), member_key[flow](M, O, W), callee_of[code](C, M),
+                       not ender_word[late](W), discards[value](_, C).
+takes_callback[late](C) :- asks_on[late](C, _), arg_at[flow](C, _, G), fn_value[flow](G).
+takes_callback[late](C) :- asks_on[late](C, _), arg_at[flow](C, _, G), param_use[flow](_, N, G), cb_name[late](N).
+cb_name[late]("fn"). cb_name[late]("cb"). cb_name[late]("callback"). cb_name[late]("done"). cb_name[late]("next").
+told_pair[late](C, Y, K, F) :- own_ask[late](C, K, F), told_call[late](Y, F, _), at[tree](C, _, LC),
+                               at[tree](Y, _, LY), LC < LY.
+told_runs[late](Y, K, G) :- told_pair[late](_, Y, K, _), may_run[code](Y, G).
+told_runs[late](Y, K, G) :- told_pair[late](_, Y, K, F), told_call[late](Y, F, FN), param_node[flow](F0, J, FN, _),
+                            told_within[late](F0, F), has_method[walk](_, Kf, F0), callee_of[code](C, M),
+                            member_key[flow](M, _, Kf), not may_run[code](C, _), arg_node[flow](C, J, G),
+                            fn_value[flow](G).
+told_within[late](F, F) :- told_pair[late](_, _, _, F).
+told_within[late](F0, F) :- told_pair[late](_, _, _, F), inside[tree](F0, F), fn_value[flow](F0).
+told_runs[late](Y, K, G) :- told_runs[late](Y, K, H), ends_key[late](_, K, G), home_of[flow](X, H),
+                            may_run[code](X, G).
+turn_race[task](told_too_soon, C, Y, E) :- told_pair[late](C, Y, K, _), told_runs[late](Y, K, G),
+                                           ends_key[late](E, K, G).
+-- a thing shared by all callers set for the time of one's own work and set back behind the wait: two at once work under each other's setting
+set_pair[late]("force", "reset"). set_pair[late]("set", "reset"). set_pair[late]("set", "clear"). set_pair[late]("enable", "disable"). set_pair[late]("start", "stop"). set_pair[late]("push", "pop"). set_pair[late]("lock", "unlock").
+command_to[late](C, V, O, F) :- arg_at[flow](C, 0, A), literal[value](A, V), callee_of[code](C, M),
+                                member_key[flow](M, T, _), field_at[task](T, O), home_of[flow](C, F),
+                                waits_in[task](_, F, _).
+set_back[late](C1, C2, F) :- command_to[late](C2, V2, O, F), command_to[late](C1, V1, O, F), V1 != V2,
+                             set_pair[late](A, B), undoes[late](V1, V2, A, B).
+undoes[late](V1, V2, A, B) :- command_to[late](_, V1, O, F), command_to[late](_, V2, O, F), V1 != V2,
+                              set_pair[late](A, B), N is str_segs(V1, A), N > 1, N2 is str_segs(V2, B), N2 > 1,
+                              P is str_pre(V1, A), P is str_pre(V2, B), Q is str_seg(V1, A, 1),
+                              Q is str_seg(V2, B, 1).
+turn_race[task](setting_shared, C1, A, C2) :- set_back[late](C1, C2, F), at[tree](C1, _, L1), at[tree](C2, _, L2),
+                                              waits_in[task](A, F, LA), L1 < LA, LA < L2,
+                                              not waits_for_set[late](A, C1), not in_line[late](F).
+waits_for_set[late](A, C1) :- set_back[late](C1, _, F), waits_in[task](A, F, _), inside[tree](A, C1).
+-- one that is begun only when the one before is done is no two at once
+in_line[late](F) :- set_back[late](_, _, F), fn_label[flow](F, _), has_method[walk](CD, K, F), put[task](W, P, _),
+                    assign[value](W, _, V), callee_of[code](V, M), member_key[flow](M, O, "then"),
+                    field_at[task](O, P), member_key[flow](R, T, K), self_name[task](T, CD), inside[tree](V, R).
