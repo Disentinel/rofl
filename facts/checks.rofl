@@ -8497,6 +8497,7 @@ check_file("rust_runs", "domains/cs/software/code/rust/std/facts/std-surface.rof
 check_file("rust_runs", "domains/cs/software/code/rust/std/std-effects.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/std/errors.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/std/panics.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/std/bounds.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/std/runs-oracle.rofl").
 check_file("rust_runs", "domains/cs/software/code/rust/reach.rofl").
 check_file("rust_runs", "examples/rust/runs/reach-check.rofl").
@@ -8621,6 +8622,7 @@ check_file("rust_panics", "domains/cs/software/code/rust/std/facts/std-surface.r
 check_file("rust_panics", "domains/cs/software/code/rust/std/std-effects.rofl").
 check_file("rust_panics", "domains/cs/software/code/rust/std/errors.rofl").
 check_file("rust_panics", "domains/cs/software/code/rust/std/panics.rofl").
+check_file("rust_panics", "domains/cs/software/code/rust/std/bounds.rofl").
 check_file("rust_panics", "examples/rust/panics/expected.rofl").
 check_file("rust_panics", "examples/rust/panics/seen.rofl").
 check_file("rust_panics", "examples/rust/panics/facts.rofl").
@@ -8692,6 +8694,7 @@ check_file("checks_rust", "domains/cs/software/code/rust/std/taint-checks.rofl")
 check_file("checks_rust", "domains/cs/software/code/rust/std/taint.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/std/errors.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/std/panics.rofl").
+check_file("checks_rust", "domains/cs/software/code/rust/std/bounds.rofl").
 check_file("checks_rust", "domains/cs/software/code/rust/checks/checks.rofl").
 check_file("checks_rust", "examples/checks/code/rust-facts.rofl").
 check_file("checks_rust", "examples/checks/code/rust-must.rofl").

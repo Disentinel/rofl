@@ -326,6 +326,120 @@ mod never {
     fn mark(on: &mut [bool]) {
         on.iter_mut().for_each(|x| *x = true);
     }
+
+    pub fn the_shorter(a: &[u8], b: &[u8]) -> usize {
+        let n = a.len().min(b.len());
+        a[..n].len() + b[..n].len()
+    }
+    pub fn trimmed(t: &[u8]) -> usize {
+        let mut k = t.len();
+        while k > 0 && t[k - 1] == b' ' {
+            k -= 1;
+        }
+        t[..k].len()
+    }
+    pub fn ends_with(s: &[u8], w: &[u8]) -> bool {
+        s.len() >= w.len() && s[s.len() - w.len()..] == *w
+    }
+    pub fn merged(a: &[u8], b: &[u8]) -> Vec<u8> {
+        let (mut i, mut j, mut out) = (0, 0, Vec::new());
+        while i < a.len() && j < b.len() {
+            if a[i] <= b[j] {
+                out.push(a[i]);
+                i += 1;
+            } else {
+                out.push(b[j]);
+                j += 1;
+            }
+        }
+        out.extend_from_slice(&a[i..]);
+        out.extend_from_slice(&b[j..]);
+        out
+    }
+    pub fn distance(a: &[u8], b: &[u8]) -> usize {
+        let mut d: Vec<usize> = (0..=b.len()).collect();
+        for i in 1..=a.len() {
+            let mut p = d[0];
+            d[0] = i;
+            for j in 1..=b.len() {
+                let t = d[j];
+                d[j] = (t + 1).min(d[j - 1] + 1).min(p + (a[i - 1] != b[j - 1]) as usize);
+                p = t;
+            }
+        }
+        d[b.len()]
+    }
+    pub fn slot(t: &[u32], h: usize) -> usize {
+        let mask = t.len() - 1;
+        let mut i = h & mask;
+        while t[i] != 0 {
+            i = (i + 1) & mask;
+        }
+        i
+    }
+    pub fn a_word(cs: &[u8], i: usize) -> usize {
+        if i >= cs.len() {
+            return 0;
+        }
+        let mut j = i;
+        while j < cs.len() && cs[j] != b' ' {
+            j += 1;
+        }
+        cs[i..j].len()
+    }
+    pub fn of_those(xs: &[u8]) -> u32 {
+        let at: Vec<usize> = (0..xs.len()).filter(|&i| xs[i] > 1).collect();
+        at.iter().map(|&i| u32::from(xs[i])).sum()
+    }
+    pub fn beside(xs: &[u8]) -> Vec<bool> {
+        let mut on = vec![false; xs.len()];
+        for (i, x) in xs.iter().enumerate() {
+            on[i] = *x > 1;
+        }
+        (0..xs.len()).for_each(|i| on[i] = !on[i]);
+        on
+    }
+    pub fn by_arms(a: u8, b: &[u8]) -> u8 {
+        match (a, b.len()) {
+            (_, 2) => b[1],
+            _ => 0,
+        }
+    }
+    fn piece(ws: &[u8], i: usize, n: usize) -> Result<&[u8], String> {
+        let p = ws.get(i..i + n).ok_or("short")?;
+        Ok(p)
+    }
+    pub fn of_a_piece(ws: &[u8], i: usize) -> Result<u8, String> {
+        let p = piece(ws, i, 3)?;
+        Ok(p[2])
+    }
+    pub fn from_the_last(path: &[u8], x: u8) -> usize {
+        match path.iter().position(|y| *y == x) {
+            Some(k) => path[k..].len(),
+            None => 0,
+        }
+    }
+    pub fn beyond(kept: &[u8], own: &[u8], t: usize) -> Option<u8> {
+        let k = kept.len();
+        if t < k {
+            Some(kept[t])
+        } else {
+            own.get(t - k).copied()
+        }
+    }
+    pub fn since(out: &mut Vec<u8>, xs: &[u8]) -> usize {
+        let from = out.len();
+        out.extend(xs);
+        out[from..].reverse();
+        out.len()
+    }
+    pub fn pushed_first(n: u8) -> u8 {
+        let mut out = vec![1];
+        for i in 0..n {
+            out.push(i);
+        }
+        out[0] + out[out.len() - 1]
+    }
 }
 
 #[allow(unused_must_use, clippy::all)]
@@ -740,6 +854,148 @@ mod may {
     fn cut(on: &mut Vec<bool>) {
         on.clear();
     }
+
+    pub fn the_longer(a: &[u8], b: &[u8]) -> usize {
+        let n = a.len().max(b.len());
+        a[..n].len()
+    }
+    pub fn trimmed_past(t: &[u8]) -> usize {
+        let mut k = t.len();
+        while k > 0 {
+            k -= 1;
+            if k == 1 {
+                k += 9;
+                break;
+            }
+        }
+        t[..k].len()
+    }
+    pub fn a_length_gone_by(q: &mut Vec<u8>) -> u8 {
+        let n = q.len();
+        q.pop();
+        if n > 0 {
+            return q[n - 1];
+        }
+        0
+    }
+    pub fn one_too_many(a: &[u8]) -> usize {
+        let d: Vec<usize> = (0..a.len()).collect();
+        d[a.len()]
+    }
+    pub fn wide_mask(t: &[u32], h: usize) -> u32 {
+        let mask = t.len();
+        t[h & mask]
+    }
+    pub fn reset_past(t: &[u8], far: usize) -> u8 {
+        let mut i = 0;
+        while i < t.len() {
+            if t[i] == 9 {
+                i = far;
+                return t[i];
+            }
+            i += 1;
+        }
+        0
+    }
+    fn piece(ws: &[u8], i: usize, n: usize) -> Result<&[u8], String> {
+        let p = ws.get(i..i + n).ok_or("short")?;
+        Ok(p)
+    }
+    pub fn past_a_piece(ws: &[u8], i: usize) -> Result<u8, String> {
+        let p = piece(ws, i, 3)?;
+        Ok(p[3])
+    }
+    pub fn a_wide_step(t: &[u8]) -> usize {
+        let mut i = 0;
+        while i < t.len() {
+            i += 2;
+        }
+        t[..i].len()
+    }
+    pub fn back_to_front(t: &[u8], a: usize, b: usize) -> usize {
+        if a < t.len() && b < t.len() {
+            return t[a..b].len();
+        }
+        0
+    }
+    pub fn those_of_another(xs: &[u8], ys: &[u8]) -> u8 {
+        let at: Vec<usize> = (0..xs.len()).filter(|&i| xs[i] > 1).collect();
+        at.iter().map(|&i| ys[i]).sum()
+    }
+    pub fn a_list_as_long_and_one(xs: &[u8]) -> u8 {
+        let on = vec![0u8; xs.len() + 1];
+        let mut n = 0;
+        for i in 0..on.len() {
+            n += on[i];
+            n += xs[i];
+        }
+        n
+    }
+    pub fn by_the_other_arm(a: u8, b: &[u8]) -> u8 {
+        match (b.len(), a) {
+            (_, 2) => b[1],
+            _ => 0,
+        }
+    }
+    pub fn signed_back(xs: &[u8], by: i32) -> u8 {
+        let i = by - 1;
+        if (i as i64) < xs.len() as i64 {
+            return xs[i as usize];
+        }
+        0
+    }
+    pub fn stepped_between(xs: &[u8], mut i: usize) -> u8 {
+        let mut n = 0;
+        while i < xs.len() {
+            i += 1;
+            n += xs[i - 1];
+            n += xs[i];
+        }
+        n
+    }
+    pub fn cut_between(out: &mut Vec<u8>, xs: &[u8]) -> usize {
+        let from = out.len();
+        out.extend(xs);
+        out.truncate(1);
+        out[from..].len()
+    }
+    pub fn in_a_letter(s: &str, w: &str) -> usize {
+        if s.len() >= w.len() {
+            return s[s.len() - w.len()..].len();
+        }
+        0
+    }
+    pub fn changed_in_a_branch(q: &mut Vec<u8>, go: bool) -> u8 {
+        if q.len() > 2 {
+            if go {
+                q.clear();
+            }
+            return q[2];
+        }
+        0
+    }
+    pub fn left_as_it_was(n: usize, xs: &[u8]) -> u8 {
+        let mut k = n.min(xs.len());
+        if k == 0 {
+            k = n;
+        }
+        xs[..k].len() as u8
+    }
+    pub fn a_short_last(xs: &[u8]) -> u8 {
+        xs.chunks(2).map(|c| c[1]).sum()
+    }
+    pub fn two_lengths(a: &[u8], w: &mut [u8]) {
+        let n = a.len().min(4);
+        w[..4].copy_from_slice(&a[..n]);
+    }
+    pub fn no_mask(t: &[u32], h: usize) -> u32 {
+        let mut i = h % 4;
+        if t.len() > 3 {
+            i += t[i] as usize;
+            return t[i];
+        }
+        0
+    }
 }
 
 fn run<T>(f: impl FnOnce() -> T + UnwindSafe) {
@@ -882,4 +1138,34 @@ fn main() {
     run(|| may::stepped_by_the_test(&[1, 1, 1], 0));
     run(|| may::no_width(&[1], 0, true));
     run(|| may::cut_by_another(3));
+
+    for x in 0..5usize {
+        run(move || (never::the_shorter(&long[..x], &three), never::merged(&long[..x], &three), never::merged(&three, &long[..x])));
+        run(move || (never::trimmed(&b"a   "[..x.min(4)]), never::ends_with(&three, &long[..x]), never::distance(&long[..x], &three)));
+        run(move || (never::slot(&[1, 1, 0, 1], x), never::a_word(b"ab c", x), never::of_those(&long[..x]), never::beside(&long[..x])));
+        run(move || (never::by_arms(1, &long[..x]), never::from_the_last(&three, x as u8), never::beyond(&three, &long, x)));
+        run(move || (never::since(&mut vec![1], &long[..x]), never::pushed_first(x as u8)));
+    }
+    run(move || may::the_longer(&three, &long));
+    run(|| may::trimmed_past(b"abc"));
+    run(|| may::a_length_gone_by(&mut vec![1]));
+    run(move || may::one_too_many(&three));
+    run(|| may::wide_mask(&[1, 1], 2));
+    run(|| may::reset_past(&[9], 4));
+    run(move || (never::of_a_piece(&long, 1), may::past_a_piece(&long, 1)));
+    run(move || may::a_wide_step(&three));
+    run(move || may::back_to_front(&three, 2, 1));
+    run(move || may::those_of_another(&three, &[1]));
+    run(move || may::a_list_as_long_and_one(&three));
+    run(|| may::by_the_other_arm(2, &[1]));
+    run(move || may::signed_back(&three, 0));
+    run(move || may::stepped_between(&three, 0));
+    run(move || may::cut_between(&mut vec![1, 2], &three));
+    run(|| may::in_a_letter("\u{e9}", "a"));
+    run(|| may::changed_in_a_branch(&mut vec![1, 2, 3], true));
+    run(|| may::left_as_it_was(2, &[]));
+    run(move || may::a_short_last(&three));
+    run(move || may::two_lengths(&three, &mut [0; 4]));
+    run(|| may::two_lengths(&[0; 4], &mut [0; 3]));
+    run(|| may::no_mask(&[9, 9, 9, 9], 1));
 }
