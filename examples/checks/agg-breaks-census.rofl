@@ -22,6 +22,10 @@ brk_expects("kept_keeps_what_went", "kept_grows").
 brk("live_keeps_what_went"). brk_kind("live_keeps_what_went", switch).
 brk_expects("live_keeps_what_went", "live_grows").
 brk_expects("live_keeps_what_went", "serve_grows").
+brk("stands_forgotten"). brk_kind("stands_forgotten", switch).
+brk_expects("stands_forgotten", "kept_hub").
+brk("alike_goes_alone"). brk_kind("alike_goes_alone", switch).
+brk_expects("alike_goes_alone", "kept_hub").
 brk("rule_come_holds_what_a_fact_blocks"). brk_kind("rule_come_holds_what_a_fact_blocks", switch).
 brk_expects("rule_come_holds_what_a_fact_blocks", "kept_rule_and_fact").
 brk("hole_gone_unread"). brk_kind("hole_gone_unread", switch).
@@ -1406,6 +1410,7 @@ switch_site("agg_reach_bound_any", "rust/rofl/src/mesh/eval.rs").
 switch_site("agg_reach_sum_zero", "rust/rofl/src/mesh/eval.rs").
 switch_site("agg_recursion_admitted", "rust/rofl/src/mesh/plan.rs").
 switch_site("agg_seals_early", "rust/rofl/src/mesh/plan.rs").
+switch_site("alike_goes_alone", "rust/rofl/src/mesh/eval.rs").
 switch_site("args_are_expressions", "rust/rofl/src/rofl_parse.rs").
 switch_site("arith_wraps", "rust/rofl/src/engine.rs").
 switch_site("arith_wraps", "rust/rofl/src/mesh/eval.rs").
@@ -1636,6 +1641,7 @@ switch_site("spilled_half_sought", "rust/rofl/src/mesh/store.rs").
 switch_site("sql_arguments_spliced", "rust/rofl/src/adapter.rs").
 switch_site("sql_query_from_rule", "rust/rofl/src/engine/want.rs").
 switch_site("staged_by_height", "rust/rofl/src/mesh/why.rs").
+switch_site("stands_forgotten", "rust/rofl/src/mesh/eval.rs").
 switch_site("structures_alias_subset_accepted", "rust/rofl/src/structures.rs").
 switch_site("structures_dag_cycle_ignored", "rust/rofl/src/structures.rs").
 switch_site("structures_declared_ignored", "rust/rofl/src/structures.rs").

@@ -93,6 +93,20 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "stands_forgotten",
+  "what": "mesh: a set told by name is made whole again without which derivation its rows stand on",
+  "expect": {
+   "kept_hub": "a_call_that_goes_does_not_withdraw_what_others_hold"
+  }
+ },
+ {
+  "id": "alike_goes_alone",
+  "what": "mesh: a row gone withdraws what stands on it though another alike in all a rule reads of it stands",
+  "expect": {
+   "kept_hub": "a_call_that_goes_does_not_withdraw_what_others_hold"
+  }
+ },
+ {
   "id": "rule_come_holds_what_a_fact_blocks",
   "what": "mesh: a rule come holds a row that a fact come with it no longer lets it say, in a world that keeps no derivations",
   "expect": {
@@ -6144,6 +6158,7 @@ export const TESTS: Record<string, string> = {
   unknown_late: 'unknown what_is_unknown_is_asked_once_every_rule_has_said_it',
   kept_grows: 'kept_layers a_kept_world_does_not_grow_by_its_edits',
   live_grows: 'live_one a_live_world_does_not_grow_by_its_edits',
+  kept_hub: 'kept_delta a_call_that_goes_does_not_withdraw_what_others_hold',
   serve_grows: 'served a_served_world_at_rest_holds_nothing_of_what_went',
   kept_rule_and_fact: 'kept_layers a_rule_edited_beside_the_fact_that_stops_it',
   kept_random_asks: 'kept_random worlds_whose_rules_ask_what_is_unknown',

@@ -18,7 +18,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rofl-grow-')), each = (n: num
 const KNOWN: [string, string][] = [
   ['each test and what runs on its way', 'ran_in[walk] ran_near[walk] met_in[walk] new_in[walk] one_was_made[walk]'],
   ['each function and each file of tests that leads to it', 'leads_in[walk] home_fn[walk]'],
-  ['one shared `await work()` waits for the work of every test', 'awaited[walk] open_at[effect] open_call[effect] one_of[effect] over_ring[walk]'],
+  ['one shared `await work()` waits for the work of every test', 'awaited[walk] open_at[effect] open_call[effect] one_of[effect]'],
   ['each thing one shared function makes, for each call of it', 'made_there[walk] handed_fn[flow]'],
   ['each caller and each effect under it', 'eff_comes_to[code]'],
 ];

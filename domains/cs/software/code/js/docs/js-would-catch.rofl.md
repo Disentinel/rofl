@@ -19,7 +19,7 @@ Reads:
 - from js-taint, in the taint: [comes](js-taint.rofl.md#comes)
 - from js-text, in the walk: [x_fn](js-text.rofl.md#x_fn), [x_try](js-text.rofl.md#x_try)
 - from js-types, in the typed: [up](js-types.rofl.md#up)
-- from js-walk-throws, in the walk: [lands_at](js-walk-throws.rofl.md#lands_at), [rejects](js-walk-throws.rofl.md#rejects)
+- from js-walk-throws, in the walk: [by_hander](js-walk-throws.rofl.md#by_hander), [givers_own](js-walk-throws.rofl.md#givers_own), [lands_at](js-walk-throws.rofl.md#lands_at), [late](js-walk-throws.rofl.md#late), [rejects](js-walk-throws.rofl.md#rejects), [rejects_to](js-walk-throws.rofl.md#rejects_to), [stopped](js-walk-throws.rofl.md#stopped), [taken_here](js-walk-throws.rofl.md#taken_here)
 
 `imports` lists:
 
@@ -46,6 +46,47 @@ Reads:
    - [`comes`](js-taint.rofl.md#comes)(C, F) in the walk;
    - [`x_fn`](js-text.rofl.md#x_fn)(C, N);
    - unless [`tried`](js-dataflow.rofl.md#tried)(C) in the walk;
+   - unless [`givers_own`](js-walk-throws.rofl.md#givers_own)(C, F).
+
+Declared as facts:
+
+- <a id="began_to_throw"></a>`began_to_throw` — no rows: declared so a rule may read it
+
+> f was handed over, `w(f)`: its error comes out of w at the call that handed it, or a try on the way in w takes it
+
+`would_go`(Fn, X, N) either:
+
+1. if all of:
+   - [`began_to_throw`](#began_to_throw)(Fn);
+   - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
+   - [`by_hander`](js-walk-throws.rofl.md#by_hander)(X, F, `throw`);
+   - [`x_try`](js-text.rofl.md#x_try)(X, N);
+2. if all of:
+   - [`began_to_throw`](#began_to_throw)(Fn);
+   - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
+   - [`by_hander`](js-walk-throws.rofl.md#by_hander)(X, F, `throw`);
+   - [`x_fn`](js-text.rofl.md#x_fn)(X, N);
+   - unless [`tried`](js-dataflow.rofl.md#tried)(X) in the walk;
+3. if all of:
+   - [`began_to_throw`](#began_to_throw)(Fn);
+   - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
+   - [`stopped`](js-walk-throws.rofl.md#stopped)(X, F, something, N).
+
+> f is async: the promise of its call, to where the text takes it, or to who waits for it
+
+`would_go`(Fn, C, N) either:
+
+1. if all of:
+   - [`began_to_throw`](#began_to_throw)(Fn);
+   - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
+   - [`late`](js-walk-throws.rofl.md#late)(C, F);
+   - [`rejects_to`](js-walk-throws.rofl.md#rejects_to)(C, N);
+2. if all of:
+   - [`began_to_throw`](#began_to_throw)(Fn);
+   - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
+   - [`late`](js-walk-throws.rofl.md#late)(C, F);
+   - [`up`](js-types.rofl.md#up)(N, later(C)) in the walk;
+   - unless [`taken_here`](js-walk-throws.rofl.md#taken_here)(C);
 3. if all of:
    - [`began_to_throw`](#began_to_throw)(Fn);
    - F [answers to](js-callgraph.rofl.md#fn_name) Fn;
@@ -76,10 +117,6 @@ Reads:
    - [`lets_out`](js-errors.rofl.md#lets_out)(H);
    - Then is "gets out".
 
-Declared as facts:
-
-- <a id="began_to_throw"></a>`began_to_throw` — no rows: declared so a rule may read it
-
 > WHAT IT IS ANSWERED OVER (bin/rofl/unsaid.rs, `over`): the rows of the code the rules above read
 
 `asked_over` lists:
@@ -91,6 +128,12 @@ Declared as facts:
 | `would_catch` | `error` | "x_try[walk](C, N)" |
 | `would_catch` | `error` | "x_fn[walk](C, N)" |
 | `would_catch` | `error` | "tried[walk](C)" |
+| `would_catch` | `error` | "givers_own[walk](C, F)" |
+| `would_catch` | `error` | "by_hander[walk](X, F, How)" |
+| `would_catch` | `error` | "stopped[walk](C, F, When, T)" |
+| `would_catch` | `error` | "late[walk](C, F)" |
+| `would_catch` | `error` | "rejects_to[walk](C, N)" |
+| `would_catch` | `error` | "taken_here[walk](C)" |
 | `would_catch` | `error` | "rejects[walk](A, F)" |
 | `would_catch` | `error` | "lands_at[walk](A, N)" |
 | `would_catch` | `error` | "jobs[walk](T, wait(A))" |

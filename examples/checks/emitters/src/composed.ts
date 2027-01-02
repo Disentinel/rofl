@@ -98,3 +98,37 @@ export function runsNext_none() {
 export function tellsFound_none() {
   jobs.tell_handed();
 }
+
+// An arrow that gets ready and then gives back what its function was handed is that function, by each caller its own.
+let turn = '';
+const hold = <T>(f: () => T) => f();
+
+function inTurn<T>(name: string, task: () => T): T {
+  return hold(() => {
+    if (!name) {
+      turn = String(Object.keys(turn));
+    }
+    turn = name.trim();
+    return task();
+  });
+}
+
+export function turnAsks_net() {
+  return inTurn('a', () => fetch('http://turn'));
+}
+
+export function turnSays_stdout() {
+  return inTurn('b', () => { writeSync(1, 't'); });
+}
+
+export async function turnFails_none() {
+  await inTurn('c', async () => { throw new Error('mine'); });
+}
+
+export async function turnFine_none() {
+  try {
+    return await inTurn('d', async () => 1);
+  } catch (e) {
+    return e;
+  }
+}
