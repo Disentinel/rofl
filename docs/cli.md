@@ -1669,8 +1669,9 @@ that stands for a thing while it is fetched is used as the thing), `state_set_ba
 `pushed_after_end`, `one_turn_forgets`, `begun_again`, `kept_callback`, `told_too_soon`. A second asker: `timer_laid_twice` (the first timer is never
 cleared), `disk_work_twice`, `two_processes_make`, `closed_twice`, `filled_by_helper`, `setting_shared`, `disk_change_unwaited`. An older answer over a
 newer one: `read_as_own`, `request_laid_over`, `answer_to_old_ask`, `joined_other_ask`, `list_laid_over`, `word_of_older_ask`. The head of the file
-says each in a line, examples/checks/concurrency/src/shapes.js has each beside its mend. Few rows are usual: 10 over the 6352 files of vscode's src/vs. No row is
-not a promise that there is no race: a shape outside the list is not looked for.
+says each in a line, examples/checks/concurrency/src/shapes.js has each beside its mend. Few rows are usual: 10 over the 6352 files of vscode's src/vs. **No row
+says nothing**: of 80 real races of packages no rule was read from, all race answers together name 3 and `turn_race` none (2027-01-02). Of the
+52 places they named there 17 were right, 23 can happen and spoil nothing, 12 cannot happen: read each before you mend it.
 
 **Code that never runs**: `rofl ask 'dead_site[code](C)' @js code.rofl`, every call in an arm no run enters or after a step that
 always leaves; `guarded[code](C)` one that may not run when its function runs, and neither of the two one that runs each
