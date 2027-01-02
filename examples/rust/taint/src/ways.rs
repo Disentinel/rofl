@@ -88,3 +88,28 @@ pub fn clean_built_beside() {
     println!("{}", base.join(env::var("NAME").unwrap()).display());
     let _ = fs::read(base.join("fixed"));
 }
+
+struct Desk {
+    slip: String,
+    label: String,
+}
+
+struct Tray {
+    note: String,
+    label: String,
+}
+
+// a field is filled from another field, and only what the first one held goes on
+pub fn tainted_field_of_a_field() {
+    let d = Desk { slip: env::var("NAME").unwrap(), label: "desk".to_string() };
+    let t = Tray { note: d.slip, label: d.label };
+    println!("{}", t.label);
+    let _ = Cmd::new(t.note).output();
+}
+
+pub fn clean_label_of_a_field() {
+    let d = Desk { slip: env::var("NAME").unwrap(), label: "desk".to_string() };
+    let t = Tray { note: d.slip, label: d.label };
+    println!("{}", t.note);
+    let _ = fs::read(t.label);
+}

@@ -6392,4 +6392,6 @@ work_state(w_a_served_world_rises_for_a_while_in_a_long_run_of_edits, open).
 work_spawned(w_a_served_world_rises_for_a_while_in_a_long_run_of_edits, f_a_served_world_grew_by_its_edits).
 work(w_rust_one_place_carries_every_source,
   "FOLLOWING A VALUE FROM ITS SOURCES IS FORWARDED SOURCE BY SOURCE THROUGH ONE HUB (2027-01-02). std/taint.rofl, `rs_carries(Y, src(S), D)` by `rs_onward(X, Y, D)`: over the whole engine with its tests one place holds 57 sources and goes on to 804 places, 7 100 000 facts of it in all; over chrono and the small examples nothing is seen of it, and the number of the lint (7 by 70) is of those. Nothing is read in vain, so it is no fault of the join: the answer itself is a product. Next: keep what one hub reaches once and each source at the hub, and join the two only at a sink that is asked about.").
-work_state(w_rust_one_place_carries_every_source, open).
+work_state(w_rust_one_place_carries_every_source, done).
+work_closed_by(w_rust_one_place_carries_every_source, "domains/cs/software/code/rust/std/taint.rofl").
+work_closed_by(w_rust_one_place_carries_every_source, "examples/rust/taint/src/ways.rs").

@@ -79,6 +79,8 @@ fn main() {
         "tainted_half" => ways::tainted_half(),
         "clean_error_text" => ways::clean_error_text(),
         "clean_built_beside" => ways::clean_built_beside(),
+        "tainted_field_of_a_field" => ways::tainted_field_of_a_field(),
+        "clean_label_of_a_field" => ways::clean_label_of_a_field(),
         other => panic!("no case {other}"),
     }
 }
