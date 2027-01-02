@@ -311,14 +311,31 @@ may[walk](M, E)      :- may[walk](G, E), enters[walk](C, G), does_it[walk](C, M)
 may[walk](M, E)      :- may[walk](G, E), does_too[walk](_, M, G).
 on_local[walk](X, O) :- callee[walk](X, N), mem[walk](N, Y, _), local_new[walk](Y, O).
 local_new[walk](Y, O) :- mem[walk](_, Y, _), takes[walk](Y, O), new[walk](O, _), does_it[walk](O, F), is_fn[walk](F).
+-- `yargs().command('run', h).parse()`: an object a call makes anew, and each call on it that gives back `this`
+on_local[walk](X, O) :- of_made[walk](R, O), mem[walk](N, R, _), callee[walk](X, N).
+of_made[walk](O, O)  :- made_call[walk](O).
+of_made[walk](Y, O)  :- of_made[walk](X, O), takes[walk](Y, X), mem[walk](_, Y, _).
+of_made[walk](X, O)  :- of_made[walk](R, O), mem[walk](N, R, _), callee[walk](X, N), runs[walk](X, M), self_given[walk](M, _).
+-- (or hands it on to a helper that gives back the one it was made for: `this.#middleware = new Middleware(this)`)
+of_made[walk](X, O)  :- of_made[walk](R, O), mem[walk](N, R, _), callee[walk](X, N), runs[walk](X, M), gives_maker[walk](M).
+gives_maker[walk](M) :- x_ret[walk](M, Y), runs[walk](Y, H), x_ret[walk](H, Z), own_mem[walk](A, Z, K), made_for[walk](A, K, CD), of_class[walk](CD, M).
+made_for[walk](A, K, CD) :- kept[walk](A, K, V), is_param[walk](V, M, I), ctor[walk](A, M), new[walk](E, A), arg[walk](E, I, T), in_class[walk](T, CD).
+made_call[walk](O)   :- runs[walk](O, M), gives_new[walk](M), does_it[walk](O, F), is_fn[walk](F).
+gives_new[walk](M)   :- x_ret[walk](M, Y), new[walk](Y, _).
+gives_new[walk](M)   :- x_ret[walk](M, Y), takes[walk](Y, O), new[walk](O, _), x_fn[walk](O, M).
 might[walk](Y, O, E) :- on_local[walk](Y, O), enters[walk](Y, M), may[walk](M, E).
 might_at[walk](O)    :- might[walk](_, O, _).
 -- the maker who hands it to a helper: `head(app, '/stream')`
 might[walk](X, O, E) :- arg[walk](X, _, Y), local_lent[walk](Y, O), enters[walk](X, M), may[walk](M, E).
 local_lent[walk](Y, O) :- arg[walk](_, _, Y), takes[walk](Y, O), new[walk](O, _), does_it[walk](O, F), is_fn[walk](F).
 put_into[walk](O, G) :- might_at[walk](O), on_local[walk](X, O), hands_in[walk](X, G), not hands_run[walk](X, G).
+-- (and what that one puts into it in turn: `app.command('run', (a) => a.coerce('x', g))`)
+put_into[walk](O, G) :- put_into[walk](O, H), is_param[walk](Y, H, _), mem[walk](N, Y, _), callee[walk](X, N), hands_in[walk](X, G).
 hands_in[walk](X, G)   :- handed_fn[walk](X, _, G).
 hands_in[walk](X, G)   :- arg[walk](X, _, A), runs[walk](A, H), x_ret[walk](H, G), is_fn[walk](G).
+-- (or a list of such: `app.command('run', h, [check, log('a')])`)
+hands_in[walk](X, G)   :- arg[walk](X, _, A), elem[walk](A, G), is_fn[walk](G).
+hands_in[walk](X, G)   :- arg[walk](X, _, A), elem[walk](A, V), runs[walk](V, H), x_ret[walk](H, G), is_fn[walk](G).
 -- and with it what that one was made with: `app.use(csrf({ origin: check }))`
 hands_in[walk](X, G)   :- arg[walk](X, _, A), runs[walk](A, H), x_ret[walk](H, R), is_fn[walk](R), made_of[walk](A, G).
 made_of[walk](A, G)    :- arg[walk](_, _, A), handed_fn[walk](A, _, G).
