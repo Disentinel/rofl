@@ -15,6 +15,7 @@
 | [js-controlflow](js-controlflow.rofl.md) | 277 | 104 | 69 | 23 | 11 | 336 | 31 | 5 | 30 | 0 |
 | [js-dataflow](js-dataflow.rofl.md) | 1836 | 720 | 154 | 534 | 52 | 3391 | 327 | 19 | 75 | 0 |
 | [js-declared-host](js-declared-host.rofl.md) | 8 | 6 | 1 | 5 | 0 | 19 | 2 | 0 | 1 | 0 |
+| [js-effect-under](js-effect-under.rofl.md) | 75 | 28 | 0 | 25 | 0 | 134 | 18 | 3 | 4 | 0 |
 | [js-effects](js-effects.rofl.md) | 256 | 146 | 112 | 29 | 6 | 371 | 26 | 4 | 31 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
@@ -68,7 +69,7 @@
 | [js-walk](js-walk.rofl.md) | 271 | 103 | 15 | 84 | 0 | 508 | 53 | 4 | 19 | 0 |
 | [js-would-catch](js-would-catch.rofl.md) | 36 | 5 | 0 | 3 | 0 | 50 | 4 | 2 | 0 | 0 |
 
-3703 heads without a phrase across these files.
+3726 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -2144,6 +2145,11 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `field_at` in the task and in the flow
 - `new_of` in the code and in the flow
 - `walked` in the code and in the flow
+- `eff_rank` in the main and in the effect
+- `eff_way` in the main and in the effect
+- `eff_least` in the main and in the effect
+- `eff_least_on` in the main and in the effect
+- `eff_said` in the main and in the effect
 - `eff_above` in the main and in the code
 - `eff_below` in the main and in the code
 - `eff_rest_above` in the main and in the code
@@ -2178,6 +2184,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `own_call` in the walk and in the taint
 - `given_out` in the code and in the taint
 - `written` in the gate and in the walk
+- `each_of` in the effect and in the walk
 - `elem_at` in the flow and in the walk
 - `site` in the code and in the walk
 - `field_site` in the field and in the walk
@@ -2233,6 +2240,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `own_key` in the flow and in the walk
 - `open_key` in the flow and in the walk
 - `comes_to` in the gate and in the walk
+- `has_default` in the effect and in the walk
 - `plain` in the gate and in the walk
 - `own_param` in the typed and in the walk
 - `own_run` in the task and in the walk

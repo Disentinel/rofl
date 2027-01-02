@@ -80,6 +80,7 @@ console.log(`  besides, calls whose function only the tests brought, or a packag
 row('a function handed to the engine\'s own code', 'handed'); row('a getter or a setter', 'getter');
 row('a throw and the try that took it', 'throw'); row('a call of the host and its effect', 'host'); row('a function and what it does outside', 'effect');
 console.log(`  besides, effects the model says of the one who handed over the function that does them, and not of who ran it: ${c('effect_elsewhere')}`);
+console.log('effects the model names of a function that ran, by what each hangs on, and how many of them the run saw: ' + ['always', 'under_a_test', 'only_if', 'in_a_catch'].map((k) => `${k.replaceAll('_', ' ')} ${c('seen_' + k)} of ${c('seen_' + k) + c('unseen_' + k)}`).join(', '));
 console.log(`effects missed though the model names every call on the way (it says there: one of several): ${c('effect_unsure')} of ${c('effect_missed')}`);
 console.log(`effects missed only because a call on the way to them was: ${c('effect_by_a_call')} of ${c('effect_missed')}`);
 console.log(`effects missed, and said at a call of the function as another's (a listener, one of several it was handed): ${c('effect_by_other')}; an unknown call at it or below is named: ${c('effect_open')}`);

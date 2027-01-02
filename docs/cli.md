@@ -1488,6 +1488,14 @@ called on holds a listener that has What), `"nothing outside"` (What the API or 
 has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
 `"unknown through"` (no effect found in the function it runs, but a call below it is unknown: What is that call); an
 empty `effect_of` is read so without reading the code.
+What an effect hangs on is `effect_under[effect](F, E, When)` (domains/cs/software/code/js/rules/js-effect-under.rofl), every row of `effect_of`
+once: `"always"` (a way to E with no test on it), `"under a test"` (each way goes through a test of something the function keeps or finds out: a field, a loop,
+an early `return`, which class of object it is), `"only if"` (through a test of something a function on the way was handed: `if (opts.watch)`,
+`if (!isRaw(value)) return`, a list handed in, a default nobody replaced), `"in a catch"` (each way goes through a `catch` or a `.catch(h)`). A way is as unsure as
+its least sure step, a function as sure as its surest way. `effect_under_at[effect]("f", Site, When, E)` says it of each call written in f: the
+call it hangs on, and there the next function to ask of. Over the recorded tests of 28 projects a run saw
+79 % of the effects told `"always"`, and a third of the others. Which value of which argument is
+asked for is `effect_when[gate]` (*Guards*, below).
 An effect is said of the one who asks for it. `retry(save)` does what `save` does, and `retry` and its other callers do
 not; a listener put into one emitter, or an option one object was made with, is done by who fires that object and by no
 other user of the class. `effect_of` holds only what the function's own code does and runs: what a listener does, or one of

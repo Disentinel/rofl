@@ -17,7 +17,7 @@ output file filled in; paste them there.
     - if f began to throw, who would catch it, call by call: rofl ask 'would_catch[error]("f", Call, Catch, Then)'
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
     - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
-    - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'
+    - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'; always, only under a condition, or only in a `catch`: 'effect_under_at[effect]("f", Site, When, E)'
     - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`;
       `callers_unsure` the calls no object came to, by the type alone
     - everybody above f, all the way up, one question and not a level at a time: rofl ask 'callers_all[code]("f", Fn, How, Site, Caller)',
