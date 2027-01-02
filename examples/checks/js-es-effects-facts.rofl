@@ -10,6 +10,7 @@ node[ast_oxc](n33bcb1a4d3f22083_aa4dm6fe0u1ae, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_aa4dm6fe0u1ae, 2).
 node[ast_oxc](n33bcb1a4d3f22083_a86v0abr48vb5, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_a86v0abr48vb5, 2).
+end[ast_oxc](n33bcb1a4d3f22083_a86v0abr48vb5, 2).
 node[ast_oxc](n33bcb1a4d3f22083_2pu4moiibmg1e, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_2pu4moiibmg1e, 2).
 attr[ast_oxc](n33bcb1a4d3f22083_2pu4moiibmg1e, name, "mathPure").
@@ -114,6 +115,7 @@ node[ast_oxc](n33bcb1a4d3f22083_0pj23vedr1ivd, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_0pj23vedr1ivd, 3).
 node[ast_oxc](n33bcb1a4d3f22083_qhbjs15p344ae, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_qhbjs15p344ae, 3).
+end[ast_oxc](n33bcb1a4d3f22083_qhbjs15p344ae, 3).
 node[ast_oxc](n33bcb1a4d3f22083_1vrkjc46qqbce, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_1vrkjc46qqbce, 3).
 attr[ast_oxc](n33bcb1a4d3f22083_1vrkjc46qqbce, name, "mathRandom").
@@ -154,6 +156,7 @@ node[ast_oxc](n33bcb1a4d3f22083_2hkvrvif2dc64, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_2hkvrvif2dc64, 4).
 node[ast_oxc](n33bcb1a4d3f22083_vm7ejfpdktsn9, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_vm7ejfpdktsn9, 4).
+end[ast_oxc](n33bcb1a4d3f22083_vm7ejfpdktsn9, 4).
 node[ast_oxc](n33bcb1a4d3f22083_2d05e9j24mqad, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_2d05e9j24mqad, 4).
 attr[ast_oxc](n33bcb1a4d3f22083_2d05e9j24mqad, name, "json").
@@ -223,6 +226,7 @@ node[ast_oxc](n33bcb1a4d3f22083_h0uqacmukv7e6, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_h0uqacmukv7e6, 5).
 node[ast_oxc](n33bcb1a4d3f22083_vlpqghhn3t9rd, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_vlpqghhn3t9rd, 5).
+end[ast_oxc](n33bcb1a4d3f22083_vlpqghhn3t9rd, 5).
 node[ast_oxc](n33bcb1a4d3f22083_77inm04c9bo71, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_77inm04c9bo71, 5).
 attr[ast_oxc](n33bcb1a4d3f22083_77inm04c9bo71, name, "objectKeys").
@@ -304,6 +308,7 @@ node[ast_oxc](n33bcb1a4d3f22083_al73bf8etj3u8, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_al73bf8etj3u8, 6).
 node[ast_oxc](n33bcb1a4d3f22083_82dg6pi5ceu16, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_82dg6pi5ceu16, 6).
+end[ast_oxc](n33bcb1a4d3f22083_82dg6pi5ceu16, 6).
 node[ast_oxc](n33bcb1a4d3f22083_ji1jbu55c5ivb, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_ji1jbu55c5ivb, 6).
 attr[ast_oxc](n33bcb1a4d3f22083_ji1jbu55c5ivb, name, "promises").
@@ -358,6 +363,7 @@ child[ast_oxc](n33bcb1a4d3f22083_am9l69kc5n5h6, property, 0, n33bcb1a4d3f22083_i
 child[ast_oxc](n33bcb1a4d3f22083_ufvgqd5kgacje, callee, 0, n33bcb1a4d3f22083_am9l69kc5n5h6).
 node[ast_oxc](n33bcb1a4d3f22083_ee9v4g789fnd4, arrow_function_expression, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_ee9v4g789fnd4, 6).
+end[ast_oxc](n33bcb1a4d3f22083_ee9v4g789fnd4, 6).
 node[ast_oxc](n33bcb1a4d3f22083_vmhtg24t1un0d, formal_parameters, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_vmhtg24t1un0d, 6).
 attr[ast_oxc](n33bcb1a4d3f22083_vmhtg24t1un0d, kind, "ArrowFormalParameters").
@@ -398,6 +404,7 @@ node[ast_oxc](n33bcb1a4d3f22083_frgek6javtaqd, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_frgek6javtaqd, 7).
 node[ast_oxc](n33bcb1a4d3f22083_7e951j71e1sr1, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_7e951j71e1sr1, 7).
+end[ast_oxc](n33bcb1a4d3f22083_7e951j71e1sr1, 7).
 node[ast_oxc](n33bcb1a4d3f22083_g7dps1pqbabp6, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_g7dps1pqbabp6, 7).
 attr[ast_oxc](n33bcb1a4d3f22083_g7dps1pqbabp6, name, "reflect").
@@ -503,6 +510,7 @@ node[ast_oxc](n33bcb1a4d3f22083_vmudfplu1mat9, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_vmudfplu1mat9, 8).
 node[ast_oxc](n33bcb1a4d3f22083_tmro9ra0mkif1, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_tmro9ra0mkif1, 8).
+end[ast_oxc](n33bcb1a4d3f22083_tmro9ra0mkif1, 8).
 node[ast_oxc](n33bcb1a4d3f22083_qqd8tdatr38s8, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_qqd8tdatr38s8, 8).
 attr[ast_oxc](n33bcb1a4d3f22083_qqd8tdatr38s8, name, "bigint").
@@ -564,6 +572,7 @@ node[ast_oxc](n33bcb1a4d3f22083_9h1vk52mum999, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_9h1vk52mum999, 9).
 node[ast_oxc](n33bcb1a4d3f22083_5s7tpkjg1d7ef, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_5s7tpkjg1d7ef, 9).
+end[ast_oxc](n33bcb1a4d3f22083_5s7tpkjg1d7ef, 9).
 node[ast_oxc](n33bcb1a4d3f22083_mksjj1b3orvlb, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_mksjj1b3orvlb, 9).
 attr[ast_oxc](n33bcb1a4d3f22083_mksjj1b3orvlb, name, "error").
@@ -616,6 +625,7 @@ node[ast_oxc](n33bcb1a4d3f22083_9lkrg4r3up4n6, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_9lkrg4r3up4n6, 10).
 node[ast_oxc](n33bcb1a4d3f22083_vkc5t3l0avop7, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_vkc5t3l0avop7, 10).
+end[ast_oxc](n33bcb1a4d3f22083_vkc5t3l0avop7, 10).
 node[ast_oxc](n33bcb1a4d3f22083_1g5m0hqa0c2ta, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_1g5m0hqa0c2ta, 10).
 attr[ast_oxc](n33bcb1a4d3f22083_1g5m0hqa0c2ta, name, "mapSet").
@@ -715,6 +725,7 @@ node[ast_oxc](n33bcb1a4d3f22083_2lp75aitshq7d, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_2lp75aitshq7d, 11).
 node[ast_oxc](n33bcb1a4d3f22083_2un9ash14p9m, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_2un9ash14p9m, 11).
+end[ast_oxc](n33bcb1a4d3f22083_2un9ash14p9m, 11).
 node[ast_oxc](n33bcb1a4d3f22083_7lenpti0lu0d5, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_7lenpti0lu0d5, 11).
 attr[ast_oxc](n33bcb1a4d3f22083_7lenpti0lu0d5, name, "arrayMutate").
@@ -821,6 +832,7 @@ node[ast_oxc](n33bcb1a4d3f22083_1pbnmnd1kiub9, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_1pbnmnd1kiub9, 12).
 node[ast_oxc](n33bcb1a4d3f22083_cb0qmg41t7546, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_cb0qmg41t7546, 12).
+end[ast_oxc](n33bcb1a4d3f22083_cb0qmg41t7546, 12).
 node[ast_oxc](n33bcb1a4d3f22083_23gk67rvlm045, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_23gk67rvlm045, 12).
 attr[ast_oxc](n33bcb1a4d3f22083_23gk67rvlm045, name, "typed").
@@ -889,6 +901,7 @@ node[ast_oxc](n33bcb1a4d3f22083_hueufl0d3c63b, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_hueufl0d3c63b, 13).
 node[ast_oxc](n33bcb1a4d3f22083_b7bv77jq1sn34, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_b7bv77jq1sn34, 13).
+end[ast_oxc](n33bcb1a4d3f22083_b7bv77jq1sn34, 13).
 node[ast_oxc](n33bcb1a4d3f22083_1j162ttsvkjee, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_1j162ttsvkjee, 13).
 attr[ast_oxc](n33bcb1a4d3f22083_1j162ttsvkjee, name, "globalFns").
@@ -962,6 +975,7 @@ node[ast_oxc](n33bcb1a4d3f22083_qbb3m0b9h08bf, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_qbb3m0b9h08bf, 14).
 node[ast_oxc](n33bcb1a4d3f22083_t7fanq3j1o9ua, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_t7fanq3j1o9ua, 14).
+end[ast_oxc](n33bcb1a4d3f22083_t7fanq3j1o9ua, 14).
 node[ast_oxc](n33bcb1a4d3f22083_pa4d95a2pbh02, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_pa4d95a2pbh02, 14).
 attr[ast_oxc](n33bcb1a4d3f22083_pa4d95a2pbh02, name, "dateNow").
@@ -1005,6 +1019,7 @@ node[ast_oxc](n33bcb1a4d3f22083_v6sg6mku4tc04, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_v6sg6mku4tc04, 15).
 node[ast_oxc](n33bcb1a4d3f22083_h347g5r6e9cs7, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_h347g5r6e9cs7, 15).
+end[ast_oxc](n33bcb1a4d3f22083_h347g5r6e9cs7, 15).
 node[ast_oxc](n33bcb1a4d3f22083_927d3ol97ebb3, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_927d3ol97ebb3, 15).
 attr[ast_oxc](n33bcb1a4d3f22083_927d3ol97ebb3, name, "dateOf").
@@ -1061,6 +1076,7 @@ node[ast_oxc](n33bcb1a4d3f22083_sivf3oeflvthe, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_sivf3oeflvthe, 16).
 node[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, 16).
+end[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, 16).
 node[ast_oxc](n33bcb1a4d3f22083_095veg8bnssm9, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_095veg8bnssm9, 16).
 attr[ast_oxc](n33bcb1a4d3f22083_095veg8bnssm9, name, "dateZone").
@@ -1144,6 +1160,7 @@ node[ast_oxc](n33bcb1a4d3f22083_rso2ajrrihd3b, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_rso2ajrrihd3b, 17).
 node[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, 17).
+end[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, 17).
 node[ast_oxc](n33bcb1a4d3f22083_9v908r9jgkch2, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_9v908r9jgkch2, 17).
 attr[ast_oxc](n33bcb1a4d3f22083_9v908r9jgkch2, name, "dateParse").
@@ -1197,6 +1214,7 @@ node[ast_oxc](n33bcb1a4d3f22083_f3b1umqru2fu9, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_f3b1umqru2fu9, 18).
 node[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, 18).
+end[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, 18).
 node[ast_oxc](n33bcb1a4d3f22083_ldu64gf953bl5, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_ldu64gf953bl5, 18).
 attr[ast_oxc](n33bcb1a4d3f22083_ldu64gf953bl5, name, "dateFields").
@@ -1270,6 +1288,7 @@ node[ast_oxc](n33bcb1a4d3f22083_is8vfrc60jm9c, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_is8vfrc60jm9c, 19).
 node[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, 19).
+end[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, 19).
 node[ast_oxc](n33bcb1a4d3f22083_bss55lgta3u09, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_bss55lgta3u09, 19).
 attr[ast_oxc](n33bcb1a4d3f22083_bss55lgta3u09, name, "locale").
@@ -1381,6 +1400,7 @@ node[ast_oxc](n33bcb1a4d3f22083_ll1jgib3vjma1, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_ll1jgib3vjma1, 20).
 node[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, 20).
+end[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, 20).
 node[ast_oxc](n33bcb1a4d3f22083_7c6md681ogg3d, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_7c6md681ogg3d, 20).
 attr[ast_oxc](n33bcb1a4d3f22083_7c6md681ogg3d, name, "evaluated").
@@ -1426,6 +1446,7 @@ node[ast_oxc](n33bcb1a4d3f22083_4ri43764ok337, export_declaration, "src/builtins
 line[ast_oxc](n33bcb1a4d3f22083_4ri43764ok337, 21).
 node[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, function, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, 21).
+end[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, 21).
 node[ast_oxc](n33bcb1a4d3f22083_gdkafi64f8t43, binding_identifier, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_gdkafi64f8t43, 21).
 attr[ast_oxc](n33bcb1a4d3f22083_gdkafi64f8t43, name, "logs").
@@ -1495,5 +1516,1346 @@ attr[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, declare, false).
 child[ast_oxc](n33bcb1a4d3f22083_4ri43764ok337, declaration, 0, n33bcb1a4d3f22083_gh2svfs931g).
 child[ast_oxc](n33bcb1a4d3f22083_root, body, 19, n33bcb1a4d3f22083_4ri43764ok337).
 file[ast_oxc](n33bcb1a4d3f22083_root, "src/builtins.js").
+node[ast_oxc](nb772e38c3852a1c8_root, program, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_root, 1).
+node[ast_oxc](nb772e38c3852a1c8_no25krd9lsnb6, comment, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_no25krd9lsnb6, 1).
+attr[ast_oxc](nb772e38c3852a1c8_no25krd9lsnb6, kind, "Line").
+child[ast_oxc](nb772e38c3852a1c8_root, comments, 0, nb772e38c3852a1c8_no25krd9lsnb6).
+node[ast_oxc](nb772e38c3852a1c8_64p6llru6pts7, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_64p6llru6pts7, 2).
+attr[ast_oxc](nb772e38c3852a1c8_64p6llru6pts7, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_64p6llru6pts7, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_7bi3la6uamie1, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_7bi3la6uamie1, 2).
+node[ast_oxc](nb772e38c3852a1c8_sh3mden6po6r8, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_sh3mden6po6r8, 2).
+attr[ast_oxc](nb772e38c3852a1c8_sh3mden6po6r8, name, "http").
+child[ast_oxc](nb772e38c3852a1c8_7bi3la6uamie1, id, 0, nb772e38c3852a1c8_sh3mden6po6r8).
+node[ast_oxc](nb772e38c3852a1c8_loe6jttmnke28, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_loe6jttmnke28, 2).
+attr[ast_oxc](nb772e38c3852a1c8_loe6jttmnke28, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_kt07qh8rgop98, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_kt07qh8rgop98, 2).
+attr[ast_oxc](nb772e38c3852a1c8_kt07qh8rgop98, name, "require").
+child[ast_oxc](nb772e38c3852a1c8_loe6jttmnke28, callee, 0, nb772e38c3852a1c8_kt07qh8rgop98).
+node[ast_oxc](nb772e38c3852a1c8_20rd2g015t5d3, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_20rd2g015t5d3, 2).
+attr[ast_oxc](nb772e38c3852a1c8_20rd2g015t5d3, value, "http").
+child[ast_oxc](nb772e38c3852a1c8_loe6jttmnke28, arguments, 0, nb772e38c3852a1c8_20rd2g015t5d3).
+child[ast_oxc](nb772e38c3852a1c8_7bi3la6uamie1, init, 0, nb772e38c3852a1c8_loe6jttmnke28).
+child[ast_oxc](nb772e38c3852a1c8_64p6llru6pts7, declarations, 0, nb772e38c3852a1c8_7bi3la6uamie1).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 0, nb772e38c3852a1c8_64p6llru6pts7).
+node[ast_oxc](nb772e38c3852a1c8_oegv4kq3vu7oe, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_oegv4kq3vu7oe, 3).
+attr[ast_oxc](nb772e38c3852a1c8_oegv4kq3vu7oe, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_oegv4kq3vu7oe, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_fpusv3i7oer2, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_fpusv3i7oer2, 3).
+node[ast_oxc](nb772e38c3852a1c8_0segfjolnesra, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0segfjolnesra, 3).
+attr[ast_oxc](nb772e38c3852a1c8_0segfjolnesra, name, "net").
+child[ast_oxc](nb772e38c3852a1c8_fpusv3i7oer2, id, 0, nb772e38c3852a1c8_0segfjolnesra).
+node[ast_oxc](nb772e38c3852a1c8_6impk1d7njq9e, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6impk1d7njq9e, 3).
+attr[ast_oxc](nb772e38c3852a1c8_6impk1d7njq9e, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_83bllgeu1mb86, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_83bllgeu1mb86, 3).
+attr[ast_oxc](nb772e38c3852a1c8_83bllgeu1mb86, name, "require").
+child[ast_oxc](nb772e38c3852a1c8_6impk1d7njq9e, callee, 0, nb772e38c3852a1c8_83bllgeu1mb86).
+node[ast_oxc](nb772e38c3852a1c8_qtkmj2g1v6bm5, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qtkmj2g1v6bm5, 3).
+attr[ast_oxc](nb772e38c3852a1c8_qtkmj2g1v6bm5, value, "net").
+child[ast_oxc](nb772e38c3852a1c8_6impk1d7njq9e, arguments, 0, nb772e38c3852a1c8_qtkmj2g1v6bm5).
+child[ast_oxc](nb772e38c3852a1c8_fpusv3i7oer2, init, 0, nb772e38c3852a1c8_6impk1d7njq9e).
+child[ast_oxc](nb772e38c3852a1c8_oegv4kq3vu7oe, declarations, 0, nb772e38c3852a1c8_fpusv3i7oer2).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 1, nb772e38c3852a1c8_oegv4kq3vu7oe).
+node[ast_oxc](nb772e38c3852a1c8_qkiavq18kfef8, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qkiavq18kfef8, 4).
+attr[ast_oxc](nb772e38c3852a1c8_qkiavq18kfef8, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_qkiavq18kfef8, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_vaa16v65bcjfd, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vaa16v65bcjfd, 4).
+node[ast_oxc](nb772e38c3852a1c8_gknjlesk6taa3, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_gknjlesk6taa3, 4).
+attr[ast_oxc](nb772e38c3852a1c8_gknjlesk6taa3, name, "util").
+child[ast_oxc](nb772e38c3852a1c8_vaa16v65bcjfd, id, 0, nb772e38c3852a1c8_gknjlesk6taa3).
+node[ast_oxc](nb772e38c3852a1c8_esn298ll6544c, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_esn298ll6544c, 4).
+attr[ast_oxc](nb772e38c3852a1c8_esn298ll6544c, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_grtdot0hn6ro5, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_grtdot0hn6ro5, 4).
+attr[ast_oxc](nb772e38c3852a1c8_grtdot0hn6ro5, name, "require").
+child[ast_oxc](nb772e38c3852a1c8_esn298ll6544c, callee, 0, nb772e38c3852a1c8_grtdot0hn6ro5).
+node[ast_oxc](nb772e38c3852a1c8_h4hrdauk139sd, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_h4hrdauk139sd, 4).
+attr[ast_oxc](nb772e38c3852a1c8_h4hrdauk139sd, value, "util").
+child[ast_oxc](nb772e38c3852a1c8_esn298ll6544c, arguments, 0, nb772e38c3852a1c8_h4hrdauk139sd).
+child[ast_oxc](nb772e38c3852a1c8_vaa16v65bcjfd, init, 0, nb772e38c3852a1c8_esn298ll6544c).
+child[ast_oxc](nb772e38c3852a1c8_qkiavq18kfef8, declarations, 0, nb772e38c3852a1c8_vaa16v65bcjfd).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 2, nb772e38c3852a1c8_qkiavq18kfef8).
+node[ast_oxc](nb772e38c3852a1c8_0fctubbund8b7, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0fctubbund8b7, 5).
+attr[ast_oxc](nb772e38c3852a1c8_0fctubbund8b7, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_0fctubbund8b7, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_1sb2p1of787fb, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_1sb2p1of787fb, 5).
+node[ast_oxc](nb772e38c3852a1c8_762176pol8g23, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_762176pol8g23, 5).
+attr[ast_oxc](nb772e38c3852a1c8_762176pol8g23, name, "Clock").
+child[ast_oxc](nb772e38c3852a1c8_1sb2p1of787fb, id, 0, nb772e38c3852a1c8_762176pol8g23).
+node[ast_oxc](nb772e38c3852a1c8_h0jne7ep5kca6, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_h0jne7ep5kca6, 5).
+attr[ast_oxc](nb772e38c3852a1c8_h0jne7ep5kca6, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_6nelvi8ml8mb7, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6nelvi8ml8mb7, 5).
+attr[ast_oxc](nb772e38c3852a1c8_6nelvi8ml8mb7, name, "global").
+child[ast_oxc](nb772e38c3852a1c8_h0jne7ep5kca6, object, 0, nb772e38c3852a1c8_6nelvi8ml8mb7).
+node[ast_oxc](nb772e38c3852a1c8_nfjjgh16i3nq7, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_nfjjgh16i3nq7, 5).
+attr[ast_oxc](nb772e38c3852a1c8_nfjjgh16i3nq7, name, "Date").
+child[ast_oxc](nb772e38c3852a1c8_h0jne7ep5kca6, property, 0, nb772e38c3852a1c8_nfjjgh16i3nq7).
+child[ast_oxc](nb772e38c3852a1c8_1sb2p1of787fb, init, 0, nb772e38c3852a1c8_h0jne7ep5kca6).
+child[ast_oxc](nb772e38c3852a1c8_0fctubbund8b7, declarations, 0, nb772e38c3852a1c8_1sb2p1of787fb).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 3, nb772e38c3852a1c8_0fctubbund8b7).
+node[ast_oxc](nb772e38c3852a1c8_n5s6cbkqkp3c2, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_n5s6cbkqkp3c2, 6).
+attr[ast_oxc](nb772e38c3852a1c8_n5s6cbkqkp3c2, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_n5s6cbkqkp3c2, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_sms0qqun2ka9f, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_sms0qqun2ka9f, 6).
+node[ast_oxc](nb772e38c3852a1c8_ukflnf7tcjrpe, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ukflnf7tcjrpe, 6).
+attr[ast_oxc](nb772e38c3852a1c8_ukflnf7tcjrpe, name, "debug").
+child[ast_oxc](nb772e38c3852a1c8_sms0qqun2ka9f, id, 0, nb772e38c3852a1c8_ukflnf7tcjrpe).
+node[ast_oxc](nb772e38c3852a1c8_gc6j8mjslhgvc, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_gc6j8mjslhgvc, 6).
+attr[ast_oxc](nb772e38c3852a1c8_gc6j8mjslhgvc, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_2bcm6striaj6a, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2bcm6striaj6a, 6).
+attr[ast_oxc](nb772e38c3852a1c8_2bcm6striaj6a, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_gmkl5n1ns04sc, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_gmkl5n1ns04sc, 6).
+attr[ast_oxc](nb772e38c3852a1c8_gmkl5n1ns04sc, name, "util").
+child[ast_oxc](nb772e38c3852a1c8_2bcm6striaj6a, object, 0, nb772e38c3852a1c8_gmkl5n1ns04sc).
+node[ast_oxc](nb772e38c3852a1c8_rjcv63iqb6u43, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rjcv63iqb6u43, 6).
+attr[ast_oxc](nb772e38c3852a1c8_rjcv63iqb6u43, name, "debuglog").
+child[ast_oxc](nb772e38c3852a1c8_2bcm6striaj6a, property, 0, nb772e38c3852a1c8_rjcv63iqb6u43).
+child[ast_oxc](nb772e38c3852a1c8_gc6j8mjslhgvc, callee, 0, nb772e38c3852a1c8_2bcm6striaj6a).
+node[ast_oxc](nb772e38c3852a1c8_7565htlt9rdka, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_7565htlt9rdka, 6).
+attr[ast_oxc](nb772e38c3852a1c8_7565htlt9rdka, value, "probe").
+child[ast_oxc](nb772e38c3852a1c8_gc6j8mjslhgvc, arguments, 0, nb772e38c3852a1c8_7565htlt9rdka).
+child[ast_oxc](nb772e38c3852a1c8_sms0qqun2ka9f, init, 0, nb772e38c3852a1c8_gc6j8mjslhgvc).
+child[ast_oxc](nb772e38c3852a1c8_n5s6cbkqkp3c2, declarations, 0, nb772e38c3852a1c8_sms0qqun2ka9f).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 4, nb772e38c3852a1c8_n5s6cbkqkp3c2).
+node[ast_oxc](nb772e38c3852a1c8_a45o38i0jqme8, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_a45o38i0jqme8, 7).
+attr[ast_oxc](nb772e38c3852a1c8_a45o38i0jqme8, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_a45o38i0jqme8, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_vl17bunub3i73, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vl17bunub3i73, 7).
+node[ast_oxc](nb772e38c3852a1c8_rpmlm60bub415, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rpmlm60bub415, 7).
+attr[ast_oxc](nb772e38c3852a1c8_rpmlm60bub415, name, "res").
+child[ast_oxc](nb772e38c3852a1c8_vl17bunub3i73, id, 0, nb772e38c3852a1c8_rpmlm60bub415).
+node[ast_oxc](nb772e38c3852a1c8_86dgr52e3kcsa, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_86dgr52e3kcsa, 7).
+attr[ast_oxc](nb772e38c3852a1c8_86dgr52e3kcsa, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_kg9uoj6qv8hm7, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_kg9uoj6qv8hm7, 7).
+attr[ast_oxc](nb772e38c3852a1c8_kg9uoj6qv8hm7, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_r4enkg3qftend, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_r4enkg3qftend, 7).
+attr[ast_oxc](nb772e38c3852a1c8_r4enkg3qftend, name, "Object").
+child[ast_oxc](nb772e38c3852a1c8_kg9uoj6qv8hm7, object, 0, nb772e38c3852a1c8_r4enkg3qftend).
+node[ast_oxc](nb772e38c3852a1c8_vr1b2cqom8v7b, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vr1b2cqom8v7b, 7).
+attr[ast_oxc](nb772e38c3852a1c8_vr1b2cqom8v7b, name, "create").
+child[ast_oxc](nb772e38c3852a1c8_kg9uoj6qv8hm7, property, 0, nb772e38c3852a1c8_vr1b2cqom8v7b).
+child[ast_oxc](nb772e38c3852a1c8_86dgr52e3kcsa, callee, 0, nb772e38c3852a1c8_kg9uoj6qv8hm7).
+node[ast_oxc](nb772e38c3852a1c8_gaei11pa9fng6, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_gaei11pa9fng6, 7).
+attr[ast_oxc](nb772e38c3852a1c8_gaei11pa9fng6, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_g1fo6q2q8u9o4, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_g1fo6q2q8u9o4, 7).
+attr[ast_oxc](nb772e38c3852a1c8_g1fo6q2q8u9o4, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_c1bs1jtf94m62, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_c1bs1jtf94m62, 7).
+attr[ast_oxc](nb772e38c3852a1c8_c1bs1jtf94m62, name, "http").
+child[ast_oxc](nb772e38c3852a1c8_g1fo6q2q8u9o4, object, 0, nb772e38c3852a1c8_c1bs1jtf94m62).
+node[ast_oxc](nb772e38c3852a1c8_ci1f518eidua9, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ci1f518eidua9, 7).
+attr[ast_oxc](nb772e38c3852a1c8_ci1f518eidua9, name, "ServerResponse").
+child[ast_oxc](nb772e38c3852a1c8_g1fo6q2q8u9o4, property, 0, nb772e38c3852a1c8_ci1f518eidua9).
+child[ast_oxc](nb772e38c3852a1c8_gaei11pa9fng6, object, 0, nb772e38c3852a1c8_g1fo6q2q8u9o4).
+node[ast_oxc](nb772e38c3852a1c8_e14e14kfdjg7e, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_e14e14kfdjg7e, 7).
+attr[ast_oxc](nb772e38c3852a1c8_e14e14kfdjg7e, name, "prototype").
+child[ast_oxc](nb772e38c3852a1c8_gaei11pa9fng6, property, 0, nb772e38c3852a1c8_e14e14kfdjg7e).
+child[ast_oxc](nb772e38c3852a1c8_86dgr52e3kcsa, arguments, 0, nb772e38c3852a1c8_gaei11pa9fng6).
+child[ast_oxc](nb772e38c3852a1c8_vl17bunub3i73, init, 0, nb772e38c3852a1c8_86dgr52e3kcsa).
+child[ast_oxc](nb772e38c3852a1c8_a45o38i0jqme8, declarations, 0, nb772e38c3852a1c8_vl17bunub3i73).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 5, nb772e38c3852a1c8_a45o38i0jqme8).
+node[ast_oxc](nb772e38c3852a1c8_3aipgjh0rfq5c, class, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_3aipgjh0rfq5c, 9).
+end[ast_oxc](nb772e38c3852a1c8_3aipgjh0rfq5c, 12).
+node[ast_oxc](nb772e38c3852a1c8_45jni00oektbd, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_45jni00oektbd, 9).
+attr[ast_oxc](nb772e38c3852a1c8_45jni00oektbd, name, "Link").
+child[ast_oxc](nb772e38c3852a1c8_3aipgjh0rfq5c, id, 0, nb772e38c3852a1c8_45jni00oektbd).
+node[ast_oxc](nb772e38c3852a1c8_vff7clhv1akue, class_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vff7clhv1akue, 9).
+node[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, method_definition, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, 10).
+end[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, 10).
+attr[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, type, "MethodDefinition").
+attr[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, kind, "Method").
+attr[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, computed, false).
+attr[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, static, false).
+node[ast_oxc](nb772e38c3852a1c8_4ah8i1dipnrc9, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_4ah8i1dipnrc9, 10).
+attr[ast_oxc](nb772e38c3852a1c8_4ah8i1dipnrc9, name, "take").
+child[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, key, 0, nb772e38c3852a1c8_4ah8i1dipnrc9).
+node[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, 10).
+end[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, 10).
+node[ast_oxc](nb772e38c3852a1c8_b5op2srm5ft4c, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_b5op2srm5ft4c, 10).
+attr[ast_oxc](nb772e38c3852a1c8_b5op2srm5ft4c, kind, "UniqueFormalParameters").
+node[ast_oxc](nb772e38c3852a1c8_jgf10mm41kca5, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_jgf10mm41kca5, 10).
+attr[ast_oxc](nb772e38c3852a1c8_jgf10mm41kca5, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_jgf10mm41kca5, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_9lc6th7bc8p4d, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9lc6th7bc8p4d, 10).
+attr[ast_oxc](nb772e38c3852a1c8_9lc6th7bc8p4d, name, "socket").
+child[ast_oxc](nb772e38c3852a1c8_jgf10mm41kca5, pattern, 0, nb772e38c3852a1c8_9lc6th7bc8p4d).
+child[ast_oxc](nb772e38c3852a1c8_b5op2srm5ft4c, items, 0, nb772e38c3852a1c8_jgf10mm41kca5).
+child[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, params, 0, nb772e38c3852a1c8_b5op2srm5ft4c).
+node[ast_oxc](nb772e38c3852a1c8_nkaf3jlvfu2o6, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_nkaf3jlvfu2o6, 10).
+node[ast_oxc](nb772e38c3852a1c8_6b4fl9j94vbo9, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6b4fl9j94vbo9, 10).
+node[ast_oxc](nb772e38c3852a1c8_ksd8fc1avgpl, assignment_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ksd8fc1avgpl, 10).
+attr[ast_oxc](nb772e38c3852a1c8_ksd8fc1avgpl, operator, "Assign").
+node[ast_oxc](nb772e38c3852a1c8_57vc53bvu6og4, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_57vc53bvu6og4, 10).
+attr[ast_oxc](nb772e38c3852a1c8_57vc53bvu6og4, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_ur3ultgg9ter2, this_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ur3ultgg9ter2, 10).
+child[ast_oxc](nb772e38c3852a1c8_57vc53bvu6og4, object, 0, nb772e38c3852a1c8_ur3ultgg9ter2).
+node[ast_oxc](nb772e38c3852a1c8_478i73cdn31lb, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_478i73cdn31lb, 10).
+attr[ast_oxc](nb772e38c3852a1c8_478i73cdn31lb, name, "_socket").
+child[ast_oxc](nb772e38c3852a1c8_57vc53bvu6og4, property, 0, nb772e38c3852a1c8_478i73cdn31lb).
+child[ast_oxc](nb772e38c3852a1c8_ksd8fc1avgpl, left, 0, nb772e38c3852a1c8_57vc53bvu6og4).
+node[ast_oxc](nb772e38c3852a1c8_ii6cjnm3cou39, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ii6cjnm3cou39, 10).
+attr[ast_oxc](nb772e38c3852a1c8_ii6cjnm3cou39, name, "socket").
+child[ast_oxc](nb772e38c3852a1c8_ksd8fc1avgpl, right, 0, nb772e38c3852a1c8_ii6cjnm3cou39).
+child[ast_oxc](nb772e38c3852a1c8_6b4fl9j94vbo9, expression, 0, nb772e38c3852a1c8_ksd8fc1avgpl).
+child[ast_oxc](nb772e38c3852a1c8_nkaf3jlvfu2o6, statements, 0, nb772e38c3852a1c8_6b4fl9j94vbo9).
+child[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, body, 0, nb772e38c3852a1c8_nkaf3jlvfu2o6).
+attr[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, type, "FunctionExpression").
+attr[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_fu15tmu08gcec, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, value, 0, nb772e38c3852a1c8_fu15tmu08gcec).
+attr[ast_oxc](nb772e38c3852a1c8_24t75uroc71ia, optional, false).
+child[ast_oxc](nb772e38c3852a1c8_vff7clhv1akue, body, 0, nb772e38c3852a1c8_24t75uroc71ia).
+node[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, method_definition, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, 11).
+end[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, 11).
+attr[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, type, "MethodDefinition").
+attr[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, kind, "Method").
+attr[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, computed, false).
+attr[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, static, false).
+node[ast_oxc](nb772e38c3852a1c8_rckr661cpunb3, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rckr661cpunb3, 11).
+attr[ast_oxc](nb772e38c3852a1c8_rckr661cpunb3, name, "say").
+child[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, key, 0, nb772e38c3852a1c8_rckr661cpunb3).
+node[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, 11).
+end[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, 11).
+node[ast_oxc](nb772e38c3852a1c8_ugk89jvecrp04, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ugk89jvecrp04, 11).
+attr[ast_oxc](nb772e38c3852a1c8_ugk89jvecrp04, kind, "UniqueFormalParameters").
+node[ast_oxc](nb772e38c3852a1c8_bbt7j7kst0kv6, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_bbt7j7kst0kv6, 11).
+attr[ast_oxc](nb772e38c3852a1c8_bbt7j7kst0kv6, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_bbt7j7kst0kv6, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_ul7r1fo5091rc, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ul7r1fo5091rc, 11).
+attr[ast_oxc](nb772e38c3852a1c8_ul7r1fo5091rc, name, "text").
+child[ast_oxc](nb772e38c3852a1c8_bbt7j7kst0kv6, pattern, 0, nb772e38c3852a1c8_ul7r1fo5091rc).
+child[ast_oxc](nb772e38c3852a1c8_ugk89jvecrp04, items, 0, nb772e38c3852a1c8_bbt7j7kst0kv6).
+child[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, params, 0, nb772e38c3852a1c8_ugk89jvecrp04).
+node[ast_oxc](nb772e38c3852a1c8_pf4jfvgjr3257, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_pf4jfvgjr3257, 11).
+node[ast_oxc](nb772e38c3852a1c8_qodej1psfn466, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qodej1psfn466, 11).
+node[ast_oxc](nb772e38c3852a1c8_qfmpk4li4qj7c, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qfmpk4li4qj7c, 11).
+attr[ast_oxc](nb772e38c3852a1c8_qfmpk4li4qj7c, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_ufajkp4fou7mb, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ufajkp4fou7mb, 11).
+attr[ast_oxc](nb772e38c3852a1c8_ufajkp4fou7mb, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_08fmml66ekssd, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_08fmml66ekssd, 11).
+attr[ast_oxc](nb772e38c3852a1c8_08fmml66ekssd, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_72etaic8vftn1, this_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_72etaic8vftn1, 11).
+child[ast_oxc](nb772e38c3852a1c8_08fmml66ekssd, object, 0, nb772e38c3852a1c8_72etaic8vftn1).
+node[ast_oxc](nb772e38c3852a1c8_6ih7pnbna73gb, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6ih7pnbna73gb, 11).
+attr[ast_oxc](nb772e38c3852a1c8_6ih7pnbna73gb, name, "_socket").
+child[ast_oxc](nb772e38c3852a1c8_08fmml66ekssd, property, 0, nb772e38c3852a1c8_6ih7pnbna73gb).
+child[ast_oxc](nb772e38c3852a1c8_ufajkp4fou7mb, object, 0, nb772e38c3852a1c8_08fmml66ekssd).
+node[ast_oxc](nb772e38c3852a1c8_n1131hrjv6kqe, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_n1131hrjv6kqe, 11).
+attr[ast_oxc](nb772e38c3852a1c8_n1131hrjv6kqe, name, "write").
+child[ast_oxc](nb772e38c3852a1c8_ufajkp4fou7mb, property, 0, nb772e38c3852a1c8_n1131hrjv6kqe).
+child[ast_oxc](nb772e38c3852a1c8_qfmpk4li4qj7c, callee, 0, nb772e38c3852a1c8_ufajkp4fou7mb).
+node[ast_oxc](nb772e38c3852a1c8_d41mpd7qlsh75, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_d41mpd7qlsh75, 11).
+attr[ast_oxc](nb772e38c3852a1c8_d41mpd7qlsh75, name, "text").
+child[ast_oxc](nb772e38c3852a1c8_qfmpk4li4qj7c, arguments, 0, nb772e38c3852a1c8_d41mpd7qlsh75).
+child[ast_oxc](nb772e38c3852a1c8_qodej1psfn466, expression, 0, nb772e38c3852a1c8_qfmpk4li4qj7c).
+child[ast_oxc](nb772e38c3852a1c8_pf4jfvgjr3257, statements, 0, nb772e38c3852a1c8_qodej1psfn466).
+child[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, body, 0, nb772e38c3852a1c8_pf4jfvgjr3257).
+attr[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, type, "FunctionExpression").
+attr[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_u1glhg6im6i32, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, value, 0, nb772e38c3852a1c8_u1glhg6im6i32).
+attr[ast_oxc](nb772e38c3852a1c8_57qpk7aic2ld1, optional, false).
+child[ast_oxc](nb772e38c3852a1c8_vff7clhv1akue, body, 1, nb772e38c3852a1c8_57qpk7aic2ld1).
+child[ast_oxc](nb772e38c3852a1c8_3aipgjh0rfq5c, body, 0, nb772e38c3852a1c8_vff7clhv1akue).
+attr[ast_oxc](nb772e38c3852a1c8_3aipgjh0rfq5c, type, "ClassDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_3aipgjh0rfq5c, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 6, nb772e38c3852a1c8_3aipgjh0rfq5c).
+node[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, 13).
+end[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, 18).
+node[ast_oxc](nb772e38c3852a1c8_hcs7hm16t2au2, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hcs7hm16t2au2, 13).
+attr[ast_oxc](nb772e38c3852a1c8_hcs7hm16t2au2, name, "serve").
+child[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, id, 0, nb772e38c3852a1c8_hcs7hm16t2au2).
+node[ast_oxc](nb772e38c3852a1c8_me3rbur1k51ff, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_me3rbur1k51ff, 13).
+attr[ast_oxc](nb772e38c3852a1c8_me3rbur1k51ff, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_6ft36n6dm3d25, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6ft36n6dm3d25, 13).
+attr[ast_oxc](nb772e38c3852a1c8_6ft36n6dm3d25, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_6ft36n6dm3d25, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_5sohq38ocnidb, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_5sohq38ocnidb, 13).
+attr[ast_oxc](nb772e38c3852a1c8_5sohq38ocnidb, name, "link").
+child[ast_oxc](nb772e38c3852a1c8_6ft36n6dm3d25, pattern, 0, nb772e38c3852a1c8_5sohq38ocnidb).
+child[ast_oxc](nb772e38c3852a1c8_me3rbur1k51ff, items, 0, nb772e38c3852a1c8_6ft36n6dm3d25).
+child[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, params, 0, nb772e38c3852a1c8_me3rbur1k51ff).
+node[ast_oxc](nb772e38c3852a1c8_5kks6469bm38e, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_5kks6469bm38e, 13).
+node[ast_oxc](nb772e38c3852a1c8_ir7mrvcps7pa7, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ir7mrvcps7pa7, 14).
+attr[ast_oxc](nb772e38c3852a1c8_ir7mrvcps7pa7, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_ir7mrvcps7pa7, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_v0kk2t7ohgrp8, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_v0kk2t7ohgrp8, 14).
+node[ast_oxc](nb772e38c3852a1c8_lhc1lc3o24l0f, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_lhc1lc3o24l0f, 14).
+attr[ast_oxc](nb772e38c3852a1c8_lhc1lc3o24l0f, name, "server").
+child[ast_oxc](nb772e38c3852a1c8_v0kk2t7ohgrp8, id, 0, nb772e38c3852a1c8_lhc1lc3o24l0f).
+node[ast_oxc](nb772e38c3852a1c8_8d9qjrf034ca3, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_8d9qjrf034ca3, 14).
+attr[ast_oxc](nb772e38c3852a1c8_8d9qjrf034ca3, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_ioloapjubdmf1, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ioloapjubdmf1, 14).
+attr[ast_oxc](nb772e38c3852a1c8_ioloapjubdmf1, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_824g0rc8ccdv6, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_824g0rc8ccdv6, 14).
+attr[ast_oxc](nb772e38c3852a1c8_824g0rc8ccdv6, name, "http").
+child[ast_oxc](nb772e38c3852a1c8_ioloapjubdmf1, object, 0, nb772e38c3852a1c8_824g0rc8ccdv6).
+node[ast_oxc](nb772e38c3852a1c8_rup8i9v98m6ca, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rup8i9v98m6ca, 14).
+attr[ast_oxc](nb772e38c3852a1c8_rup8i9v98m6ca, name, "createServer").
+child[ast_oxc](nb772e38c3852a1c8_ioloapjubdmf1, property, 0, nb772e38c3852a1c8_rup8i9v98m6ca).
+child[ast_oxc](nb772e38c3852a1c8_8d9qjrf034ca3, callee, 0, nb772e38c3852a1c8_ioloapjubdmf1).
+child[ast_oxc](nb772e38c3852a1c8_v0kk2t7ohgrp8, init, 0, nb772e38c3852a1c8_8d9qjrf034ca3).
+child[ast_oxc](nb772e38c3852a1c8_ir7mrvcps7pa7, declarations, 0, nb772e38c3852a1c8_v0kk2t7ohgrp8).
+child[ast_oxc](nb772e38c3852a1c8_5kks6469bm38e, statements, 0, nb772e38c3852a1c8_ir7mrvcps7pa7).
+node[ast_oxc](nb772e38c3852a1c8_8ia3qpdldk4he, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_8ia3qpdldk4he, 15).
+node[ast_oxc](nb772e38c3852a1c8_2tpko9n2ein38, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2tpko9n2ein38, 15).
+attr[ast_oxc](nb772e38c3852a1c8_2tpko9n2ein38, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_9nq3a4iblgu56, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9nq3a4iblgu56, 15).
+attr[ast_oxc](nb772e38c3852a1c8_9nq3a4iblgu56, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_n1ml7kfqm82f6, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_n1ml7kfqm82f6, 15).
+attr[ast_oxc](nb772e38c3852a1c8_n1ml7kfqm82f6, name, "server").
+child[ast_oxc](nb772e38c3852a1c8_9nq3a4iblgu56, object, 0, nb772e38c3852a1c8_n1ml7kfqm82f6).
+node[ast_oxc](nb772e38c3852a1c8_hgj9bqaambfu7, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hgj9bqaambfu7, 15).
+attr[ast_oxc](nb772e38c3852a1c8_hgj9bqaambfu7, name, "on").
+child[ast_oxc](nb772e38c3852a1c8_9nq3a4iblgu56, property, 0, nb772e38c3852a1c8_hgj9bqaambfu7).
+child[ast_oxc](nb772e38c3852a1c8_2tpko9n2ein38, callee, 0, nb772e38c3852a1c8_9nq3a4iblgu56).
+node[ast_oxc](nb772e38c3852a1c8_p70imjpkg0o25, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_p70imjpkg0o25, 15).
+attr[ast_oxc](nb772e38c3852a1c8_p70imjpkg0o25, value, "upgrade").
+child[ast_oxc](nb772e38c3852a1c8_2tpko9n2ein38, arguments, 0, nb772e38c3852a1c8_p70imjpkg0o25).
+node[ast_oxc](nb772e38c3852a1c8_3vdm36qkakpoa, arrow_function_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_3vdm36qkakpoa, 15).
+end[ast_oxc](nb772e38c3852a1c8_3vdm36qkakpoa, 15).
+node[ast_oxc](nb772e38c3852a1c8_vmvqvih1qehgb, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vmvqvih1qehgb, 15).
+attr[ast_oxc](nb772e38c3852a1c8_vmvqvih1qehgb, kind, "ArrowFormalParameters").
+node[ast_oxc](nb772e38c3852a1c8_atj3p8qbsg0b1, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_atj3p8qbsg0b1, 15).
+attr[ast_oxc](nb772e38c3852a1c8_atj3p8qbsg0b1, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_atj3p8qbsg0b1, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_go9g9amibrjta, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_go9g9amibrjta, 15).
+attr[ast_oxc](nb772e38c3852a1c8_go9g9amibrjta, name, "req").
+child[ast_oxc](nb772e38c3852a1c8_atj3p8qbsg0b1, pattern, 0, nb772e38c3852a1c8_go9g9amibrjta).
+child[ast_oxc](nb772e38c3852a1c8_vmvqvih1qehgb, items, 0, nb772e38c3852a1c8_atj3p8qbsg0b1).
+node[ast_oxc](nb772e38c3852a1c8_c21l6r849uee8, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_c21l6r849uee8, 15).
+attr[ast_oxc](nb772e38c3852a1c8_c21l6r849uee8, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_c21l6r849uee8, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_vm20qk5r44hk6, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vm20qk5r44hk6, 15).
+attr[ast_oxc](nb772e38c3852a1c8_vm20qk5r44hk6, name, "socket").
+child[ast_oxc](nb772e38c3852a1c8_c21l6r849uee8, pattern, 0, nb772e38c3852a1c8_vm20qk5r44hk6).
+child[ast_oxc](nb772e38c3852a1c8_vmvqvih1qehgb, items, 1, nb772e38c3852a1c8_c21l6r849uee8).
+child[ast_oxc](nb772e38c3852a1c8_3vdm36qkakpoa, params, 0, nb772e38c3852a1c8_vmvqvih1qehgb).
+node[ast_oxc](nb772e38c3852a1c8_77g33md0kt209, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_77g33md0kt209, 15).
+node[ast_oxc](nb772e38c3852a1c8_9iam7frkpaa3a, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9iam7frkpaa3a, 15).
+node[ast_oxc](nb772e38c3852a1c8_3fa8sm2lccjcd, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_3fa8sm2lccjcd, 15).
+attr[ast_oxc](nb772e38c3852a1c8_3fa8sm2lccjcd, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_nha5cd4fbuui9, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_nha5cd4fbuui9, 15).
+attr[ast_oxc](nb772e38c3852a1c8_nha5cd4fbuui9, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_hbkio6l62tel7, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hbkio6l62tel7, 15).
+attr[ast_oxc](nb772e38c3852a1c8_hbkio6l62tel7, name, "link").
+child[ast_oxc](nb772e38c3852a1c8_nha5cd4fbuui9, object, 0, nb772e38c3852a1c8_hbkio6l62tel7).
+node[ast_oxc](nb772e38c3852a1c8_g0vbc69ikjpdc, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_g0vbc69ikjpdc, 15).
+attr[ast_oxc](nb772e38c3852a1c8_g0vbc69ikjpdc, name, "take").
+child[ast_oxc](nb772e38c3852a1c8_nha5cd4fbuui9, property, 0, nb772e38c3852a1c8_g0vbc69ikjpdc).
+child[ast_oxc](nb772e38c3852a1c8_3fa8sm2lccjcd, callee, 0, nb772e38c3852a1c8_nha5cd4fbuui9).
+node[ast_oxc](nb772e38c3852a1c8_jedphnpfgcee7, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_jedphnpfgcee7, 15).
+attr[ast_oxc](nb772e38c3852a1c8_jedphnpfgcee7, name, "socket").
+child[ast_oxc](nb772e38c3852a1c8_3fa8sm2lccjcd, arguments, 0, nb772e38c3852a1c8_jedphnpfgcee7).
+child[ast_oxc](nb772e38c3852a1c8_9iam7frkpaa3a, expression, 0, nb772e38c3852a1c8_3fa8sm2lccjcd).
+child[ast_oxc](nb772e38c3852a1c8_77g33md0kt209, statements, 0, nb772e38c3852a1c8_9iam7frkpaa3a).
+child[ast_oxc](nb772e38c3852a1c8_3vdm36qkakpoa, body, 0, nb772e38c3852a1c8_77g33md0kt209).
+attr[ast_oxc](nb772e38c3852a1c8_3vdm36qkakpoa, async, false).
+child[ast_oxc](nb772e38c3852a1c8_2tpko9n2ein38, arguments, 1, nb772e38c3852a1c8_3vdm36qkakpoa).
+child[ast_oxc](nb772e38c3852a1c8_8ia3qpdldk4he, expression, 0, nb772e38c3852a1c8_2tpko9n2ein38).
+child[ast_oxc](nb772e38c3852a1c8_5kks6469bm38e, statements, 1, nb772e38c3852a1c8_8ia3qpdldk4he).
+node[ast_oxc](nb772e38c3852a1c8_2mdio9t506hv1, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2mdio9t506hv1, 16).
+node[ast_oxc](nb772e38c3852a1c8_hosu7lejfdadf, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hosu7lejfdadf, 16).
+attr[ast_oxc](nb772e38c3852a1c8_hosu7lejfdadf, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_j6ajt2elpf58f, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_j6ajt2elpf58f, 16).
+attr[ast_oxc](nb772e38c3852a1c8_j6ajt2elpf58f, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_9ass7cmgd4abf, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9ass7cmgd4abf, 16).
+attr[ast_oxc](nb772e38c3852a1c8_9ass7cmgd4abf, name, "server").
+child[ast_oxc](nb772e38c3852a1c8_j6ajt2elpf58f, object, 0, nb772e38c3852a1c8_9ass7cmgd4abf).
+node[ast_oxc](nb772e38c3852a1c8_ul4o1nm489tda, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ul4o1nm489tda, 16).
+attr[ast_oxc](nb772e38c3852a1c8_ul4o1nm489tda, name, "on").
+child[ast_oxc](nb772e38c3852a1c8_j6ajt2elpf58f, property, 0, nb772e38c3852a1c8_ul4o1nm489tda).
+child[ast_oxc](nb772e38c3852a1c8_hosu7lejfdadf, callee, 0, nb772e38c3852a1c8_j6ajt2elpf58f).
+node[ast_oxc](nb772e38c3852a1c8_cecuuatotr839, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_cecuuatotr839, 16).
+attr[ast_oxc](nb772e38c3852a1c8_cecuuatotr839, value, "request").
+child[ast_oxc](nb772e38c3852a1c8_hosu7lejfdadf, arguments, 0, nb772e38c3852a1c8_cecuuatotr839).
+node[ast_oxc](nb772e38c3852a1c8_hndldjaa18tud, arrow_function_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hndldjaa18tud, 16).
+end[ast_oxc](nb772e38c3852a1c8_hndldjaa18tud, 16).
+node[ast_oxc](nb772e38c3852a1c8_iu1nqf2ur5ue9, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_iu1nqf2ur5ue9, 16).
+attr[ast_oxc](nb772e38c3852a1c8_iu1nqf2ur5ue9, kind, "ArrowFormalParameters").
+node[ast_oxc](nb772e38c3852a1c8_k8d2scp8li7nc, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_k8d2scp8li7nc, 16).
+attr[ast_oxc](nb772e38c3852a1c8_k8d2scp8li7nc, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_k8d2scp8li7nc, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_rqfh3i1vnce8, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rqfh3i1vnce8, 16).
+attr[ast_oxc](nb772e38c3852a1c8_rqfh3i1vnce8, name, "req").
+child[ast_oxc](nb772e38c3852a1c8_k8d2scp8li7nc, pattern, 0, nb772e38c3852a1c8_rqfh3i1vnce8).
+child[ast_oxc](nb772e38c3852a1c8_iu1nqf2ur5ue9, items, 0, nb772e38c3852a1c8_k8d2scp8li7nc).
+node[ast_oxc](nb772e38c3852a1c8_cmi3r2e2nh4t8, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_cmi3r2e2nh4t8, 16).
+attr[ast_oxc](nb772e38c3852a1c8_cmi3r2e2nh4t8, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_cmi3r2e2nh4t8, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_ouqs1ohsb3077, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ouqs1ohsb3077, 16).
+attr[ast_oxc](nb772e38c3852a1c8_ouqs1ohsb3077, name, "answer").
+child[ast_oxc](nb772e38c3852a1c8_cmi3r2e2nh4t8, pattern, 0, nb772e38c3852a1c8_ouqs1ohsb3077).
+child[ast_oxc](nb772e38c3852a1c8_iu1nqf2ur5ue9, items, 1, nb772e38c3852a1c8_cmi3r2e2nh4t8).
+child[ast_oxc](nb772e38c3852a1c8_hndldjaa18tud, params, 0, nb772e38c3852a1c8_iu1nqf2ur5ue9).
+node[ast_oxc](nb772e38c3852a1c8_uug82kfnup3ta, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_uug82kfnup3ta, 16).
+node[ast_oxc](nb772e38c3852a1c8_djr8n1l3m4eg9, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_djr8n1l3m4eg9, 16).
+node[ast_oxc](nb772e38c3852a1c8_0687vqjjgqvr9, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0687vqjjgqvr9, 16).
+attr[ast_oxc](nb772e38c3852a1c8_0687vqjjgqvr9, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_9t6n1s0qudcv5, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9t6n1s0qudcv5, 16).
+attr[ast_oxc](nb772e38c3852a1c8_9t6n1s0qudcv5, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_aiuen4brdul92, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_aiuen4brdul92, 16).
+attr[ast_oxc](nb772e38c3852a1c8_aiuen4brdul92, name, "answer").
+child[ast_oxc](nb772e38c3852a1c8_9t6n1s0qudcv5, object, 0, nb772e38c3852a1c8_aiuen4brdul92).
+node[ast_oxc](nb772e38c3852a1c8_lfrp61n7q6op7, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_lfrp61n7q6op7, 16).
+attr[ast_oxc](nb772e38c3852a1c8_lfrp61n7q6op7, name, "note").
+child[ast_oxc](nb772e38c3852a1c8_9t6n1s0qudcv5, property, 0, nb772e38c3852a1c8_lfrp61n7q6op7).
+child[ast_oxc](nb772e38c3852a1c8_0687vqjjgqvr9, callee, 0, nb772e38c3852a1c8_9t6n1s0qudcv5).
+node[ast_oxc](nb772e38c3852a1c8_5rnlfupeuc8la, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_5rnlfupeuc8la, 16).
+attr[ast_oxc](nb772e38c3852a1c8_5rnlfupeuc8la, value, "no socket").
+child[ast_oxc](nb772e38c3852a1c8_0687vqjjgqvr9, arguments, 0, nb772e38c3852a1c8_5rnlfupeuc8la).
+child[ast_oxc](nb772e38c3852a1c8_djr8n1l3m4eg9, expression, 0, nb772e38c3852a1c8_0687vqjjgqvr9).
+child[ast_oxc](nb772e38c3852a1c8_uug82kfnup3ta, statements, 0, nb772e38c3852a1c8_djr8n1l3m4eg9).
+child[ast_oxc](nb772e38c3852a1c8_hndldjaa18tud, body, 0, nb772e38c3852a1c8_uug82kfnup3ta).
+attr[ast_oxc](nb772e38c3852a1c8_hndldjaa18tud, async, false).
+child[ast_oxc](nb772e38c3852a1c8_hosu7lejfdadf, arguments, 1, nb772e38c3852a1c8_hndldjaa18tud).
+child[ast_oxc](nb772e38c3852a1c8_2mdio9t506hv1, expression, 0, nb772e38c3852a1c8_hosu7lejfdadf).
+child[ast_oxc](nb772e38c3852a1c8_5kks6469bm38e, statements, 2, nb772e38c3852a1c8_2mdio9t506hv1).
+node[ast_oxc](nb772e38c3852a1c8_bl4lov0sr8l11, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_bl4lov0sr8l11, 17).
+node[ast_oxc](nb772e38c3852a1c8_97ph6k7sjuv91, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_97ph6k7sjuv91, 17).
+attr[ast_oxc](nb772e38c3852a1c8_97ph6k7sjuv91, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_54jaop6h1u85f, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_54jaop6h1u85f, 17).
+attr[ast_oxc](nb772e38c3852a1c8_54jaop6h1u85f, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_ts4fv2farjssb, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ts4fv2farjssb, 17).
+attr[ast_oxc](nb772e38c3852a1c8_ts4fv2farjssb, name, "net").
+child[ast_oxc](nb772e38c3852a1c8_54jaop6h1u85f, object, 0, nb772e38c3852a1c8_ts4fv2farjssb).
+node[ast_oxc](nb772e38c3852a1c8_q4krv2d8lhf18, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_q4krv2d8lhf18, 17).
+attr[ast_oxc](nb772e38c3852a1c8_q4krv2d8lhf18, name, "createServer").
+child[ast_oxc](nb772e38c3852a1c8_54jaop6h1u85f, property, 0, nb772e38c3852a1c8_q4krv2d8lhf18).
+child[ast_oxc](nb772e38c3852a1c8_97ph6k7sjuv91, callee, 0, nb772e38c3852a1c8_54jaop6h1u85f).
+node[ast_oxc](nb772e38c3852a1c8_1dab65htuqe9d, arrow_function_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_1dab65htuqe9d, 17).
+end[ast_oxc](nb772e38c3852a1c8_1dab65htuqe9d, 17).
+node[ast_oxc](nb772e38c3852a1c8_dg250gm0d1hb9, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_dg250gm0d1hb9, 17).
+attr[ast_oxc](nb772e38c3852a1c8_dg250gm0d1hb9, kind, "ArrowFormalParameters").
+node[ast_oxc](nb772e38c3852a1c8_7q7mofe38vnbb, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_7q7mofe38vnbb, 17).
+attr[ast_oxc](nb772e38c3852a1c8_7q7mofe38vnbb, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_7q7mofe38vnbb, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_vmprutq07k6qa, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vmprutq07k6qa, 17).
+attr[ast_oxc](nb772e38c3852a1c8_vmprutq07k6qa, name, "peer").
+child[ast_oxc](nb772e38c3852a1c8_7q7mofe38vnbb, pattern, 0, nb772e38c3852a1c8_vmprutq07k6qa).
+child[ast_oxc](nb772e38c3852a1c8_dg250gm0d1hb9, items, 0, nb772e38c3852a1c8_7q7mofe38vnbb).
+child[ast_oxc](nb772e38c3852a1c8_1dab65htuqe9d, params, 0, nb772e38c3852a1c8_dg250gm0d1hb9).
+node[ast_oxc](nb772e38c3852a1c8_6bg43hsci5em2, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6bg43hsci5em2, 17).
+node[ast_oxc](nb772e38c3852a1c8_oq28a0eaamude, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_oq28a0eaamude, 17).
+node[ast_oxc](nb772e38c3852a1c8_iokvm8tuoevo5, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_iokvm8tuoevo5, 17).
+attr[ast_oxc](nb772e38c3852a1c8_iokvm8tuoevo5, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_t7ubgher712dc, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_t7ubgher712dc, 17).
+attr[ast_oxc](nb772e38c3852a1c8_t7ubgher712dc, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_f0l2b2vlcmv64, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_f0l2b2vlcmv64, 17).
+attr[ast_oxc](nb772e38c3852a1c8_f0l2b2vlcmv64, name, "peer").
+child[ast_oxc](nb772e38c3852a1c8_t7ubgher712dc, object, 0, nb772e38c3852a1c8_f0l2b2vlcmv64).
+node[ast_oxc](nb772e38c3852a1c8_vsh53k4mramq7, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vsh53k4mramq7, 17).
+attr[ast_oxc](nb772e38c3852a1c8_vsh53k4mramq7, name, "end").
+child[ast_oxc](nb772e38c3852a1c8_t7ubgher712dc, property, 0, nb772e38c3852a1c8_vsh53k4mramq7).
+child[ast_oxc](nb772e38c3852a1c8_iokvm8tuoevo5, callee, 0, nb772e38c3852a1c8_t7ubgher712dc).
+node[ast_oxc](nb772e38c3852a1c8_um8lj4ckbj142, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_um8lj4ckbj142, 17).
+attr[ast_oxc](nb772e38c3852a1c8_um8lj4ckbj142, value, "bye").
+child[ast_oxc](nb772e38c3852a1c8_iokvm8tuoevo5, arguments, 0, nb772e38c3852a1c8_um8lj4ckbj142).
+child[ast_oxc](nb772e38c3852a1c8_oq28a0eaamude, expression, 0, nb772e38c3852a1c8_iokvm8tuoevo5).
+child[ast_oxc](nb772e38c3852a1c8_6bg43hsci5em2, statements, 0, nb772e38c3852a1c8_oq28a0eaamude).
+child[ast_oxc](nb772e38c3852a1c8_1dab65htuqe9d, body, 0, nb772e38c3852a1c8_6bg43hsci5em2).
+attr[ast_oxc](nb772e38c3852a1c8_1dab65htuqe9d, async, false).
+child[ast_oxc](nb772e38c3852a1c8_97ph6k7sjuv91, arguments, 0, nb772e38c3852a1c8_1dab65htuqe9d).
+child[ast_oxc](nb772e38c3852a1c8_bl4lov0sr8l11, expression, 0, nb772e38c3852a1c8_97ph6k7sjuv91).
+child[ast_oxc](nb772e38c3852a1c8_5kks6469bm38e, statements, 3, nb772e38c3852a1c8_bl4lov0sr8l11).
+child[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, body, 0, nb772e38c3852a1c8_5kks6469bm38e).
+attr[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_c211nfhh02gib, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 7, nb772e38c3852a1c8_c211nfhh02gib).
+node[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, 19).
+end[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, 19).
+node[ast_oxc](nb772e38c3852a1c8_990gk3hi6629, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_990gk3hi6629, 19).
+attr[ast_oxc](nb772e38c3852a1c8_990gk3hi6629, name, "upgrade").
+child[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, id, 0, nb772e38c3852a1c8_990gk3hi6629).
+node[ast_oxc](nb772e38c3852a1c8_a2vnfiuln5846, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_a2vnfiuln5846, 19).
+attr[ast_oxc](nb772e38c3852a1c8_a2vnfiuln5846, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_95bmpaf5nelq, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_95bmpaf5nelq, 19).
+attr[ast_oxc](nb772e38c3852a1c8_95bmpaf5nelq, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_95bmpaf5nelq, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_5v61if4tkic2f, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_5v61if4tkic2f, 19).
+attr[ast_oxc](nb772e38c3852a1c8_5v61if4tkic2f, name, "link").
+child[ast_oxc](nb772e38c3852a1c8_95bmpaf5nelq, pattern, 0, nb772e38c3852a1c8_5v61if4tkic2f).
+child[ast_oxc](nb772e38c3852a1c8_a2vnfiuln5846, items, 0, nb772e38c3852a1c8_95bmpaf5nelq).
+child[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, params, 0, nb772e38c3852a1c8_a2vnfiuln5846).
+node[ast_oxc](nb772e38c3852a1c8_o77d3to6h433a, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_o77d3to6h433a, 19).
+node[ast_oxc](nb772e38c3852a1c8_dott7afaj9qca, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_dott7afaj9qca, 19).
+node[ast_oxc](nb772e38c3852a1c8_un1tl7cqkajqe, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_un1tl7cqkajqe, 19).
+attr[ast_oxc](nb772e38c3852a1c8_un1tl7cqkajqe, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_es36s70rl6eo, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_es36s70rl6eo, 19).
+attr[ast_oxc](nb772e38c3852a1c8_es36s70rl6eo, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_87n2i1djv5855, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_87n2i1djv5855, 19).
+attr[ast_oxc](nb772e38c3852a1c8_87n2i1djv5855, name, "link").
+child[ast_oxc](nb772e38c3852a1c8_es36s70rl6eo, object, 0, nb772e38c3852a1c8_87n2i1djv5855).
+node[ast_oxc](nb772e38c3852a1c8_2qkn5ik4mkg4d, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2qkn5ik4mkg4d, 19).
+attr[ast_oxc](nb772e38c3852a1c8_2qkn5ik4mkg4d, name, "say").
+child[ast_oxc](nb772e38c3852a1c8_es36s70rl6eo, property, 0, nb772e38c3852a1c8_2qkn5ik4mkg4d).
+child[ast_oxc](nb772e38c3852a1c8_un1tl7cqkajqe, callee, 0, nb772e38c3852a1c8_es36s70rl6eo).
+node[ast_oxc](nb772e38c3852a1c8_d71t2jrqvd0oc, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_d71t2jrqvd0oc, 19).
+attr[ast_oxc](nb772e38c3852a1c8_d71t2jrqvd0oc, value, "hello").
+child[ast_oxc](nb772e38c3852a1c8_un1tl7cqkajqe, arguments, 0, nb772e38c3852a1c8_d71t2jrqvd0oc).
+child[ast_oxc](nb772e38c3852a1c8_dott7afaj9qca, expression, 0, nb772e38c3852a1c8_un1tl7cqkajqe).
+child[ast_oxc](nb772e38c3852a1c8_o77d3to6h433a, statements, 0, nb772e38c3852a1c8_dott7afaj9qca).
+child[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, body, 0, nb772e38c3852a1c8_o77d3to6h433a).
+attr[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_mk9abo0kmg05c, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 8, nb772e38c3852a1c8_mk9abo0kmg05c).
+node[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, 20).
+end[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, 20).
+node[ast_oxc](nb772e38c3852a1c8_hnn7mkhtb9bo4, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hnn7mkhtb9bo4, 20).
+attr[ast_oxc](nb772e38c3852a1c8_hnn7mkhtb9bo4, name, "spin").
+child[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, id, 0, nb772e38c3852a1c8_hnn7mkhtb9bo4).
+node[ast_oxc](nb772e38c3852a1c8_0p9ue0bcjt984, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0p9ue0bcjt984, 20).
+attr[ast_oxc](nb772e38c3852a1c8_0p9ue0bcjt984, kind, "FormalParameter").
+child[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, params, 0, nb772e38c3852a1c8_0p9ue0bcjt984).
+node[ast_oxc](nb772e38c3852a1c8_p63lp1hu8ja97, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_p63lp1hu8ja97, 20).
+node[ast_oxc](nb772e38c3852a1c8_h9k8jgqebdbre, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_h9k8jgqebdbre, 20).
+attr[ast_oxc](nb772e38c3852a1c8_h9k8jgqebdbre, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_h9k8jgqebdbre, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_o4fjrh9je7g11, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_o4fjrh9je7g11, 20).
+node[ast_oxc](nb772e38c3852a1c8_eq4vj1qk27ie3, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_eq4vj1qk27ie3, 20).
+attr[ast_oxc](nb772e38c3852a1c8_eq4vj1qk27ie3, name, "stream").
+child[ast_oxc](nb772e38c3852a1c8_o4fjrh9je7g11, id, 0, nb772e38c3852a1c8_eq4vj1qk27ie3).
+node[ast_oxc](nb772e38c3852a1c8_aicmbqplm8a34, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_aicmbqplm8a34, 20).
+attr[ast_oxc](nb772e38c3852a1c8_aicmbqplm8a34, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_ldsh0g9lr1kf, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ldsh0g9lr1kf, 20).
+attr[ast_oxc](nb772e38c3852a1c8_ldsh0g9lr1kf, name, "process").
+child[ast_oxc](nb772e38c3852a1c8_aicmbqplm8a34, object, 0, nb772e38c3852a1c8_ldsh0g9lr1kf).
+node[ast_oxc](nb772e38c3852a1c8_078smjkt8vbs1, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_078smjkt8vbs1, 20).
+attr[ast_oxc](nb772e38c3852a1c8_078smjkt8vbs1, name, "stdout").
+child[ast_oxc](nb772e38c3852a1c8_aicmbqplm8a34, property, 0, nb772e38c3852a1c8_078smjkt8vbs1).
+child[ast_oxc](nb772e38c3852a1c8_o4fjrh9je7g11, init, 0, nb772e38c3852a1c8_aicmbqplm8a34).
+child[ast_oxc](nb772e38c3852a1c8_h9k8jgqebdbre, declarations, 0, nb772e38c3852a1c8_o4fjrh9je7g11).
+child[ast_oxc](nb772e38c3852a1c8_p63lp1hu8ja97, statements, 0, nb772e38c3852a1c8_h9k8jgqebdbre).
+node[ast_oxc](nb772e38c3852a1c8_sgkfcj246ouj2, return_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_sgkfcj246ouj2, 20).
+node[ast_oxc](nb772e38c3852a1c8_brjrvt09te8o3, arrow_function_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_brjrvt09te8o3, 20).
+end[ast_oxc](nb772e38c3852a1c8_brjrvt09te8o3, 20).
+node[ast_oxc](nb772e38c3852a1c8_437ohagn9itsc, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_437ohagn9itsc, 20).
+attr[ast_oxc](nb772e38c3852a1c8_437ohagn9itsc, kind, "ArrowFormalParameters").
+child[ast_oxc](nb772e38c3852a1c8_brjrvt09te8o3, params, 0, nb772e38c3852a1c8_437ohagn9itsc).
+node[ast_oxc](nb772e38c3852a1c8_a26vv2oji2hc4, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_a26vv2oji2hc4, 20).
+attr[ast_oxc](nb772e38c3852a1c8_a26vv2oji2hc4, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_rt21vkn7n28ob, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rt21vkn7n28ob, 20).
+attr[ast_oxc](nb772e38c3852a1c8_rt21vkn7n28ob, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_p9es2khuetj12, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_p9es2khuetj12, 20).
+attr[ast_oxc](nb772e38c3852a1c8_p9es2khuetj12, name, "stream").
+child[ast_oxc](nb772e38c3852a1c8_rt21vkn7n28ob, object, 0, nb772e38c3852a1c8_p9es2khuetj12).
+node[ast_oxc](nb772e38c3852a1c8_n73g9i0h0ub14, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_n73g9i0h0ub14, 20).
+attr[ast_oxc](nb772e38c3852a1c8_n73g9i0h0ub14, name, "write").
+child[ast_oxc](nb772e38c3852a1c8_rt21vkn7n28ob, property, 0, nb772e38c3852a1c8_n73g9i0h0ub14).
+child[ast_oxc](nb772e38c3852a1c8_a26vv2oji2hc4, callee, 0, nb772e38c3852a1c8_rt21vkn7n28ob).
+node[ast_oxc](nb772e38c3852a1c8_qeichrck2705e, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qeichrck2705e, 20).
+attr[ast_oxc](nb772e38c3852a1c8_qeichrck2705e, value, ".").
+child[ast_oxc](nb772e38c3852a1c8_a26vv2oji2hc4, arguments, 0, nb772e38c3852a1c8_qeichrck2705e).
+child[ast_oxc](nb772e38c3852a1c8_brjrvt09te8o3, body, 0, nb772e38c3852a1c8_a26vv2oji2hc4).
+attr[ast_oxc](nb772e38c3852a1c8_brjrvt09te8o3, async, false).
+child[ast_oxc](nb772e38c3852a1c8_sgkfcj246ouj2, argument, 0, nb772e38c3852a1c8_brjrvt09te8o3).
+child[ast_oxc](nb772e38c3852a1c8_p63lp1hu8ja97, statements, 1, nb772e38c3852a1c8_sgkfcj246ouj2).
+child[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, body, 0, nb772e38c3852a1c8_p63lp1hu8ja97).
+attr[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_cun70mhotnej7, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 9, nb772e38c3852a1c8_cun70mhotnej7).
+node[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, 21).
+end[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, 21).
+node[ast_oxc](nb772e38c3852a1c8_rd4sam4t85upa, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rd4sam4t85upa, 21).
+attr[ast_oxc](nb772e38c3852a1c8_rd4sam4t85upa, name, "shout").
+child[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, id, 0, nb772e38c3852a1c8_rd4sam4t85upa).
+node[ast_oxc](nb772e38c3852a1c8_ruiktcfh9db4a, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ruiktcfh9db4a, 21).
+attr[ast_oxc](nb772e38c3852a1c8_ruiktcfh9db4a, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_qdile0fvigfc5, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qdile0fvigfc5, 21).
+attr[ast_oxc](nb772e38c3852a1c8_qdile0fvigfc5, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_qdile0fvigfc5, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_35n55fvpj3ab9, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_35n55fvpj3ab9, 21).
+attr[ast_oxc](nb772e38c3852a1c8_35n55fvpj3ab9, name, "text").
+child[ast_oxc](nb772e38c3852a1c8_qdile0fvigfc5, pattern, 0, nb772e38c3852a1c8_35n55fvpj3ab9).
+child[ast_oxc](nb772e38c3852a1c8_ruiktcfh9db4a, items, 0, nb772e38c3852a1c8_qdile0fvigfc5).
+child[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, params, 0, nb772e38c3852a1c8_ruiktcfh9db4a).
+node[ast_oxc](nb772e38c3852a1c8_a28rgcrcaq935, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_a28rgcrcaq935, 21).
+node[ast_oxc](nb772e38c3852a1c8_fdgk3ocvcg256, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_fdgk3ocvcg256, 21).
+node[ast_oxc](nb772e38c3852a1c8_vagmmc7q9uju1, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vagmmc7q9uju1, 21).
+attr[ast_oxc](nb772e38c3852a1c8_vagmmc7q9uju1, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_4r8o37lmhiu24, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_4r8o37lmhiu24, 21).
+attr[ast_oxc](nb772e38c3852a1c8_4r8o37lmhiu24, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_kg95q6ammoft8, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_kg95q6ammoft8, 21).
+attr[ast_oxc](nb772e38c3852a1c8_kg95q6ammoft8, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_lkr1c0378a2gb, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_lkr1c0378a2gb, 21).
+attr[ast_oxc](nb772e38c3852a1c8_lkr1c0378a2gb, name, "console").
+child[ast_oxc](nb772e38c3852a1c8_kg95q6ammoft8, object, 0, nb772e38c3852a1c8_lkr1c0378a2gb).
+node[ast_oxc](nb772e38c3852a1c8_c2fnip21n3f7a, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_c2fnip21n3f7a, 21).
+attr[ast_oxc](nb772e38c3852a1c8_c2fnip21n3f7a, name, "_stdout").
+child[ast_oxc](nb772e38c3852a1c8_kg95q6ammoft8, property, 0, nb772e38c3852a1c8_c2fnip21n3f7a).
+child[ast_oxc](nb772e38c3852a1c8_4r8o37lmhiu24, object, 0, nb772e38c3852a1c8_kg95q6ammoft8).
+node[ast_oxc](nb772e38c3852a1c8_r4dmfsuf6fd4e, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_r4dmfsuf6fd4e, 21).
+attr[ast_oxc](nb772e38c3852a1c8_r4dmfsuf6fd4e, name, "write").
+child[ast_oxc](nb772e38c3852a1c8_4r8o37lmhiu24, property, 0, nb772e38c3852a1c8_r4dmfsuf6fd4e).
+child[ast_oxc](nb772e38c3852a1c8_vagmmc7q9uju1, callee, 0, nb772e38c3852a1c8_4r8o37lmhiu24).
+node[ast_oxc](nb772e38c3852a1c8_99f0e9ie223he, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_99f0e9ie223he, 21).
+attr[ast_oxc](nb772e38c3852a1c8_99f0e9ie223he, name, "text").
+child[ast_oxc](nb772e38c3852a1c8_vagmmc7q9uju1, arguments, 0, nb772e38c3852a1c8_99f0e9ie223he).
+child[ast_oxc](nb772e38c3852a1c8_fdgk3ocvcg256, expression, 0, nb772e38c3852a1c8_vagmmc7q9uju1).
+child[ast_oxc](nb772e38c3852a1c8_a28rgcrcaq935, statements, 0, nb772e38c3852a1c8_fdgk3ocvcg256).
+child[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, body, 0, nb772e38c3852a1c8_a28rgcrcaq935).
+attr[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_q5l82ihc5t33a, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 10, nb772e38c3852a1c8_q5l82ihc5t33a).
+node[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, 22).
+end[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, 22).
+node[ast_oxc](nb772e38c3852a1c8_m11v8d8lhf7a, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_m11v8d8lhf7a, 22).
+attr[ast_oxc](nb772e38c3852a1c8_m11v8d8lhf7a, name, "age").
+child[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, id, 0, nb772e38c3852a1c8_m11v8d8lhf7a).
+node[ast_oxc](nb772e38c3852a1c8_iuhu7ufinschd, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_iuhu7ufinschd, 22).
+attr[ast_oxc](nb772e38c3852a1c8_iuhu7ufinschd, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_s216u8r3v9nb1, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_s216u8r3v9nb1, 22).
+attr[ast_oxc](nb772e38c3852a1c8_s216u8r3v9nb1, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_s216u8r3v9nb1, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_sto28bi4m5qi8, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_sto28bi4m5qi8, 22).
+attr[ast_oxc](nb772e38c3852a1c8_sto28bi4m5qi8, name, "t").
+child[ast_oxc](nb772e38c3852a1c8_s216u8r3v9nb1, pattern, 0, nb772e38c3852a1c8_sto28bi4m5qi8).
+child[ast_oxc](nb772e38c3852a1c8_iuhu7ufinschd, items, 0, nb772e38c3852a1c8_s216u8r3v9nb1).
+child[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, params, 0, nb772e38c3852a1c8_iuhu7ufinschd).
+node[ast_oxc](nb772e38c3852a1c8_42uep3ih4di0c, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_42uep3ih4di0c, 22).
+node[ast_oxc](nb772e38c3852a1c8_vec701t53biqc, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vec701t53biqc, 22).
+attr[ast_oxc](nb772e38c3852a1c8_vec701t53biqc, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_vec701t53biqc, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_0v2lgvrd85903, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0v2lgvrd85903, 22).
+node[ast_oxc](nb772e38c3852a1c8_2k12lu2hg4jd5, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2k12lu2hg4jd5, 22).
+attr[ast_oxc](nb772e38c3852a1c8_2k12lu2hg4jd5, name, "now").
+child[ast_oxc](nb772e38c3852a1c8_0v2lgvrd85903, id, 0, nb772e38c3852a1c8_2k12lu2hg4jd5).
+node[ast_oxc](nb772e38c3852a1c8_5iaoq22aviorc, new_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_5iaoq22aviorc, 22).
+node[ast_oxc](nb772e38c3852a1c8_ip8d058i5fr8f, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ip8d058i5fr8f, 22).
+attr[ast_oxc](nb772e38c3852a1c8_ip8d058i5fr8f, name, "Clock").
+child[ast_oxc](nb772e38c3852a1c8_5iaoq22aviorc, callee, 0, nb772e38c3852a1c8_ip8d058i5fr8f).
+child[ast_oxc](nb772e38c3852a1c8_0v2lgvrd85903, init, 0, nb772e38c3852a1c8_5iaoq22aviorc).
+child[ast_oxc](nb772e38c3852a1c8_vec701t53biqc, declarations, 0, nb772e38c3852a1c8_0v2lgvrd85903).
+child[ast_oxc](nb772e38c3852a1c8_42uep3ih4di0c, statements, 0, nb772e38c3852a1c8_vec701t53biqc).
+node[ast_oxc](nb772e38c3852a1c8_800qss0j3rt1e, return_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_800qss0j3rt1e, 22).
+node[ast_oxc](nb772e38c3852a1c8_obllth7bsubo, binary_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_obllth7bsubo, 22).
+attr[ast_oxc](nb772e38c3852a1c8_obllth7bsubo, operator, "Subtraction").
+node[ast_oxc](nb772e38c3852a1c8_8ttbmqfm0sg49, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_8ttbmqfm0sg49, 22).
+attr[ast_oxc](nb772e38c3852a1c8_8ttbmqfm0sg49, name, "now").
+child[ast_oxc](nb772e38c3852a1c8_obllth7bsubo, left, 0, nb772e38c3852a1c8_8ttbmqfm0sg49).
+node[ast_oxc](nb772e38c3852a1c8_q2onfin1en505, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_q2onfin1en505, 22).
+attr[ast_oxc](nb772e38c3852a1c8_q2onfin1en505, name, "t").
+child[ast_oxc](nb772e38c3852a1c8_obllth7bsubo, right, 0, nb772e38c3852a1c8_q2onfin1en505).
+child[ast_oxc](nb772e38c3852a1c8_800qss0j3rt1e, argument, 0, nb772e38c3852a1c8_obllth7bsubo).
+child[ast_oxc](nb772e38c3852a1c8_42uep3ih4di0c, statements, 1, nb772e38c3852a1c8_800qss0j3rt1e).
+child[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, body, 0, nb772e38c3852a1c8_42uep3ih4di0c).
+attr[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_l0lg24djh4029, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 11, nb772e38c3852a1c8_l0lg24djh4029).
+node[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, 23).
+end[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, 23).
+node[ast_oxc](nb772e38c3852a1c8_ock3rpo2asdr2, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ock3rpo2asdr2, 23).
+attr[ast_oxc](nb772e38c3852a1c8_ock3rpo2asdr2, name, "same").
+child[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, id, 0, nb772e38c3852a1c8_ock3rpo2asdr2).
+node[ast_oxc](nb772e38c3852a1c8_jc6q06vb8kvn4, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_jc6q06vb8kvn4, 23).
+attr[ast_oxc](nb772e38c3852a1c8_jc6q06vb8kvn4, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_9b1iob04tdpma, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9b1iob04tdpma, 23).
+attr[ast_oxc](nb772e38c3852a1c8_9b1iob04tdpma, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_9b1iob04tdpma, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_vtvjkfkpfcgpd, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vtvjkfkpfcgpd, 23).
+attr[ast_oxc](nb772e38c3852a1c8_vtvjkfkpfcgpd, name, "a").
+child[ast_oxc](nb772e38c3852a1c8_9b1iob04tdpma, pattern, 0, nb772e38c3852a1c8_vtvjkfkpfcgpd).
+child[ast_oxc](nb772e38c3852a1c8_jc6q06vb8kvn4, items, 0, nb772e38c3852a1c8_9b1iob04tdpma).
+node[ast_oxc](nb772e38c3852a1c8_08und8lpf1ck3, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_08und8lpf1ck3, 23).
+attr[ast_oxc](nb772e38c3852a1c8_08und8lpf1ck3, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_08und8lpf1ck3, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_he1u4e969ees4, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_he1u4e969ees4, 23).
+attr[ast_oxc](nb772e38c3852a1c8_he1u4e969ees4, name, "b").
+child[ast_oxc](nb772e38c3852a1c8_08und8lpf1ck3, pattern, 0, nb772e38c3852a1c8_he1u4e969ees4).
+child[ast_oxc](nb772e38c3852a1c8_jc6q06vb8kvn4, items, 1, nb772e38c3852a1c8_08und8lpf1ck3).
+child[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, params, 0, nb772e38c3852a1c8_jc6q06vb8kvn4).
+node[ast_oxc](nb772e38c3852a1c8_ll2p7hcvdgeub, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ll2p7hcvdgeub, 23).
+node[ast_oxc](nb772e38c3852a1c8_vadcensr5sal7, return_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vadcensr5sal7, 23).
+node[ast_oxc](nb772e38c3852a1c8_otf903qami082, binary_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_otf903qami082, 23).
+attr[ast_oxc](nb772e38c3852a1c8_otf903qami082, operator, "StrictEquality").
+node[ast_oxc](nb772e38c3852a1c8_mpiaa2rc6kaf8, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_mpiaa2rc6kaf8, 23).
+attr[ast_oxc](nb772e38c3852a1c8_mpiaa2rc6kaf8, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_futd7v6147ih7, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_futd7v6147ih7, 23).
+attr[ast_oxc](nb772e38c3852a1c8_futd7v6147ih7, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_oc410oo3kfrb1, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_oc410oo3kfrb1, 23).
+attr[ast_oxc](nb772e38c3852a1c8_oc410oo3kfrb1, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_ovcvr42o2ruda, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ovcvr42o2ruda, 23).
+attr[ast_oxc](nb772e38c3852a1c8_ovcvr42o2ruda, name, "a").
+child[ast_oxc](nb772e38c3852a1c8_oc410oo3kfrb1, object, 0, nb772e38c3852a1c8_ovcvr42o2ruda).
+node[ast_oxc](nb772e38c3852a1c8_k8r20hcl3k1l3, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_k8r20hcl3k1l3, 23).
+attr[ast_oxc](nb772e38c3852a1c8_k8r20hcl3k1l3, name, "key").
+child[ast_oxc](nb772e38c3852a1c8_oc410oo3kfrb1, property, 0, nb772e38c3852a1c8_k8r20hcl3k1l3).
+child[ast_oxc](nb772e38c3852a1c8_futd7v6147ih7, object, 0, nb772e38c3852a1c8_oc410oo3kfrb1).
+node[ast_oxc](nb772e38c3852a1c8_dbaeim6jvt6q7, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_dbaeim6jvt6q7, 23).
+attr[ast_oxc](nb772e38c3852a1c8_dbaeim6jvt6q7, name, "toLocaleLowerCase").
+child[ast_oxc](nb772e38c3852a1c8_futd7v6147ih7, property, 0, nb772e38c3852a1c8_dbaeim6jvt6q7).
+child[ast_oxc](nb772e38c3852a1c8_mpiaa2rc6kaf8, callee, 0, nb772e38c3852a1c8_futd7v6147ih7).
+child[ast_oxc](nb772e38c3852a1c8_otf903qami082, left, 0, nb772e38c3852a1c8_mpiaa2rc6kaf8).
+node[ast_oxc](nb772e38c3852a1c8_n3m7dq536c7j9, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_n3m7dq536c7j9, 23).
+attr[ast_oxc](nb772e38c3852a1c8_n3m7dq536c7j9, name, "b").
+child[ast_oxc](nb772e38c3852a1c8_otf903qami082, right, 0, nb772e38c3852a1c8_n3m7dq536c7j9).
+child[ast_oxc](nb772e38c3852a1c8_vadcensr5sal7, argument, 0, nb772e38c3852a1c8_otf903qami082).
+child[ast_oxc](nb772e38c3852a1c8_ll2p7hcvdgeub, statements, 0, nb772e38c3852a1c8_vadcensr5sal7).
+child[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, body, 0, nb772e38c3852a1c8_ll2p7hcvdgeub).
+attr[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_c1ha9ms78ma98, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 12, nb772e38c3852a1c8_c1ha9ms78ma98).
+node[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, 24).
+end[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, 24).
+node[ast_oxc](nb772e38c3852a1c8_fvm3dj8d3akda, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_fvm3dj8d3akda, 24).
+attr[ast_oxc](nb772e38c3852a1c8_fvm3dj8d3akda, name, "trace").
+child[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, id, 0, nb772e38c3852a1c8_fvm3dj8d3akda).
+node[ast_oxc](nb772e38c3852a1c8_ul0m0kb6vnq48, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ul0m0kb6vnq48, 24).
+attr[ast_oxc](nb772e38c3852a1c8_ul0m0kb6vnq48, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_dg30a6gfapf05, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_dg30a6gfapf05, 24).
+attr[ast_oxc](nb772e38c3852a1c8_dg30a6gfapf05, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_dg30a6gfapf05, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_0f18mvmmil0q9, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0f18mvmmil0q9, 24).
+attr[ast_oxc](nb772e38c3852a1c8_0f18mvmmil0q9, name, "x").
+child[ast_oxc](nb772e38c3852a1c8_dg30a6gfapf05, pattern, 0, nb772e38c3852a1c8_0f18mvmmil0q9).
+child[ast_oxc](nb772e38c3852a1c8_ul0m0kb6vnq48, items, 0, nb772e38c3852a1c8_dg30a6gfapf05).
+child[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, params, 0, nb772e38c3852a1c8_ul0m0kb6vnq48).
+node[ast_oxc](nb772e38c3852a1c8_fs2sv1c68ld69, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_fs2sv1c68ld69, 24).
+node[ast_oxc](nb772e38c3852a1c8_ffu8cvibn59s1, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ffu8cvibn59s1, 24).
+node[ast_oxc](nb772e38c3852a1c8_h0fsqeuvearn, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_h0fsqeuvearn, 24).
+attr[ast_oxc](nb772e38c3852a1c8_h0fsqeuvearn, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_2diqg85pn33s7, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2diqg85pn33s7, 24).
+attr[ast_oxc](nb772e38c3852a1c8_2diqg85pn33s7, name, "debug").
+child[ast_oxc](nb772e38c3852a1c8_h0fsqeuvearn, callee, 0, nb772e38c3852a1c8_2diqg85pn33s7).
+node[ast_oxc](nb772e38c3852a1c8_rev4vgs3ooe52, string_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rev4vgs3ooe52, 24).
+attr[ast_oxc](nb772e38c3852a1c8_rev4vgs3ooe52, value, "at %s").
+child[ast_oxc](nb772e38c3852a1c8_h0fsqeuvearn, arguments, 0, nb772e38c3852a1c8_rev4vgs3ooe52).
+node[ast_oxc](nb772e38c3852a1c8_md1esgc1kss51, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_md1esgc1kss51, 24).
+attr[ast_oxc](nb772e38c3852a1c8_md1esgc1kss51, name, "x").
+child[ast_oxc](nb772e38c3852a1c8_h0fsqeuvearn, arguments, 1, nb772e38c3852a1c8_md1esgc1kss51).
+child[ast_oxc](nb772e38c3852a1c8_ffu8cvibn59s1, expression, 0, nb772e38c3852a1c8_h0fsqeuvearn).
+child[ast_oxc](nb772e38c3852a1c8_fs2sv1c68ld69, statements, 0, nb772e38c3852a1c8_ffu8cvibn59s1).
+child[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, body, 0, nb772e38c3852a1c8_fs2sv1c68ld69).
+attr[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_ufc0e6e0tkeaa, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 13, nb772e38c3852a1c8_ufc0e6e0tkeaa).
+node[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, 25).
+end[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, 25).
+node[ast_oxc](nb772e38c3852a1c8_0notq2aerrbua, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0notq2aerrbua, 25).
+attr[ast_oxc](nb772e38c3852a1c8_0notq2aerrbua, name, "link").
+child[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, id, 0, nb772e38c3852a1c8_0notq2aerrbua).
+node[ast_oxc](nb772e38c3852a1c8_4p5gng0157kqc, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_4p5gng0157kqc, 25).
+attr[ast_oxc](nb772e38c3852a1c8_4p5gng0157kqc, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_m28gqoa1gf5a2, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_m28gqoa1gf5a2, 25).
+attr[ast_oxc](nb772e38c3852a1c8_m28gqoa1gf5a2, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_m28gqoa1gf5a2, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_p97d6oe71uq29, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_p97d6oe71uq29, 25).
+attr[ast_oxc](nb772e38c3852a1c8_p97d6oe71uq29, name, "x").
+child[ast_oxc](nb772e38c3852a1c8_m28gqoa1gf5a2, pattern, 0, nb772e38c3852a1c8_p97d6oe71uq29).
+child[ast_oxc](nb772e38c3852a1c8_4p5gng0157kqc, items, 0, nb772e38c3852a1c8_m28gqoa1gf5a2).
+child[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, params, 0, nb772e38c3852a1c8_4p5gng0157kqc).
+node[ast_oxc](nb772e38c3852a1c8_n5uhf868fro25, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_n5uhf868fro25, 25).
+node[ast_oxc](nb772e38c3852a1c8_f3ehs4j79j7g6, return_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_f3ehs4j79j7g6, 25).
+node[ast_oxc](nb772e38c3852a1c8_8fees8aj5s0g2, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_8fees8aj5s0g2, 25).
+attr[ast_oxc](nb772e38c3852a1c8_8fees8aj5s0g2, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_n45niq0e418ob, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_n45niq0e418ob, 25).
+attr[ast_oxc](nb772e38c3852a1c8_n45niq0e418ob, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_3juc8g8h5p605, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_3juc8g8h5p605, 25).
+attr[ast_oxc](nb772e38c3852a1c8_3juc8g8h5p605, name, "res").
+child[ast_oxc](nb772e38c3852a1c8_n45niq0e418ob, object, 0, nb772e38c3852a1c8_3juc8g8h5p605).
+node[ast_oxc](nb772e38c3852a1c8_am5sjdbg1r1mc, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_am5sjdbg1r1mc, 25).
+attr[ast_oxc](nb772e38c3852a1c8_am5sjdbg1r1mc, name, "get").
+child[ast_oxc](nb772e38c3852a1c8_n45niq0e418ob, property, 0, nb772e38c3852a1c8_am5sjdbg1r1mc).
+child[ast_oxc](nb772e38c3852a1c8_8fees8aj5s0g2, callee, 0, nb772e38c3852a1c8_n45niq0e418ob).
+node[ast_oxc](nb772e38c3852a1c8_6actnje07rkh6, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6actnje07rkh6, 25).
+attr[ast_oxc](nb772e38c3852a1c8_6actnje07rkh6, name, "x").
+child[ast_oxc](nb772e38c3852a1c8_8fees8aj5s0g2, arguments, 0, nb772e38c3852a1c8_6actnje07rkh6).
+child[ast_oxc](nb772e38c3852a1c8_f3ehs4j79j7g6, argument, 0, nb772e38c3852a1c8_8fees8aj5s0g2).
+child[ast_oxc](nb772e38c3852a1c8_n5uhf868fro25, statements, 0, nb772e38c3852a1c8_f3ehs4j79j7g6).
+child[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, body, 0, nb772e38c3852a1c8_n5uhf868fro25).
+attr[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_etk8l9sk9e2ta, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 14, nb772e38c3852a1c8_etk8l9sk9e2ta).
+node[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, 26).
+end[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, 26).
+node[ast_oxc](nb772e38c3852a1c8_6b4tqv85j5ntc, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6b4tqv85j5ntc, 26).
+attr[ast_oxc](nb772e38c3852a1c8_6b4tqv85j5ntc, name, "parsed").
+child[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, id, 0, nb772e38c3852a1c8_6b4tqv85j5ntc).
+node[ast_oxc](nb772e38c3852a1c8_25ush52v5ig1f, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_25ush52v5ig1f, 26).
+attr[ast_oxc](nb772e38c3852a1c8_25ush52v5ig1f, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_3tm485n5c96ed, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_3tm485n5c96ed, 26).
+attr[ast_oxc](nb772e38c3852a1c8_3tm485n5c96ed, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_3tm485n5c96ed, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_m5khvtvcj3u4d, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_m5khvtvcj3u4d, 26).
+attr[ast_oxc](nb772e38c3852a1c8_m5khvtvcj3u4d, name, "rows").
+child[ast_oxc](nb772e38c3852a1c8_3tm485n5c96ed, pattern, 0, nb772e38c3852a1c8_m5khvtvcj3u4d).
+child[ast_oxc](nb772e38c3852a1c8_25ush52v5ig1f, items, 0, nb772e38c3852a1c8_3tm485n5c96ed).
+child[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, params, 0, nb772e38c3852a1c8_25ush52v5ig1f).
+node[ast_oxc](nb772e38c3852a1c8_jrisubbiogsh9, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_jrisubbiogsh9, 26).
+node[ast_oxc](nb772e38c3852a1c8_1cl439iov81f4, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_1cl439iov81f4, 26).
+attr[ast_oxc](nb772e38c3852a1c8_1cl439iov81f4, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_1cl439iov81f4, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_4qg5tjvni52pf, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_4qg5tjvni52pf, 26).
+node[ast_oxc](nb772e38c3852a1c8_2ff0nlv63kdr9, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2ff0nlv63kdr9, 26).
+attr[ast_oxc](nb772e38c3852a1c8_2ff0nlv63kdr9, name, "made").
+child[ast_oxc](nb772e38c3852a1c8_4qg5tjvni52pf, id, 0, nb772e38c3852a1c8_2ff0nlv63kdr9).
+node[ast_oxc](nb772e38c3852a1c8_9ptb9e5ru4qed, new_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9ptb9e5ru4qed, 26).
+node[ast_oxc](nb772e38c3852a1c8_ra62i8v8q2pjd, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ra62i8v8q2pjd, 26).
+attr[ast_oxc](nb772e38c3852a1c8_ra62i8v8q2pjd, name, "Date").
+child[ast_oxc](nb772e38c3852a1c8_9ptb9e5ru4qed, callee, 0, nb772e38c3852a1c8_ra62i8v8q2pjd).
+node[ast_oxc](nb772e38c3852a1c8_b0vcrkfrgum64, numeric_literal, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_b0vcrkfrgum64, 26).
+attr[ast_oxc](nb772e38c3852a1c8_b0vcrkfrgum64, value, 0).
+child[ast_oxc](nb772e38c3852a1c8_9ptb9e5ru4qed, arguments, 0, nb772e38c3852a1c8_b0vcrkfrgum64).
+child[ast_oxc](nb772e38c3852a1c8_4qg5tjvni52pf, init, 0, nb772e38c3852a1c8_9ptb9e5ru4qed).
+child[ast_oxc](nb772e38c3852a1c8_1cl439iov81f4, declarations, 0, nb772e38c3852a1c8_4qg5tjvni52pf).
+child[ast_oxc](nb772e38c3852a1c8_jrisubbiogsh9, statements, 0, nb772e38c3852a1c8_1cl439iov81f4).
+node[ast_oxc](nb772e38c3852a1c8_0mrtt2klurrk9, return_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0mrtt2klurrk9, 26).
+node[ast_oxc](nb772e38c3852a1c8_8vre526uo434, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_8vre526uo434, 26).
+attr[ast_oxc](nb772e38c3852a1c8_8vre526uo434, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_rgk35m8bmkvka, computed_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rgk35m8bmkvka, 26).
+attr[ast_oxc](nb772e38c3852a1c8_rgk35m8bmkvka, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_jg75ilv6bidq8, array_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_jg75ilv6bidq8, 26).
+node[ast_oxc](nb772e38c3852a1c8_7bgipm05qdtq4, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_7bgipm05qdtq4, 26).
+attr[ast_oxc](nb772e38c3852a1c8_7bgipm05qdtq4, name, "made").
+child[ast_oxc](nb772e38c3852a1c8_jg75ilv6bidq8, elements, 0, nb772e38c3852a1c8_7bgipm05qdtq4).
+node[ast_oxc](nb772e38c3852a1c8_5pes73ntpqid6, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_5pes73ntpqid6, 26).
+attr[ast_oxc](nb772e38c3852a1c8_5pes73ntpqid6, name, "String").
+child[ast_oxc](nb772e38c3852a1c8_jg75ilv6bidq8, elements, 1, nb772e38c3852a1c8_5pes73ntpqid6).
+child[ast_oxc](nb772e38c3852a1c8_rgk35m8bmkvka, object, 0, nb772e38c3852a1c8_jg75ilv6bidq8).
+node[ast_oxc](nb772e38c3852a1c8_32kl9h6a9r7q1, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_32kl9h6a9r7q1, 26).
+attr[ast_oxc](nb772e38c3852a1c8_32kl9h6a9r7q1, name, "rows").
+child[ast_oxc](nb772e38c3852a1c8_rgk35m8bmkvka, expression, 0, nb772e38c3852a1c8_32kl9h6a9r7q1).
+child[ast_oxc](nb772e38c3852a1c8_8vre526uo434, callee, 0, nb772e38c3852a1c8_rgk35m8bmkvka).
+child[ast_oxc](nb772e38c3852a1c8_0mrtt2klurrk9, argument, 0, nb772e38c3852a1c8_8vre526uo434).
+child[ast_oxc](nb772e38c3852a1c8_jrisubbiogsh9, statements, 1, nb772e38c3852a1c8_0mrtt2klurrk9).
+child[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, body, 0, nb772e38c3852a1c8_jrisubbiogsh9).
+attr[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_mmh9l71v1tg26, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 15, nb772e38c3852a1c8_mmh9l71v1tg26).
+node[ast_oxc](nb772e38c3852a1c8_u2r7pql94q3bd, variable_declaration, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_u2r7pql94q3bd, 27).
+attr[ast_oxc](nb772e38c3852a1c8_u2r7pql94q3bd, kind, "Const").
+attr[ast_oxc](nb772e38c3852a1c8_u2r7pql94q3bd, declare, false).
+node[ast_oxc](nb772e38c3852a1c8_rnknu7rhb7ibf, variable_declarator, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rnknu7rhb7ibf, 27).
+node[ast_oxc](nb772e38c3852a1c8_9k5mrsvlf6671, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9k5mrsvlf6671, 27).
+attr[ast_oxc](nb772e38c3852a1c8_9k5mrsvlf6671, name, "taken").
+child[ast_oxc](nb772e38c3852a1c8_rnknu7rhb7ibf, id, 0, nb772e38c3852a1c8_9k5mrsvlf6671).
+node[ast_oxc](nb772e38c3852a1c8_1f4accbssmnhe, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_1f4accbssmnhe, 27).
+attr[ast_oxc](nb772e38c3852a1c8_1f4accbssmnhe, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_ui3nnfjkls8vd, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ui3nnfjkls8vd, 27).
+attr[ast_oxc](nb772e38c3852a1c8_ui3nnfjkls8vd, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_p8m60apmpbuif, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_p8m60apmpbuif, 27).
+attr[ast_oxc](nb772e38c3852a1c8_p8m60apmpbuif, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_b22chjq999h29, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_b22chjq999h29, 27).
+attr[ast_oxc](nb772e38c3852a1c8_b22chjq999h29, name, "http").
+child[ast_oxc](nb772e38c3852a1c8_p8m60apmpbuif, object, 0, nb772e38c3852a1c8_b22chjq999h29).
+node[ast_oxc](nb772e38c3852a1c8_go96i6ils334c, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_go96i6ils334c, 27).
+attr[ast_oxc](nb772e38c3852a1c8_go96i6ils334c, name, "IncomingMessage").
+child[ast_oxc](nb772e38c3852a1c8_p8m60apmpbuif, property, 0, nb772e38c3852a1c8_go96i6ils334c).
+child[ast_oxc](nb772e38c3852a1c8_ui3nnfjkls8vd, object, 0, nb772e38c3852a1c8_p8m60apmpbuif).
+node[ast_oxc](nb772e38c3852a1c8_0mudlkfslcre3, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0mudlkfslcre3, 27).
+attr[ast_oxc](nb772e38c3852a1c8_0mudlkfslcre3, name, "prototype").
+child[ast_oxc](nb772e38c3852a1c8_ui3nnfjkls8vd, property, 0, nb772e38c3852a1c8_0mudlkfslcre3).
+child[ast_oxc](nb772e38c3852a1c8_1f4accbssmnhe, object, 0, nb772e38c3852a1c8_ui3nnfjkls8vd).
+node[ast_oxc](nb772e38c3852a1c8_pf6sstaodik76, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_pf6sstaodik76, 27).
+attr[ast_oxc](nb772e38c3852a1c8_pf6sstaodik76, name, "get").
+child[ast_oxc](nb772e38c3852a1c8_1f4accbssmnhe, property, 0, nb772e38c3852a1c8_pf6sstaodik76).
+child[ast_oxc](nb772e38c3852a1c8_rnknu7rhb7ibf, init, 0, nb772e38c3852a1c8_1f4accbssmnhe).
+child[ast_oxc](nb772e38c3852a1c8_u2r7pql94q3bd, declarations, 0, nb772e38c3852a1c8_rnknu7rhb7ibf).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 16, nb772e38c3852a1c8_u2r7pql94q3bd).
+node[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, function, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, 28).
+end[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, 28).
+node[ast_oxc](nb772e38c3852a1c8_6e1qre1u1ovm2, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_6e1qre1u1ovm2, 28).
+attr[ast_oxc](nb772e38c3852a1c8_6e1qre1u1ovm2, name, "own").
+child[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, id, 0, nb772e38c3852a1c8_6e1qre1u1ovm2).
+node[ast_oxc](nb772e38c3852a1c8_jdj1ihf3f05h4, formal_parameters, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_jdj1ihf3f05h4, 28).
+attr[ast_oxc](nb772e38c3852a1c8_jdj1ihf3f05h4, kind, "FormalParameter").
+node[ast_oxc](nb772e38c3852a1c8_h9hnmsras0vj6, formal_parameter, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_h9hnmsras0vj6, 28).
+attr[ast_oxc](nb772e38c3852a1c8_h9hnmsras0vj6, optional, false).
+attr[ast_oxc](nb772e38c3852a1c8_h9hnmsras0vj6, readonly, false).
+node[ast_oxc](nb772e38c3852a1c8_31p97tkg4298c, binding_identifier, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_31p97tkg4298c, 28).
+attr[ast_oxc](nb772e38c3852a1c8_31p97tkg4298c, name, "x").
+child[ast_oxc](nb772e38c3852a1c8_h9hnmsras0vj6, pattern, 0, nb772e38c3852a1c8_31p97tkg4298c).
+child[ast_oxc](nb772e38c3852a1c8_jdj1ihf3f05h4, items, 0, nb772e38c3852a1c8_h9hnmsras0vj6).
+child[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, params, 0, nb772e38c3852a1c8_jdj1ihf3f05h4).
+node[ast_oxc](nb772e38c3852a1c8_bgf1blfcfnmsa, function_body, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_bgf1blfcfnmsa, 28).
+node[ast_oxc](nb772e38c3852a1c8_lq2l5d9363atf, return_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_lq2l5d9363atf, 28).
+node[ast_oxc](nb772e38c3852a1c8_394ethqt3i3f1, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_394ethqt3i3f1, 28).
+attr[ast_oxc](nb772e38c3852a1c8_394ethqt3i3f1, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_f7ur5dh6sqqo1, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_f7ur5dh6sqqo1, 28).
+attr[ast_oxc](nb772e38c3852a1c8_f7ur5dh6sqqo1, name, "taken").
+child[ast_oxc](nb772e38c3852a1c8_394ethqt3i3f1, callee, 0, nb772e38c3852a1c8_f7ur5dh6sqqo1).
+node[ast_oxc](nb772e38c3852a1c8_d2vpgl1i62lp3, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_d2vpgl1i62lp3, 28).
+attr[ast_oxc](nb772e38c3852a1c8_d2vpgl1i62lp3, name, "x").
+child[ast_oxc](nb772e38c3852a1c8_394ethqt3i3f1, arguments, 0, nb772e38c3852a1c8_d2vpgl1i62lp3).
+child[ast_oxc](nb772e38c3852a1c8_lq2l5d9363atf, argument, 0, nb772e38c3852a1c8_394ethqt3i3f1).
+child[ast_oxc](nb772e38c3852a1c8_bgf1blfcfnmsa, statements, 0, nb772e38c3852a1c8_lq2l5d9363atf).
+child[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, body, 0, nb772e38c3852a1c8_bgf1blfcfnmsa).
+attr[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, type, "FunctionDeclaration").
+attr[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, generator, false).
+attr[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, async, false).
+attr[ast_oxc](nb772e38c3852a1c8_6q7b5udktjlca, declare, false).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 17, nb772e38c3852a1c8_6q7b5udktjlca).
+node[ast_oxc](nb772e38c3852a1c8_gn1ue4nlbl82, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_gn1ue4nlbl82, 30).
+node[ast_oxc](nb772e38c3852a1c8_tr4gvea18u11c, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_tr4gvea18u11c, 30).
+attr[ast_oxc](nb772e38c3852a1c8_tr4gvea18u11c, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_t20o10312b8f1, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_t20o10312b8f1, 30).
+attr[ast_oxc](nb772e38c3852a1c8_t20o10312b8f1, name, "serve").
+child[ast_oxc](nb772e38c3852a1c8_tr4gvea18u11c, callee, 0, nb772e38c3852a1c8_t20o10312b8f1).
+node[ast_oxc](nb772e38c3852a1c8_rqeuiulmjnp98, new_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_rqeuiulmjnp98, 30).
+node[ast_oxc](nb772e38c3852a1c8_2l60upurkgbmf, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_2l60upurkgbmf, 30).
+attr[ast_oxc](nb772e38c3852a1c8_2l60upurkgbmf, name, "Link").
+child[ast_oxc](nb772e38c3852a1c8_rqeuiulmjnp98, callee, 0, nb772e38c3852a1c8_2l60upurkgbmf).
+child[ast_oxc](nb772e38c3852a1c8_tr4gvea18u11c, arguments, 0, nb772e38c3852a1c8_rqeuiulmjnp98).
+child[ast_oxc](nb772e38c3852a1c8_gn1ue4nlbl82, expression, 0, nb772e38c3852a1c8_tr4gvea18u11c).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 18, nb772e38c3852a1c8_gn1ue4nlbl82).
+node[ast_oxc](nb772e38c3852a1c8_lj3ljhf6phos, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_lj3ljhf6phos, 31).
+node[ast_oxc](nb772e38c3852a1c8_hghrn9846rspc, call_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hghrn9846rspc, 31).
+attr[ast_oxc](nb772e38c3852a1c8_hghrn9846rspc, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_esf3tpe9ad1s4, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_esf3tpe9ad1s4, 31).
+attr[ast_oxc](nb772e38c3852a1c8_esf3tpe9ad1s4, name, "upgrade").
+child[ast_oxc](nb772e38c3852a1c8_hghrn9846rspc, callee, 0, nb772e38c3852a1c8_esf3tpe9ad1s4).
+node[ast_oxc](nb772e38c3852a1c8_lsjo8du31449f, new_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_lsjo8du31449f, 31).
+node[ast_oxc](nb772e38c3852a1c8_tbk7adcf45m8, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_tbk7adcf45m8, 31).
+attr[ast_oxc](nb772e38c3852a1c8_tbk7adcf45m8, name, "Link").
+child[ast_oxc](nb772e38c3852a1c8_lsjo8du31449f, callee, 0, nb772e38c3852a1c8_tbk7adcf45m8).
+child[ast_oxc](nb772e38c3852a1c8_hghrn9846rspc, arguments, 0, nb772e38c3852a1c8_lsjo8du31449f).
+child[ast_oxc](nb772e38c3852a1c8_lj3ljhf6phos, expression, 0, nb772e38c3852a1c8_hghrn9846rspc).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 19, nb772e38c3852a1c8_lj3ljhf6phos).
+node[ast_oxc](nb772e38c3852a1c8_j18p1kf1sm342, expression_statement, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_j18p1kf1sm342, 32).
+node[ast_oxc](nb772e38c3852a1c8_vpoo7994rlgj1, assignment_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_vpoo7994rlgj1, 32).
+attr[ast_oxc](nb772e38c3852a1c8_vpoo7994rlgj1, operator, "Assign").
+node[ast_oxc](nb772e38c3852a1c8_mklj4peg2ndp2, static_member_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_mklj4peg2ndp2, 32).
+attr[ast_oxc](nb772e38c3852a1c8_mklj4peg2ndp2, optional, false).
+node[ast_oxc](nb772e38c3852a1c8_qigapjaq6hth1, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qigapjaq6hth1, 32).
+attr[ast_oxc](nb772e38c3852a1c8_qigapjaq6hth1, name, "module").
+child[ast_oxc](nb772e38c3852a1c8_mklj4peg2ndp2, object, 0, nb772e38c3852a1c8_qigapjaq6hth1).
+node[ast_oxc](nb772e38c3852a1c8_dk7qm7elrave5, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_dk7qm7elrave5, 32).
+attr[ast_oxc](nb772e38c3852a1c8_dk7qm7elrave5, name, "exports").
+child[ast_oxc](nb772e38c3852a1c8_mklj4peg2ndp2, property, 0, nb772e38c3852a1c8_dk7qm7elrave5).
+child[ast_oxc](nb772e38c3852a1c8_vpoo7994rlgj1, left, 0, nb772e38c3852a1c8_mklj4peg2ndp2).
+node[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, object_expression, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, 32).
+node[ast_oxc](nb772e38c3852a1c8_g3vje2jj07vk7, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_g3vje2jj07vk7, 32).
+attr[ast_oxc](nb772e38c3852a1c8_g3vje2jj07vk7, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_g3vje2jj07vk7, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_g3vje2jj07vk7, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_ktjshkkgt7963, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ktjshkkgt7963, 32).
+attr[ast_oxc](nb772e38c3852a1c8_ktjshkkgt7963, name, "spin").
+child[ast_oxc](nb772e38c3852a1c8_g3vje2jj07vk7, key, 0, nb772e38c3852a1c8_ktjshkkgt7963).
+node[ast_oxc](nb772e38c3852a1c8_b1mugnk9ldvk7, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_b1mugnk9ldvk7, 32).
+attr[ast_oxc](nb772e38c3852a1c8_b1mugnk9ldvk7, name, "spin").
+child[ast_oxc](nb772e38c3852a1c8_g3vje2jj07vk7, value, 0, nb772e38c3852a1c8_b1mugnk9ldvk7).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 0, nb772e38c3852a1c8_g3vje2jj07vk7).
+node[ast_oxc](nb772e38c3852a1c8_ilkubfllv8il9, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_ilkubfllv8il9, 32).
+attr[ast_oxc](nb772e38c3852a1c8_ilkubfllv8il9, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_ilkubfllv8il9, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_ilkubfllv8il9, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_5bidve85cgk8f, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_5bidve85cgk8f, 32).
+attr[ast_oxc](nb772e38c3852a1c8_5bidve85cgk8f, name, "shout").
+child[ast_oxc](nb772e38c3852a1c8_ilkubfllv8il9, key, 0, nb772e38c3852a1c8_5bidve85cgk8f).
+node[ast_oxc](nb772e38c3852a1c8_hm18plglbu8df, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_hm18plglbu8df, 32).
+attr[ast_oxc](nb772e38c3852a1c8_hm18plglbu8df, name, "shout").
+child[ast_oxc](nb772e38c3852a1c8_ilkubfllv8il9, value, 0, nb772e38c3852a1c8_hm18plglbu8df).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 1, nb772e38c3852a1c8_ilkubfllv8il9).
+node[ast_oxc](nb772e38c3852a1c8_aarh99ecmfvgb, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_aarh99ecmfvgb, 32).
+attr[ast_oxc](nb772e38c3852a1c8_aarh99ecmfvgb, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_aarh99ecmfvgb, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_aarh99ecmfvgb, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_plvkfhshtjkqf, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_plvkfhshtjkqf, 32).
+attr[ast_oxc](nb772e38c3852a1c8_plvkfhshtjkqf, name, "age").
+child[ast_oxc](nb772e38c3852a1c8_aarh99ecmfvgb, key, 0, nb772e38c3852a1c8_plvkfhshtjkqf).
+node[ast_oxc](nb772e38c3852a1c8_9mmqvg2hp08fc, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_9mmqvg2hp08fc, 32).
+attr[ast_oxc](nb772e38c3852a1c8_9mmqvg2hp08fc, name, "age").
+child[ast_oxc](nb772e38c3852a1c8_aarh99ecmfvgb, value, 0, nb772e38c3852a1c8_9mmqvg2hp08fc).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 2, nb772e38c3852a1c8_aarh99ecmfvgb).
+node[ast_oxc](nb772e38c3852a1c8_eh039i1vlis5f, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_eh039i1vlis5f, 32).
+attr[ast_oxc](nb772e38c3852a1c8_eh039i1vlis5f, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_eh039i1vlis5f, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_eh039i1vlis5f, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_92hk8e2urd2a7, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_92hk8e2urd2a7, 32).
+attr[ast_oxc](nb772e38c3852a1c8_92hk8e2urd2a7, name, "same").
+child[ast_oxc](nb772e38c3852a1c8_eh039i1vlis5f, key, 0, nb772e38c3852a1c8_92hk8e2urd2a7).
+node[ast_oxc](nb772e38c3852a1c8_0o6itn2klhr48, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_0o6itn2klhr48, 32).
+attr[ast_oxc](nb772e38c3852a1c8_0o6itn2klhr48, name, "same").
+child[ast_oxc](nb772e38c3852a1c8_eh039i1vlis5f, value, 0, nb772e38c3852a1c8_0o6itn2klhr48).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 3, nb772e38c3852a1c8_eh039i1vlis5f).
+node[ast_oxc](nb772e38c3852a1c8_i809qdapmelf9, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_i809qdapmelf9, 32).
+attr[ast_oxc](nb772e38c3852a1c8_i809qdapmelf9, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_i809qdapmelf9, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_i809qdapmelf9, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_3vl1oskqfes87, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_3vl1oskqfes87, 32).
+attr[ast_oxc](nb772e38c3852a1c8_3vl1oskqfes87, name, "trace").
+child[ast_oxc](nb772e38c3852a1c8_i809qdapmelf9, key, 0, nb772e38c3852a1c8_3vl1oskqfes87).
+node[ast_oxc](nb772e38c3852a1c8_v5d8ohuj6aqb3, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_v5d8ohuj6aqb3, 32).
+attr[ast_oxc](nb772e38c3852a1c8_v5d8ohuj6aqb3, name, "trace").
+child[ast_oxc](nb772e38c3852a1c8_i809qdapmelf9, value, 0, nb772e38c3852a1c8_v5d8ohuj6aqb3).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 4, nb772e38c3852a1c8_i809qdapmelf9).
+node[ast_oxc](nb772e38c3852a1c8_8fjd8fjf3aer6, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_8fjd8fjf3aer6, 32).
+attr[ast_oxc](nb772e38c3852a1c8_8fjd8fjf3aer6, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_8fjd8fjf3aer6, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_8fjd8fjf3aer6, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_au7nmgpji7167, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_au7nmgpji7167, 32).
+attr[ast_oxc](nb772e38c3852a1c8_au7nmgpji7167, name, "link").
+child[ast_oxc](nb772e38c3852a1c8_8fjd8fjf3aer6, key, 0, nb772e38c3852a1c8_au7nmgpji7167).
+node[ast_oxc](nb772e38c3852a1c8_m66rr04r2350f, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_m66rr04r2350f, 32).
+attr[ast_oxc](nb772e38c3852a1c8_m66rr04r2350f, name, "link").
+child[ast_oxc](nb772e38c3852a1c8_8fjd8fjf3aer6, value, 0, nb772e38c3852a1c8_m66rr04r2350f).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 5, nb772e38c3852a1c8_8fjd8fjf3aer6).
+node[ast_oxc](nb772e38c3852a1c8_qq2qf94jjmabe, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_qq2qf94jjmabe, 32).
+attr[ast_oxc](nb772e38c3852a1c8_qq2qf94jjmabe, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_qq2qf94jjmabe, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_qq2qf94jjmabe, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_unqcmtlubf3ie, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_unqcmtlubf3ie, 32).
+attr[ast_oxc](nb772e38c3852a1c8_unqcmtlubf3ie, name, "parsed").
+child[ast_oxc](nb772e38c3852a1c8_qq2qf94jjmabe, key, 0, nb772e38c3852a1c8_unqcmtlubf3ie).
+node[ast_oxc](nb772e38c3852a1c8_e7bo55qk2pro3, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_e7bo55qk2pro3, 32).
+attr[ast_oxc](nb772e38c3852a1c8_e7bo55qk2pro3, name, "parsed").
+child[ast_oxc](nb772e38c3852a1c8_qq2qf94jjmabe, value, 0, nb772e38c3852a1c8_e7bo55qk2pro3).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 6, nb772e38c3852a1c8_qq2qf94jjmabe).
+node[ast_oxc](nb772e38c3852a1c8_taa7rjd8f35fb, object_property, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_taa7rjd8f35fb, 32).
+attr[ast_oxc](nb772e38c3852a1c8_taa7rjd8f35fb, kind, "Init").
+attr[ast_oxc](nb772e38c3852a1c8_taa7rjd8f35fb, method, false).
+attr[ast_oxc](nb772e38c3852a1c8_taa7rjd8f35fb, computed, false).
+node[ast_oxc](nb772e38c3852a1c8_cl3hjhogr2go7, identifier_name, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_cl3hjhogr2go7, 32).
+attr[ast_oxc](nb772e38c3852a1c8_cl3hjhogr2go7, name, "own").
+child[ast_oxc](nb772e38c3852a1c8_taa7rjd8f35fb, key, 0, nb772e38c3852a1c8_cl3hjhogr2go7).
+node[ast_oxc](nb772e38c3852a1c8_fuh5s3qg3fnsd, identifier_reference, "src/hands.js").
+line[ast_oxc](nb772e38c3852a1c8_fuh5s3qg3fnsd, 32).
+attr[ast_oxc](nb772e38c3852a1c8_fuh5s3qg3fnsd, name, "own").
+child[ast_oxc](nb772e38c3852a1c8_taa7rjd8f35fb, value, 0, nb772e38c3852a1c8_fuh5s3qg3fnsd).
+child[ast_oxc](nb772e38c3852a1c8_1142dq49plfr8, properties, 7, nb772e38c3852a1c8_taa7rjd8f35fb).
+child[ast_oxc](nb772e38c3852a1c8_vpoo7994rlgj1, right, 0, nb772e38c3852a1c8_1142dq49plfr8).
+child[ast_oxc](nb772e38c3852a1c8_j18p1kf1sm342, expression, 0, nb772e38c3852a1c8_vpoo7994rlgj1).
+child[ast_oxc](nb772e38c3852a1c8_root, body, 20, nb772e38c3852a1c8_j18p1kf1sm342).
+file[ast_oxc](nb772e38c3852a1c8_root, "src/hands.js").
 has_dir[fs](".", "src").
 has_file[fs]("src", "builtins.js").
+has_file[fs]("src", "hands.js").

@@ -240,9 +240,13 @@ x_fn[walk](S, CD)          :- field_site[walk](CD, P, S), not in_field_fn[walk](
 
 -- OF THE OUTSIDE: the names that are a value of the host, the calls that touch it in plain sight, the table of effects
 -- `undefined` is a name of the host and no object: nothing is asked of it
-e_root[walk](X, T)   :- api_root[effect](X, T, ""), T != "undefined".
-e_root[walk](X, T)   :- api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
-e_root[walk](X, T)   :- api_via[effect](X, T).
+e_root[walk](X, T)   :- e_name[walk](X, T).
+e_name[walk](X, T)   :- api_root[effect](X, T, ""), T != "undefined".
+e_name[walk](X, T)   :- api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
+-- (`Object.create(http.ServerResponse.prototype)` is an object of that class and not the module)
+e_root[walk](X, T)   :- api_via[effect](X, T), not of_proto[effect](X).
+of_proto[effect](X)  :- member[value](X, O, "prototype"), api_via[effect](X, _), api_via[effect](O, _).
+of_proto[effect](X)  :- member[value](X, O, _), of_proto[effect](O).
 e_made[walk](C, T)   :- made_as[effect](C, T).
 e_eff[walk](T, K, E) :- api_effect(javascript, T, K, E).
 -- `fs.promises` is the key `promises` of `fs`: cat(T, K, T2), T2 written T.K

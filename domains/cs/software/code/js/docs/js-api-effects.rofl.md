@@ -33,6 +33,7 @@ Reads:
 - from js-callgraph, in the flow: [declared](js-callgraph.rofl.md#declared), [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [bin_op](js-dataflow.rofl.md#bin_op), [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of), [own_ctor](js-dataflow.rofl.md#own_ctor), [prototype_of](js-dataflow.rofl.md#prototype_of), [returns](js-dataflow.rofl.md#returns), [super_of](js-dataflow.rofl.md#super_of)
+- from js-declared-host, in the main: [same_part](js-declared-host.rofl.md#same_part)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none), [es_said](js-es-effects.rofl.md#es_said)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
@@ -49,6 +50,7 @@ Reads:
 - from outside these files, in the ast_oxc:
   - <a id="oxc_k"></a>`oxc_k`
 - from outside these files, in the main:
+  - <a id="api_arg_lit"></a>`api_arg_lit`
   - <a id="api_itself"></a>`api_itself`
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
@@ -364,14 +366,23 @@ In the effect:
 > ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
 > is also write of "process.stderr", which the table tells from `process.stdout.write`
 
-`api_call`(C, T, Key) if all of:
-  - an invocation C [is an outside call](#ext_site);
-  - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
-  - [`member`](#member)(F, X, Key);
-  - [`member`](#member)(X, Y, K1);
-  - [`api_root`](#api_root)(Y, R, "");
-  - T is concat(R, concat(".", K1));
-  - [`api_table_root`](#api_table_root)(T).
+`api_call`(C, T, Key) either:
+
+1. if all of:
+   - an invocation C [is an outside call](#ext_site);
+   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
+   - [`member`](#member)(F, X, Key);
+   - [`member`](#member)(X, Y, K1);
+   - [`api_root`](#api_root)(Y, R, "");
+   - T is concat(R, concat(".", K1));
+   - [`api_table_root`](#api_table_root)(T);
+2. if all of:
+   - an invocation C [is an outside call](#ext_site);
+   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
+   - [`member`](#member)(F, X, Key);
+   - [`member`](#member)(X, Y, K1);
+   - [`api_root`](#api_root)(Y, R, "");
+   - [`same_part`](js-declared-host.rofl.md#same_part)(R, K1, T).
 
 In the main:
 
@@ -596,9 +607,10 @@ An invocation goes to the api R and K if all of:
 
 <a id="api_row"></a>`api_row`(R, K) either:
 
-1. if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, something);
+1. if [`es_said`](js-es-effects.rofl.md#es_said)(R, K);
 2. if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, "*", something) and [`o_site`](js-walk-effects.rofl.md#o_site)(something, R, K);
-3. if [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K) and [`o_site`](js-walk-effects.rofl.md#o_site)(something, R, K).
+3. if [`api_arg_lit`](#api_arg_lit)(`javascript`, R, K, something, something, something);
+4. if [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K) and [`o_site`](js-walk-effects.rofl.md#o_site)(something, R, K).
 
 <a id="api_here"></a>`api_here`(C) either:
 

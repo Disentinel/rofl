@@ -8,9 +8,11 @@ is_host[walk](C, T2) :- o_site[walk](C, T, K), cat[walk](T, K, T2).
 o_site[walk](C, T, K) :- is_host[walk](X, T), does[walk](X, at(K, to(N))), callee[walk](C, N).
 o_site[walk](C, T, K) :- is_host[walk](X, T), result[walk](X, at(K, to(N))), callee[walk](C, N).
 o_site[walk](C, T, K) :- is_host[walk](X, T), inner[walk](X, _, U), j_at[walk](U, K, to(N)), callee[walk](C, N).
-o_site[walk](C, T, "") :- is_host[walk](X, T), does[walk](X, run(C)).
+-- (the name itself is run; what it made, the object of `new Date(t)`, is not `Date`)
+o_site[walk](C, T, "") :- e_name[walk](X, T), does[walk](X, run(C)).
 o_site[walk](C, T, K) :- is_host[walk](X, T), mem[walk](N, X, K), does[walk](N, run(C)).
-o_site[walk](C, R, K) :- is_host[walk](X, T), does[walk](X, run(C)), cat[walk](R, K, T).
+-- (the member itself is run, `const ask = http.request; ask(..)`; what it made, `const debug = util.debuglog('x')`, is no such member)
+o_site[walk](C, R, K) :- e_name[walk](X, T), does[walk](X, run(C)), cat[walk](R, K, T).
 -- `promisify(read)` is read
 hands_q[walk](P, A) :- promised[walk](P, A).
 promised[walk](P, A) :- callee[walk](P, N), e_root[walk](N, "util.promisify"), arg[walk](P, 0, A).

@@ -20,6 +20,7 @@ Reads:
 - from js-concurrency, in the task: [asked](js-concurrency.rofl.md#asked)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [entry_write](js-dataflow.rofl.md#entry_write)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [is_param](js-dataflow.rofl.md#is_param), [part_of](js-dataflow.rofl.md#part_of)
+- from js-declared-host: [is_host](js-declared-host.rofl.md#is_host)
 - from js-guards, in the gate: [written](js-guards.rofl.md#written)
 - from js-jsx: [has](js-jsx.rofl.md#has)
 - from js-named-calls: [copies](js-named-calls.rofl.md#copies), [put_in](js-named-calls.rofl.md#put_in)
@@ -144,11 +145,11 @@ Reads:
 
 `thing`(C) if [`copy_call`](#copy_call)(C, something).
 
-<a id="is_host"></a>`is_host`(C, G) if all of:
+`is_host`(C, G) if all of:
   - [`copy_call`](#copy_call)(C, F);
   - F [gives back](js-text.rofl.md#ret) a node E;
   - [`in_bag`](js-walk-lists.rofl.md#in_bag)(E, B);
-  - [`is_host`](#is_host)(B, G).
+  - [`is_host`](js-declared-host.rofl.md#is_host)(B, G).
 
 <a id="part_out"></a>`part_out`(X, V) either:
 
