@@ -28,6 +28,20 @@ const MANY_NEWS: usize = 100_000;
 pub fn too_many(news: usize, held: usize) -> bool {
     news > MANY_NEWS && news * 4 > held
 }
+
+/// Whether the `over` facts a change put in doubt, `rec` of them of recursions, come dearer by delta than the world of
+/// `held` facts is evaluated anew: one is asked by all that reads it, looked for and concluded again, some thirty times
+/// what it took to conclude it, and twice that in a recursion, where how many more are to come is not known before the last.
+pub fn too_wide(over: usize, rec: usize, held: usize) -> bool {
+    brk!("a_wave_never_ends" => false; over > WIDE && (over + rec) * 30 > held)
+}
+
+/// The facts of a worker put in doubt whatever its world holds: a world taken up again costs seconds, and so do they.
+const WIDE: usize = 500_000;
+
+/// What the run of a change says where it is dearer than the world evaluated anew.
+pub const DEARER: &str = "dearer by delta than anew";
+
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands
 /// on (eval::Cx::founded); of each group it folded, the value it gave (eval::Cx::folded).
 #[derive(Default, Clone)]

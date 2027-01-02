@@ -724,9 +724,13 @@ evaluated from the files), and the edit writes nothing beside them. The indexes 
 the memory the engine may use is three quarters full, those asked for longest ago go first, no more of them than bring it to
 eleven sixteenths. What an edit takes
 away costs what rested on it alone: in a recursion a row goes where the derivation it stands on went, and it says which that is
-in two bytes; where a rule reads of a premise only that there is one, the row stays while another is there. The first derivation of a
-row that much of a recursion rests on still withdraws all of that before it is looked at what stands
-(w_an_edit_that_takes_a_call_out_withdraws_the_wave): `d.dispose()` taken out of vscode's lifecycle.ts had not ended in nine minutes.
+in two bytes; where a rule reads of a premise only that there is one, the row stays while another is there. A row
+that much of a recursion rests on, gone, withdraws all of that before it is looked at what stands. Where what a change puts in
+doubt comes to more than a thirtieth of the world's rows (a row of a recursion counted twice; never under 500 000 of a worker),
+or the change does not fit the memory, the delta is given up and the world evaluated anew and kept, said on stderr (`the change
+moves much of the world, dearer by delta than anew`); the next edit goes by delta again. `d.dispose()` of line 339 of vscode's
+lifecycle.ts is such a call: taken out, the answer comes in 745 s, a minute or so of them spent before the delta is given up, where the
+files take 719 (4 cores, 16 GB).
 `MESH_TRACE=1` names the widest as each layer starts, `index 255 MB: child[ast_oxc]
 by [1, 2, 3, 4] of [0, 1, 2, 3], last read in layer 34`: its bytes, the lengths of the keys it is asked by, the order of the
 columns, its last reader. A world that holds unknowns takes edits so too: an edit says all that is unknown anew, and runs again the

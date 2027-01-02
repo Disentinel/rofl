@@ -107,6 +107,20 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "stands_by_one_order",
+  "what": "mesh: another derivation of a row that may go is looked for in one order, however many rows a premise of it has",
+  "expect": {
+   "kept_order": "what_still_stands_is_looked_for_by_the_fewest_rows"
+  }
+ },
+ {
+  "id": "a_wave_never_ends",
+  "what": "mesh: a change that puts much of the world in doubt is carried through by delta, whatever it costs",
+  "expect": {
+   "kept_wide": "a_change_that_shakes_much_of_the_world_is_evaluated_anew"
+  }
+ },
+ {
   "id": "rule_come_holds_what_a_fact_blocks",
   "what": "mesh: a rule come holds a row that a fact come with it no longer lets it say, in a world that keeps no derivations",
   "expect": {
@@ -6159,6 +6173,8 @@ export const TESTS: Record<string, string> = {
   kept_grows: 'kept_layers a_kept_world_does_not_grow_by_its_edits',
   live_grows: 'live_one a_live_world_does_not_grow_by_its_edits',
   kept_hub: 'kept_delta a_call_that_goes_does_not_withdraw_what_others_hold',
+  kept_order: 'kept_delta what_still_stands_is_looked_for_by_the_fewest_rows',
+  kept_wide: 'kept_delta a_change_that_shakes_much_of_the_world_is_evaluated_anew',
   serve_grows: 'served a_served_world_at_rest_holds_nothing_of_what_went',
   kept_rule_and_fact: 'kept_layers a_rule_edited_beside_the_fact_that_stops_it',
   kept_random_asks: 'kept_random worlds_whose_rules_ask_what_is_unknown',
