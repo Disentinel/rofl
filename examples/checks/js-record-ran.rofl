@@ -15,6 +15,42 @@ by_itself[ran](top, n69226c210e8cb035_dfq173rjp4hg6, outside).
 by_itself[ran](top, n69226c210e8cb035_edcf8ur4mv7f, host).
 by_itself[ran](top, n69226c210e8cb035_ouql4ktf6shg, outside).
 by_itself[ran](top, n69226c210e8cb035_th6b0nqlre783, outside).
+by_itself[ran](top, n8f5121869870c0a2_1epi5aj061tk5, outside).
+by_itself[ran](top, n8f5121869870c0a2_1v2m7n09fbkma, outside).
+by_itself[ran](top, n8f5121869870c0a2_4d5p6h0k0j2m9, outside).
+by_itself[ran](top, n8f5121869870c0a2_5r3mcb46uiaic, host).
+by_itself[ran](top, n8f5121869870c0a2_6k7bke3i1e0r5, outside).
+by_itself[ran](top, n8f5121869870c0a2_dbdu5njdkpt17, outside).
+by_itself[ran](top, n8f5121869870c0a2_dp8cplt56dp26, outside).
+by_itself[ran](top, n8f5121869870c0a2_i9dhnls6tubgb, outside).
+by_itself[ran](top, n8f5121869870c0a2_jdr6r65hs5kh5, outside).
+by_itself[ran](top, n8f5121869870c0a2_ji45nmvarfp23, outside).
+by_itself[ran](top, n8f5121869870c0a2_o2cjj963eaaq9, outside).
+by_itself[ran](top, n8f5121869870c0a2_o471evehv58j2, outside).
+by_itself[ran](top, n8f5121869870c0a2_rgqhtc0h0vi4a, outside).
+by_itself[ran](top, n8f5121869870c0a2_t4mm4102vsq59, outside).
+by_itself[ran](top, n8f5121869870c0a2_tem1m7da1okjf, outside).
+did[ran](n41aaffe0a6b7fb30_ji45nmvarfp23, "console", "log", direct).
+did[ran](n8f5121869870c0a2_1epi5aj061tk5, "process.stdout", "write", direct).
+did[ran](n8f5121869870c0a2_1v2m7n09fbkma, "timers/promises", "setTimeout", direct).
+did[ran](n8f5121869870c0a2_4d5p6h0k0j2m9, "dns", "lookup", package).
+did[ran](n8f5121869870c0a2_4d5p6h0k0j2m9, "http", "request", direct).
+did[ran](n8f5121869870c0a2_4d5p6h0k0j2m9, "http.request", "end", direct).
+did[ran](n8f5121869870c0a2_4d5p6h0k0j2m9, "net", "createConnection", package).
+did[ran](n8f5121869870c0a2_4d5p6h0k0j2m9, "net", "isIP", package).
+did[ran](n8f5121869870c0a2_4d5p6h0k0j2m9, "net.Socket", "connect", package).
+did[ran](n8f5121869870c0a2_6k7bke3i1e0r5, "process", "on/0=%22SIGUSR2%22", package).
+did[ran](n8f5121869870c0a2_6k7bke3i1e0r5, "process", "once/0=%22SIGUSR2%22", direct).
+did[ran](n8f5121869870c0a2_dbdu5njdkpt17, "crypto", "getRandomValues", direct).
+did[ran](n8f5121869870c0a2_dp8cplt56dp26, "Date", "/0", direct).
+did[ran](n8f5121869870c0a2_i9dhnls6tubgb, "Math", "random", direct).
+did[ran](n8f5121869870c0a2_jdr6r65hs5kh5, "child_process", "execFile", direct).
+did[ran](n8f5121869870c0a2_ji45nmvarfp23, "Date", "now", direct).
+did[ran](n8f5121869870c0a2_o2cjj963eaaq9, "console", "error", direct).
+did[ran](n8f5121869870c0a2_o471evehv58j2, "path", "resolve", direct).
+did[ran](n8f5121869870c0a2_o471evehv58j2, "process", "cwd", package).
+did[ran](n8f5121869870c0a2_rgqhtc0h0vi4a, "fs", "existsSync", direct).
+did[ran](n8f5121869870c0a2_t4mm4102vsq59, "crypto", "generateKey", direct).
 entered[ran](n2b0fa45f83d1124c_7aake2o4bpdhd, 1).
 entered[ran](n2b0fa45f83d1124c_dp8cplt56dp26, 1).
 entered[ran](n2b0fa45f83d1124c_du5u63tsplhib, 1).
@@ -40,6 +76,39 @@ entered[ran](n69226c210e8cb035_gkjqfscpjb9t8, 1).
 entered[ran](n69226c210e8cb035_ouql4ktf6shg, 1).
 entered[ran](n69226c210e8cb035_rfvm9lqk2qd8a, 1).
 entered[ran](n69226c210e8cb035_th6b0nqlre783, 1).
+entered[ran](n8f5121869870c0a2_1epi5aj061tk5, 1).
+entered[ran](n8f5121869870c0a2_1v2m7n09fbkma, 1).
+entered[ran](n8f5121869870c0a2_4d5p6h0k0j2m9, 1).
+entered[ran](n8f5121869870c0a2_5r3mcb46uiaic, 1).
+entered[ran](n8f5121869870c0a2_6k7bke3i1e0r5, 1).
+entered[ran](n8f5121869870c0a2_dbdu5njdkpt17, 1).
+entered[ran](n8f5121869870c0a2_dp8cplt56dp26, 1).
+entered[ran](n8f5121869870c0a2_i9dhnls6tubgb, 1).
+entered[ran](n8f5121869870c0a2_jdr6r65hs5kh5, 1).
+entered[ran](n8f5121869870c0a2_ji45nmvarfp23, 1).
+entered[ran](n8f5121869870c0a2_o2cjj963eaaq9, 1).
+entered[ran](n8f5121869870c0a2_o471evehv58j2, 1).
+entered[ran](n8f5121869870c0a2_rgqhtc0h0vi4a, 1).
+entered[ran](n8f5121869870c0a2_t4mm4102vsq59, 1).
+entered[ran](n8f5121869870c0a2_tem1m7da1okjf, 1).
+given[ran]("process", "on/0=%22SIGUSR2%22", "on", 0, "SIGUSR2").
+given[ran]("process", "once/0=%22SIGUSR2%22", "once", 0, "SIGUSR2").
+given_n[ran]("Date", "/0", "", 0).
+host_call[ran](n41aaffe0a6b7fb30_dq6p841n5hea3, "console", "log").
+host_call[ran](n8f5121869870c0a2_2lomi6bk52s81, "process", "once/0=%22SIGUSR2%22").
+host_call[ran](n8f5121869870c0a2_49sjt5cav3soc, "http.request", "end").
+host_call[ran](n8f5121869870c0a2_7degohl15c0v4, "http", "request").
+host_call[ran](n8f5121869870c0a2_7p31i0ltsv4o7, "process.stdout", "write").
+host_call[ran](n8f5121869870c0a2_ct1i4gm4knidb, "child_process", "execFile").
+host_call[ran](n8f5121869870c0a2_dq6p841n5hea3, "Date", "now").
+host_call[ran](n8f5121869870c0a2_hinnu5nr9ij64, "Date", "/0").
+host_call[ran](n8f5121869870c0a2_lt8hh52le7hk6, "fs", "existsSync").
+host_call[ran](n8f5121869870c0a2_mtipa80iru909, "crypto", "getRandomValues").
+host_call[ran](n8f5121869870c0a2_o2ko8p8getnd5, "timers/promises", "setTimeout").
+host_call[ran](n8f5121869870c0a2_q6v8f81obri1, "crypto", "generateKey").
+host_call[ran](n8f5121869870c0a2_sb1pg20qa5aje, "Math", "random").
+host_call[ran](n8f5121869870c0a2_uasdp86htcmea, "console", "error").
+host_call[ran](n8f5121869870c0a2_us6uml4npc137, "path", "resolve").
 run[ran](n41aaffe0a6b7fb30_0brvmls2s5vfd, n2b0fa45f83d1124c_7aake2o4bpdhd, direct).
 run[ran](n41aaffe0a6b7fb30_9niv60agf50r5, n41aaffe0a6b7fb30_tem1m7da1okjf, direct).
 run[ran](n41aaffe0a6b7fb30_b89n29emlven3, n41aaffe0a6b7fb30_mm5u1q6itm9rf, direct).
@@ -79,9 +148,29 @@ site[ran](n69226c210e8cb035_lccm50pgu3vo5, 1).
 site[ran](n69226c210e8cb035_ojqh9iam3pqnf, 1).
 site[ran](n69226c210e8cb035_q29mpbfgo8qe5, 1).
 site[ran](n69226c210e8cb035_vngsuojpra6ef, 1).
+site[ran](n8f5121869870c0a2_2lomi6bk52s81, 1).
+site[ran](n8f5121869870c0a2_49sjt5cav3soc, 1).
+site[ran](n8f5121869870c0a2_4m0rtvso132u2, 1).
+site[ran](n8f5121869870c0a2_7degohl15c0v4, 1).
+site[ran](n8f5121869870c0a2_7ms1fg0mvc662, 1).
+site[ran](n8f5121869870c0a2_7p31i0ltsv4o7, 1).
+site[ran](n8f5121869870c0a2_arucmbnmb1ald, 1).
+site[ran](n8f5121869870c0a2_ct1i4gm4knidb, 1).
+site[ran](n8f5121869870c0a2_dq6p841n5hea3, 1).
+site[ran](n8f5121869870c0a2_hinnu5nr9ij64, 1).
+site[ran](n8f5121869870c0a2_lt8hh52le7hk6, 1).
+site[ran](n8f5121869870c0a2_mtipa80iru909, 1).
+site[ran](n8f5121869870c0a2_na3kt24js7a2d, 1).
+site[ran](n8f5121869870c0a2_o2ko8p8getnd5, 1).
+site[ran](n8f5121869870c0a2_q6v8f81obri1, 1).
+site[ran](n8f5121869870c0a2_sb1pg20qa5aje, 1).
+site[ran](n8f5121869870c0a2_tlq6ngnnfai2a, 1).
+site[ran](n8f5121869870c0a2_uasdp86htcmea, 1).
+site[ran](n8f5121869870c0a2_us6uml4npc137, 1).
 taped[ran]("src/auth.js").
 taped[ran]("src/auth.test.js").
 taped[ran]("src/channel.ts").
+taped[ran]("src/host.js").
 taped[ran]("src/left-open.js").
 taped[ran]("src/window.ts").
 thrown[ran](n69226c210e8cb035_9bg7ia84tev4e, 1).
