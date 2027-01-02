@@ -4830,6 +4830,11 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", made_in
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", may).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", on_local).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", local_new).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", of_made).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", gives_maker).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", made_for).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", made_call).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", gives_new).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", might).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", might_at).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-effects.rofl", local_lent).
