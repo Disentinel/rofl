@@ -21,6 +21,7 @@ brk("kept_keeps_what_went"). brk_kind("kept_keeps_what_went", switch).
 brk_expects("kept_keeps_what_went", "kept_grows").
 brk("live_keeps_what_went"). brk_kind("live_keeps_what_went", switch).
 brk_expects("live_keeps_what_went", "live_grows").
+brk_expects("live_keeps_what_went", "serve_grows").
 brk("rule_come_holds_what_a_fact_blocks"). brk_kind("rule_come_holds_what_a_fact_blocks", switch).
 brk_expects("rule_come_holds_what_a_fact_blocks", "kept_rule_and_fact").
 brk("hole_gone_unread"). brk_kind("hole_gone_unread", switch).

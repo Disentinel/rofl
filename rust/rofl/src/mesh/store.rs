@@ -1148,6 +1148,9 @@ impl Set {
             let hash = |&i: &u32| crate::mesh::val::hash_row(0, rows.row(i as usize, w));
             to.table.reserve(to.n - lent, hash);
             (lent as u32..to.n as u32).for_each(|i| _ = to.table.insert_unique(hash(&i), i, hash));
+        } else if to.n > 0 && (!self.table.is_empty() || self.late.as_ref().is_some_and(|l| l.get().is_some())) {
+            // (what finds its rows made now, not by the next change)
+            to.find(to.row(0));
         }
         *self = to;
     }
@@ -1496,7 +1499,11 @@ impl Batch {
         if w == 0 {
             return vec![0; (0..self.rows.len()).filter(|&i| !self.gone(i, None)).count()];
         }
-        crate::mesh::spill::column(|| self.rows.chunks(w).enumerate().filter(|(i, _)| !self.gone(*i, None)).flat_map(|(_, r)| r.iter().copied()).collect())
+        crate::mesh::spill::column(|| {
+            let mut of = Vec::with_capacity(self.rows.len() - self.gone_n() * w);
+            self.rows.chunks(w).enumerate().filter(|(i, _)| !self.gone(*i, None)).for_each(|(_, r)| of.extend_from_slice(r));
+            of
+        })
     }
 
     /// Whether row `i` was taken out, as read before change `before` (None: as it is now).

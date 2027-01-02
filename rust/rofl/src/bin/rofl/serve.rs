@@ -383,6 +383,21 @@ impl World {
         Ok(())
     }
 
+    /// `fact_out` of each.
+    fn facts_out(&mut self, qs: &[&str]) -> Result<(), String> {
+        if qs.len() < 2 || !self.front.retract_plain(qs) {
+            return qs.iter().try_for_each(|q| self.fact_out(q));
+        }
+        if let Some(t) = self.texts.as_mut() {
+            for q in qs {
+                let ids = self.front.facts_of(&format!("{}.", q.trim().trim_end_matches('.')))?.0;
+                t.out.extend(ids.iter().map(|f| self.front.eval.store.key(&self.front.eval.h, *f)));
+            }
+        }
+        self.unread();
+        Ok(())
+    }
+
     /// Rules taken out, each written as in the program: the rows a load wrote for them go, and the program is
     /// prepared again.
     fn rules_out(&mut self, text: &str) -> Result<(), String> {
@@ -1151,9 +1166,8 @@ impl Server {
             if !rules.is_empty() {
                 w.rules_out(&rules.join("\n"))?;
             }
-            for k in &keys[..keys.len() - usize::from(rofl::brk!("edit_last_kept" => !keys.is_empty(); false))] {
-                w.fact_out(k)?;
-            }
+            let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+            w.facts_out(&keys[..keys.len() - usize::from(rofl::brk!("edit_last_kept" => !keys.is_empty(); false))])?;
             if let (Some(at), Some(t)) = (at, w.texts.as_mut()) {
                 t.texts.remove(at);
             }
@@ -1175,9 +1189,7 @@ impl Server {
             if !rules.is_empty() {
                 w.rules_out(&rules)?;
             }
-            for q in &queries[..queries.len() - usize::from(rofl::brk!("edit_last_kept" => !queries.is_empty(); false))] {
-                w.fact_out(q)?;
-            }
+            w.facts_out(&queries[..queries.len() - usize::from(rofl::brk!("edit_last_kept" => !queries.is_empty(); false))])?;
             out.len()
         };
         let mut added = 0;
@@ -1720,13 +1732,14 @@ fn ends_with_its_reader() {
     std::process::exit(0)
 }
 
-/// While no request comes for a second, what the ones before it freed is given back to the system: a served world is
-/// asked in bursts and rests between them, and at rest it holds what it is made of.
+/// While no request comes for a second, its worlds let go of what their changes took out, and what was freed is given
+/// back to the system: a served world is asked in bursts and rests between them, and at rest it holds what it is made of.
 #[cfg(unix)]
-fn rests(asked: &std::io::BufReader<std::io::StdinLock>) {
+fn rests(asked: &std::io::BufReader<std::io::StdinLock>, srv: &mut Server) {
     let mut on = libc::pollfd { fd: 0, events: libc::POLLIN, revents: 0 };
     // SAFETY: one pollfd that outlives the call
     if asked.buffer().is_empty() && unsafe { libc::poll(&mut on, 1, 1000) } == 0 {
+        srv.sessions.values_mut().filter_map(|w| Arc::get_mut(w.held.as_mut()?)).for_each(|h| h.renew());
         crate::give_back();
     }
 }
@@ -1768,7 +1781,7 @@ pub fn main(files: Vec<String>) {
     let mut asked = std::io::BufReader::new(stdin.lock());
     loop {
         #[cfg(unix)]
-        rests(&asked);
+        rests(&asked, &mut srv);
         let mut line = String::new();
         match asked.read_line(&mut line) {
             Ok(0) => break,

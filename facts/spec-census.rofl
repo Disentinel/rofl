@@ -83,6 +83,7 @@ check[checks]("rust/rofl/tests/dispatch.rs", "the_mcp_scenario_moves_the_approve
 check[checks]("rust/rofl/tests/edit.rs", "an_edit_is_the_world_evaluated_whole_and_its_watch_the_diff", test).
 check[checks]("rust/rofl/tests/edit.rs", "a_retract_is_an_edit_of_one_fact", test).
 check[checks]("rust/rofl/tests/edit.rs", "an_edit_naming_no_fact_is_refused_and_touches_nothing", test).
+check[checks]("rust/rofl/tests/edit.rs", "facts_out_in_one_pass_leave_what_each_alone_does", test).
 check[checks]("rust/rofl/tests/enox_book.rs", "a_book_is_the_clauses_its_last_assertions_keep", test).
 check[checks]("rust/rofl/tests/enox_book.rs", "a_reader_asks_only_after_the_head_it_checked", test).
 check[checks]("rust/rofl/tests/enox_book.rs", "a_withheld_batch_is_counted_and_said", test).
@@ -375,6 +376,7 @@ check[checks]("rust/rofl/tests/serve_limit.rs", "a_runaway_stops_at_the_callers_
 check[checks]("rust/rofl/tests/serve_limit.rs", "what_a_served_world_freed_is_given_back", test).
 check[checks]("rust/rofl/tests/served.rs", "a_world_another_process_serves_answers_its_wants", test).
 check[checks]("rust/rofl/tests/served.rs", "a_served_world_that_cannot_start_fails_its_wants", test).
+check[checks]("rust/rofl/tests/served.rs", "a_served_world_at_rest_holds_nothing_of_what_went", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "the_rule_that_spends_most_is_named_where_written_with_its_rewrite", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "at_a_wall_the_rules_that_spent_the_budget_come_first_and_the_hole_that_began_it", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "a_rule_unfolded_through_views_is_named_once_with_its_copies", test).
