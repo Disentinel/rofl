@@ -13,6 +13,7 @@ rec_want(call_found, "left-open.js", 9).  rec_want(call_found, "left-open.js", 1
 rec_kind(call_outside). rec_kind(call_missed). rec_kind(call_found).
 rec_path("src/auth.js", "auth.js"). rec_path("src/auth.test.js", "auth.test.js"). rec_path("src/left-open.js", "left-open.js").
 rec_path("src/window.ts", "window.ts"). rec_path("src/channel.ts", "channel.ts").
+rec_path("src/host.js", "host.js").
 rec_says(What, F, L) :- rec_kind(What), shown[seen](What, C, _), at[tree](C, P, L), rec_path(P, F).
 -- calls of the outside by another name: the window under a cast, a package out of `createRequire`, out of an array, in a
 -- Promise's executor; and what came over a channel, which the model says it does not know and where it was lost
@@ -26,6 +27,19 @@ rec_says(window(K), F, L)  :- callers[code](K, C, _), of_window[effect](C, K), a
 rec_says(starts, F, L)     :- call_effect[effect](C, proc_spawn), at[tree](C, P, L), rec_path(P, F).
 rec_says(package(S), F, L) :- external_call[code](C, S), S != "module", at[tree](C, P, L), rec_path(P, F).
 rec_says(unknown(W), F, L) :- unknown_call[code](C, W), W = field(_), at[tree](C, P, L), rec_path(P, F).
+-- what each function of host.js did: the recorder saw it, and it is no effect said `always` that no run saw
+rec_want(did(clock), "host.js", 4).       rec_want(did(clock), "host.js", 5).       rec_want(did(disk_meta), "host.js", 7).
+rec_want(did(os_info), "host.js", 7).     rec_want(did(sleep), "host.js", 8).       rec_want(did(net_request), "host.js", 9).
+rec_want(did(stderr), "host.js", 10).     rec_want(did(stdout), "host.js", 11).     rec_want(did(random), "host.js", 12).
+rec_want(did(random), "host.js", 13).     rec_want(did(random), "host.js", 14).     rec_want(did(proc_spawn), "host.js", 15).
+rec_want(did(proc_state), "host.js", 16).  rec_want(did(disk_meta), "host.js", 17).
+rec_want(did(stdout), "auth.js", 6).
+rec_want(package("node:path"), "host.js", 7).   rec_want(package("node:timers/promises"), "host.js", 8).  rec_want(package("node:http"), "host.js", 9).
+rec_want(package("node:util"), "host.js", 15).  rec_want(package("node:child_process"), "host.js", 15).   rec_want(package("node:fs"), "host.js", 17).
+rec_want(starts, "host.js", 15).
+rec_says(did(E), F, L)     :- shown[seen](effect_found, G, E), at[tree](G, P, L), rec_path(P, F).
+rec_says(missed(E), F, L)  :- shown[seen](effect_missed, G, E), at[tree](G, P, L), rec_path(P, F).
+rec_says(unseen(E), F, L)  :- shown[seen](unseen_always, G, E), at[tree](G, P, L), rec_path(P, F).
 -- no function of the sources was left standing over what the harness ran after it
 rec_says(left_open, F, L)  :- by_itself[ran](G, X, outside), G != top, at[tree](X, P, L), rec_path(P, F).
 -- both must be empty

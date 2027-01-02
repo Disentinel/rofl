@@ -142,7 +142,7 @@ export function instrument(text: string, rel: string): string {
   }
   sf.statements.forEach(visit);
   const head = top(sf.statements, ts.getShebang(text)?.length ?? 0);
-  open.unshift([head, `${head && text[head - 1] !== '\n' && !/^#!/.test(text) ? ';' : ''}${/^#!/.test(text) ? '\n' : ''}var $f=$R$.m();`]);
+  open.unshift([head, `${head && text[head - 1] !== '\n' && !/^#!/.test(text) ? ';' : ''}${/^#!/.test(text) ? '\n' : ''}var $f=$R$.m(globalThis);`]);
   // at one place what closes goes before what opens; of two that close the inner one is said first
   const all = [...first.map(([p, t], i) => ({ p, t, o: -1, i })), ...close.map(([p, t], i) => ({ p, t, o: 0, i })), ...open.map(([p, t], i) => ({ p, t, o: 1, i }))].sort((a, b) => a.p - b.p || a.o - b.o || a.i - b.i);
   let out = '', last = 0;

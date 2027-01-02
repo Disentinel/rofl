@@ -405,7 +405,9 @@ await import(${JSON.stringify('file://' + path.join(out, 'use.mjs'))}); console.
     const r = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', 'domains/cs/software/code/js/record/run.ts', 'examples/checks/record', '--src', 'src/*.js', '--src', 'src/*.ts', '--run', 'node harness.mjs', '--out', out], { encoding: 'utf8' });
     const rows = (f: string) => existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter((l) => l && !l.startsWith('--')) : [];
     const now = rows(path.join(out, 'ran.rofl')), kept = rows('examples/checks/js-record-ran.rofl');
-    return { code: r.status || Number(now.join() !== kept.join()), out: `${r.stdout}${r.stderr}ran and not kept: ${now.filter((l) => !kept.includes(l)).join(' ')}; kept and not ran: ${kept.filter((l) => !now.includes(l)).join(' ')}`, stdout: '' };
+    // and no row of the model's tables of the host is one the recorder does not wrap
+    const blind = spawnSync(process.execPath, ['--require', './domains/cs/software/code/js/record/runtime.cjs', '-p', '$R$.blind().join()'], { encoding: 'utf8', env: { ...process.env, ROFL_RECORD: path.join(out, 'log'), ROFL_HOSTS: path.join(out, 'hosts.json') } });
+    return { code: r.status || blind.status || Number(now.join() !== kept.join() || blind.stdout !== '\n'), out: `${r.stdout}${r.stderr}not wrapped: ${blind.stdout}${blind.stderr}ran and not kept: ${now.filter((l) => !kept.includes(l)).join(' ')}; kept and not ran: ${kept.filter((l) => !now.includes(l)).join(' ')}`, stdout: '' };
   },
   orderV8: async (): Promise<Out> => {
     const ran = await cli([path.join(NB, 'order.rofl.md'), '--json', '--all']);
@@ -529,7 +531,7 @@ test('forms: a function handed on by any form of the language, kept in a table o
 test('runs: what V8 runs, throws and writes is what the model says', ['runsV8'], () => has(runsV8, 'observed 30; missing from the model: []; said and not run: []'), () => runsV8);
 test('missing: a call of a member a receiver seen whole has not got is said missing, and never over a package or a parameter', ['missing'], () => is(missing, 0) && has(missing, '? missing(T)  ->  9 answers') && has(missing, 'never missing("path.nosuch")  ->  holds'), () => missing);
 test('js_v8: V8 shows what examples/checks/js-v8-saw.rofl keeps for the world js_v8 to be held against', ['v8Saw'], () => v8Saw.code === 0, () => v8Saw);
-test('js_record: the recorder sees in examples/checks/record what examples/checks/js-record-ran.rofl keeps for the world js_record: no constructor and no `for await` left open', ['recordRan'], () => recordRan.code === 0, () => recordRan);
+test('js_record: the recorder sees in examples/checks/record what examples/checks/js-record-ran.rofl keeps for the world js_record: no constructor and no `for await` left open, and every call of the host the tables of @js name', ['recordRan'], () => recordRan.code === 0, () => recordRan);
 test('imports: an imported class, a namespace and a module object are seen whole, and what re-exports a package is not', ['imports'], () => is(imports, 0) && has(imports, '? missing(T)  ->  8 answers') && has(imports, 'never missing("O.join")  ->  holds'), () => imports);
 test('imports: Node throws a TypeError at every call said missing and at no call said found', ['importsNode'], () => has(importsNode, 'wrong: []') && has(importsNode, 'said 8 missing'), () => importsNode);
 test('declared: a member a declared type has not got is said missing by type, and not where the code narrows it', ['declared'], () => is(declared, 0) && has(declared, '? missing_by_type(L, K)  ->  21 answers') && has(declared, 'never missing_by_type(25, "extra")  ->  holds'), () => declared);
