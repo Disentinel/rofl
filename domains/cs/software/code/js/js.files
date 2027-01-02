@@ -70,4 +70,5 @@ rules/js-walk-own-names.rofl
 rules/js-walk-wrapped.rofl
 rules/js-walk-paths.rofl
 rules/js-answers.rofl
+rules/js-effect-under.rofl
 oxc-roles.rofl

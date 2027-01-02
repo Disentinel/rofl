@@ -67,6 +67,13 @@ shown[seen](effect_open, F, E)     :- shown[seen](effect_missed, F, E), not by_o
 shown[seen](package_effect, F, E) :- did_e[seen](F, E, package), not did_e[seen](F, E, direct).
 shown[seen](effect_unseen, F, E)  :- entered[ran](F, _), effect_of[effect](F, E), is_effect[seen](E), not did_e[seen](F, E, direct), not did_e[seen](F, E, package).
 is_effect[seen](E) :- host_does[seen](_, _, E).
+-- ...by what the model says each hangs on (js-effect-under.rofl): an "always" that ran and no run saw is false, or the recorder is blind to
+-- that call (`new Date()`, `path.resolve`, a method of a socket, a console the test put its own in place of); any other may be a way no test took
+edb(under_kind).
+under_kind("always", seen_always, unseen_always).      under_kind("under a test", seen_under_a_test, unseen_under_a_test).
+under_kind("only if", seen_only_if, unseen_only_if).   under_kind("in a catch", seen_in_a_catch, unseen_in_a_catch).
+shown[seen](K, F, E) :- shown[seen](effect_found, F, E), effect_under[effect](F, E, W), under_kind(W, K, _).
+shown[seen](K, F, E) :- shown[seen](effect_unseen, F, E), effect_under[effect](F, E, W), under_kind(W, _, K).
 
 -- the host calls themselves, without the way to them; and the effects missed only because a call on the way was
 did_here[seen](C, E)      :- host_call[ran](C, H, K), table[seen](H, T), e_eff[walk](T, K, E).
