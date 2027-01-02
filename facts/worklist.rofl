@@ -6193,7 +6193,12 @@ work_state(w_js_a_promise_put_into_a_list_handed_on, done).
 work_closed_by(w_js_a_promise_put_into_a_list_handed_on, "examples/checks/throws/src/laid.ts").
 work(w_js_a_setter_of_a_pair_handed_out,
   "WHAT A SETTER HANDED TO ANOTHER FUNCTION LAYS IS NOT SAID (2026-12-29). `const [k, setK] = useState('k'); props.give(setK)`, then `given('other')`: V8 shows `other` in k, the model names what else goes that way and not `other`, and does not say it is open. So a pair whose setter is not only called keeps the common road (js-walk-rows.rofl, hook_strays): 43 of 195 pairs of hono. Next: follow the setter as any function handed on, each call of it laying its argument in the pair it was made with.").
-work_state(w_js_a_setter_of_a_pair_handed_out, open).
+work_state(w_js_a_setter_of_a_pair_handed_out, done).
+work_closed_by(w_js_a_setter_of_a_pair_handed_out, "domains/cs/software/code/js/rules/js-walk-rows.rofl").
+work_closed_by(w_js_a_setter_of_a_pair_handed_out, "examples/checks/v8/src/setter-handed-on.js").
+work(w_js_the_old_value_a_handed_setter_gives,
+  "WHAT `was` IS IN `set((was) => ..)` IS SAID OF EVERY PAIR WHERE THE SETTER WAS HANDED ON (2027-01-01). `call(setR)`, where call is `(set) => set((was) => was)`: the model names for `was` the values of all pairs of useState and says it is not all, V8 shows those of this pair. Where the setter is called by its name it is told (`hook_was`, `told_was` of js-walk-rows.rofl); `told_was` stands negated in the walk, so it may not wait for which call runs the setter. Nothing is lost, the answer is wide. The same of a pair of one's own hook, `useOwn(init)` giving back `{ v, setV }`: v is of every call of useOwn. Tags `was`, `old g`, `m`, `n` of examples/checks/v8/src/setter-handed-on.js.").
+work_state(w_js_the_old_value_a_handed_setter_gives, open).
 work(w_js_a_promise_kept_and_given_back,
   "A PROMISE KEPT IN A FIELD, A Map OR AN OUTER NAME AND GIVEN BACK BY A FUNCTION IS NOT KNOWN AS ONE (2026-12-28): `wait() { return this.#p; }`, `return cache.get(a)`, `let ready = load(); const f = () => ready`. 87 of the 1401 promises left alone in 400 random programs, and `fastify.ready()`, which gives back a field holding Promise.withResolvers().promise. On the tests of avvio, pino, async and fastify 121 of 300 are not named: 108 are `fastify.close()`, a promise of the package avvio (with its code in the scan 107 of them are named), six of async come through awaitify over a list of tasks. Next: holds_promise[task] through does[walk] of a member read; a kept promise is often waited for by its keeper, so the judge (js-measure/promises of the project files) must be asked for false ones first.").
 work_state(w_js_a_promise_kept_and_given_back, open).

@@ -113,7 +113,7 @@ own_field[walk](A, M, K) :- takes[walk](A, X), own_field[walk](X, M, K).
 
 -- a name of a list pattern only handed on, `([head]) => use(head)`, is no place of the list to the walk (mem of js-text.rofl);
 -- which value it is may be asked all the same, and is asked of the list
-does[walk](P, at(nth(I), what(A))) :- pattern_elem[value](P, I, T), does[walk](T, what(A)), not used_as[walk](T).
+does[walk](P, at(nth(I), what(A))) :- pattern_elem[value](P, I, T), does[walk](T, what(A)), not used_as[walk](T), not by_path[walk](T).
 
 -- WHAT A PATTERN LEAVES: `({ size, ...rest }) => inner(rest)`. The rest is asked for a key: that is the thing taken apart asked
 -- for it, unless the pattern has named the key itself; `[first, ...others]` has at the place N what the list has N places on
