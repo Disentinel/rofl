@@ -178,7 +178,8 @@ that may run the delete of StorageDriver or of a class below it, and none of a `
 is known by its values or its declaration, a field a constructor is handed (`@IFoo private readonly foo: IFoo`), and
 what a factory's base returns (`getCurrentDriver(): TDriver` of `DriverFactoryBase<StorageDriver>`). Where a setting
 or an environment variable goes is `config_use[taint]("STORAGE_LOCAL_PATH", Read, Use)`: each read (`process.env.X`,
-`config.get("X")`, `getValue("update.mode")`) and each call it is handed to, comparison that tests it, and field of an
+`config.get("X")`, `getValue("update.mode")`, or a helper of the program that reads the
+name it is handed, `env("X")`, `requireEnv("X")`) and each call it is handed to, also in a file that imports what it was kept in, comparison that tests it, and field of an
 object it was put in read back (`this.options.storagePath`). A global or a library's member is asked by its name the same way (`callers[code]("fetch", Site, Caller)`,
 `"setTimeout"`, `"requestAnimationFrame"`, `"setItem"` or `"localStorage.setItem"`, from `api_at[effect]`), and `callees`
 names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself (`direct_effect[effect]`) or through
@@ -1543,7 +1544,7 @@ call of a function written `at` and what it hands the parameter `index` (the nam
 place from 0): each literal the argument may be, else the argument and where its value is made.
 `rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl`: each place S the field is written, `o.k = v` or a
 property `{ k: v }` (beside a spread, or handed to an updater), with each literal the value may be through the flow,
-and the expression itself where none is known. Checked by `npm test` as `js_fields`.
+and the expression itself where none is known. What a database is asked for (`where`, `select`, `include` of a `findMany`, an `update`) is no write. Checked by `npm test` as `js_fields`.
 **Taint** (an outside input that reaches a sink) is `domains/cs/software/code/js/rules/js-taint.rofl`, part of `@js`:
 `rofl ask 'tainted[taint](Sink, Source, Kind)' @js code.rofl`, and
 `rofl why 'tainted[taint](S, Src, K)' ...` is the path. Both ends are the effect tables: a call that reads from outside
@@ -1619,7 +1620,9 @@ What else hands a function on, a promise (`resolve`, `reject`, `then`), a table 
 as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`
 (nobody can), `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
 or `main` that is a file of the corpus; a `./*` pattern makes no entry) or `read_whole`: nobody uses it by its name, and
-somebody reads the module whole (`ns[k]`, ns handed on, `import()`, `require`, `export * as ns from`) and may take any name, or `at_home`: no file imports it, and its own file uses it outside its own declaration, so only the word
+somebody reads the module whole (`ns[k]`, ns handed on, `import()` unless its members alone are read, `require`, `export * as ns from`) and may take any name, or `by_path`: a framework
+reads the file by where it stands and takes that name of it (Next's pages and routes, React Router's and Remix's routes, the default of a `NAME.config.ts`; the tables
+`by_folder`, `by_name`, `takes_name` of that file name them, and a fact of yours adds one), or `at_home`: no file imports it, and its own file uses it outside its own declaration, so only the word
 `export` is dead;
 `read_whole[code](File, Site)` is that code. `ns.f` uses f alone, and `typeof ns` in a type nothing. A use inside the file itself is not a use of the
 export, it is what `at_home` says. On excalidraw's 549 files: 647 exports, 268 `unused`, 379 `public`, 23 s cold. Checked by `npm test` as

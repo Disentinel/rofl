@@ -620,18 +620,18 @@ Declared as facts:
 
 > a method handed on: `this.f`, `this.f.bind(this)`
 
-<a id="handed_on"></a>`handed_on`(X) if [`on_an_event`](#on_an_event)(C) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index.
+<a id="for_event"></a>`for_event`(X) if [`on_an_event`](#on_an_event)(C) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index.
 
-`handed_on`(B) if [`handed_on`](#handed_on)(X) and [`said`](#said)(X, B, "bind").
+`for_event`(B) if [`for_event`](#for_event)(X) and [`said`](#said)(X, B, "bind").
 
 <a id="own_fn"></a>`own_fn`(X, F) either:
 
 1. if all of:
-   - [`handed_on`](#handed_on)(X);
+   - [`for_event`](#for_event)(X);
    - [`member_key`](js-dataflow.rofl.md#member_key)(X, T, K);
    - [`self_name`](js-concurrency.rofl.md#self_name)(T, CD);
    - [`has_method`](js-walk-lists.rofl.md#has_method)(CD, K, F);
-2. if [`handed_on`](#handed_on)(X), [`said`](#said)(X, B, "bind"), and [`own_fn`](#own_fn)(B, F).
+2. if [`for_event`](#for_event)(X), [`said`](#said)(X, B, "bind"), and [`own_fn`](#own_fn)(B, F).
 
 <a id="hands_method"></a>`hands_method`(C, F) if all of:
   - [`on_an_event`](#on_an_event)(C);

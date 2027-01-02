@@ -29,7 +29,7 @@ Reads:
 
 - from js-callgraph, in the audit: [shape_verdict](js-callgraph.rofl.md#shape_verdict)
 - from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [fn_name](js-callgraph.rofl.md#fn_name), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
-- from js-dataflow: [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
+- from js-dataflow: [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [declarator_id](js-dataflow.rofl.md#declarator_id), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
 - from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
@@ -1224,6 +1224,7 @@ In the audit:
 >                                              `unused` nobody can, `at_home` nobody but its own file, outside its own
 >                                              declaration (take the word `export` off; `unused` is code to delete),
 >                                              `public` only a package's entry offers it,
+>                                              `by_path` a framework reads the file by where it stands (a route, a page, a tool's config),
 >                                              `read_whole` none by its name, and somebody reads the module whole, who may
 >                                              take any of them (`ns[k]`, `require`, ns handed on)
 >   read_whole[code](File, N)   the module File is read whole at N
@@ -1277,6 +1278,29 @@ In the code:
 <a id="dyn_taken"></a>`dyn_taken`(I) if [`dyn_key`](#dyn_key)(I, something).
 
 `import_of`(T, Key) if [`dyn_key`](#dyn_key)(I, Key) and a site I [means the file](#module_target) T.
+
+> and so do `const m = await import("./job")`, read at its members alone, and `(await import("./job")).run()`
+
+<a id="dyn_read"></a>`dyn_read`(I, X) if all of:
+  - a node I [is an import site](#import_site) of `dynamic_import`;
+  - [`awaits`](#awaits)(X, I);
+  - [`member`](#member)(something, X, something).
+
+`dyn_read`(I, E) if all of:
+  - a node I [is an import site](#import_site) of `dynamic_import`;
+  - [`awaits`](#awaits)(X, I);
+  - a node D [binds](js-dataflow.rofl.md#binder) Name to a node X in File;
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at a node E;
+  - unless [`inside`](#inside)(D, E).
+
+`dyn_key`(I, Key) if all of:
+  - [`dyn_read`](#dyn_read)(I, E);
+  - [`member`](#member)(something, E, Key);
+  - unless [`dyn_else`](#dyn_else)(I).
+
+<a id="dyn_else"></a>`dyn_else`(I) if [`dyn_read`](#dyn_read)(I, E), unless [`read_at_key`](#read_at_key)(E).
+
+<a id="read_at_key"></a>`read_at_key`(E) if [`dyn_read`](#dyn_read)(something, E) and [`member`](#member)(something, E, something).
 
 `read_whole`(T, I) either:
 
@@ -1351,10 +1375,198 @@ In the code:
    - [`offered_to_none`](#offered_to_none)(Name, File, At);
    - N is `unused`;
    - unless [`used_at_home`](#used_at_home)(At);
+   - unless [`taken_by_path`](#taken_by_path)(File, Name);
 2. if all of:
    - [`offered_to_none`](#offered_to_none)(Name, File, At);
    - [`used_at_home`](#used_at_home)(At);
-   - N is `at_home`.
+   - N is `at_home`;
+   - unless [`taken_by_path`](#taken_by_path)(File, Name);
+3. if all of:
+   - [`offered_to_none`](#offered_to_none)(Name, File, At);
+   - [`taken_by_path`](#taken_by_path)(File, Name);
+   - N is `by_path`.
+
+> A FILE A FRAMEWORK READS BY WHERE IT STANDS, and nobody imports: `app/x/route.ts` of Next exports GET, a route of React Router its loader.
+>   by_folder(Fw, Dir, Kind)   every file under a folder Dir; by_name(Fw, Dir, Base, Kind) the files named Base there; takes_name(Kind, Name)
+>   fw_import(Fw, Seg)         the framework is in use where a file imports a package whose first part is Seg
+
+`fw_import` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `next` | "next" |
+| `router` | "react-router" |
+| `router` | "@react-router" |
+| `router` | "@remix-run" |
+
+`by_folder` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| `next` | "pages" | `next_page` |
+| `router` | "routes" | `route` |
+
+`by_name` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 |
+|---|---|---|---|
+| `next` | "app" | "page" | `next_page` |
+| `next` | "app" | "layout" | `next_page` |
+| `next` | "app" | "template" | `next_page` |
+| `next` | "app" | "default" | `next_page` |
+| `next` | "app" | "loading" | `next_page` |
+| `next` | "app" | "error" | `next_page` |
+| `next` | "app" | "global-error" | `next_page` |
+| `next` | "app" | "not-found" | `next_page` |
+| `next` | "app" | "route" | `next_route` |
+| `next` | "app" | "sitemap" | `next_page` |
+| `next` | "app" | "robots" | `next_page` |
+| `next` | "app" | "manifest" | `next_page` |
+| `next` | "app" | "icon" | `next_page` |
+| `next` | "app" | "apple-icon" | `next_page` |
+| `next` | "app" | "opengraph-image" | `next_page` |
+| `next` | "app" | "twitter-image" | `next_page` |
+| `router` | "app" | "root" | `route` |
+| `router` | "app" | "entry.server" | `entry` |
+| `router` | "app" | "routes" | `entry` |
+
+<a id="takes_name"></a>`takes_name` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `next_page` | "default" |
+| `next_page` | "metadata" |
+| `next_page` | "generateMetadata" |
+| `next_page` | "viewport" |
+| `next_page` | "generateViewport" |
+| `next_page` | "generateStaticParams" |
+| `next_page` | "getServerSideProps" |
+| `next_page` | "getStaticProps" |
+| `next_page` | "getStaticPaths" |
+| `next_page` | "alt" |
+| `next_page` | "size" |
+| `next_page` | "contentType" |
+| `next_page` | "generateImageMetadata" |
+| `next_page` | "generateSitemaps" |
+
+In the main:
+
+`takes_name`(E, N) either:
+
+1. if [`next_segment`](#next_segment)(N) and E is `next_page`;
+2. if [`next_segment`](#next_segment)(N) and E is `next_route`.
+
+`takes_name` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `next_route` | "generateStaticParams" |
+
+`next_segment` includes "dynamic", "dynamicParams", "revalidate", "fetchCache", "runtime", "preferredRegion", "maxDuration", "config".
+
+`takes_name` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `next_route` | "GET" |
+| `next_route` | "POST" |
+| `next_route` | "PUT" |
+| `next_route` | "PATCH" |
+| `next_route` | "DELETE" |
+| `next_route` | "HEAD" |
+| `next_route` | "OPTIONS" |
+| `route` | "default" |
+| `route` | "loader" |
+| `route` | "action" |
+| `route` | "clientLoader" |
+| `route` | "clientAction" |
+| `route` | "meta" |
+| `route` | "links" |
+| `route` | "headers" |
+| `route` | "handle" |
+| `route` | "shouldRevalidate" |
+| `route` | "ErrorBoundary" |
+| `route` | "HydrateFallback" |
+| `route` | "Layout" |
+| `route` | "middleware" |
+| `route` | "clientMiddleware" |
+| `route` | "unstable_middleware" |
+| `entry` | "default" |
+| `entry` | "handleDataRequest" |
+| `entry` | "handleError" |
+| `entry` | "streamTimeout" |
+
+In the code:
+
+<a id="fw_used"></a>`fw_used`(Fw) if all of:
+  - a module S [is an external module](js-dataflow.rofl.md#external_module);
+  - Seg is the segment 0 of S split by "/";
+  - [`fw_import`](#fw_import)(Fw, Seg).
+
+Declared as facts:
+
+- <a id="fw_import"></a>`fw_import` — rows in this file
+- <a id="by_folder"></a>`by_folder` — rows in this file
+- <a id="by_name"></a>`by_name` — rows in this file
+- <a id="next_segment"></a>`next_segment` — rows in this file
+
+> (only the files that offer what nobody takes are looked at, part by part of their paths)
+
+<a id="offers_path"></a>`offers_path`(F) if [`offered_to_none`](#offered_to_none)(something, F, something).
+
+<a id="path_part"></a>`path_part`(F, E, G) either:
+
+1. if [`offers_path`](#offers_path)(F), G is the segment 0 of F split by "/", and E is 0;
+2. if all of:
+   - [`path_part`](#path_part)(F, K, something);
+   - N is the number of segments of F split by "/";
+   - E is K + 1;
+   - E < N;
+   - G is the segment E of F split by "/".
+
+<a id="path_last"></a>`path_last`(F, L) if [`path_part`](#path_part)(F, K, L), N is the number of segments of F split by "/", and K is N - 1.
+
+`code_ext` includes "ts", "tsx", "js", "jsx", "mjs", "mts".
+
+In the main:
+
+<a id="written_base"></a>`written_base`(L, B) if all of:
+  - [`by_name`](#by_name)(something, something, B, something);
+  - [`code_ext`](#code_ext)(X);
+  - L is concat(B, concat(".", X)).
+
+In the code:
+
+<a id="taken_by_path"></a>`taken_by_path`(F, Name) either:
+
+1. if all of:
+   - [`fw_used`](#fw_used)(Fw);
+   - [`by_folder`](#by_folder)(Fw, Dir, Kind);
+   - [`path_part`](#path_part)(F, something, Dir);
+   - [`takes_name`](#takes_name)(Kind, Name);
+   - [`offered_to_none`](#offered_to_none)(Name, F, something);
+2. if all of:
+   - [`fw_used`](#fw_used)(Fw);
+   - [`by_name`](#by_name)(Fw, Dir, B, Kind);
+   - [`written_base`](#written_base)(L, B);
+   - [`path_last`](#path_last)(F, L);
+   - [`path_part`](#path_part)(F, something, Dir);
+   - [`takes_name`](#takes_name)(Kind, Name);
+   - [`offered_to_none`](#offered_to_none)(Name, F, something).
+
+Declared as facts:
+
+- <a id="code_ext"></a>`code_ext` — rows in this file
+
+> (`vitest.config.ts`, `source.config.ts`: the tool of that name reads its default)
+
+`taken_by_path`(F, "default") if all of:
+  - [`offered_to_none`](#offered_to_none)("default", F, something);
+  - [`path_last`](#path_last)(F, L);
+  - N is the number of segments of L split by ".";
+  - N is 3;
+  - C is the segment 1 of L split by ".";
+  - C is "config".
 
 <a id="offered_to_none"></a>`offered_to_none`(Name, File, At) if all of:
   - [`export_at`](#export_at)(File, Name, At);

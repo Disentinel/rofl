@@ -35,8 +35,9 @@ Reads:
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
+- from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [obj_lit](js-dataflow.rofl.md#obj_lit)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_lit](js-dataflow.rofl.md#arg_lit), [arg_node](js-dataflow.rofl.md#arg_node), [array_elem](js-dataflow.rofl.md#array_elem), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
@@ -252,7 +253,31 @@ In the field:
 |---|---|---|---|
 | `passes` | `field` | `handed_at` | `field` |
 
-> A WRITE: a property of an object literal, and an assignment to a member
+> A WRITE: a property of an object literal, and an assignment to a member. What a database is asked for writes nothing:
+> `db.user.findMany({ where: { disabled: true }, select: { disabled: true } })`, to any depth (`OR: [{ .. }]`)
+
+`query_verb` includes "findFirst", "findFirstOrThrow", "findMany", "findUnique", "findUniqueOrThrow", "create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany", "count", "aggregate", "groupBy".
+
+`query_key` includes "where", "select", "include", "omit", "orderBy", "cursor", "having".
+
+<a id="asks_in"></a>`asks_in`(V) either:
+
+1. if all of:
+   - [`query_verb`](#query_verb)(K);
+   - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key K;
+   - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+   - X [is an object literal](js-dataflow.rofl.md#obj_lit);
+   - [`has`](js-jsx.rofl.md#has)(X, P) in the value;
+   - a node P [spells](js-structure.rofl.md#key_name) W;
+   - [`query_key`](#query_key)(W);
+   - [`value`](#value)(P, V);
+2. if all of:
+   - [`asks_obj`](#asks_obj)(O);
+   - [`has`](js-jsx.rofl.md#has)(O, P) in the value;
+   - [`value`](#value)(P, V);
+3. if [`asks_in`](#asks_in)(X) and a node X [has the element](js-dataflow.rofl.md#array_elem) at some index V.
+
+<a id="asks_obj"></a>`asks_obj`(O) if [`asks_in`](#asks_in)(O) and a node O [is an object literal](js-dataflow.rofl.md#obj_lit).
 
 <a id="field_site"></a>`field_site`(Key, V, P) either:
 
@@ -261,6 +286,7 @@ In the field:
    - [`has`](js-jsx.rofl.md#has)(O, P) in the value;
    - [`value`](#value)(P, V);
    - a node P [spells](js-structure.rofl.md#key_name) Key;
+   - unless [`asks_obj`](#asks_obj)(O);
 2. if all of:
    - a node L [reads a key of](js-structure.rofl.md#object_of) some node;
    - L [selects](js-dataflow.rofl.md#selects) Key;
@@ -271,4 +297,9 @@ In the field:
 
 1. if [`field_site`](#field_site)(Key, V, S) and a node V [holds the literal](js-dataflow.rofl.md#lit_of) Lit;
 2. if [`field_site`](#field_site)(Key, Lit, S), unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Lit).
+
+Declared as facts:
+
+- <a id="query_verb"></a>`query_verb` — rows in this file
+- <a id="query_key"></a>`query_key` — rows in this file
 

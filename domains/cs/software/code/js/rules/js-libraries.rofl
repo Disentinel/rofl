@@ -105,6 +105,18 @@ obj_key[walk](M) :- lib_key[walk](M).
 looked[walk](T) :- member_met[walk](_, T).
 kind_at(member_met, run). kind_at(member_met, back). kind_at(member_met, hrun).
 does[walk](V, J) :- member_met[walk](V, T), jobs_in[walk](T, J), Kind is functor_of(J), kind_at(member_met, Kind).
+-- ts-pattern, `match(x).with('a', () => A).otherwise(() => B)`: the last call of the chain gives what one of its functions gave
+edb(pat_arm). pat_arm("with"). pat_arm("when"). pat_arm("otherwise").
+edb(pat_end). pat_end("otherwise"). pat_end("exhaustive"). pat_end("run").
+matching[walk](C) :- api_call[effect](C, "ts-pattern", "match").
+matching[walk](C) :- matching[walk](X), member_call[flow](C, X, _).
+pat_fn[walk](C, I) :- matching[walk](X), member_call[flow](C, X, K), pat_arm(K), arg_at[flow](C, I, _), J is I + 1, not arg_at[flow](C, J, _).
+x_cb[walk](C, I, at_once) :- pat_fn[walk](C, I).
+chain_end[walk](C) :- matching[walk](X), member_call[flow](C, X, K), pat_end(K).
+chain_asked[walk](C, J) :- chain_end[walk](C), result[walk](C, J).
+chain_asked[walk](C, J) :- chain_end[walk](C), inner[walk](C, _, J).
+chain_asked[walk](X, J) :- chain_asked[walk](C, J), member_call[flow](C, X, _), matching[walk](X).
+does[walk](X, J) :- pat_fn[walk](C, I), hruns[walk](C, I, F), x_ret[walk](F, X), chain_asked[walk](C, J).
 -- a thunk
 redux_here[walk](S) :- external_module[code](S), redux_lib(S).
 on_dispatch[walk](C) :- member_call[flow](C, _, K), K = "dispatch".

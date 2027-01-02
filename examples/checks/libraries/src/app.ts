@@ -4,6 +4,7 @@ import { debounce } from 'lodash';
 import { useCallback, useMemo } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { createAsyncThunk } from '@reduxjs/toolkit';
+import { match } from 'ts-pattern';
 import { useAppDispatch } from './hooks';
 import { createAppThunk } from './hooks';
 
@@ -45,3 +46,11 @@ const backend = new Worker('backend.js');
 function send(name: string, args: object) { return new Promise((ok) => { backend.onmessage = ok; backend.postMessage({ name, args }); }); }
 export function accounts_msg() { return send('accounts-get', {}); }
 export function boot_msg() { ipcRenderer.invoke('ready'); }
+
+// ts-pattern: the arm that matches is run at once, and its answer is the chain's
+class Local { triggerJob() { return fetch('/job'); } }
+class Quiet { triggerJob() { return 1; } }
+const provider = (kind: string) => match(kind).with('local', () => new Local()).otherwise(() => new Quiet());
+export function matched_net() { match(1).with(1, () => save()).otherwise(() => null); }
+export function unended_net() { match(1).with(1, () => save()); }
+export function provided_net() { provider('local').triggerJob(); }

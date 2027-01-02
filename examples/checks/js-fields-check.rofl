@@ -15,8 +15,8 @@ fld_send("fetch", 23, "method", 22). fld_send("fetch", 23, "body", 22). fld_send
 -- a value the flow says is an object built elsewhere is said there too: the FormData, the payload a helper makes
 fld_send("fetch", 6, "body", 3). fld_send("fetch", 34, "method", 34). fld_send("fetch", 34, "body", 34).
 fld_send("fetch", 34, "body", 30).
-fld_write(true, 17). fld_write(true, 18). fld_write(false, 19).
-fld_send_at(N, L, P, VL) :- sends[field](N, C, P, V), at[tree](C, "src/a.ts", L), at[tree](V, "src/a.ts", VL).
+fld_write(true, 17). fld_write(true, 18). fld_write(false, 19). fld_write(true, 45).
+fld_send_at(N, L, P, VL) :- sends[field](N, C, P, V), N != "findMany", N != "update", at[tree](C, "src/a.ts", L), at[tree](V, "src/a.ts", VL).
 -- what each call of `at` hands its `index`: the literal a constant holds, else the argument
 fld_pass(40, 0). fld_pass(41, 41). fld_pass(42, 42).
 fld_pass_at(L, V) :- passes[field]("at", "index", C, V), at[tree](C, "src/a.ts", L), int is type_of(V).

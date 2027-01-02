@@ -91,7 +91,8 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
     // (a row of code by its file, where the answer is of code)
     let files: std::collections::HashMap<&str, &str> = rows.iter().zip(&a.rows).filter_map(|(t, r)| Some((t.as_str(), file_of(r)?))).collect();
     let mut order: Vec<&String> = rows.iter().collect();
-    order.sort_by(|x, y| rofl::term::cmp_js(x, y));
+    // (an answer of code is read by a person: line 97 before line 126, rank 2 before rank 10)
+    order.sort_by(|x, y| if code { by_numbers(x, y) } else { rofl::term::cmp_js(x, y) });
     order.dedup();
     let wide = code && order.iter().map(|r| r.len()).sum::<usize>() > WIDE;
     rows = if wide { vec![table(&order, &files)] } else { order.into_iter().cloned().collect() };
@@ -103,6 +104,18 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
         rows.extend(why.iter().map(|w| format!("[partial: {w}]")));
     }
     rows.join("\n")
+}
+
+/// Two rows in the order of their text, a number in it by what it counts.
+fn by_numbers(a: &str, b: &str) -> std::cmp::Ordering {
+    let same = a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).count();
+    let from = same - a.as_bytes()[..same].iter().rev().take_while(|c| c.is_ascii_digit()).count();
+    let number = |s: &str| s.as_bytes()[from..].iter().take_while(|c| c.is_ascii_digit()).count();
+    // (of two numbers written without noughts before them the longer is the greater)
+    match (number(a), number(b)) {
+        (x, y) if x > 0 && y > 0 && x != y => x.cmp(&y),
+        _ => rofl::term::cmp_js(a, b),
+    }
 }
 
 /// An answer about code of more letters than this is said by its folders and its first rows: nobody reads 4 884 rows.

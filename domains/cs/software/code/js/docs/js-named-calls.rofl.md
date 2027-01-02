@@ -32,6 +32,7 @@ Reads:
 - from js-guards, in the gate: [asks_at](js-guards.rofl.md#asks_at), [hands_on](js-guards.rofl.md#hands_on), [tells](js-guards.rofl.md#tells), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [known](js-jsx.rofl.md#known), [new](js-jsx.rofl.md#new), [new_at](js-jsx.rofl.md#new_at), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain)
 - from js-libraries: [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t)
+- from js-modules, in the main: [by_name](js-modules.rofl.md#by_name)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [copy_made](js-prototypes.rofl.md#copy_made), [created_from](js-prototypes.rofl.md#created_from), [ctor](js-prototypes.rofl.md#ctor), [described](js-prototypes.rofl.md#described), [field](js-prototypes.rofl.md#field), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [key_text_of](js-prototypes.rofl.md#key_text_of), [names_in](js-prototypes.rofl.md#names_in), [new_said](js-prototypes.rofl.md#new_said), [one_name](js-prototypes.rofl.md#one_name), [proto](js-prototypes.rofl.md#proto), [proto_read](js-prototypes.rofl.md#proto_read), [walks_all](js-prototypes.rofl.md#walks_all)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -562,11 +563,11 @@ A node is asked as(F, -1) if [`put_at`](#put_at)(F, it) and as(F, -1) [is a job 
 
 > ...or put there by its name, `app.start = start`, `const app = { start }`
 
-`put_at`(F, O) if [`by_name`](#by_name)(F, something, O).
+`put_at`(F, O) if [`by_name`](js-modules.rofl.md#by_name)(F, something, O) in the walk.
 
-`given_member`(N) if [`by_name`](#by_name)(something, K, something) and a node N [reads the key](js-bundles.rofl.md#mem) of some node a key K.
+`given_member`(N) if [`by_name`](js-modules.rofl.md#by_name)(something, K, something) in the walk and a node N [reads the key](js-bundles.rofl.md#mem) of some node a key K.
 
-<a id="by_name"></a>`by_name`(F, K, O) either:
+`by_name`(F, K, O), in the walk either:
 
 1. if all of:
    - [`given_this`](#given_this)(F);
@@ -1753,7 +1754,7 @@ Rd(T, `named`) waits on a key if [`bare_at`](#bare_at)(something, T).
 
 Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `named`)).
 
-`by_name`(T, X) if all of:
+`by_name`(T, X), in the walk if all of:
   - [`stood`](js-walk-questions.rofl.md#stood)(T, `named`);
   - a job T [asks the key](js-walk-questions.rofl.md#j_at) K and X;
   - `string` is type_of(K).
@@ -1761,10 +1762,13 @@ Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `n
 <a id="rd_in"></a>A job N hands on under its key J either:
 
 1. if all of:
-   - [`by_name`](#by_name)(T, X);
+   - [`by_name`](js-modules.rofl.md#by_name)(T, X) in the walk;
    - [`jobs_few`](js-walk-questions.rofl.md#jobs_few)(X, J);
    - N is rd(T, `named`);
-2. if [`by_name`](#by_name)(T, back(X)), N is rd(T, `named`), and J is back(X).
+2. if all of:
+   - [`by_name`](js-modules.rofl.md#by_name)(T, back(X)) in the walk;
+   - N is rd(T, `named`);
+   - J is back(X).
 
 <a id="goes_to_rd"></a>`goes_to_rd`(N, E) either:
 
@@ -1774,11 +1778,11 @@ Rd(U, `named`) waits on a key if [`goes_to_rd`](#goes_to_rd)(something, rd(U, `n
    - N is rd(T, `named`);
    - E is rd(U, `named`);
 2. if all of:
-   - [`by_name`](#by_name)(T, E);
+   - [`by_name`](js-modules.rofl.md#by_name)(T, E) in the walk;
    - E [waits on a key](js-libraries.rofl.md#rd_t);
    - N is rd(T, `named`);
 3. if all of:
-   - [`by_name`](#by_name)(T, X);
+   - [`by_name`](js-modules.rofl.md#by_name)(T, X) in the walk;
    - [`hands_rd`](js-walk-questions.rofl.md#hands_rd)(X, E);
    - N is rd(T, `named`).
 

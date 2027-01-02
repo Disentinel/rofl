@@ -26,12 +26,11 @@ export function toColumns(facts: string[]): string {
 
 const TABLE = Buffer.from('\nT ');
 
-/** The blocks of a column text, each from its table to the next, handed on once whole, and first what stands above them. Read as bytes: a corpus's scan is longer than a string may be. */
-export function blocks(each: (block: Buffer) => Promise<void> | void, above: (text: Buffer) => Promise<void> | void = () => {}) {
-  let held: Buffer = Buffer.from('\n'), begun = false;
+/** The blocks of a column text, each from its table to the next, handed on once whole. Read as bytes: a corpus's scan is longer than a string may be. */
+export function blocks(each: (block: Buffer) => Promise<void> | void) {
+  let held: Buffer = Buffer.from('\n');
   const upTo = async (last: boolean) => {
     let at = held.indexOf(TABLE);
-    if (!begun && (at >= 0 || last)) { begun = true; await above(held.subarray(1, at < 0 ? held.length : at + 1)); }
     while (at >= 0) {
       const next = held.indexOf(TABLE, at + 1);
       if (next < 0 && !last) break;

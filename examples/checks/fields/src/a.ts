@@ -40,3 +40,6 @@ const START = 0;
 export function first(xs: number[]) { return at(xs, START); }
 export function pick(xs: number[], i: number) { return at(xs, i); }
 export const last = (xs: number[]) => at(xs, xs.length - 1);
+// what a database is asked for writes nothing; what it is given does
+export const found = (db: any) => db.note.findMany({ where: { OR: [{ isDeleted: true }] }, select: { isDeleted: true, by: { select: { isDeleted: true } } } });
+export const dropped = (db: any) => db.note.update({ where: { isDeleted: false }, data: { isDeleted: true } });
