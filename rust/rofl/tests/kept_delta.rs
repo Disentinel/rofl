@@ -191,3 +191,41 @@ fn a_sealed_world_of_a_cone_takes_the_edits_of_its_facts_live() {
     let _ = rofl(&dir, &cache, &["down"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// One fact many calls hold, each of them reading it: a call that goes takes out what stood on it and no more. So where
+/// the rows of a recursion were held by name while the world was evaluated, each saying on which derivation it stands;
+/// and where the fact's rule reads of the call only that there is one, by which all its derivations are one.
+#[test]
+fn a_call_that_goes_does_not_withdraw_what_others_hold() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-hub-{}", std::process::id()));
+    let n = 2000;
+    let calls = |gone: usize| -> String {
+        let of = |i: usize| format!("edge({i}, {}).\n{}want({i}, 0).\ngoes({i}, 0, {}).\n", i + 1, if i == gone { String::new() } else { format!("tag({i}, 0).\n") }, i + n + 1);
+        (0..n).map(of).chain(["start(0).\n".to_string()]).collect()
+    };
+    for (i, hub) in ["key(X, K) :- reach(X), tag(X, K).\nhub(K, 1) :- key(X, K).\nfar(X, Z) :- start(X), key(X, Z), not near(X).\n", "hub(K, 1) :- tag(_, K).\nhub(K, 1) :- lead(X, K), near(X).\n"].into_iter().enumerate() {
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let rules = "sealed(provenance).\nreach(Y) :- start(X), edge(X, Y).\nreach(Y) :- reach(X), edge(X, Y).\nlead(X, K) :- reach(X), want(X, K), hub(K, 1).\nreach(Y) :- lead(X, K), goes(X, K, Y).\n\
+                     far(K, Z) :- start(K), hub(K, Z), not near(K).\nfar(X, Z) :- start(X), lead(X, Z), not near(X).\nnear(X) :- start(X), edge(X, X).\n";
+        std::fs::write(dir.join("rules.rofl"), format!("{rules}{hub}")).unwrap();
+        let cache = dir.join("cache");
+        let asked = |cache: &Path| {
+            let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "far(X, Y)", "rules.rofl", "facts.rofl"]).current_dir(&dir).env("XDG_CACHE_HOME", cache).env("MESH_TRACE", "1").output().unwrap();
+            String::from_utf8(o.stdout).unwrap()
+        };
+        std::fs::write(dir.join("facts.rofl"), calls(n)).unwrap();
+        let first = asked(&cache);
+        // (the world is kept behind the answer, and the live one is raised from it)
+        let of = |ends: &str| std::fs::read_dir(cache.join("rofl/worlds")).ok()?.map(|f| f.unwrap().path()).find(|f| f.extension().is_some_and(|x| x == ends));
+        (0..300).find(|_| of("mesh").is_some() || { std::thread::sleep(std::time::Duration::from_millis(100)); false }).expect("the world was not kept");
+        std::fs::write(dir.join("facts.rofl"), calls(n / 2)).unwrap();
+        assert_eq!(asked(&cache), first, "{hub}");
+        // (the rows each round of the change brought or took, as the live world's trace says them once it is raised)
+        let said = std::fs::read_to_string(of("err").expect("the live world's own words")).unwrap();
+        let moved: usize = said.split("live: raised").last().unwrap().lines().filter(|l| l.contains(" round ")).filter_map(|l| l.split(" news").next()?.rsplit(' ').next()?.parse::<usize>().ok()).sum();
+        let _ = rofl(&dir, &cache, &["down"]);
+        assert!(said.contains("live: raised") && moved < 100, "{i}: one call of {n} moved {moved} rows: {said}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

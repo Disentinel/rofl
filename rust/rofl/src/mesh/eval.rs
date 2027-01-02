@@ -516,15 +516,19 @@ pub fn rows_back(prog: &Program, shards: &[std::sync::RwLock<Vec<Arrangement>>],
             of.iter().for_each(|x| rows.extend_from_slice(&x[k]));
             Set::of_rows(w, rows)
         };
+        let again = |s: &mut Set, all: Set| {
+            let was = std::mem::replace(s, all);
+            brk!("stands_forgotten" => (); s.stand_as(was))
+        };
         if shards.iter().map(|s| s.read().unwrap()[st].words().sum::<usize>()).sum::<usize>() < 1 << 16 {
             let of: Vec<_> = shards.iter().map(dealt).collect();
-            sets.iter_mut().enumerate().for_each(|(k, s)| s[r] = whole(k, &of));
+            sets.iter_mut().enumerate().for_each(|(k, s)| again(&mut s[r], whole(k, &of)));
             continue;
         }
         let of: Vec<_> = std::thread::scope(|t| shards.iter().map(|s| t.spawn(|| dealt(s))).collect::<Vec<_>>().into_iter().map(|h| h.join().unwrap()).collect());
         let (of, whole) = (&of, &whole);
         std::thread::scope(|t| {
-            let made: Vec<_> = sets.iter_mut().enumerate().map(|(k, s)| t.spawn(move || s[r] = whole(k, of))).collect();
+            let made: Vec<_> = sets.iter_mut().enumerate().map(|(k, s)| t.spawn(move || again(&mut s[r], whole(k, of)))).collect();
             made.into_iter().for_each(|h| h.join().unwrap());
         });
     }
@@ -1292,8 +1296,9 @@ pub struct Swaps {
 /// The rows out and those in their place, by id.
 type Swapped = [crate::mesh::HashSet<u64>; 2];
 
-/// What change `e` swapped of `rel` for a premise that does not read the columns `loose`.
-fn swapped(prog: &Program, rel: usize, loose: u64, e: u64) -> Arc<Swapped> {
+/// What change `e` swapped of `rel` for a premise that does not read the columns `loose`: a row out with another in its
+/// place, come or there before, moves nothing.
+fn swapped(prog: &Program, arrs: &[&Vec<Arrangement>], rel: usize, loose: u64, e: u64) -> Arc<Swapped> {
     let mut all = prog.swaps.lock().unwrap();
     if all.e != e {
         return Default::default();
@@ -1304,10 +1309,33 @@ fn swapped(prog: &Program, rel: usize, loose: u64, e: u64) -> Arc<Swapped> {
     let w = prog.rels[rel].arity;
     let mut out = Swapped::default();
     if let Some(m) = all.moved.get(&rel) {
-        let read = |r: &[Val]| r.iter().enumerate().filter(|(i, _)| loose >> i.min(&63) & 1 == 0).map(|(_, v)| *v).collect::<Vec<_>>();
+        let is_read = |c: usize| loose >> c.min(63) & 1 == 0;
+        let read = |r: &[Val]| r.iter().enumerate().filter(|(i, _)| is_read(*i)).map(|(_, v)| *v).collect::<Vec<_>>();
         let [went, came] = [0, 1].map(|k| m[k].chunks(w).map(read).collect::<crate::mesh::HashSet<_>>());
         for (k, other) in [came, went].iter().enumerate() {
             out[k].extend(m[k].chunks(w).filter(|r| other.contains(&read(r))).map(|r| fid(rel, r)));
+        }
+        // (the store whose key names the most of what is read, and nothing else)
+        let by = prog.rels[rel].stores.iter().flat_map(|&st| prog.stores[st].ks.iter().enumerate().map(move |(ki, &k)| (k, st, ki)));
+        let by = by.filter(|&(k, st, _)| k > 0 && prog.stores[st].perm[..k].iter().all(|&c| is_read(c))).max();
+        if let Some((k, st, ki)) = by.filter(|_| prog.rels[rel].lat.is_none() && brk!("alike_goes_alone" => false; true)) {
+            let perm = &prog.stores[st].perm;
+            let gone: crate::mesh::HashSet<u64> = m[0].chunks(w).map(|r| fid(rel, r)).collect();
+            let mut there = crate::mesh::HashMap::<Vec<Val>, bool>::default();
+            for r in m[0].chunks(w) {
+                let held = *there.entry(read(r)).or_insert_with(|| {
+                    let key: Vec<Val> = perm[..k].iter().map(|&c| r[c]).collect();
+                    let (mut held, mut row) = (false, vec![0; w]);
+                    arrs[owner_key(prog, st, &key, arrs.len())][st].look(ki, &key, Ver::All, 0, |x| if !held {
+                        perm.iter().zip(x).for_each(|(&c, &v)| row[c] = v);
+                        held = read(&row) == read(r) && !gone.contains(&fid(rel, &row));
+                    });
+                    held
+                });
+                if held {
+                    out[0].insert(fid(rel, r));
+                }
+            }
         }
     }
     let out = Arc::new(out);
@@ -3748,7 +3776,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let perm = &prog.stores[st].perm;
             let sk = seek.as_ref().filter(|_| cx.sought.is_none()).and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
             // (nothing is made here outside a change: this is the innermost loop of every evaluation)
-            let back = (loose != 0 && phase(cur) == HELD).then(|| swapped(prog, rel, loose, epoch_of(cur))).filter(|b| !b[0].is_empty());
+            let back = (loose != 0 && phase(cur) == HELD).then(|| swapped(prog, arrs, rel, loose, epoch_of(cur))).filter(|b| !b[0].is_empty());
             let only_back = std::cell::Cell::new(false);
             let mut each = |row: &[Val]| {
                 if let Some(back) = back.as_ref().filter(|_| only_back.get()) {
@@ -6108,7 +6136,7 @@ impl Worker {
                 }
                 let loose = if epoch_of(r) == 0 { 0 } else { loose_at(&prog, plan.rule, plan.src_at) };
                 if loose != 0 && !unknown && !reseed && !self.cx.negseed && !plan.agg_src {
-                    let sw = swaps.entry((rel, loose)).or_insert_with(|| swapped(&prog, rel, loose, epoch_of(r)));
+                    let sw = swaps.entry((rel, loose)).or_insert_with(|| swapped(&prog, &sh, rel, loose, epoch_of(r)));
                     if sw[(phase(r) >= ADD) as usize].contains(&fid(rel, &row)) {
                         continue;
                     }
@@ -6613,7 +6641,8 @@ impl Worker {
                 self.store_read[st] = None;
             }
             if from.is_some() || !keep[r] && rel.last_read <= rel.stratum {
-                self.cx.sets[r] = Set::by_name(rel.arity);
+                let told = keep[r] && prog.stands.get(r).is_some_and(|&x| x);
+                self.cx.sets[r] = if told { Set::by_name_told(rel.arity) } else { Set::by_name(rel.arity) };
                 self.lean[r] = Some(Lean { store: from.unwrap_or(0), back: keep[r], ..Default::default() });
             }
         }

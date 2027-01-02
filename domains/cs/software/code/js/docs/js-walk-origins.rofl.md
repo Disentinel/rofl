@@ -24,7 +24,7 @@ Reads:
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [dead_site](js-dataflow.rofl.md#dead_site), [destructures_at](js-dataflow.rofl.md#destructures_at), [name_scope](js-dataflow.rofl.md#name_scope), [own_symbol](js-dataflow.rofl.md#own_symbol), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
-- from js-guards, in the gate: [written](js-guards.rofl.md#written)
+- from js-guards, in the gate: [under_test](js-guards.rofl.md#under_test), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-named-calls: [by_description](js-named-calls.rofl.md#by_description), [gives_fn](js-named-calls.rofl.md#gives_fn), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [put_in](js-named-calls.rofl.md#put_in), [reads_by](js-named-calls.rofl.md#reads_by), [reads_name](js-named-calls.rofl.md#reads_name)
 - from js-prototypes: [created_from](js-prototypes.rofl.md#created_from), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [is_descriptor](js-prototypes.rofl.md#is_descriptor), [walks_all](js-prototypes.rofl.md#walks_all), [wants_name](js-prototypes.rofl.md#wants_name)
@@ -184,14 +184,47 @@ Declared as facts:
   - unless [`has_arg`](#has_arg)(K);
   - unless [`more_in`](#more_in)(B).
 
-> (one that does more than that is no `f()`: `function next(s) { if (!s) { return f(); } hook(next); }`)
+> (one that gives back `f()` on one way and something else, or nothing, on another is no `f()`:
+> `function next(s) { if (!s) { return f(); } hook(next); }`; `() => { this.id = id; return f(); }` is, and so is
+> `() => { if (within()) { return f(); } return doIn(id, () => f()); }`)
 
-<a id="more_in"></a>`more_in`(B) if all of:
+<a id="more_in"></a>`more_in`(B) either:
+
+1. if [`maybe_f`](#maybe_f)(B, K, something), unless [`ways_beside`](#ways_beside)(B, K);
+2. if all of:
+   - [`maybe_f`](#maybe_f)(B, K, N);
+   - B [returns](js-dataflow.rofl.md#returns) a node X;
+   - X differs from K;
+   - unless [`of_f`](#of_f)(B, X, N).
+
+<a id="maybe_f"></a>`maybe_f`(B, K, N) if all of:
   - B [returns](js-dataflow.rofl.md#returns) a node K;
-  - [`callee`](js-jsx.rofl.md#callee)(K, something) in the value;
-  - B [is nearest to](#nearest_v) a node C;
-  - [`callee`](js-jsx.rofl.md#callee)(C, something) in the value;
-  - unless B [returns](js-dataflow.rofl.md#returns) C.
+  - [`callee`](js-jsx.rofl.md#callee)(K, N) in the value;
+  - some function [uses](js-dataflow.rofl.md#param_use) some name at a node N;
+  - [`on_one_way`](#on_one_way)(B, K);
+  - unless [`has_arg`](#has_arg)(K).
+
+<a id="ways_beside"></a>`ways_beside`(B, K) if all of:
+  - [`maybe_f`](#maybe_f)(B, K, something);
+  - B [returns](js-dataflow.rofl.md#returns) a node X;
+  - X differs from K.
+
+<a id="of_f"></a>`of_f`(B, X, N) if all of:
+  - [`maybe_f`](#maybe_f)(B, K, N);
+  - B [returns](js-dataflow.rofl.md#returns) a node X;
+  - X differs from K;
+  - F [uses](js-dataflow.rofl.md#param_use) P at a node N;
+  - F [uses](js-dataflow.rofl.md#param_use) P at a node M;
+  - [`inside`](#inside)(X, M).
+
+<a id="on_one_way"></a>`on_one_way`(B, K) either:
+
+1. if B [returns](js-dataflow.rofl.md#returns) a node K and [`under_test`](js-guards.rofl.md#under_test)(K) in the walk;
+2. if all of:
+   - B [returns](js-dataflow.rofl.md#returns) a node K;
+   - [`inside`](#inside)(X, K);
+   - [`under_test`](js-guards.rofl.md#under_test)(X) in the walk;
+   - [`inside`](#inside)(B, X).
 
 <a id="only_passes"></a>`only_passes`(X) if a node X [holds the node](js-dataflow.rofl.md#node_of) B and [`passes_on`](#passes_on)(B, something, something).
 
