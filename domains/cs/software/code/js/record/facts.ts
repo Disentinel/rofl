@@ -42,7 +42,10 @@ for (const g of fs.readdirSync(logs)) for (const l of fs.readFileSync(path.join(
   else if (a[0] === 'P' && N(a[1]) && N(a[2])) rows.add(`run[ran](${N(a[1])}, ${N(a[2])}, ${a[3]}).`);
   else if (a[0] === 'I' && N(a[2])) rows.add(a[1] === '-1' ? `by_itself[ran](top, ${N(a[2])}, ${a[3]}).` : `by_itself[ran](${N(a[1])}, ${N(a[2])}, ${a[3]}).`);
   else if (a[0] === 'K' && N(a[1]) && N(a[2])) rows.add(`caught[ran](${N(a[1])}, ${N(a[2])}).`);
-  else if (a[0] === 'X' || a[0] === 'C') { const [h, m] = a[2].split('|'), n = N(a[1]); if (n) rows.add(a[0] === 'X' ? `did[ran](${n}, ${JSON.stringify(h)}, ${JSON.stringify(m)}, ${a[3]}).` : `host_call[ran](${n}, ${JSON.stringify(h)}, ${JSON.stringify(m)}).`); }
+  else if (a[0] === 'X' || a[0] === 'C') { const [h, m] = a[2].split('|'), n = N(a[1]); if (n) rows.add(a[0] === 'X' ? `did[ran](${n}, ${JSON.stringify(h)}, ${JSON.stringify(m)}, ${a[3]}).` : `host_call[ran](${n}, ${JSON.stringify(h)}, ${JSON.stringify(m)}).`);
+    // what an argument said: `Date|/0`, given none; `process|on/0="SIGINT"`
+    const w = /^([^/]*)\/(\d+)(?:=(.*))?$/.exec(m);
+    if (w) rows.add(w[3] === undefined ? `given_n[ran](${JSON.stringify(h)}, ${JSON.stringify(m)}, "${w[1]}", ${w[2]}).` : `given[ran](${JSON.stringify(h)}, ${JSON.stringify(m)}, "${w[1]}", ${w[2]}, ${decodeURIComponent(w[3])}).`); }
 }
 node.forEach(({ n, k }) => { if (n && 'constructor accessor generator'.includes(k)) rows.add(`shape[ran](${n}, ${k}).`); });
 // the files whose functions say that they ran: of another file the run says nothing

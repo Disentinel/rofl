@@ -12,3 +12,14 @@ open.by_the_timer();
 const read = open.reads(open.steps(), xs); open.by_the_timer(); await read;
 open.by_the_timer(); await open.reads(open.sync, xs);
 if (xs.join() !== '1,2,3') throw new Error(`for await read ${xs}`);
+// the host, some of it with a test's own in its place, as tests put it there
+const host = require('./src/host.js'), error = console.error, now = Date.now, put = process.stdout.write;
+console.error = () => {}; host.say(); console.error = error;
+Date.now = () => 0; host.stamp(); Date.now = now;
+process.stdout.write = () => true; host.write(); process.stdout.write = put;
+for (const f of ['clock', 'a_day', 'whole', 'dice', 'bytes', 'here']) host[f]();
+for (const f of ['rest', 'key', 'start']) await host[f]();
+const hear = () => {}; host.hear(hear); process.off('SIGUSR2', hear);
+const server = require('node:http').createServer((_, res) => res.end()).listen(0, '127.0.0.1');
+await new Promise((yes) => server.once('listening', yes));
+await new Promise((yes) => host.ask(server.address().port, yes)); server.close();

@@ -9,6 +9,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { builtinModules } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../../../../../..');
@@ -29,6 +30,24 @@ out ||= path.join(root, '.cache/js-record', path.basename(dir));
 const at = (f: string) => path.join(out, f);
 const node = (f: string, args: string[], o = {}) => execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(here, f), ...args], { maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'inherit'], ...o });
 
+/** What the model's tables say a call of Node does, for runtime.cjs to wrap: a row of a module of Node or of a global, by its root and key; the literals its argument is asked for. */
+function hosts() {
+  const r = spawnSync(rofl, ['mesh', '--world', ...['api_effect', 'api_argc', 'api_arg_lit', 'api_arg_guard'].flatMap((x) => ['--print', `${x}[main]`]), '@js'], { encoding: 'utf8', maxBuffer: 1 << 30 });
+  if (r.status) { process.stderr.write(r.stderr); process.exit(r.status); }
+  const does: Record<string, string[]> = {}, tables: Record<string, any> = { api_argc: {}, api_arg_lit: {}, api_arg_guard: {} };
+  const add = (l: unknown[], x: unknown) => { if (!l.includes(x)) l.push(x); };
+  for (const [, rel, args] of r.stdout.matchAll(/^(api_\w+)\[main\]\((.*)\)\.$/gm)) {
+    if (args.startsWith('typescript')) continue;
+    const [root, key, a, b] = JSON.parse(`[${args.replace(/^javascript, /, '').replace(/, \w+$/, '')}]`), first = root.split('.')[0];
+    if (!(builtinModules.includes(first) || first in globalThis) || /^global(This)?$/.test(first)) continue;
+    if (rel === 'api_effect') { if (key || root.includes('.')) add(does[root] ??= [], key); else add(does[''] ??= [], root); } else {
+      const t = ((tables[rel][root] ??= {})[key] ??= rel === 'api_argc' ? [] : {});
+      add(rel === 'api_argc' ? t : (t[a] ??= []), rel === 'api_argc' ? a : b);
+    }
+  }
+  fs.writeFileSync(at('hosts.json'), JSON.stringify({ does, argc: tables.api_argc, lit: tables.api_arg_lit, guard: tables.api_arg_guard }));
+}
+
 if (!again) {
   for (const d of ['run', 'src', 'log']) fs.rmSync(at(d), { recursive: true, force: true });
   for (const d of ['src', 'log']) fs.mkdirSync(at(d), { recursive: true });
@@ -40,10 +59,11 @@ if (!again) {
     fs.mkdirSync(path.dirname(at('src/' + f)), { recursive: true });
     fs.copyFileSync(path.join(dir, f), at('src/' + f));
   }
+  hosts();
   node('instrument.ts', [at('run'), at('sites'), ...src]);
   for (const c of runs) {
     const t = Date.now(), r = spawnSync('sh', ['-c', c], { cwd: path.join(at('run'), sub), encoding: 'utf8', maxBuffer: 1 << 30,
-      env: { ...process.env, ROFL_RECORD: at('log'), NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require ${path.join(here, 'runtime.cjs')}` } });
+      env: { ...process.env, ROFL_RECORD: at('log'), ROFL_HOSTS: at('hosts.json'), NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require ${path.join(here, 'runtime.cjs')}` } });
     fs.appendFileSync(at('log.txt'), `$ ${c}\n${r.stdout}${r.stderr}\n`);
     const said = (r.stdout + r.stderr).split('\n').filter((l) => /\b\d+ (passing|failing|passed|failed)|^. (pass|fail) \d+/.test(l)).map((l) => l.trim()).slice(-4).join(', ');
     console.error(`${c}: exit ${r.status}, ${Math.round((Date.now() - t) / 1000)} s${said ? ', ' + said : ''}`);

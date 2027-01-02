@@ -52,6 +52,10 @@ table[seen]("fs/promises", "fs.promises").
 table[seen](H, H)        :- did[ran](_, H, _, _), H != "fs/promises", H != "".
 host_does[seen](H, K, E) :- did[ran](_, H, K, _), table[seen](H, T), e_eff[walk](T, K, E).
 host_does[seen]("", K, E) :- did[ran](_, "", K, _), e_eff[walk](K, "", E).
+-- ...and of a call whose argument says what it does, by the argument it was given (`new Date()`, `process.on('SIGINT', f)`, `fs.writeSync(1, s)`)
+host_does[seen](H, W, E) :- given_n[ran](H, W, K, N), api_argc(javascript, H, K, N, E).
+host_does[seen](H, W, E) :- given[ran](H, W, K, I, V), api_arg_lit(javascript, H, K, I, V, E).
+host_does[seen](H, W, E) :- given[ran](H, W, K, I, V), api_arg_guard(H, K, I, V, E).
 shown[seen](no_table, H, K)     :- did[ran](_, H, K, _), not has_table[seen](H, K).
 has_table[seen](H, K)    :- host_does[seen](H, K, _).
 has_table[seen](H, K)    :- did[ran](_, H, K, _), table[seen](H, T), api_none(javascript, T, K).
@@ -67,8 +71,8 @@ shown[seen](effect_open, F, E)     :- shown[seen](effect_missed, F, E), not by_o
 shown[seen](package_effect, F, E) :- did_e[seen](F, E, package), not did_e[seen](F, E, direct).
 shown[seen](effect_unseen, F, E)  :- entered[ran](F, _), effect_of[effect](F, E), is_effect[seen](E), not did_e[seen](F, E, direct), not did_e[seen](F, E, package).
 is_effect[seen](E) :- host_does[seen](_, _, E).
--- ...by what the model says each hangs on (js-effect-under.rofl): an "always" that ran and no run saw is false, or the recorder is blind to
--- that call (`new Date()`, `path.resolve`, a method of a socket, a console the test put its own in place of); any other may be a way no test took
+-- ...by what the model says each hangs on (js-effect-under.rofl): the recorder wraps every call of the host the tables name (run.ts, `hosts`), so an
+-- "always" that ran and no run saw is false, or was done by code that another ran later (a queue, a promise made elsewhere); any other may be a way no test took
 edb(under_kind).
 under_kind("always", seen_always, unseen_always).      under_kind("under a test", seen_under_a_test, unseen_under_a_test).
 under_kind("only if", seen_only_if, unseen_only_if).   under_kind("in a catch", seen_in_a_catch, unseen_in_a_catch).
@@ -76,8 +80,7 @@ shown[seen](K, F, E) :- shown[seen](effect_found, F, E), effect_under[effect](F,
 shown[seen](K, F, E) :- shown[seen](effect_unseen, F, E), effect_under[effect](F, E, W), under_kind(W, _, K).
 
 -- the host calls themselves, without the way to them; and the effects missed only because a call on the way was
-did_here[seen](C, E)      :- host_call[ran](C, H, K), table[seen](H, T), e_eff[walk](T, K, E).
-did_here[seen](C, E)      :- host_call[ran](C, "", K), e_eff[walk](K, "", E).
+did_here[seen](C, E)      :- host_call[ran](C, H, K), host_does[seen](H, K, E).
 shown[seen](host_found, C, E)    :- did_here[seen](C, E), call_effect[effect](C, E).
 shown[seen](host_missed, C, E)   :- did_here[seen](C, E), not call_effect[effect](C, E).
 could[seen](F, E)         :- call_effect[effect](C, E), is_effect[seen](E), nearest_v[flow](F, C).
