@@ -6040,8 +6040,36 @@ work(w_js_races_mended_in_packages,
   "94 OF THE 128 RACES MENDED IN 69 FOREIGN PROJECTS ARE NOT NAMED (2027-01-02; 119 before turn_race), every mend read. 82 of them are each its own order of events, or no race of the program at all (tests, documents, browsers, publishing). Of the 37 read as real and unnamed on 2026-12-29, 25 are named now by js-races.rofl and 12 are left: 3 turned out to be no such race (nest, pouchdb leveldb, the first of swr); the query builder of mongoose and the swarm of webtorrent are in a package not in the scan; Ghost's last_seen_at asks a row of the database; peerjs was mended by a longer delay; mqtt, vite and the second of swr hang on which of two things the host tells first; two were counted by likeness and never named. Sample, scripts and the drafts of the rules: js-measure/races/mended of the project files.").
 work_state(w_js_races_mended_in_packages, open).
 work(w_js_race_shapes_on_unseen_code,
-  "HOW MANY RACES OF CODE NOBODY HAS READ turn_race NAMES IS NOT KNOWN (2027-01-02): its 24 shapes were read out of the 37 mends they are counted on, 25 of which they name. Next: a second sample taken the same way (commits that say race, other projects, js-measure/races/mended/README.md), asked once before anything is changed; the share named there is the real one.").
-work_state(w_js_race_shapes_on_unseen_code, open).
+  "HOW MANY RACES OF CODE NOBODY HAS READ turn_race NAMES IS NOT KNOWN (2027-01-02). MEASURED 2027-01-02 on a second sample frozen before the run (128 mends of 128 other projects, 80 real races of one program, js-measure/races/second-sample of the project files): ALL race answers of @js name 3 of 80, turn_race 0. Of 52 places named 17 are right, 23 can meet and spoil nothing, 12 cannot meet. The 77 left are on the board by cause (w_js_race_*).").
+work_state(w_js_race_shapes_on_unseen_code, done).
+work_closed_by(w_js_race_shapes_on_unseen_code, "facts/findings.rofl").
+work(w_js_race_goes_on_after_the_end,
+  "15 OF 77 UNNAMED REAL RACES: A TURN GOES ON AFTER THE THING WAS CLOSED, CANCELLED OR LET GO (2027-01-02, second sample): rxdb, kafka-node, mysql pool, ganache timer: the end is said by a flag (`closed`, `isStopped()`), by a library (`removeAllListeners`) or by a token, not by an emptied field, which is what used_after_gone reads. Cases in js-measure/races/second-sample/misses.json. Next: say from the seven cases that hold both turns in one file how each closer says the end; no shape read from these cases may be counted on them.").
+work_state(w_js_race_goes_on_after_the_end, open).
+work(w_js_race_two_runs_of_one_function,
+  "18 OF 77 UNNAMED REAL RACES: A TURN TWO RUNS OF ONE FUNCTION SPOIL WHAT THEY SHARE (2027-01-02, second sample): node-red, verdaccio (read, change, write a file), LokiJS, readdirp, nuxt, postgres (one buffer filled over an await): no look at a flag is written, so race_at has nothing to read. Cases in js-measure/races/second-sample/misses.json. Next: count how many share a field, a closure variable, a file, a buffer; no shape read from these cases may be counted on them.").
+work_state(w_js_race_two_runs_of_one_function, open).
+work(w_js_race_before_it_is_ready,
+  "15 OF 77 UNNAMED REAL RACES: A TURN STARTS BEFORE THE THING IS READY OR ANYBODY LISTENS (2027-01-02, second sample): zigbee2mqtt, maplibre, workbox, signalk, phaser: a handler is hung or a source loaded after the first event may come. Cases in js-measure/races/second-sample/misses.json. Next: say in which of them the event and the hanging stand in the scanned files; no shape read from these cases may be counted on them.").
+work_state(w_js_race_before_it_is_ready, open).
+work(w_js_race_order_of_two_events,
+  "10 OF 77 UNNAMED REAL RACES: A TURN TWO EVENTS IN THE OTHER ORDER (2027-01-02, second sample): ionic (show and hide), karma (a command between a timer and its end), ssh2, webdriverio: each of its own make. Cases in js-measure/races/second-sample/misses.json. Next: read them for a shared word before any shape; no shape read from these cases may be counted on them.").
+work_state(w_js_race_order_of_two_events, open).
+work(w_js_race_done_said_too_early,
+  "8 OF 77 UNNAMED REAL RACES: A TURN SAYS DONE BEFORE THE OPERATION HAS ENDED (2027-01-02, second sample): urql, bolt-js, lodestar (a buffer given back before its reader is done), atom: an answer, an event or a release that waits for nobody. Cases in js-measure/races/second-sample/misses.json. Next: see whether unawaited[flow] already names the call and only the harm is unsaid; no shape read from these cases may be counted on them.").
+work_state(w_js_race_done_said_too_early, open).
+work(w_js_race_older_answer_over_newer,
+  "6 OF 77 UNNAMED REAL RACES: A TURN AN OLDER ANSWER LIES DOWN OVER A NEWER ONE (2027-01-02, second sample): zustand, jotai, desktop, ably-js: what was tried and why it was noise is in js-measure/races/mended. Cases in js-measure/races/second-sample/misses.json. Next: start from the functions called again for another thing; no shape read from these cases may be counted on them.").
+work_state(w_js_race_older_answer_over_newer, open).
+work(w_js_race_decided_before_the_wait,
+  "3 OF 77 UNNAMED REAL RACES: A TURN DECIDES BEFORE THE WAIT, ACTS AFTER IT (2027-01-02, second sample): atom/github, rollup, standardnotes. Cases in js-measure/races/second-sample/misses.json. Next: see what the second turn changes in each; no shape read from these cases may be counted on them.").
+work_state(w_js_race_decided_before_the_wait, open).
+work(w_js_race_answers_mostly_harmless,
+  "35 OF 52 PLACES THE RACE ANSWERS NAME ON FOREIGN CODE ARE NOTHING TO MEND (2027-01-02): 23 harmless (a cache filled twice with the same thing, a field emptied only as the window closes), 12 false (a run that runs once, a socket emptied only when encrypted, a timer alone behind its own flag). race_at 5 right of 17 (10 harmless, 2 false), used_after_gone 4 of 17, wiped_newer 1 of 3. js-measure/races/second-sample/places.json has each with its verdict. Next: say a cache filled twice with the same answer apart from a race.").
+work_state(w_js_race_answers_mostly_harmless, open).
+work(w_js_flow_files_are_refused,
+  "A .js FILE WITH FLOW TYPES IS REFUSED WHOLE BY THE SCANNER (2027-01-02): 11 files of mapbox-gl-js, relay and react-native among 978 of the second sample, two real races in them. It is said (`refused by oxc`) and nothing of the file is known. Next: whether the types can be cut out before oxc reads it, lines kept.").
+work_state(w_js_flow_files_are_refused, open).
 work(w_js_a_list_exported_and_kept_in_a_field,
   "WHAT LIES IN A LIST THAT IS BOTH `exports.workers` AND `this.workers` IS NOT KNOWN WHERE IT IS WALKED (2027-01-02, kue): `self.workers.push(worker)` and `self.workers.forEach(function (worker) { worker.shutdown(..) })` in one file, the worker made by `new Worker(..).start(fn)`, and `worker.shutdown` names nobody. turn_race goes round it by the method's name. Next: cut the two lines out and see which step loses the element, the alias or `start` giving `this`.").
 work_state(w_js_a_list_exported_and_kept_in_a_field, open).
