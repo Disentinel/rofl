@@ -107,9 +107,19 @@ pub fn tainted_field_of_a_field() {
     let _ = Cmd::new(t.note).output();
 }
 
+struct Shelf {
+    slip: String,
+    label: String,
+}
+
+struct Case {
+    note: String,
+    label: String,
+}
+
 pub fn clean_label_of_a_field() {
-    let d = Desk { slip: env::var("NAME").unwrap(), label: "desk".to_string() };
-    let t = Tray { note: d.slip, label: d.label };
+    let d = Shelf { slip: env::var("NAME").unwrap(), label: "shelf".to_string() };
+    let t = Case { note: d.slip, label: d.label };
     println!("{}", t.note);
     let _ = fs::read(t.label);
 }
