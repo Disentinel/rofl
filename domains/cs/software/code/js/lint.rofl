@@ -229,7 +229,7 @@ shape_owed(r2421dff9, instances_meet, w_js_one_set_for_a_ring_of_reads).  -- w_i
 shape_owed(r276aa3d6, instance_lost, w_js_every_caller_hands_one_set).  -- does[walk](E, made(K, V)) :- does[walk](C, made(K, V)), runs[walk](C, 
 shape_owed(r9fffdbc0, instance_lost, w_js_every_caller_hands_one_set).  -- handed_in[flow](S, X) :- input_param[flow](S, F, I), may_run[code](C, 
 shape_owed(re22c40d9, instance_lost, w_js_every_caller_hands_one_set).  -- heard[walk](X, G) :- acts_on[walk](O, X, M), leads_to_run[walk](M, C),
-shape_owed(reeeaf8a7, instance_lost, w_js_every_caller_hands_one_set).  -- te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[w
+shape_owed(rb798e068, instance_lost, w_js_every_caller_hands_one_set).  -- te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[w
 shape_owed(r452c3cfe, instance_lost, w_js_every_caller_hands_one_set).  -- framed[walk](B, top, what(A)) :- result[walk](C, what(A)), runs[walk](
 shape_owed(r55b8d436, instances_meet, w_lint_both_sides_of_one_instance).  -- look[walk](CD, K, M) :- stands_on[walk](CD, S), look[walk](S, K, M), n
 shape_owed(r98d7dee3, instances_meet, w_lint_both_sides_of_one_instance).  -- class_k[walk](CD, K) :- above[walk](CD, A), field[walk](A, K, _).
@@ -257,7 +257,6 @@ shape_owed(r2db4588e, instances_meet, w_js_one_set_for_a_ring_of_reads).  -- run
 shape_owed(r7970d729, instances_meet, w_lint_both_sides_of_one_instance).  -- reads_in[walk](T, N) :- opened[walk](T), j_tok[walk](T, U), reads_in[w
 shape_owed(r7041e78a, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](F, gu(U)) :- fn_came[walk](F, T), doors_in[walk](T, U), let
 shape_owed(rdbbf5290, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, J) :- open[walk](E, T), is_fn[walk](E), runs_in[walk](T,
-shape_owed(rde26fd7c, instances_meet, w_lint_both_sides_of_one_instance).  -- does[walk](E, J) :- does[walk](E, T), owns_in[walk](T, J), born[walk](E).
 shape_owed(raabb863e, instances_meet, w_lint_both_sides_of_one_instance).  -- jobs[walk](fd(P), J) :- place_f[walk](P, T), jobs[walk](T, J), free[wa
 shape_owed(r1da4c9c1, instances_meet, w_lint_both_sides_of_one_instance).  -- runs[walk](E, M) :- construct[value](E), does[walk](CD, run(E)), cls[w
 shape_owed(r4c5598a7, instances_meet, w_lint_both_sides_of_one_instance).  -- fed[walk](O, M, I, th(read(K), J)) :- of[walk](O, P, J), from_option[w

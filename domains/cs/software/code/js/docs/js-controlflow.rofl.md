@@ -170,8 +170,22 @@ A node
 A node
 
 - is conditional on a node P if [`field_init`](js-callgraph.rofl.md#field_init)(P, it) in the code.
-- is guarded if it [is conditional on](#guard_arm) some node.
-- is guarded if a node X [is conditional on](#guard_arm) some node and [`inside`](#inside)(X, it).
+- is guarded if [`guard_part`](#guard_part)(it).
+
+> (told under the outermost of them only, or a node would be told once for each it lies in)
+
+<a id="arm_top"></a>`arm_top`(X) if [`guard_part`](#guard_part)(X), unless [`arm_in`](#arm_in)(X).
+
+<a id="arm_in"></a>`arm_in`(X) if [`guard_part`](#guard_part)(X), [`inside`](#inside)(B, X), and [`guard_part`](#guard_part)(B).
+
+A node is guarded if [`arm_top`](#arm_top)(X) and [`inside`](#inside)(X, it).
+
+<a id="guard_part"></a>`guard_part`(X) either:
+
+1. if a node X [is conditional on](#guard_arm) some node;
+2. if a node X [follows an abrupt completion](#after_abrupt);
+3. if [`after_exit`](#after_exit)(X);
+4. if a node X [follows a suspension](#after_suspend).
 
 ## 2. STATEMENT ORDER. After a return/throw/break/continue the rest of the list
 
@@ -992,15 +1006,6 @@ A node B is abrupt from an index I either:
 
 > After an abrupt transfer the rest NEVER runs; `guarded` says MAY, on purpose.
 > A suspension is a may and belongs here more exactly.
-
-A node
-
-- is guarded if it [follows an abrupt completion](#after_abrupt).
-- is guarded if a node S [follows an abrupt completion](#after_abrupt) and [`inside`](#inside)(S, it).
-- is guarded if [`after_exit`](#after_exit)(it).
-- is guarded if [`after_exit`](#after_exit)(S) and [`inside`](#inside)(S, it).
-- is guarded if it [follows a suspension](#after_suspend).
-- is guarded if a node S [follows a suspension](#after_suspend) and [`inside`](#inside)(S, it).
 
 > A function every one of whose sites is guarded may never be entered.
 > `may_not_run` is LOCAL, one level; the transitive question is reachability.

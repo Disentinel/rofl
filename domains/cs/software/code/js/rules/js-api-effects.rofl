@@ -183,11 +183,11 @@ callees[code](A, C, T)  :- fn_label[flow](X, A), inside[tree](X, C), api_full[ef
 -- (no effect found in the function it runs, but below it is a call the model does not know: What is that call)
 effect_why[effect](Name, C, "does", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), call_effect[effect](C, E).
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
-                                                  not open_call[walk](C), not from_hand[effect](C, G), fe[walk](G, E).
+                                                  not open_run[walk](C), not from_hand[effect](C, G), fe[walk](G, E).
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), does_it[walk](C, F), by_known[effect](C, E).
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), does_too[walk](C, F, G), fe[walk](G, E).
 effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
-                                                  not open_call[walk](C), by_default[walk](G, D, E), by_default[walk](F, D, E).
+                                                  not open_run[walk](C), by_default[walk](G, D, E), by_default[walk](F, D, E).
 effect_why[effect](Name, C, "does unless handed another", E) :- fn_label[flow](F, Name), default_does[walk](C, _, E), does_it[walk](C, F).
 effect_why[effect](Name, C, "one of its heirs does", E) :- fn_label[flow](F, Name), does_it[walk](C, F), by_class[effect](C, _, E), not by_known[effect](C, E).
 effect_why[effect](Name, C, "one of several does", E) :- fn_label[flow](F, Name), does_it[walk](C, F), open_does[effect](C, E).
@@ -216,7 +216,7 @@ blind_in[effect](F, C) :- nearest_fn[code](F, C), blind_call[effect](C).
 blind_in[effect](F, C) :- by_other[effect](F, C, _), not from_hand[effect](C, _), not only_handed[effect](C).
 -- C runs one of several, and each of them somebody handed in: he who did hears what it does and what is not known of it, F says
 -- the call is open, and another who calls F with a function of his own has nothing of theirs
-only_handed[effect](C) :- open_call[walk](C), handed_run[walk](C, _), not own_answer[effect](C).
+only_handed[effect](C) :- open_run[walk](C), handed_run[walk](C, _), not own_answer[effect](C).
 own_answer[effect](C)  :- open_at[effect](C, G), not handed_run[walk](C, G).
 -- `await this.written`, a promise somebody else began, and none is found
 blind_in[effect](F, A) :- x_await[walk](A, X), loaned[walk](X, _), not callee[walk](X, _), not awaited[walk](A, _), not waits_pool[walk](A, _), does_it[walk](A, F).

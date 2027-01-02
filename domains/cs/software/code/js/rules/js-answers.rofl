@@ -51,7 +51,7 @@ step_up[code](G, one_of_many, C, X) :- runs_now[code](C, G), stands_in[code](C, 
 step_up[code](G, runs, N, X)   :- read_runs[walk](N, G), nearest_v[flow](X, N).
 step_up[code](G, hands_over, C, X)  :- does_too[walk](C, X, G), not runs_now[code](C, G), not awaited[walk](C, G), not hruns[walk](C, _, G).
 any_run[code](C, G) :- handed_run[walk](C, G).
-any_run[code](C, G) :- open_call[walk](C), enters[walk](C, G).
+any_run[code](C, G) :- open_run[walk](C), enters[walk](C, G).
 step_up[code](D, runs, C, X)  :- given_name[code](W, _, D), given_run[code](W, C), stands_in[code](C, X).
 step_up[code](F, runs, C, X)  :- given_fn[code](W, F), given_run[code](W, C), stands_in[code](C, X).
 step_up[code](G, later, C, X) :- hruns[walk](C, _, G), not runs_now[code](C, G), stands_in[code](C, X).
@@ -78,8 +78,8 @@ handed_run[effect](C, G) :- handed_run[walk](C, G).
 view open_call(C, G).
 open_call[effect](C, G) :- open_at[effect](C, G).
 open_call[effect](A, G) :- waits_pool[walk](A, P), pooled[walk](G, P).
-open_at[effect](C, G) :- open_call[walk](C), answer[walk](C, G).
-open_at[effect](C, G) :- open_call[walk](C), runs_kept[walk](C, G).
+open_at[effect](C, G) :- open_run[walk](C), answer[walk](C, G).
+open_at[effect](C, G) :- open_run[walk](C), runs_kept[walk](C, G).
 open_at[effect](A, G) :- open_wait[walk](A), awaited[walk](A, G).
 open_at[effect](A, G) :- lent_wait[walk](A, G).
 -- what C may do for all it may run, once: not each of the hundreds a queue may hold, for each effect
@@ -94,15 +94,15 @@ by_other[effect](F, C, E) :- from_hand[effect](C, G), effect_of[effect](G, E), d
 by_other[effect](F, C, E) :- left_later[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F), not effect_of[effect](F, E).
 by_other[effect](F, C, E) :- by_class[effect](C, _, E), does_it[walk](C, F), not effect_of[effect](F, E).
 -- `dispatcher.close()`, a method that does E for some of its heirs: whose object it is C does not say
-by_class[effect](C, G, E) :- as_heir[walk](G, _, E), enters[walk](C, G), not open_call[walk](C), not does_out[walk](G, E).
+by_class[effect](C, G, E) :- as_heir[walk](G, _, E), enters[walk](C, G), not open_run[walk](C), not does_out[walk](G, E).
 -- what C does because of the class of the object it runs a method on, or hands on to be run
-by_known[effect](C, E) :- as_heir[walk](G, D, E), on_class[walk](C, G, D), not open_call[walk](C), not open_class[walk](C).
+by_known[effect](C, E) :- as_heir[walk](G, D, E), on_class[walk](C, G, D), not open_run[walk](C), not open_class[walk](C).
 by_known[effect](C, E) :- as_heir[walk](G, D, E), heir_says[walk](C, D, G).
 by_known[effect](C, E) :- does_out[walk](G, E), heir_says[walk](C, _, G).
 by_known[effect](C, E) :- as_heir[walk](G, D, E), given_run[walk](C, D, G).
 by_known[effect](C, E) :- does_out[walk](G, E), given_run[walk](C, _, G).
 -- C runs G, which the function, or the object it is a method of, was handed: who handed it does what G does
-from_hand[effect](C, G) :- handed_run[walk](C, G), not open_call[walk](C).
+from_hand[effect](C, G) :- handed_run[walk](C, G), not open_run[walk](C).
 -- `p.then(G)`, which the function does not wait for: G runs when it has ended
 left_later[effect](C, G) :- x_then[walk](C, _, _), hruns[walk](C, _, G).
 -- a call that runs code of a package the corpus does not hold
@@ -135,7 +135,7 @@ thrown_by[flow](F, V) :- throws[value](S, V), ends[walk](S, F), fn_value[flow](F
 -- A CALL THE MODEL DOES NOT KNOW: no object came to the receiver R and no name says what runs. Where the value was lost, one
 -- step back: a parameter, a field, what a call gave back, or another place. The type of R is not taken for an answer.
 unknown_call[code](C, Why) :- unknown_at[walk](C, R), lost_at[walk](R, Why).
-unknown_call[code](C, other) :- unknown_at[walk](C, R), not lost_said[walk](R).
+unknown_call[code](C, other) :- unknown_at[walk](C, R), not is_param[walk](R, _, _), not mem[walk](R, _, _), not callee[walk](R, _).
 unknown_at[walk](C, R) :- member_call[flow](C, R, _), not may_run[code](C, _), not external_call[code](C, _), not host_receiver[walk](R),
                          not call_effect[effect](C, _), not es_done[effect](C), not dead_site[code](C).
 -- `f()`, `make()()`: no function came to the name itself
@@ -149,7 +149,6 @@ host_receiver[walk](R) :- free_global[code](R, _, _).
 lost_at[walk](R, param)     :- is_param[walk](R, _, _).
 lost_at[walk](R, field(K))  :- mem[walk](R, _, K).
 lost_at[walk](R, result(X)) :- callee[walk](R, _), X = R.
-lost_said[walk](R) :- lost_at[walk](R, _).
 -- WHAT AGENTS ASK MOST: a world evaluated for one of these holds them all (src/bin/rofl/unsaid.rs), so that no first
 -- question of its kind waits
 asked_often[fixpointplan](callers, code).

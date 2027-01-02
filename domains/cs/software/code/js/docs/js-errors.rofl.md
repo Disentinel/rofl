@@ -397,6 +397,8 @@ Declared as facts:
    - unless [`named_thrower`](#named_thrower)(G);
    - unless [`written_in`](#written_in)(G).
 
+`named_thrower` of A is read through its rules and never stored.
+
 <a id="named_thrower"></a>`named_thrower`(G) if G [answers to](js-callgraph.rofl.md#fn_name) some name.
 
 <a id="written_in"></a>`written_in`(G) if [`written_by`](#written_by)(G, something).
@@ -509,12 +511,10 @@ Declared as facts:
 `lets_out`(G) either:
 
 1. if [`pkg_draws`](js-jsx.rofl.md#pkg_draws)(E, something) and [`runs`](js-callgraph.rofl.md#runs)(E, G) in the walk;
-2. if G is a [function](js-callgraph.rofl.md#fn_node), unless [`called_in_corpus`](#called_in_corpus)(G).
-
-<a id="called_in_corpus"></a>`called_in_corpus`(G) either:
-
-1. if some invocation [ends up running](js-answers.rofl.md#runs_here) G;
-2. if some invocation [may run](js-answers.rofl.md#may_run) G;
-3. if [`runs`](js-callgraph.rofl.md#runs)(something, G) in the walk;
-4. if some invocation [is handed](js-dataflow.rofl.md#arg_node) at some index G.
+2. if all of:
+   - G is a [function](js-callgraph.rofl.md#fn_node);
+   - unless some invocation [ends up running](js-answers.rofl.md#runs_here) G;
+   - unless some invocation [may run](js-answers.rofl.md#may_run) G;
+   - unless [`runs`](js-callgraph.rofl.md#runs)(something, G) in the walk;
+   - unless some invocation [is handed](js-dataflow.rofl.md#arg_node) at some index G.
 

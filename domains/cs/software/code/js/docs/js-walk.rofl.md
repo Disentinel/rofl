@@ -1009,6 +1009,8 @@ A node opens a job T if all of:
 1. if some class [holds for its objects](js-prototypes.rofl.md#field) K and G, and G [is a getter](js-named-calls.rofl.md#getter);
 2. if [`has`](js-jsx.rofl.md#has)(something, K, G) and G [is a getter](js-named-calls.rofl.md#getter).
 
+`sure` of A is read through its rules and never stored.
+
 <a id="sure"></a>`sure`(N) if [`settled`](js-jsx.rofl.md#settled)(N, something).
 
 A node is asked something if all of:

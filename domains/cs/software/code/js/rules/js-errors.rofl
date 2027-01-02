@@ -136,6 +136,7 @@ ends_process[error](C) :- call_effect[effect](C, proc_exit).
 thrower_name[error](G, N) :- fn_name[code](G, N).
 thrower_name[error](G, N) :- written_by[error](G, P), not named_thrower[error](G), thrower_name[error](P, N).
 thrower_name[error](G, "(anonymous)") :- fn_node[code](G), not named_thrower[error](G), not written_in[error](G).
+view named_thrower(A).
 named_thrower[error](G) :- fn_name[code](G, _).
 written_in[error](G) :- written_by[error](G, _).
 written_by[error](G, P) :- fn_node[code](G), nearest_v[flow](P, G).
@@ -171,8 +172,4 @@ lets_out[error](G) :- calls_back[code](C, G, later), not promise_call[error](C, 
 -- may be run under a try there, and is claimed neither way
 -- a component is run by the package that draws its element (js-jsx.rofl)
 lets_out[error](G) :- pkg_draws[walk](E, _), runs[walk](E, G).
-lets_out[error](G) :- fn_node[code](G), not called_in_corpus[error](G).
-called_in_corpus[error](G) :- runs_here[code](_, G).
-called_in_corpus[error](G) :- may_run[code](_, G).
-called_in_corpus[error](G) :- runs[walk](_, G).
-called_in_corpus[error](G) :- arg_node[flow](_, _, G).
+lets_out[error](G) :- fn_node[code](G), not runs_here[code](_, G), not may_run[code](_, G), not runs[walk](_, G), not arg_node[flow](_, _, G).

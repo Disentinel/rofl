@@ -698,6 +698,8 @@ Declared as facts:
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
   - C [may run](js-answers.rofl.md#may_run) F.
 
+`bears` of A is read through its rules and never stored.
+
 <a id="bears"></a>`bears`(X) if [`carries`](#carries)(X, something).
 
 `sinks_arg`(G, J, S, K) if [`into_sink`](#into_sink)(X, S, K) and [`carries`](#carries)(X, arg(G, J) or only(K, arg(G, J))).
@@ -717,6 +719,8 @@ Declared as facts:
 > caller changes nothing there. `way_in[taint](F, I, S, K)` leaves out the function that every caller found hands a
 > parameter checked for K, or fixed, itself or further up. What nobody in the corpus calls, what a file nobody imports or
 > a package's entry gives out, and what is handed something whose origin is not known, stay
+
+`way_in` of A, B, C and D is read through its rules and never stored.
 
 <a id="way_in"></a>`way_in`(F, I, S, K) if [`sinks_arg`](#sinks_arg)(F, I, S, K) and [`way_open`](#way_open)(F, I, K).
 
@@ -945,6 +949,8 @@ Declared as facts:
 <a id="cfg_key_param"></a>`cfg_key_param`(M) if [`member_expr`](#member_expr)(M, something, K) and some function [uses](js-dataflow.rofl.md#param_use) some name at a node K.
 
 > where a value is put under the name, in an environment built for a child or a settings object
+
+`config_set` of A and B is read through its rules and never stored.
 
 <a id="config_set"></a>`config_set`(Name, V) if [the member](js-dataflow.rofl.md#member_value) Name of some node holds a node V and `string` is type_of(Name).
 

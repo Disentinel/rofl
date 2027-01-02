@@ -37,7 +37,7 @@ Reads:
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-objects: [out](js-walk-objects.rofl.md#out)
-- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_tok](js-walk-questions.rofl.md#does_tok), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [does_few](js-walk-questions.rofl.md#does_few), [does_full](js-walk-questions.rofl.md#does_full), [does_tok](js-walk-questions.rofl.md#does_tok), [j_at](js-walk-questions.rofl.md#j_at), [j_full](js-walk-questions.rofl.md#j_full), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner), [of_own](js-walk-sources.rofl.md#of_own)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
@@ -186,6 +186,8 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 `stands_over`(Z, Y) if [`stands_over`](#stands_over)(Z, X) and [`part`](js-types.rofl.md#part)(X, Y) in the walk.
 
 > (`this.p = g();` keeps the promise, and drops none)
+
+`puts_by` of A is read through its rules and never stored.
 
 <a id="puts_by"></a>`puts_by`(X) if [`assign`](#assign)(X, something, something).
 
@@ -344,6 +346,8 @@ A node is asked iter(L) if [`x_iter`](js-text.rofl.md#x_iter)(L, it).
 > nobody here calls it: the error gets out of F itself
 
 `up`(F, back(F)), in the walk if [`backs`](#backs)(F), unless [`asked_back`](#asked_back)(F).
+
+`asked_back` of A is read through its rules and never stored.
 
 <a id="asked_back"></a>`asked_back`(F) if [`brings_f`](#brings_f)(something, F).
 
@@ -927,7 +931,7 @@ A node X is asked a job N either:
 
 <a id="list_waits"></a>`list_waits`(L, X) if all of:
   - [`waits_all`](#waits_all)(T, X);
-  - a node L [is asked](js-bundles.rofl.md#does) a job T;
+  - [`does_full`](js-walk-questions.rofl.md#does_full)(L, T);
   - [`array`](#array)(L).
 
 <a id="pushed_in"></a>`pushed_in`(F, I, V) if [`put_in`](js-named-calls.rofl.md#put_in)(X, V) and [`is_param`](js-dataflow.rofl.md#is_param)(X, F, I) in the walk.

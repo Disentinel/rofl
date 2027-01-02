@@ -99,7 +99,7 @@ given_too[seen](G, E)     :- handed_fn[walk](X, _, G), does_it[walk](X, H), effe
 elsewhere[seen](F, E)      :- unsaid[seen](F, E), lent_step[seen](F, G), did_e[seen](G, E, direct), effect_of[effect](G, E), given_too[seen](G, E).
 elsewhere[seen](F, E)      :- unsaid[seen](F, E), step[seen](F, G), elsewhere[seen](G, E).
 lent_step[seen](F, G)     :- run[ran](C, G, _), runs_now[code](C, G), nearest_v[flow](F, C), not_its_own[seen](C, G).
-not_its_own[seen](C, G)   :- open_call[walk](C), enters[walk](C, G).
+not_its_own[seen](C, G)   :- open_run[walk](C), enters[walk](C, G).
 not_its_own[seen](C, G)   :- handed_run[walk](C, G).
 not_its_own[seen](C, G)   :- heard[walk](C, G).
 shown[seen](effect_elsewhere, F, E) :- elsewhere[seen](F, E).

@@ -47,7 +47,9 @@ via_node[flow](E, N)    :- may_be[flow](E, inst, via(_, N)).
 -- (`lit_of`) and not copied to every expression that holds the input; `may_be_lit` is the answer to a question
 view lit_of(A, B).
 lit_of[flow](E, V)      :- may_be[flow](E, lit, V).
+view has_lit(A).
 has_lit[flow](E)        :- lit_of[flow](E, _).
+view may_be_lit(A, B).
 may_be_lit[flow](E, V)  :- lit_of[flow](E, V).
 -- the same for an object: `node_of`, `has_node` whether there is one, `may_be_node` the answer. `node_of` is kept,
 -- not a view: some hundred rules read it, and unfolded in each of them a parameter a helper of every package is
@@ -56,6 +58,7 @@ node_of[flow](E, N)     :- via_node[flow](E, N).
 node_of[flow](E, N)     :- bare_node[flow](E, N).
 has_node[flow](E)       :- may_be[flow](E, node, _).
 has_node[flow](E)       :- via_node[flow](E, _).
+view may_be_node(A, B).
 may_be_node[flow](E, N) :- data_of[flow](E, N).
 
 -- WHERE E IS WORTH WHAT X IS WORTH, `from_value(E, X)`: a name and what it was given, a cast and what it wraps, a member
@@ -154,6 +157,7 @@ lexical_binder[code](D) :- decl[value](D, const).
 nearest scope_of[code](R, D) of parent[tree](R, D) where scope_node[code](R).
 nearest_s[code](R, D)  :- scoped_binder[code](D, _), scope_of[code](R, D).
 encloses_s[code](R, D) :- scoped_binder[code](D, _), inside[tree](R, D), scope_node[code](R).
+view closer_s(A, B).
 closer_s[code](R, D)   :- encloses_s[code](R, D), nearest_s[code](S, D), R != S.
 
 -- Shadowing is a question about a NAME; this is the projection that carries one.
@@ -598,8 +602,8 @@ head_writes[flow](S, T, D, X) :- iterates[value](S, T, X), for_of[code](S), ref[
 head_writes[flow](S, T, D, X) :- enumerates[value](S, T, X), ref[value](T, _), sees_binder[code](T, D).
 from_value[flow](U, E) :- head_writes[flow](S, T, D, X), for_of[code](S), iter_elem[flow](X, E),
                           binder_read[code](D, _, _, U).
-may_be[flow](U, lit, K) :- head_writes[flow](S, T, D, X), enumerates[value](S, _, _), node_of[flow](X, O),
-                           member_value[flow](O, K, _), string is type_of(K), binder_read[code](D, _, _, U).
+may_be[flow](U, lit, K) :- keys_read[flow](O, D), member_value[flow](O, K, _), string is type_of(K), binder_read[code](D, _, _, U).
+keys_read[flow](O, D)   :- head_writes[flow](S, _, D, X), enumerates[value](S, _, _), node_of[flow](X, O).
 
 -- A TARGET NO DECLARATOR OR PARAMETER OWNS — a function or class name, a
 -- catch parameter, an import, an implicit global — is still a name found by
@@ -952,8 +956,9 @@ array_elem[flow](R, K, E) :- arr_rest[code](I, R, Src), data_of[flow](Src, A), a
 -- Spread copies the source's keys. `{ ...o, k: v }` keeps both `k`s — the safe
 -- direction; narrowing needs an order this layer has not got.
 spread_of[code](O, A) :- obj_lit[code](O), spread_props[value](O, _, A).
-spread_src[flow](O, Src) :- spread_of[code](O, A), data_of[flow](A, Src).
-member_value[flow](O, Key, V) :- spread_of[code](O, A), data_of[flow](A, Src), member_value[flow](Src, Key, V),
+spread_from[flow](O, A, Src) :- spread_of[code](O, A), data_of[flow](A, Src).
+spread_src[flow](O, Src) :- spread_from[flow](O, _, Src).
+member_value[flow](O, Key, V) :- spread_from[flow](O, A, Src), member_value[flow](Src, Key, V),
                                  not spread_hidden[code](O, A, Key).
 -- `{ ...o, k: 'b' }`: a property after the spread puts its own value at k
 spread_hidden[code](O, A, Key) :- spread_of[code](O, A), nth[tree](O, J, A), nth[tree](O, I, P), I > J, key_name[code](P, Key).
@@ -3042,6 +3047,7 @@ may_be[flow](C, open, open) :- callee[value](C, N), free_global[code](N, Name, _
 may_be[flow](C, open, open) :- require_site[code](C), not module_target[code](C, _), not external_site[code](C, _).
 host_valued[code]("module", "exports").
 -- a member of a value whose members the model does not keep, a parameter's or a literal's, is open
+view opaque(A).
 opaque[flow](O) :- may_be[flow](O, input, _).
 opaque[flow](O) :- may_be[flow](O, lit, _).
 -- a pattern takes apart a global or a literal as it does any value: its targets are members of it

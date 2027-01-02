@@ -99,6 +99,7 @@ cfg_src[walk](R)        :- mem[walk](R, O, _), e_root[walk](O, "process.env").
 cfg_src[walk](E)        :- cfg_src[walk](X), takes[walk](E, X).
 cfg_put[walk](K)        :- has[walk](_, K, V), cfg_src[walk](V).
 busy[walk](N)           :- mem[walk](N, _, K), cfg_put[walk](K), not is_called[walk](N).
+view is_called(A).
 is_called[walk](N)      :- callee[walk](_, N).
 cfg_kept[walk](O, K)     :- cfg_src[walk](V), has[walk](O, K, V).
 read_open[walk](R)         :- cfg_kept[walk](O, K), holds[walk](O, at(K, R)).

@@ -27,6 +27,7 @@ Reads:
 - from js-text, in the walk: [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [dispatch](js-types.rofl.md#dispatch), [owner_label](js-types.rofl.md#owner_label), [up](js-types.rofl.md#up)
 - from js-walk, in the walk: [enters](js-walk.rofl.md#enters), [hruns](js-walk.rofl.md#hruns)
+- from js-walk-container, in the walk: [open_run](js-walk-container.rofl.md#open_run)
 - from js-walk-effects, in the walk: [answer](js-walk-effects.rofl.md#answer), [as_heir](js-walk-effects.rofl.md#as_heir), [awaited](js-walk-effects.rofl.md#awaited), [by_default](js-walk-effects.rofl.md#by_default), [de](js-walk-effects.rofl.md#de), [does_it](js-walk-effects.rofl.md#does_it), [does_out](js-walk-effects.rofl.md#does_out), [does_too](js-walk-effects.rofl.md#does_too), [heir_says](js-walk-effects.rofl.md#heir_says), [lent_wait](js-walk-effects.rofl.md#lent_wait), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [open_wait](js-walk-effects.rofl.md#open_wait), [pkg_of](js-walk-effects.rofl.md#pkg_of), [pooled](js-walk-effects.rofl.md#pooled), [runs_kept](js-walk-effects.rofl.md#runs_kept), [te](js-walk-effects.rofl.md#te), [waits_pool](js-walk-effects.rofl.md#waits_pool)
 - from js-walk-lists, in the walk: [host_list](js-walk-lists.rofl.md#host_list)
 - from js-walk-sources, in the walk: [a_mem](js-walk-sources.rofl.md#a_mem)
@@ -230,7 +231,7 @@ In the code:
 <a id="any_run"></a>`any_run`(C, G) either:
 
 1. if [`handed_run`](#handed_run)(C, G) in the walk;
-2. if [`open_call`](#open_call)(C) in the walk and [`enters`](js-walk.rofl.md#enters)(C, G).
+2. if [`open_run`](js-walk-container.rofl.md#open_run)(C) and [`enters`](js-walk.rofl.md#enters)(C, G).
 
 `step_up`(D, N, C, X) either:
 
@@ -315,8 +316,8 @@ In the effect:
 
 <a id="open_at"></a>`open_at`(C, G) either:
 
-1. if [`open_call`](#open_call)(C) in the walk and [`answer`](js-walk-effects.rofl.md#answer)(C, G);
-2. if [`open_call`](#open_call)(C) in the walk and [`runs_kept`](js-walk-effects.rofl.md#runs_kept)(C, G);
+1. if [`open_run`](js-walk-container.rofl.md#open_run)(C) and [`answer`](js-walk-effects.rofl.md#answer)(C, G);
+2. if [`open_run`](js-walk-container.rofl.md#open_run)(C) and [`runs_kept`](js-walk-effects.rofl.md#runs_kept)(C, G);
 3. if [`open_wait`](js-walk-effects.rofl.md#open_wait)(C) and [`awaited`](js-walk-effects.rofl.md#awaited)(C, G);
 4. if [`lent_wait`](js-walk-effects.rofl.md#lent_wait)(C, G).
 
@@ -356,7 +357,7 @@ In the effect:
 <a id="by_class"></a>`by_class`(C, G, E) if all of:
   - [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, something, E);
   - [`enters`](js-walk.rofl.md#enters)(C, G);
-  - unless [`open_call`](#open_call)(C) in the walk;
+  - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
   - unless [`does_out`](js-walk-effects.rofl.md#does_out)(G, E).
 
 > what C does because of the class of the object it runs a method on, or hands on to be run
@@ -366,7 +367,7 @@ In the effect:
 1. if all of:
    - [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, D, E);
    - [`on_class`](js-walk-effects.rofl.md#on_class)(C, G, D);
-   - unless [`open_call`](#open_call)(C) in the walk;
+   - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
    - unless [`open_class`](js-walk-effects.rofl.md#open_class)(C);
 2. if [`as_heir`](js-walk-effects.rofl.md#as_heir)(G, D, E) and [`heir_says`](js-walk-effects.rofl.md#heir_says)(C, D, G);
 3. if [`does_out`](js-walk-effects.rofl.md#does_out)(G, E) and [`heir_says`](js-walk-effects.rofl.md#heir_says)(C, something, G);
@@ -375,7 +376,7 @@ In the effect:
 
 > C runs G, which the function, or the object it is a method of, was handed: who handed it does what G does
 
-<a id="from_hand"></a>`from_hand`(C, G) if [`handed_run`](#handed_run)(C, G) in the walk, unless [`open_call`](#open_call)(C) in the walk.
+<a id="from_hand"></a>`from_hand`(C, G) if [`handed_run`](#handed_run)(C, G) in the walk, unless [`open_run`](js-walk-container.rofl.md#open_run)(C).
 
 > `p.then(G)`, which the function does not wait for: G runs when it has ended
 
@@ -464,7 +465,12 @@ In the code:
 <a id="unknown_call"></a>`unknown_call`(C, Why) either:
 
 1. if [`unknown_at`](#unknown_at)(C, R) and [`lost_at`](#lost_at)(R, Why);
-2. if [`unknown_at`](#unknown_at)(C, R) and Why is `other`, unless [`lost_said`](#lost_said)(R).
+2. if all of:
+   - [`unknown_at`](#unknown_at)(C, R);
+   - Why is `other`;
+   - unless [`is_param`](js-dataflow.rofl.md#is_param)(R, something, something) in the walk;
+   - unless a node R [reads the key](js-bundles.rofl.md#mem) of some node some key;
+   - unless R [calls what is at](js-jsx.rofl.md#callee) some node.
 
 In the walk:
 
@@ -509,8 +515,6 @@ In the walk:
 1. if [`is_param`](js-dataflow.rofl.md#is_param)(R, something, something) in the walk and N is `param`;
 2. if R [reads the key](js-bundles.rofl.md#mem) of some node a key K and N is field(K);
 3. if R [calls what is at](js-jsx.rofl.md#callee) some node, X is R, and N is result(X).
-
-<a id="lost_said"></a>`lost_said`(R) if [`lost_at`](#lost_at)(R, something).
 
 > WHAT AGENTS ASK MOST: a world evaluated for one of these holds them all (src/bin/rofl/unsaid.rs), so that no first
 > question of its kind waits

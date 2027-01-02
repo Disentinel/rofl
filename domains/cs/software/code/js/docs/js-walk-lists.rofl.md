@@ -638,6 +638,8 @@ In the walk:
 
 <a id="no_row"></a>`no_row`(V) if [`has`](js-jsx.rofl.md#has)(V, something, X), unless [`array`](#array)(X).
 
+`has_own` of A is read through its rules and never stored.
+
 <a id="has_own"></a>`has_own`(V) if [`has`](js-jsx.rofl.md#has)(V, something, something).
 
 <a id="list_call"></a>`list_call`(C, G, O, K) if all of:
@@ -1005,6 +1007,8 @@ A node is asked at(`each`, to(a node U)) if all of:
 
 1. if an invocation C [runs through](js-named-calls.rofl.md#invokes) some node by "apply";
 2. if [`last_arg`](js-callgraph.rofl.md#last_arg)(C, X) and [`spread_args`](#spread_args)(C, something, X).
+
+`says_last` of A is read through its rules and never stored.
 
 <a id="says_last"></a>`says_last`(C) if [`hands_last`](#hands_last)(C, something).
 

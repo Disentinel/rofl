@@ -263,6 +263,8 @@ Declared as facts:
 > A WAY OF AN EFFECT AT A SITE: its own conditions, or `always`; where the site calls a function of the program, the
 > callee's ways through it: one under the callee's parameter is decided by the argument the site gives there
 
+`own_way` of A, B, C, D, E and F is read through its rules and never stored.
+
 <a id="own_way"></a>`own_way`(X, E, Kind, W, K, How) either:
 
 1. if [`site_way`](#site_way)(X, E) and [`site_gate`](#site_gate)(X, Kind, W, K, How);
@@ -273,6 +275,8 @@ Declared as facts:
    - K is "";
    - How is `always`;
    - unless [`site_gated`](#site_gated)(X).
+
+`site_way` of A and B is read through its rules and never stored.
 
 <a id="site_way"></a>`site_way`(X, E) either:
 
@@ -1063,12 +1067,23 @@ Declared as facts:
 
 <a id="effect_when"></a>`effect_when`(F, E, Kind, W, K, How) either:
 
-1. if F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node X and [`way_at`](#way_at)(X, E, Kind, W, K, How);
-2. if a node X [runs at the top of](js-callgraph.rofl.md#top_call) F and [`way_at`](#way_at)(X, E, Kind, W, K, How).
+1. if [`plain_when`](#plain_when)(F, E, Kind, W, K, How);
+2. if all of:
+   - [`weighed`](#weighed)(X);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node X;
+   - [`way_at`](#way_at)(X, E, Kind, W, K, How);
+3. if a node X [runs at the top of](js-callgraph.rofl.md#top_call) F and [`way_at`](#way_at)(X, E, Kind, W, K, How).
+
+`effect_free_way` of A and B is read through its rules and never stored.
 
 <a id="effect_free_way"></a>`effect_free_way`(F, E) if [`effect_when`](#effect_when)(F, E, `always` or `open`, something, something, something).
 
-<a id="effect_if"></a>`effect_if`(F, E) if [`effect_when`](#effect_when)(F, E, something, something, something, something), unless [`effect_free_way`](#effect_free_way)(F, E).
+<a id="effect_if"></a>`effect_if`(F, E) if all of:
+  - [`effect_when`](#effect_when)(F, E, something, something, something, something);
+  - unless [`effect_when`](#effect_when)(F, E, `always`, something, something, something);
+  - unless [`effect_when`](#effect_when)(F, E, `open`, something, something, something).
+
+`effect_at` of A and B is read through its rules and never stored.
 
 <a id="effect_at"></a>`effect_at`(S, E) if [`effect_site`](#effect_site)(S) and [`way_at`](#way_at)(S, E, something, something, something, something).
 
@@ -1080,7 +1095,7 @@ Declared as facts:
   - an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H;
   - [`fn_may`](#fn_may)(H, E);
   - [the effect](js-answers.rofl.md#effect_of) of H is an effect E;
-  - unless [`effect_at`](#effect_at)(S, E);
+  - unless [`way_at`](#way_at)(S, E, something, something, something, something);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(S).
 
 <a id="effect_dead"></a>`effect_dead`(C, E) if an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E and [`dead_site`](js-dataflow.rofl.md#dead_site)(C).

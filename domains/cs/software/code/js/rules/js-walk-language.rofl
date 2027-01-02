@@ -160,7 +160,7 @@ entry_of[flow](C, K, V)    :- map_view[flow](C, X, "entries"), keyed_put[flow](X
 from_value[flow](C, R)     :- keyed_on[flow](C, _, _, "set"), member_call[flow](C, R, "set").
 -- `m.get(k)` under a key nobody put anything under, of a map that is only read and filled in sight: nothing in it is the answer
 other_key[walk](C)         :- keyed_by[walk](C, X, get, A), certain_key[walk](A, _), not shares_key[walk](C), not vague_map[walk](X).
-stops[walk](C)             :- asked_what[walk](C), keyed_by[walk](C, _, get, _), not shares_key[walk](C), not other_key[walk](C), not leads_on[walk](C).
+stops[walk](C)             :- asked_what[walk](C), keyed_by[walk](C, _, get, _), not shares_key[walk](C), not other_key[walk](C), not takes[walk](C, _), not leads_on[walk](C).
 keyed_by[walk](C, X, get, A) :- keyed_on[flow](C, X, P, Get), keyed_store(P, _, Get), arg_at[flow](C, 0, A).
 keyed_by[walk](C, X, put, A) :- keyed_on[flow](C, X, P, Put), keyed_store(P, Put, _), arg_at[flow](C, 0, A).
 certain_key[walk](A, V)    :- keyed_by[walk](_, _, _, A), lit_of[flow](A, V), not loose_key[walk](A).
@@ -243,6 +243,7 @@ stops[walk](E)             :- work_on[walk](E, Op), operates[walk](E, Op, _, X),
 stops[walk](E)             :- asked_what[walk](E), concat_wanted[flow](E), parts[flow](E, _, P), two_ways[flow](P).
 value_unknown[flow](A)        :- unsure[walk](T), j_what[walk](T, A).
 value_unknown[flow](A)        :- value_asked[flow](A), not valued_at[walk](A).
+view valued_at(A).
 valued_at[walk](A)         :- value_of[walk](A, _, _).
 unsure[walk](T)            :- stops[walk](E), not yes_no[walk](E), does_lit[walk](E, T).
 unsure[walk](T)            :- stops[walk](E), not yes_no[walk](E), does[walk](E, at(_, T)), lit_tok[walk](T).
@@ -253,10 +254,9 @@ asked_what[walk](E)        :- does[walk](E, what(_)).
 asked_what[walk](E)        :- does_lit[walk](E, T).
 asked_far[walk](E)         :- asked_what[walk](E).
 asked_far[walk](E)         :- does[walk](E, at(_, T)), lit_tok[walk](T).
-stops[walk](E)             :- asked_far[walk](E), not value_end[walk](E), not leads_on[walk](E), not answered[walk](E).
-stops[walk](E)             :- asked_what[walk](E), value_end[walk](E), not worth[walk](E, _), may_be[flow](E, open, _), not leads_on[walk](E), not answered[walk](E).
+stops[walk](E)             :- asked_far[walk](E), not value_end[walk](E), not takes[walk](E, _), not leads_on[walk](E), not answered[walk](E).
+stops[walk](E)             :- asked_what[walk](E), value_end[walk](E), not worth[walk](E, _), may_be[flow](E, open, _), not takes[walk](E, _), not leads_on[walk](E), not answered[walk](E).
 stops[walk](E)             :- asked_what[walk](E), unsaid[walk](E).
-leads_on[walk](E)          :- takes[walk](E, _).
 leads_on[walk](E)          :- same[walk](E, _).
 leads_on[walk](E)          :- fulfils[walk](E, _).
 leads_on[walk](E)          :- brings[walk](E, _).
@@ -723,7 +723,7 @@ written_len[walk](A, N)    :- array[value](A), not grows[walk](A), N is count(I 
 written_len[walk](A, 0)    :- array[value](A), not grows[walk](A), not elem_at[walk](A, _, _).
 lacks[walk](O, J) :- asked[walk](O, K, J), plain_lit[walk](O), string is type_of(K), not holds_own[walk](O, K), not of_every[walk](K), not with_else[walk](J).
 text_at_key[walk](T, K, J) :- lit_tok[walk](J), j_at[walk](T, K, J), string is type_of(K).
-lacks[walk](O, J) :- does[walk](O, T), text_at_key[walk](T, K, J), plain_lit[walk](O), not holds_own[walk](O, K),
+lacks[walk](O, J) :- does_full[walk](O, T), text_at_key[walk](T, K, J), plain_lit[walk](O), not holds_own[walk](O, K),
                               not of_every[walk](K), not else_given[walk](T, K).
 lacks[walk](O, rd(T, K)) :- at_obj[walk](O, T), plain_lit[walk](O), lit_k[walk](T, K), string is type_of(K), not holds_own[walk](O, K),
                               not of_every[walk](K), not else_given[walk](T, K).

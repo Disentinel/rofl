@@ -28,7 +28,7 @@ Reads:
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [member_fn](js-prototypes.rofl.md#member_fn), [stands_on](js-prototypes.rofl.md#stands_on)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
-- from js-taint, in the taint: [carries](js-taint.rofl.md#carries), [given](js-taint.rofl.md#given), [own_this](js-taint.rofl.md#own_this)
+- from js-taint, in the taint: [carries](js-taint.rofl.md#carries), [own_this](js-taint.rofl.md#own_this)
 - from js-taint-checks, in the taint: [place](js-taint-checks.rofl.md#place)
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [elof](js-text.rofl.md#elof), [hands](js-text.rofl.md#hands), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [own_body_call](js-text.rofl.md#own_body_call), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [setter](js-text.rofl.md#setter), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [x_pdef](js-text.rofl.md#x_pdef)
 - from js-walk: [at_keeper](js-walk.rofl.md#at_keeper), [jobs_to](js-walk.rofl.md#jobs_to), [lands_key](js-walk.rofl.md#lands_key), [prim_field](js-walk.rofl.md#prim_field), [prim_place](js-walk.rofl.md#prim_place), [setkey](js-walk.rofl.md#setkey)
@@ -571,6 +571,8 @@ A node is asked run(an invocation C) if all of:
    - [`look`](#look)(S, K, M);
    - unless [`own_m`](#own_m)(CD, K).
 
+`own_m` of A and B is read through its rules and never stored.
+
 <a id="own_m"></a>`own_m`(CD, K) if a class CD [holds for its objects](js-prototypes.rofl.md#field) K and some node.
 
 `look_below`(CD, K, M) if a class B [stands on](#above) a class CD, and B [holds for its objects](js-prototypes.rofl.md#field) K and M.
@@ -634,9 +636,7 @@ A node is asked run(an invocation C) if all of:
 
 M is asked with no call at hand J if [`loose_t`](js-walk-closures.rofl.md#loose_t)(M, T) and a job T [hands on](js-libraries.rofl.md#jobs) J.
 
-`loose_t`(M, T) if [`given`](js-taint.rofl.md#given)(M, T) in the walk.
-
-`given`(M, T), in the walk if [`gives`](js-walk-effects.rofl.md#gives)(something, M, T).
+`loose_t`(M, T) if [`gives`](js-walk-effects.rofl.md#gives)(something, M, T).
 
 An object O is asked of the object N and J either:
 
@@ -683,17 +683,9 @@ Any(a class CD) is asked of the object ret(a node M) and rs(an invocation C) if 
 <a id="runs_on"></a>`runs_on`(O, C, F) if all of:
   - [`called`](#called)(O, C);
   - an object O [is made of](#class_of) a class CD;
-  - [`runs_of`](#runs_of)(C, CD, F).
-
-<a id="runs_of"></a>`runs_of`(C, CD, F) if all of:
-  - [`called_key`](#called_key)(C, K, CD);
-  - [`key_run`](#key_run)(C, K, F);
-  - [`look`](#look)(CD, K, F).
-
-<a id="called_key"></a>`called_key`(C, K, CD) if all of:
-  - [`called`](#called)(O, C);
   - [`call_key`](#call_key)(C, K);
-  - an object O [is made of](#class_of) a class CD.
+  - [`look`](#look)(CD, K, F);
+  - [`key_run`](#key_run)(C, K, F).
 
 <a id="key_run"></a>`key_run`(C, K, F) if all of:
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
@@ -1045,23 +1037,23 @@ A node is asked run_on(Z, C) if [`made_run`](#made_run)(M, I, C) and [`handed_ne
 
 `new_of`(E, F), in the walk if [`outer_arg`](#outer_arg)(E, something, F, something).
 
-`handed_new`(Y, M, I, V) either:
+`handed_new`(made(X, E), M, I, V) if all of:
+  - [`new_handed`](#new_handed)(E, M, I, F, N);
+  - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
+  - an invocation X [gets](js-jsx.rofl.md#arg) at an index N a node V.
 
-1. if all of:
-   - [`new_asked`](#new_asked)(M, I);
-   - [`new_of`](js-callgraph.rofl.md#new_of)(E, F) in the walk;
-   - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
-   - [`outer_arg`](#outer_arg)(E, I, F, N);
-   - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
-   - an invocation X [gets](js-jsx.rofl.md#arg) at an index N a node V;
-   - Y is made(X, E);
-2. if all of:
-   - [`new_asked`](#new_asked)(M, I);
-   - [`new_of`](js-callgraph.rofl.md#new_of)(E, F) in the walk;
-   - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
-   - [`own_side`](#own_side)(E, I, V);
-   - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk;
-   - Y is made(X, E).
+<a id="new_handed"></a>`new_handed`(E, M, I, F, N) if all of:
+  - [`new_asked`](#new_asked)(M, I);
+  - [`new_of`](js-callgraph.rofl.md#new_of)(E, F) in the walk;
+  - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
+  - [`outer_arg`](#outer_arg)(E, I, F, N).
+
+`handed_new`(made(X, E), M, I, V) if all of:
+  - [`new_asked`](#new_asked)(M, I);
+  - [`new_of`](js-callgraph.rofl.md#new_of)(E, F) in the walk;
+  - [`runs`](js-callgraph.rofl.md#runs)(E, M) in the walk;
+  - [`own_side`](#own_side)(E, I, V);
+  - [`runs`](js-callgraph.rofl.md#runs)(X, F) in the walk.
 
 > (`constructor(h, key = t => t) { this.set = new Keyed(h, key) }`: the default where X hands nothing there; `made(top, E)` where no X is seen)
 

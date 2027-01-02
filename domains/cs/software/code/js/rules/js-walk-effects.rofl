@@ -21,7 +21,7 @@ does_it[walk](C, P) :- top_call[code](C, P).
 de[walk](F, E) :- call_effect[effect](C, E), does_it[walk](C, F).
 fe[walk](F, E) :- de[walk](F, E).
 fe[walk](F, E) :- te[walk](F, E).
-te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[walk](C, G), not open_call[walk](C), does_it[walk](C, F).
+te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[walk](C, G), not open_run[walk](C), does_it[walk](C, F).
 -- `does_too(X, F, G)`: at X, which does not itself enter G, F does what G does: it hands G over to be run, waits for it, or
 -- made the object G is run on. What G does goes this way, and so does what the model does not know of G (js-api-effects.rofl)
 te[walk](F, E) :- fe[walk](G, E), does_too[walk](_, F, G).
@@ -30,7 +30,7 @@ does_too[walk](CD, M, CD) :- ctor[walk](CD, M).
 -- `d.dispose()`, d a parameter or a field of its own: WHICH d is not said here but by who hands it, so where the answers are
 -- several the call is open. What each of them does is not what the function does (`open_call[effect]` names them).
 -- (a class that says one name twice, a method and `this.flush = async () => {}` in it, is one answer: its objects choose among their own)
-open_call[walk](C)  :- loaned_call[walk](C), not own_choice[walk](C), N is count(H : whose_answer[walk](C, H)), N > 1.
+open_run[walk](C)  :- loaned_call[walk](C), not own_choice[walk](C), N is count(H : whose_answer[walk](C, H)), N > 1.
 whose_answer[walk](C, H)  :- answer_else[walk](C, G), on_a_member[walk](C), class_says[walk](H, G).
 whose_answer[walk](C, H)  :- answer_else[walk](C, G), on_a_member[walk](C), wraps_it[walk](G, M), class_says[walk](H, M).
 whose_answer[walk](C, G)  :- answer_else[walk](C, G), not class_says[walk](_, G), not wraps_it[walk](G, _).
@@ -55,7 +55,7 @@ class_says[walk](CD, G)  :- kept[walk](CD, _, G), of_class[walk](CD, G).
 wraps_it[walk](G, M)    :- puts_aside[walk](CD, K, X), runs[walk](X, B), ret[walk](B, Y), node_of[flow](Y, G), look[walk](CD, K, M), M != G.
 puts_aside[walk](CD, K, X) :- sets_this[walk](CD, W, V), own_mem[walk](CD, V, K), W != K, sets_this[walk](CD, K, X), callee[walk](X, _).
 -- `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
-open_call[walk](C)  :- answer[walk](C, _), executes_if[value](C, O, defined), loaned[walk](O, _).
+open_run[walk](C)  :- answer[walk](C, _), executes_if[value](C, O, defined), loaned[walk](O, _).
 answer[walk](C, G)  :- loaned_call[walk](C), enters[walk](C, G), not box_builds[walk](C, G).
 answer[walk](C, G)  :- cb_loaned[walk](C, I), hruns[walk](C, I, G).
 loaned_call[walk](C)  :- mem[walk](N, X, _), loaned[walk](X, _), callee[walk](C, N).
@@ -81,7 +81,7 @@ loaned_call[walk](C)  :- callee[walk](C, N), mem[walk](N, T, _), this_of[walk](T
 -- (what a test puts there, `setShared(new Mock())`, is no choice of the code)
 by_default[walk](F, D, E)  :- default_does[walk](C, D, E), does_it[walk](C, F).
 default_does[walk](C, D, E) :- one_does[walk](C, D, _, E), of_default[walk](C, D, N), at_least(N, G : one_does[walk](C, D, G, E)).
-by_default[walk](F, D, E)  :- by_default[walk](G, D, E), enters[walk](C, G), not handed_run[walk](C, G), not open_call[walk](C), does_it[walk](C, F),
+by_default[walk](F, D, E)  :- by_default[walk](G, D, E), enters[walk](C, G), not handed_run[walk](C, G), not open_run[walk](C), does_it[walk](C, F),
                               not brings_own[walk](F, D).
 by_default[walk](F, D, E)  :- by_default[walk](G, D, E), does_too[walk](_, F, G), not brings_own[walk](F, D).
 does_out[walk](F, E)       :- fe[walk](F, E).
@@ -109,7 +109,7 @@ default_classed[walk](C, D, G)   :- default_class[walk](C, D, G, _).
 default_class[walk](C, D, G, CD) :- default_run[walk](C, D, G), by_heir[walk](G), meets[walk](O, G, dq(C, D)), class_of[walk](O, CD), O != any(CD).
 default_class[walk](C, D, G, CD) :- default_run[walk](C, D, G), by_heir[walk](G), meets[walk](O, G, T), jobs_in[walk](T, run(dc(C, D))), class_of[walk](O, CD), O != any(CD).
 of_default[walk](C, D, N)  :- default_way[walk](C, D, _), N is count(G : default_way[walk](C, D, G)).
-many_ways[walk](C)         :- open_call[walk](C).
+many_ways[walk](C)         :- open_run[walk](C).
 many_ways[walk](C)         :- open_class[walk](C).
 runs_default[walk](C, G, D) :- runs[walk](dc(C, D), G).
 way_code[walk](C, G)       :- many_ways[walk](C), enters[walk](C, G), not in_tests[walk](G).
@@ -159,7 +159,7 @@ lent_under[walk](Q)   :- put_under[walk](Q, V), loaned[walk](V, _).
 as_heir[walk](F, D, E) :- does_out[walk](G, E), heir_says[walk](C, D, G), does_it[walk](C, F).
 as_heir[walk](F, D, E) :- as_heir[walk](G, D, E), heir_says[walk](C, D, G), does_it[walk](C, F).
 heir_says[walk](C, D, G) :- callee[walk](C, N), mem[walk](N, T, K), in_class[walk](T, CD), above[walk](D, CD), look[walk](D, K, G), enters[walk](C, G).
-te[walk](F, E) :- as_heir[walk](M, D, E), on_class[walk](C, M, D), not open_call[walk](C), not open_class[walk](C), does_it[walk](C, F).
+te[walk](F, E) :- as_heir[walk](M, D, E), on_class[walk](C, M, D), not open_run[walk](C), not open_class[walk](C), does_it[walk](C, F).
 -- (of a thing it was handed, or keeps in a field others fill, and objects of several classes come there, who handed it says which)
 open_class[walk](C) :- brought_in[walk](C), N is count(D : on_class[walk](C, _, D)), N > 1.
 brought_in[walk](C) :- on_class[walk](C, _, _), param_run[walk](C, _, _).
@@ -172,7 +172,7 @@ its_body[walk](F, G) :- hruns[walk](C, I, G), own_cb[walk](C, I), does_it[walk](
 on_class[walk](C, M, D) :- new_of[flow](C, D), by_heir[walk](M), enters[walk](C, M).
 -- `super()` runs the constructor above on an object of the class that calls it, or of an heir of that class
 heir_says[walk](S, D, M) :- super_call[walk](S, M), x_fn[walk](S, F), ctor[walk](CD, F), above[walk](D, CD).
-by_heir[walk](F) :- heir_says[walk](C, _, _), open_call[walk](C), does_it[walk](C, F).
+by_heir[walk](F) :- heir_says[walk](C, _, _), open_run[walk](C), does_it[walk](C, F).
 by_heir[walk](F) :- by_heir[walk](G), heir_says[walk](C, _, G), does_it[walk](C, F).
 on_class[walk](C, M, D) :- by_heir[walk](M), meets[walk](O, M, to(N)), callee[walk](C, N), class_of[walk](O, D), O != any(D).
 on_class[walk](C, M, D) :- by_heir[walk](M), meets[walk](O, M, T), jobs_in[walk](T, run(C)), class_of[walk](O, D), O != any(D).
@@ -180,7 +180,7 @@ on_class[walk](C, M, D) :- by_heir[walk](M), meets[walk](O, M, T), jobs_in[walk]
 -- K of its parameter I. Which `dispatch` that is, S does not say (it is open), and the one who hands `this` or a new thing does
 runs_under[walk](B, I, K, C) :- callee[walk](C, N), mem[walk](N, X, K), is_param[walk](X, M, I), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
 runs_under[walk](B, I, K, S) :- param_given[walk](C, J, M, I), asks_under[walk](C, J, K, S), x_fn[walk](C, F), at_once_in[walk](F, B), run_by[walk](B, M).
-asks_under[walk](C, J, K, S) :- enters[walk](C, G), not open_call[walk](C), runs_under[walk](G, J, K, S).
+asks_under[walk](C, J, K, S) :- enters[walk](C, G), not open_run[walk](C), runs_under[walk](G, J, K, S).
 hands_key[walk](X, A, K, S) :- asks_under[walk](X, I, K, S), arg[walk](X, I, A).
 heir_says[walk](X, D, H) :- hands_key[walk](X, A, K, S), in_class[walk](A, CD), above[walk](D, CD), look[walk](D, K, H), enters[walk](S, H).
 given_run[walk](X, D, H) :- hands_key[walk](X, A, K, S), given_new[walk](A, D), look[walk](D, K, H), enters[walk](S, H).
@@ -274,11 +274,11 @@ runs_made[walk](X, W, K) :- made_job[walk](W, K, run(X)).
 runs_made[walk](X, W, K) :- made_job[walk](W, K, to(N)), callee[walk](X, N).
 runs_made[walk](X, W, K) :- made_job[walk](W, K, hrun(X, I)), own_cb[walk](X, I).
 runs_kept[walk](X, G) :- runs_made[walk](X, W, K), made_around[walk](W, K, I), handed_fn[walk](W, I, G).
-does_too[walk](X, F, G) :- runs_kept[walk](X, G), not open_call[walk](X), does_it[walk](X, F).
+does_too[walk](X, F, G) :- runs_kept[walk](X, G), not open_run[walk](X), does_it[walk](X, F).
 handed_run[walk](C, G) :- param_run[walk](C, _, _), runs[walk](C, G), kept_by[walk](_, G).
 kept_by[walk](H, G) :- made_around[walk](W, K, I), handed_fn[walk](W, I, G), enters[walk](W, M), gives_out[walk](M, K, H).
 -- a call that enters H and whose maker nobody knows may run any of them
-does_too[walk](X, F, G) :- kept_by[walk](H, G), enters[walk](X, H), not made_known[walk](X, H), not open_call[walk](X), does_it[walk](X, F).
+does_too[walk](X, F, G) :- kept_by[walk](H, G), enters[walk](X, H), not made_known[walk](X, H), not open_run[walk](X), does_it[walk](X, F).
 made_known[walk](X, H) :- runs_made[walk](X, W, K), enters[walk](W, M), gives_out[walk](M, K, H).
 
 -- A FUNCTION AN OBJECT WAS HANDED is run for that object alone: `held_run(O, C, G)`, the call C in the body of O's class runs
@@ -308,7 +308,7 @@ made_in[walk](o(top, W, E), F) :- held_run[walk](o(top, W, E), _, _), does_it[wa
 -- a function written in it. (One made at the top of a file is everybody's, a registry of commands: putting into it runs nothing.)
 -- Who `fire` runs is open for `fire`; where one of the open does E and what was put into this very app
 -- does E, the call does E. `may[walk](M, E)`: below M is a call that runs one of several, or what it was handed, and that one does E
-may[walk](M, E)      :- open_call[walk](C), answer[walk](C, G), fe[walk](G, E), does_it[walk](C, M).
+may[walk](M, E)      :- open_run[walk](C), answer[walk](C, G), fe[walk](G, E), does_it[walk](C, M).
 may[walk](M, E)      :- handed_run[walk](C, G), fe[walk](G, E), does_it[walk](C, M).
 may[walk](M, E)      :- may[walk](G, E), enters[walk](C, G), does_it[walk](C, M).
 may[walk](M, E)      :- may[walk](G, E), does_too[walk](_, M, G).
@@ -380,15 +380,15 @@ acts_on[walk](O, X, M) :- leads_to_run[walk](M, _), ran[walk](O, X, M).
 -- and what its constructor runs is done where it is made: `autorun(f)`
 acts_on[walk](O, C, M) :- made_by[walk](O, C, E), new[walk](E, CD), builds[walk](CD, M).
 acts_on[walk](o(top, W, E), E, M) :- obj_new[walk](E, o(top, W, E)), new[walk](E, CD), builds[walk](CD, M).
-does_too[walk](C, F, G) :- hruns[walk](C, I, G), x_cb[walk](C, I, at_once), not open_call[walk](C), does_it[walk](C, F).
-does_too[walk](C, F, G) :- hruns[walk](C, I, G), x_cb[walk](C, I, at_once_caught), not open_call[walk](C), does_it[walk](C, F).
+does_too[walk](C, F, G) :- hruns[walk](C, I, G), x_cb[walk](C, I, at_once), not open_run[walk](C), does_it[walk](C, F).
+does_too[walk](C, F, G) :- hruns[walk](C, I, G), x_cb[walk](C, I, at_once_caught), not open_run[walk](C), does_it[walk](C, F).
 -- what is waited for is done by the one who waits (`await p`; `p.catch(h)` alone only hears how it ended, `await p.catch(h)` waits)
 -- the promise of G itself (`const p = save(); .. await p`), not every promise that came through the same place; and where the
 -- promises of several come to one await (`await Promise.all(this._pending)`), it is open as a call is
 does_too[walk](A, F, G) :- awaited[walk](A, G), not open_wait[walk](A), not lent_wait[walk](A, G), sits_out[walk](A, F).
 -- nor is it known where the promise was made by one of the several a call on the way may run: `await app.request(url)`, any app's handler
 lent_wait[walk](A, G) :- awaited[walk](A, G), made_open[walk](G, H), not waits_on[walk](A, H).
-made_open[walk](G, H) :- born_of[walk](G, _), x_exec[walk](_, G), nearest_v[flow](H, G), answer[walk](C, H), open_call[walk](C).
+made_open[walk](G, H) :- born_of[walk](G, _), x_exec[walk](_, G), nearest_v[flow](H, G), answer[walk](C, H), open_run[walk](C).
 waits_on[walk](A, H)  :- x_await[walk](A, X), enters[walk](X, H), opens_wait[walk](H).
 opens_wait[walk](H)   :- made_open[walk](_, H).
 awaited[walk](A, G) :- born_of[walk](G, A), sits_out[walk](A, _).
@@ -429,7 +429,7 @@ waits_pool[walk](A, first) :- from_pool[walk](T), w_in[walk](T, wait(A)), does_i
 waits_pool[walk](A, next)  :- from_next[walk](T), w_in[walk](T, wait(A)), does_it[walk](A, _).
 open_wait[walk](A)  :- waits_pool[walk](A, _).
 open_wait[walk](A)  :- awaited[walk](A, _), N is count(G : awaited[walk](A, G)), N > 1.
-open_wait[walk](A)  :- x_await[walk](A, C), open_call[walk](C).
+open_wait[walk](A)  :- x_await[walk](A, C), open_run[walk](C).
 sits_out[walk](A, F) :- x_await[walk](A, _), does_it[walk](A, F).
 sits_out[walk](L, F) :- x_iter[walk](L, _), does_it[walk](L, F).
 sits_out[walk](M, F) :- k_catch[walk](M), waited[walk](M, A), sits_out[walk](A, F).

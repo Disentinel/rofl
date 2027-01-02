@@ -228,6 +228,8 @@ Declared as facts:
 
 <a id="only_passes"></a>`only_passes`(X) if a node X [holds the node](js-dataflow.rofl.md#node_of) B and [`passes_on`](#passes_on)(B, something, something).
 
+`has_arg` of A is read through its rules and never stored.
+
 <a id="has_arg"></a>`has_arg`(K) if an invocation K [passes](js-dataflow.rofl.md#arg_at) some node at some index.
 
 An invocation C calls what is at a node N either:

@@ -174,10 +174,14 @@ Declared as facts:
   - a node V [reads a key of](js-structure.rofl.md#object_of) a node X;
   - [`value_node`](#value_node)(X, N).
 
+`value_lit` of A and B is read through its rules and never stored.
+
 <a id="value_lit"></a>`value_lit`(V, L) either:
 
 1. if a node V [holds the literal](js-dataflow.rofl.md#lit_of) L;
 2. if a node V [is found to be](js-walk-values.rofl.md#lit_at) L.
+
+`value_node` of A and B is read through its rules and never stored.
 
 <a id="value_node"></a>`value_node`(V, N) either:
 

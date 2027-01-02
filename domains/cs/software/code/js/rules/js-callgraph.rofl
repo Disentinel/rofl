@@ -15,6 +15,7 @@
 function call_site(C, to File).
 function callee_of(C, to N).
 call_site[code](C, File)      :- call[value](C), at[tree](C, File, _).
+view call_line(A, B).
 call_line[code](C, Line)      :- call_site[code](C, _), at[tree](C, _, Line).
 
 callee_of[code](C, N)         :- call_site[code](C, _), callee[value](C, N).
@@ -32,6 +33,7 @@ site[code](X) :- call_site[code](X, _).
 site[code](X) :- transfers[execution](X, _).
 
 -- The index is content: without it `f(a, b)` and `f(b, a)` are one fact set.
+view call_arg(A, B, C).
 call_arg[code](C, I, A)       :- call_site[code](C, _), nth[tree](C, I, A), not spread_args[value](C, _, A).
 call_arg[code](C, I, A)       :- call_site[code](C, _), nth[tree](C, I, A), spread_args[value](C, _, A).
 
@@ -481,6 +483,7 @@ shape_vocab[audit](s_optional_member).
 shape_vocab[audit](s_unclassified).
 
 shape_seen[audit](S)     :- shape[code](_, S).
+view resolved_shape(A).
 resolved_shape[audit](S) :- may_run[code](C, _), shape[code](C, S).
 
 shape_verdict[audit](S, absent)         :- shape_vocab[audit](S), not shape_seen[audit](S).

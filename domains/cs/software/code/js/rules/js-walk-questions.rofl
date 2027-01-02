@@ -236,7 +236,7 @@ full[walk](T) :- j_own[walk](T, _).
 j_own[walk](T, own(O, S)) :- tok_b[walk](T), jobs[walk](T, own(O, S)).
 owns_in[walk](T, J) :- j_own[walk](T, J).
 owns_in[walk](T, J) :- j_full[walk](T, U), owns_in[walk](U, J).
-does[walk](E, J) :- does[walk](E, T), owns_in[walk](T, J), born[walk](E).
+does[walk](E, J) :- does_full[walk](E, T), owns_in[walk](T, J), born[walk](E).
 full[walk](T) :- j_back[walk](T, _).
 full[walk](T) :- j_hrun[walk](T, _, _).
 full[walk](T) :- j_tok[walk](T, U), full[walk](U).

@@ -653,6 +653,8 @@ Declared as facts:
   - unless [`made_in_one`](#made_in_one)(C);
   - unless [`inside`](#inside)(F, C).
 
+`made_in_one` of A is read through its rules and never stored.
+
 <a id="made_in_one"></a>`made_in_one`(C) if [`made_by_test`](#made_by_test)(something, something, C).
 
 > (`wrap(boot)`, `class My extends Boot`, `const make = boot`: called where nobody sees the arguments)
@@ -671,16 +673,12 @@ Declared as facts:
 
 <a id="holds_tests"></a>`holds_tests`(File) if [`test_body`](#test_body)(G) and [`at`](#at)(G, File, something).
 
-<a id="lent_beside"></a>`lent_beside`(G, F) either:
+<a id="lent_beside"></a>`lent_beside`(G, F) if all of:
+  - [`made_by_test`](#made_by_test)(G, F, something);
+  - [`at`](#at)(G, File, something);
+  - [`made_beside`](#made_beside)(F, File).
 
-1. if all of:
-   - [`made_by_test`](#made_by_test)(G, F, something);
-   - [`at`](#at)(G, File, something);
-   - [`made_beside`](#made_beside)(F, File);
-2. if all of:
-   - [`made_by_test`](#made_by_test)(G, F, something);
-   - [`made_beside`](#made_beside)(F, File);
-   - unless [`holds_tests`](#holds_tests)(File).
+<a id="lent_far"></a>`lent_far`(F) if [`made_beside`](#made_beside)(F, File), unless [`holds_tests`](#holds_tests)(File).
 
 <a id="maker_param"></a>`maker_param`(U, F, I) if all of:
   - [`maker_of`](#maker_of)(F);
@@ -833,6 +831,7 @@ Declared as facts:
   - [`off_arm`](#off_arm)(N, F, I, K);
   - unless [`lent_away`](#lent_away)(F);
   - unless [`lent_beside`](#lent_beside)(G, F);
+  - unless [`lent_far`](#lent_far)(F);
   - unless [`told_in_test`](#told_in_test)(G, F, I, K).
 
 > (behind N stands what is written in it, and a function named nowhere else)
@@ -963,6 +962,7 @@ Else_this(T) asks of the object J if [`apart_this`](#apart_this)(T) and [`does_f
   - [`held_by_test`](#held_by_test)(C, G);
   - unless [`calls_bare`](#calls_bare)(G, F, I);
   - unless [`lent_beside`](#lent_beside)(G, F);
+  - unless [`lent_far`](#lent_far)(F);
   - unless [`lent_away`](#lent_away)(F);
   - unless [`spills`](#spills)(G).
 
@@ -1028,13 +1028,15 @@ Among(Y) reads the key of a node X `early` if [`strewn`](#strewn)(something, som
 
 `obj_key`(`early`) if [`but_last`](#but_last)(something, something).
 
+<a id="any_early"></a>`any_early`(`yes`) if [`but_last`](#but_last)(something, something).
+
 `has_k`(U, N) either:
 
 1. if all of:
-   - [`but_last`](#but_last)(something, something);
+   - [`any_early`](#any_early)(`yes`);
    - [`rest`](js-text.rofl.md#rest)(U, something, something);
    - N is `early`;
-2. if [`but_last`](#but_last)(something, something), [`array`](#array)(U), and N is `early`.
+2. if [`any_early`](#any_early)(`yes`), [`array`](#array)(U), and N is `early`.
 
 `lands`(X, T), in the walk either:
 
@@ -1379,7 +1381,10 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
   - [`could_enter`](js-named-calls.rofl.md#could_enter)(C, F);
   - some function [is nearest to](#nearest_v) a node C.
 
-<a id="several_run"></a>`several_run`(F) if [`kept_from`](#kept_from)(F, H), [`kept_from`](#kept_from)(F, K), and H differs from K.
+<a id="several_run"></a>`several_run`(F) if all of:
+  - [`kept_from`](#kept_from)(F, something);
+  - N is the number of H such that ([`kept_from`](#kept_from)(F, H));
+  - N > 1.
 
 <a id="kept_from"></a>`kept_from`(F, H) if all of:
   - [`stays_in`](#stays_in)(F);
@@ -1442,6 +1447,8 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 <a id="leads_home"></a>`leads_home`(H, F) if [`leads_fn`](#leads_fn)(H, F) and [`in_tests`](#in_tests)(F).
 
 <a id="fn_in"></a>`fn_in`(F, H) if a node F [is a function](js-text.rofl.md#is_fn) and H [is nearest to](#nearest_v) F.
+
+`in_other` of A is read through its rules and never stored.
 
 <a id="in_other"></a>`in_other`(F) if [`fn_in`](#fn_in)(F, something).
 
@@ -1604,20 +1611,21 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
 
 <a id="ran_in"></a>`ran_in`(G, G) if [`way_of`](#way_of)(G, something).
 
-<a id="met_in"></a>`met_in`(F, G) either:
+<a id="new_in"></a>`new_in`(F, G) either:
 
 1. if all of:
    - [`ran_in`](#ran_in)(H, G);
    - [`leads_code`](#leads_code)(H, F);
+   - [`way_of`](#way_of)(G, File);
    - unless [`ran_always`](#ran_always)(F);
-2. if [`ran_in`](#ran_in)(H, G), [`way_of`](#way_of)(G, File), and [`leads_in`](#leads_in)(H, File, F).
+   - unless [`ran_file`](#ran_file)(F, File);
+2. if all of:
+   - [`ran_in`](#ran_in)(H, G);
+   - [`way_of`](#way_of)(G, File);
+   - [`leads_in`](#leads_in)(H, File, F);
+   - unless [`ran_file`](#ran_file)(F, File).
 
 <a id="leads_in"></a>`leads_in`(H, File, F) if [`leads_home`](#leads_home)(H, F) and [`home_fn`](#home_fn)(F, File).
-
-<a id="new_in"></a>`new_in`(F, G) if all of:
-  - [`met_in`](#met_in)(F, G);
-  - [`way_of`](#way_of)(G, File);
-  - unless [`ran_file`](#ran_file)(F, File).
 
 `ran_in`(F, G) either:
 

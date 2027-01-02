@@ -16,7 +16,7 @@ edb(when_says).
 when_says(0, "always"). when_says(1, "under a test"). when_says(2, "only if"). when_says(3, "in a catch").
 
 -- THE STEPS: at C, F does E itself, or what G does
-under_step[effect](C, F, G) :- enters[walk](C, G), has_out[effect](G), not handed_run[walk](C, G), not open_call[walk](C), does_it[walk](C, F).
+under_step[effect](C, F, G) :- enters[walk](C, G), has_out[effect](G), not handed_run[walk](C, G), not open_run[walk](C), does_it[walk](C, F).
 under_step[effect](C, F, G) :- does_too[walk](C, F, G), has_out[effect](G).
 has_out[effect](G)    :- does_out[walk](G, _).
 has_out[effect](G)    :- as_heir[walk](G, _, _).
@@ -79,7 +79,7 @@ eff_least_on[effect](F, D, E, R) :- heir_says[walk](C, D, G), does_it[walk](C, F
 -- (G does it by a default of its own)
 eff_least_on[effect](F, D, E, R) :- heir_says[walk](C, D, G), does_it[walk](C, F), eff_rank[effect](C, S), by_default[walk](G, _, E), R is max(S, 2).
 eff_least_on[effect](F, D, E, R) :- its_body[walk](F, G), eff_least_on[effect](G, D, E, R).
-eff_least[effect](F, E, R) :- on_class[walk](C, M, D), not open_call[walk](C), not open_class[walk](C), does_it[walk](C, F), eff_rank[effect](C, S),
+eff_least[effect](F, E, R) :- on_class[walk](C, M, D), not open_run[walk](C), not open_class[walk](C), does_it[walk](C, F), eff_rank[effect](C, S),
                           eff_least_on[effect](M, D, E, Q), R is max(S, Q).
 eff_least[effect](F, E, R) :- given_run[walk](C, D, M), does_it[walk](C, F), eff_rank[effect](C, S), eff_least_on[effect](M, D, E, Q), R is max(S, Q).
 -- what was put into an object and is run by it, when it comes to that

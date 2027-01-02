@@ -250,7 +250,9 @@ In the code:
 > the same, so the heaviest above them is one, and the heaviest below. A cycle through the heaviest itself needs no
 > closure: it is above and below all of it.
 
-<a id="eff_node"></a>`eff_node`(F) if a node F [has a call to](#eff_calls) some function and some node [has a call to](#eff_calls) F.
+<a id="eff_called"></a>`eff_called`(G) if some node [has a call to](#eff_calls) G.
+
+<a id="eff_node"></a>`eff_node`(F) if a node F [has a call to](#eff_calls) some function and [`eff_called`](#eff_called)(F).
 
 <a id="eff_weight"></a>`eff_weight`(F, W) if all of:
   - [`eff_node`](#eff_node)(F);
@@ -474,6 +476,8 @@ A node N has the effect E at a host X either:
 > empty on an honest checkout: `write/global` has a seed and no site; `ndet`
 > has no seed at all and cannot have one until `ambient_effect` exists, since
 > nothing in the LANGUAGE is nondeterministic.
+
+`eff_label_seen` of A and B is read through its rules and never stored.
 
 <a id="eff_label_unseen"></a>An effect label is unseen at a host H if it [is a label](#eff_label) at H, unless it [is seen](#eff_label_seen) at H.
 

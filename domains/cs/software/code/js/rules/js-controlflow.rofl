@@ -39,8 +39,15 @@ guard_arm[code](N, C)  :- executes_if[value](N, G, defined), parent[tree](N, C),
 field_init[code](P, V) :- class[value](CD), has[value](CD, P), value[value](P, V), not static[value](P).
 guard_arm[code](P, V)  :- field_init[code](P, V).
 
-guarded[code](A) :- guard_arm[code](_, A).
-guarded[code](N) :- guard_arm[code](_, A), inside[tree](A, N).
+guarded[code](A)     :- guard_part[code](A).
+-- (told under the outermost of them only, or a node would be told once for each it lies in)
+arm_top[code](A)     :- guard_part[code](A), not arm_in[code](A).
+arm_in[code](A)      :- guard_part[code](A), inside[tree](B, A), guard_part[code](B).
+guarded[code](N)     :- arm_top[code](A), inside[tree](A, N).
+guard_part[code](A)  :- guard_arm[code](_, A).
+guard_part[code](S)  :- after_abrupt[code](S).
+guard_part[code](S)  :- after_exit[code](S).
+guard_part[code](S)  :- after_suspend[code](S).
 
 -- =========================================================================
 -- 2. STATEMENT ORDER. After a return/throw/break/continue the rest of the list
@@ -443,12 +450,6 @@ abrupt_at[code](B, I) :- throwing_call[code](C), nearest_v[flow](_, C), seq_at[c
 
 -- After an abrupt transfer the rest NEVER runs; `guarded` says MAY, on purpose.
 -- A suspension is a may and belongs here more exactly.
-guarded[code](S) :- after_abrupt[code](S).
-guarded[code](N) :- after_abrupt[code](S), inside[tree](S, N).
-guarded[code](S) :- after_exit[code](S).
-guarded[code](N) :- after_exit[code](S), inside[tree](S, N).
-guarded[code](S) :- after_suspend[code](S).
-guarded[code](N) :- after_suspend[code](S), inside[tree](S, N).
 
 -- A function every one of whose sites is guarded may never be entered.
 -- `may_not_run` is LOCAL, one level; the transitive question is reachability.

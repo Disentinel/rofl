@@ -99,7 +99,8 @@ eff_calls[code](F, G)   :- runs_here[code](C, G), nearest_fn[code](F, C), fn_val
 -- the calls that cannot be on a cycle go first: two functions of one cycle are reached from the same functions and reach
 -- the same, so the heaviest above them is one, and the heaviest below. A cycle through the heaviest itself needs no
 -- closure: it is above and below all of it.
-eff_node[code](F)       :- eff_calls[code](F, _), eff_calls[code](_, F).
+eff_called[code](G)     :- eff_calls[code](_, G).
+eff_node[code](F)       :- eff_calls[code](F, _), eff_called[code](F).
 eff_weight[code](F, W)  :- eff_node[code](F), A is count(G : eff_calls[code](F, G)), B is count(H : eff_calls[code](H, F)), W is A * B.
 lattice eff_above(F, max W).
 eff_above[code](F, W)   :- eff_weight[code](F, W).
@@ -201,6 +202,7 @@ eff_here[flow](N, read, local) :- eff_mutable_top[code](Name, File), top_read[co
 -- empty on an honest checkout: `write/global` has a seed and no site; `ndet`
 -- has no seed at all and cannot have one until `ambient_effect` exists, since
 -- nothing in the LANGUAGE is nondeterministic.
+view eff_label_seen(A, B).
 eff_label_seen[flow](L, H)   :- eff_here[flow](_, L, H).
 eff_label_unseen[flow](L, H) :- eff_label(L, H), not eff_label_seen[flow](L, H).
 

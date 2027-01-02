@@ -1088,6 +1088,8 @@ Declared as facts:
   - unless [`logical`](#logical)(S, something, something, something);
   - unless [`gives`](js-walk-effects.rofl.md#gives)(S, something) in the value.
 
+`arm_step` of A and B is read through its rules and never stored.
+
 <a id="arm_step"></a>`arm_step`(Y, X) either:
 
 1. if [`nth`](#nth)(Y, something, X) and [`strict`](js-walk-language.rofl.md#strict)(Y) in the tree;

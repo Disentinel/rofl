@@ -1734,6 +1734,8 @@ A node is asked at(K, R) if all of:
 
 <a id="bare_table"></a>`bare_table`(B) if [`tabled`](#tabled)(B, something), unless [`says_some`](#says_some)(B).
 
+`says_some` of A is read through its rules and never stored.
+
 <a id="says_some"></a>`says_some`(B) if [`says_key`](#says_key)(B, something).
 
 `lands`(V, rd(T, `named`)), in the walk if [`tabled`](#tabled)(B, V) and [`bare_at`](#bare_at)(B, T).

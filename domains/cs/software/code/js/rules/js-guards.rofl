@@ -78,8 +78,10 @@ has_effect[gate](H) :- effect_of[effect](H, _).
 
 -- A WAY OF AN EFFECT AT A SITE: its own conditions, or `always`; where the site calls a function of the program, the
 -- callee's ways through it: one under the callee's parameter is decided by the argument the site gives there
+view own_way(A, B, C, D, E, F).
 own_way[gate](X, E, Kind, W, K, How) :- site_way[gate](X, E), site_gate[gate](X, Kind, W, K, How).
 own_way[gate](X, E, always, 0, "", always) :- site_free[gate](X, E), not site_gated[gate](X).
+view site_way(A, B).
 site_way[gate](X, E) :- site_free[gate](X, E).
 site_way[gate](X, E) :- runs_now[code](X, H), fn_kept[gate](H, E), not dead_site[code](X).
 fn_kept[gate](H, E) :- plain_when[gate](H, E, Kind, _, _, _), gate_kept(Kind).
@@ -297,16 +299,19 @@ fn_asks_lit[gate](H, J, K, is(V))   :- effect_when[gate](H, _, param, J, K, is(V
 fn_asks_lit[gate](H, J, K, isnt(V)) :- effect_when[gate](H, _, param, J, K, isnt(V)).
 
 -- A FUNCTION'S WAYS are its sites' ways; code at a file's top is the file's
-effect_when[gate](F, E, Kind, W, K, How) :- nearest_fn[code](F, X), way_at[gate](X, E, Kind, W, K, How).
+effect_when[gate](F, E, Kind, W, K, How) :- plain_when[gate](F, E, Kind, W, K, How).
+effect_when[gate](F, E, Kind, W, K, How) :- weighed[gate](X), nearest_fn[code](F, X), way_at[gate](X, E, Kind, W, K, How).
 effect_when[gate](R, E, Kind, W, K, How) :- top_call[code](X, R), way_at[gate](X, E, Kind, W, K, How).
 
+view effect_free_way(A, B).
 effect_free_way[gate](F, E) :- effect_when[gate](F, E, always, _, _, _).
 effect_free_way[gate](F, E) :- effect_when[gate](F, E, open, _, _, _).
-effect_if[gate](F, E) :- effect_when[gate](F, E, _, _, _, _), not effect_free_way[gate](F, E).
+effect_if[gate](F, E) :- effect_when[gate](F, E, _, _, _, _), not effect_when[gate](F, E, always, _, _, _), not effect_when[gate](F, E, open, _, _, _).
+view effect_at(A, B).
 effect_at[gate](S, E) :- effect_site[gate](S), way_at[gate](S, E, _, _, _, _).
 effect_site[gate](S)  :- runs_now[code](S, H), has_effect[gate](H).
 fn_may[gate](H, E) :- effect_when[gate](H, E, _, _, _, _).
-effect_off[gate](S, E) :- runs_now[code](S, H), fn_may[gate](H, E), effect_of[effect](H, E), not effect_at[gate](S, E), not dead_site[code](S).
+effect_off[gate](S, E) :- runs_now[code](S, H), fn_may[gate](H, E), effect_of[effect](H, E), not way_at[gate](S, E, _, _, _, _), not dead_site[code](S).
 effect_dead[gate](C, E) :- call_effect[effect](C, E), dead_site[code](C).
 -- an effect a function has by effect_of[effect] that no way of it reaches: only from where nothing runs
 effect_dead_in[gate](F, E) :- effect_of[effect](F, E), not effect_when[gate](F, E, _, _, _, _).

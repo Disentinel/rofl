@@ -709,7 +709,7 @@ A job T holds work either:
 2. if T [holds the job](#j_full) U and [`owns_in`](#owns_in)(U, J).
 
 A node is asked a job J if all of:
-  - it [is asked](js-bundles.rofl.md#does) a job T;
+  - [`does_full`](#does_full)(it, T);
   - [`owns_in`](#owns_in)(T, J);
   - [`born`](js-named-calls.rofl.md#born)(it).
 

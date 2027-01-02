@@ -285,6 +285,7 @@ keyed[walk](CD) :- near_ctor[walk](CD, F), pkey[walk](F, _, _).
 near_ctor[walk](CD, F) :- ctor[walk](CD, F).
 near_ctor[walk](CD, F) :- cls[walk](CD), not has_ctor[walk](CD), super_of[flow](CD, B), near_ctor[walk](B, F).
 cref[walk](E, CD) :- given_expr[walk](E), node_of[flow](E, CD), class_like[flow](CD).
+view given_expr(A).
 given_expr[walk](E) :- arg_at[flow](_, _, E).
 given_expr[walk](E) :- array_elem[flow](_, 1, E).
 key_arg[walk](S, K) :- arg_at[flow](S, 0, A), kref[walk](A, K).

@@ -534,6 +534,8 @@ Declared as facts:
    - D [takes its value from](js-dataflow.rofl.md#decl_value) a node V;
    - [`kind`](#kind)(V, S).
 
+`kinded` of A is read through its rules and never stored.
+
 <a id="kinded"></a>`kinded`(E) if [`kind`](#kind)(E, something).
 
 <a id="let_read"></a>`let_read`(X, V) if all of:
@@ -549,12 +551,16 @@ Declared as facts:
 
 <a id="bare_let"></a>`bare_let`(D) if D [is lexical](js-dataflow.rofl.md#lexical_binder), unless [`let_filled`](#let_filled)(D).
 
+`let_filled` of A is read through its rules and never stored.
+
 <a id="let_filled"></a>`let_filled`(D) if D [takes its value from](js-dataflow.rofl.md#decl_value) some node.
 
 <a id="put_unsaid"></a>`put_unsaid`(D) if all of:
   - [`let_put`](#let_put)(D, V);
   - unless [`kinded`](#kinded)(V);
   - unless [`call_kinded`](#call_kinded)(V).
+
+`call_kinded` of A is read through its rules and never stored.
 
 <a id="call_kinded"></a>`call_kinded`(C) if [`gives_kind`](#gives_kind)(C, something).
 
@@ -569,6 +575,8 @@ Declared as facts:
 
 1. if [`literal`](#literal)(Y, V);
 2. if [`const_read`](#const_read)(Y, X) and [`literal`](#literal)(X, V).
+
+`worded` of A is read through its rules and never stored.
 
 <a id="worded"></a>`worded`(X) if [`word`](#word)(X, something).
 
@@ -919,6 +927,8 @@ Declared as facts:
 
 <a id="own_tested"></a>`own_tested`(E) if [`own_no`](#own_no)(E, something).
 
+`kind_said` of A is read through its rules and never stored.
+
 <a id="kind_said"></a>`kind_said`(X) if [`sort`](#sort)(X, something).
 
 <a id="own_no"></a>`own_no`(E, S) either:
@@ -1135,6 +1145,8 @@ A node is asked run_on(O, C) if all of:
   - [`shown`](#shown)(X);
   - [`count_at`](#count_at)(X, N);
   - J >= N.
+
+`own_at` of A, B and C is read through its rules and never stored.
 
 <a id="own_at"></a>`own_at`(C, I, W) if [`own_to`](js-named-calls.rofl.md#own_to)(C, I, W, something).
 
