@@ -14,7 +14,9 @@
 --
 --   tainted[taint](S, Src, K)      the sink call S is handed what the input Src gave; K what kind of sink
 --   sinks_arg[taint](F, P, S, K)   the function F hands its parameter P (its pattern, or F for `self`) to the sink S
---   rs_carries[rust](X, O, D)      the place or node X may hold what O gave, O src(S) or arg(F, P), with the danger D still in it
+--   rs_carries[rust](X, O, D)      the place or node X may hold what O gave, with the danger D still in it: O is arg(F, P), or
+--                                  src(S), S an input or the field fld(K, Key) it was read from, whose own inputs rs_fed says
+--   rs_fed[rust](P, S, D)          the field P holds what the input S gave, by way of other fields too
 --   rs_goal[rust](X, D)            what the place or node X holds may reach a sink that fears D, whoever put it there
 --
 -- What a check or a cleaning call takes out of a value (taint-checks.rofl, cut[taint] and tc_spares) goes no further.
@@ -55,8 +57,16 @@ rs_carries[rust](P, arg(F, P), D) :- rs_fparam[rust](F, _, P), rs_goal[rust](P, 
 rs_carries[rust](F, arg(F, F), D) :- binds[value](F, "self"), fn_item[rust](F), rs_goal[rust](F, D).
 
 -- ===================================================================== WHERE IT GOES, AND WHAT IS MADE FROM IT
--- what an input gave goes everywhere; a parameter's own label stays in its function, where a field written ends it
-rs_carries[rust](Y, src(S), D) :- rs_carries[rust](X, src(S), D), rs_onward[rust](X, Y, D).
+-- what an input gave goes everywhere as far as a field. What is read from a field carries the field's name instead of the
+-- hundred inputs it may hold, each told apart only at the sink (rs_fed): one field of the engine is read at 831 places.
+-- A parameter's own label stays in its function, where a field written ends it
+rs_carries[rust](Y, src(S), D) :- rs_carries[rust](X, src(S), D), rs_onward[rust](X, Y, D), not rs_field[rust](X).
+rs_carries[rust](Y, src(fld(K, Key)), D) :- rs_filled[rust](K, Key, D), rs_onward[rust](fld(K, Key), Y, D).
+rs_field[rust](fld(K, Key)) :- rs_goal[rust](fld(K, Key), _).
+rs_filled[rust](K, Key, D) :- rs_feeds[rust](_, fld(K, Key), D).
+rs_feeds[rust](S, fld(K, Key), D) :- rs_carries[rust](fld(K, Key), src(S), D).
+rs_fed[rust](P, S, D) :- rs_feeds[rust](S, P, D), rs_source[rust](S, _).
+rs_fed[rust](P, S, D) :- rs_feeds[rust](Q, P, D), rs_fed[rust](Q, S, D).
 rs_carries[rust](Y, arg(F, P), D) :- rs_carries[rust](X, arg(F, P), D), rs_on_in[rust](F, X, Y, D).
 rs_on_in[rust](F, X, Y, D) :- rs_onward[rust](X, Y, D), rs_in_fn[rust](F, Y), X != res(F).
 -- a whole value an input made is that input in each of its fields: `cfg.program` after `toml::from_str(&text)`. Of a
@@ -167,6 +177,7 @@ rs_sinks[rust](G, piece(Q), S, D) :- rs_sinks[rust](F, piece(P), S, D), rs_hands
 rs_sinks[rust](G, piece(Q), S, D) :- rs_sinks[rust](F, piece(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, arg(G, piece(Q)), D).
 rs_into[rust](S, Src, D) :- rs_sinks[rust](F, piece(P), S, D), rs_hands[rust](A, _, F, P), rs_carries[rust](A, src(Src), D).
 
-tainted[taint](S, Src, K) :- rs_hit[rust](S, src(Src), D), tc_danger(K, D).
-tainted[taint](S, Src, K) :- rs_into[rust](S, Src, D), tc_danger(K, D).
+rs_into[rust](S, Src, D) :- rs_hit[rust](S, src(Src), D).
+tainted[taint](S, Src, K) :- rs_into[rust](S, Src, D), rs_source[rust](Src, _), tc_danger(K, D).
+tainted[taint](S, Src, K) :- rs_into[rust](S, P, D), rs_fed[rust](P, Src, D), tc_danger(K, D).
 sinks_arg[taint](F, P, S, K) :- rs_sinks[rust](F, P, S, D), rs_own_param[rust](F, P), tc_danger(K, D), D != link.

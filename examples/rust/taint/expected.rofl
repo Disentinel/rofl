@@ -20,6 +20,7 @@ ran("clean_field_other").
 ran("clean_file_name").
 ran("clean_helper_drop").
 ran("clean_judge").
+ran("clean_label_of_a_field").
 ran("clean_len").
 ran("clean_letters").
 ran("clean_link").
@@ -49,6 +50,7 @@ ran("tainted_env_path").
 ran("tainted_env_request").
 ran("tainted_ffi").
 ran("tainted_field").
+ran("tainted_field_of_a_field").
 ran("tainted_file_buffer").
 ran("tainted_file_exec").
 ran("tainted_flag").
@@ -89,6 +91,7 @@ reached("tainted_env_path", path, env).
 reached("tainted_env_request", request, env).
 reached("tainted_ffi", ffi, env).
 reached("tainted_field", command, env).
+reached("tainted_field_of_a_field", command, env).
 reached("tainted_file_buffer", path, file).
 reached("tainted_file_exec", command, file).
 reached("tainted_flag", command, env).

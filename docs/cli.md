@@ -2080,8 +2080,8 @@ function of the crate that answers yes, `Ok` or `Some` only then. The text of an
 tokio, async_std, smol and fs_err that repeat std's, `OpenOptions`, `symlink`, the second path of a copy, and the
 requests of reqwest, ureq and curl are sinks too (`taint-sinks.rofl`). Ask `rofl ask
 'tainted[taint](S, Src, K)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_taint` (`examples/rust/taint`:
-the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 40, 0,
-0 of 40, no path from 28 clean cases).
+the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 41, 0,
+0 of 41, no path from 29 clean cases).
 
 **Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.
