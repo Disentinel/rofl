@@ -6,3 +6,4 @@ taint-checks.rofl
 taint.rofl
 errors.rofl
 panics.rofl
+bounds.rofl

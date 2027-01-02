@@ -2050,7 +2050,7 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). Whose panic
 it is says `panics_by[error](F, Who)`, `panic_from[error](N, Who)`: `author` wrote it (`assert!`, `panic!`, an unwrap), or it is one any
 `operation` of the kind has (an index, a division, a method that says it panics). An operation the text proves safe is not named;
-`ruled_out[error](N, Why)` lists it: `array`, `guard`, `again` (the same list, or one made as long, was read at that index or a higher one before, and
+`ruled_out[error](N, Why)` lists it: `array`, `bound` (what the tests, loops and lets before it say of numbers and lengths, added up: `std/bounds.rofl`), `again` (the same list, or one made as long, was read at that index or a higher one before, and
 nothing changed either since), `whole`, `nonzero`, `as_long` (`a[..n].copy_from_slice(&b[..n])`), `set`, `null` (a name a JSON does not have) (`std/panics.rofl`;
 `examples/rust/panics` runs its look-alikes). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
