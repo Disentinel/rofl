@@ -386,7 +386,7 @@ A node is asked a job J if all of:
   - [`x_ret`](js-text.rofl.md#x_ret)(F, it);
   - an invocation C [is asked of its result](js-jsx.rofl.md#result) J.
 
-<a id="born_of"></a>`born_of`(F, X) if all of:
+<a id="born_by_host"></a>`born_by_host`(F, X) if all of:
   - [`hands_back`](#hands_back)(C, I);
   - [`hruns`](js-walk.rofl.md#hruns)(C, I, F);
   - [`waited`](js-walk-throws.rofl.md#waited)(C, X);
