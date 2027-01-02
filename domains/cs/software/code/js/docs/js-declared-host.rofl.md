@@ -89,7 +89,7 @@ In the code:
 | `http_ask` | "connect" | 1 | "net.Socket" |
 | `http_ask` | "socket" | 0 | "net.Socket" |
 
-`fires` lists:
+`host_fires` lists:
 
 | arg 1 | arg 2 |
 |---|---|
@@ -115,7 +115,7 @@ In the effect:
 <a id="listens_to"></a>`listens_to`(C, W) if all of:
   - [`o_site`](js-walk-effects.rofl.md#o_site)(C, R, K);
   - [`listens_by`](#listens_by)(K);
-  - [`fires`](#fires)(R, W).
+  - [`host_fires`](#host_fires)(R, W).
 
 In the flow:
 
@@ -133,7 +133,7 @@ In the effect:
    - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(C, 1, F) in the walk;
 2. if all of:
    - [`made_as`](js-api-effects.rofl.md#made_as)(C, R);
-   - [`fires`](#fires)(R, `net_server`);
+   - [`host_fires`](#host_fires)(R, `net_server`);
    - [`handed_fn`](js-callgraph.rofl.md#handed_fn)(C, something, F) in the walk;
    - I is 0;
    - T is "net.Socket".
@@ -145,7 +145,7 @@ In the walk:
 Declared as facts:
 
 - <a id="hands_out"></a>`hands_out` — rows in this file
-- <a id="fires"></a>`fires` — rows in this file
+- <a id="host_fires"></a>`host_fires` — rows in this file
 - <a id="listens_by"></a>`listens_by` — rows in this file
 
 > `const stream = process.stdout; stream.write(..)`, `console._stdout.write(..)`: a member the table has rows for is a root of its own

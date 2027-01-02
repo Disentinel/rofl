@@ -1866,7 +1866,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", caller
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", callees).
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", edb).
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", hands_out).
-unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", fires).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", host_fires).
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", listens_by).
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", listens_to).
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", value_asked).

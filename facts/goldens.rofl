@@ -258,7 +258,7 @@ golden_state("rules_js-concat", "5282cff485361b70", 3502).
 golden_state("rules_js-concurrency", "34496dc2b5ffaad2", 11294).
 golden_state("rules_js-controlflow", "7e0942296310528a", 4814).
 golden_state("rules_js-dataflow", "552a1746ebffcd60", 29938).
-golden_state("rules_js-declared-host", "02da0c94dadd7942", 1400).
+golden_state("rules_js-declared-host", "fc447ee017748143", 1400).
 golden_state("rules_js-effect-under", "f7447209473c1da7", 1976).
 golden_state("rules_js-effects", "69b085058c9e838f", 9248).
 golden_state("rules_js-env-api", "374e81d27d702f99", 811).
@@ -347,13 +347,13 @@ golden_state("lint_go", "8b76fdbd1fbc5f9a", 883017).
 golden_state("lint_graph", "c83317561103f32e", 476554).
 golden_state("lib_html", "81fb2d299bca073b", 222421).
 golden_state("lint_java", "e28a6b27dadb35b7", 1016452).
-golden_state("lint_js", "0a5d57267b2cf246", 3679513).
-golden_state("lint_js_checks", "92a08ec7530a84a6", 3762148).
-golden_state("lint_js_order", "59592773aa19c191", 3795526).
+golden_state("lint_js", "660a8546cee89183", 3679513).
+golden_state("lint_js_checks", "9bac9e7ffca75bbb", 3762148).
+golden_state("lint_js_order", "b1d9ca6e50b49fc2", 3795526).
 golden_state("lint_kotlin", "4edf8b2375638572", 1121943).
 golden_state("lint_php", "d1e644fdb8120ead", 1029372).
 golden_state("lint_python", "3fcad11a5909b698", 735401).
-golden_state("lint_react", "781baf5487885c36", 3983449).
+golden_state("lint_react", "510cfb072dc4df34", 3983449).
 golden_state("lint_ruby", "3eea90978849fa32", 569385).
 golden_state("lint_rust", "2e92c1f932e3d5cd", 1652532).
 golden_state("lint_rust_checks", "6a971c2d25f70d16", 2315293).
@@ -363,7 +363,7 @@ golden_state("lint_swift", "d6cc4c9d5b63e34e", 1257971).
 golden_state("lib_twins", "fc09ab34a468dc82", 984).
 golden_state("lib_repo", "8c55d06c89668179", 599).
 golden_state("lib_web", "76f9d370ebe8a7c5", 6831).
-golden_state("lint_web_js", "733e982364674471", 3782562).
+golden_state("lint_web_js", "4949287c594aec83", 3782562).
 golden_state("lint_web_rust", "08294676f6fa5ee0", 1755148).
 golden_state("lib_mgmt", "273697516c60ced5", 2748).
 golden_state("lib_control", "3cfe9883793d1d6d", 689).
@@ -708,7 +708,7 @@ golden_state("ast_within_readers", "468b24631ddf8263", 1609).
 golden_state("async_refused", "bcc3eaa83c3eab67", 665).
 golden_state("budget_wall", "21c1443bb193e84d", 567).
 golden_state("c_oracle", "55311b713cfa9c55", 154675).
-golden_state("checks_js", "7b85971c02a571ca", 507487).
+golden_state("checks_js", "66a59cfa66de2d21", 507487).
 golden_state("checks_rust", "49aeca2436f071ff", 352822).
 golden_state("checks_twins", "7ef2e98e6727ee09", 2165).
 golden_state("ci_cost", "759d55fb80582952", 26094).
@@ -848,55 +848,55 @@ golden_state("java_summaries", "275a1d9d8ad0a525", 59001).
 golden_state("java_taint", "8207da8923b021b9", 451415).
 golden_state("jodit_fixture", "9fe6e67ec21417d2", 5259).
 golden_state("join_through_constants", "126380193112c53b", 7150).
-golden_state("js_api_effects", "7f35e6ed503f312a", 357778).
-golden_state("js_assign_order", "aee5820bbe08f68f", 262791).
-golden_state("js_bundles", "24949916f19fafe3", 401459).
-golden_state("js_by_call", "54767253ef92277e", 489731).
-golden_state("js_by_name", "4943ad29651a4911", 734706).
-golden_state("js_by_object", "9bd46ca1e0eefaf7", 499320).
-golden_state("js_by_table", "e247b963aa4f543a", 427392).
-golden_state("js_callers_all", "365e34fd1d5f8066", 380772).
-golden_state("js_callers_by_name", "1cb756643cd91132", 374999).
-golden_state("js_concurrency", "f0ebd50c2e054c9f", 937164).
-golden_state("js_deadcode", "d4c59fe31a9311a9", 370522).
+golden_state("js_api_effects", "f5a20cce363eba70", 357778).
+golden_state("js_assign_order", "4709830b5c16984c", 262791).
+golden_state("js_bundles", "f298668d64730c49", 401459).
+golden_state("js_by_call", "776fee9902d4dff1", 489731).
+golden_state("js_by_name", "c8dfd030d8f6d064", 734706).
+golden_state("js_by_object", "8cdf98ab6699af08", 499320).
+golden_state("js_by_table", "f075291bca3b6523", 427392).
+golden_state("js_callers_all", "6cd4675d1d17730e", 380772).
+golden_state("js_callers_by_name", "4bb282c8cf09edcd", 374999).
+golden_state("js_concurrency", "43ea2a48d2084e14", 937164).
+golden_state("js_deadcode", "5b8514b5c0c9b91e", 370522).
 golden_state("js_default_export", "858f43309dd89236", 254614).
-golden_state("js_definitions_globals", "d8c2ad10b2c7ba5f", 382763).
-golden_state("js_emitters", "46bb4647e029af39", 641768).
-golden_state("js_errors", "e811a0a92cdb86aa", 391576).
-golden_state("js_es_effects", "9f2874d70774cce3", 377358).
-golden_state("js_fields", "7114cf4469a57067", 390579).
-golden_state("js_given_names", "2998ea92e423eb85", 358901).
-golden_state("js_guards", "53337eae88db870c", 638004).
-golden_state("js_handed", "6395b5201870d63a", 392797).
-golden_state("js_heldout_fixes", "3d2c1f1edfe22844", 383277).
+golden_state("js_definitions_globals", "b01e7f31000daebb", 382763).
+golden_state("js_emitters", "62f6f80adfcdeac2", 641768).
+golden_state("js_errors", "75e7b46ac9a1d4fa", 391576).
+golden_state("js_es_effects", "2e10a30dae070c3f", 377358).
+golden_state("js_fields", "4aedf95c79c7b3a9", 390579).
+golden_state("js_given_names", "109068cd8b72428f", 358901).
+golden_state("js_guards", "45a82ec49fdcc15b", 638004).
+golden_state("js_handed", "f2e505cd317540cb", 392797).
+golden_state("js_heldout_fixes", "9d824625e5145eb1", 383277).
 golden_state("js_instances", "c2e746737b7456da", 271642).
-golden_state("js_libraries", "3f5682ee8b9609d6", 420331).
-golden_state("js_objects", "fbe266f18d8fcb38", 654153).
-golden_state("js_order", "3543d743bd7fcab8", 537688).
-golden_state("js_own_jsx", "aef007691b60ceeb", 361459).
-golden_state("js_record", "2032b80c9d78898f", 345122).
+golden_state("js_libraries", "8588f0ee2b9de9e6", 420331).
+golden_state("js_objects", "62e906e0cbc7c29f", 654153).
+golden_state("js_order", "94e94b770103cbad", 537688).
+golden_state("js_own_jsx", "48ba05339c3b3190", 361459).
+golden_state("js_record", "60dd3e5abca7e7ee", 345122).
 golden_state("js_rest", "398f763577d71a4f", 246152).
-golden_state("js_search", "e0d12d3d0752a5ed", 388472).
-golden_state("js_strings", "43449b9d734f6d6e", 398544).
-golden_state("js_taint", "9a1b6eef68cbf8d1", 491821).
-golden_state("js_throws", "dbaddb1c0d3c37bd", 485175).
-golden_state("js_type_places", "d54b09ce2299dc13", 405825).
-golden_state("js_typed_owner", "c550773f05db8a17", 399156).
-golden_state("js_typed_shapes", "7207fc45cdef2fff", 386290).
-golden_state("js_types", "cf4ae7f1d6d2d029", 395024).
-golden_state("js_v8", "8d51f4b142f550c3", 2532076).
-golden_state("js_walk_instances", "e43a7367dfbb2f51", 398937).
-golden_state("js_way_of_a_test", "ce2931a061de5fd8", 387282).
-golden_state("js_ways", "e0cd8e977148d28c", 511434).
-golden_state("js_workspace", "a2886e812afafd15", 356901).
+golden_state("js_search", "546447aadeeef6db", 388472).
+golden_state("js_strings", "70fb0e67cb8885c5", 398544).
+golden_state("js_taint", "48ba4898b16f73f5", 491821).
+golden_state("js_throws", "0f7906c3a0aced0f", 485175).
+golden_state("js_type_places", "67f40ad22ad21616", 405825).
+golden_state("js_typed_owner", "0801fd9ab1f69628", 399156).
+golden_state("js_typed_shapes", "8f310fca133e63a1", 386290).
+golden_state("js_types", "1ddf54b64d43766c", 395024).
+golden_state("js_v8", "e7a91599fd3349ee", 2532076).
+golden_state("js_walk_instances", "d411d1be874e22ca", 398937).
+golden_state("js_way_of_a_test", "b3e1cbe5bc9f2fa7", 387282).
+golden_state("js_ways", "88e60f21e955037e", 511434).
+golden_state("js_workspace", "a9f123365e278db0", 356901).
 golden_state("keyword_atom", "ebb597a79dee20c3", 712).
 golden_state("kotlin_oracle", "03de4d5f96bffd2c", 533951).
 golden_state("lattice_books", "4abac8f5c3998966", 1087).
 golden_state("lattice_off_carrier_ring", "912f1eef47d66109", 729).
-golden_state("lifecycle_clean", "ca30aa9cbd1df688", 259137).
-golden_state("lifecycle_forgetful", "de0437bc9d5c6c73", 257464).
-golden_state("lifecycle_leaky", "44129dc08d4de686", 256625).
-golden_state("lifecycle_overwrites", "1ad1e85d6114c53c", 251655).
+golden_state("lifecycle_clean", "c0661531a0cacf49", 259137).
+golden_state("lifecycle_forgetful", "2f99f69f9900df35", 257464).
+golden_state("lifecycle_leaky", "55db08cf53b9ff05", 256625).
+golden_state("lifecycle_overwrites", "389471898a6acb07", 251655).
 golden_state("lint_names", "f4feb0996696b454", 131658).
 golden_state("lint_silent", "a5dc59678ea4a22f", 77771).
 golden_state("mgmt_awaits", "d6656b85bacaa6a1", 3506).
@@ -939,9 +939,9 @@ golden_state("python_flow", "e091a29ca8382d9e", 42690).
 golden_state("python_oracle", "04ea9a996bb06946", 125138).
 golden_state("python_summaries", "04b34858f1efcbff", 128400).
 golden_state("python_taint", "555c8a3e26e0150f", 131701).
-golden_state("react_cross", "c901af29bd29e586", 605339).
-golden_state("react_deps", "b3f7f7102f1e55a1", 1179258).
-golden_state("react_oracle", "57f947a57f13aa54", 600462).
+golden_state("react_cross", "a4de760d3e66c03e", 605339).
+golden_state("react_deps", "a7d9ff84727328f8", 1179258).
+golden_state("react_oracle", "91ad18e0c981e5e2", 600462).
 golden_state("readiness_atlas", "1ffae3f5edd80d6f", 1996).
 golden_state("readiness_rofl", "c84633f7bbbc12c6", 2353).
 golden_state("refactoring_queue", "108f7e9f0737da31", 9002).
@@ -962,7 +962,7 @@ golden_state("rust_summaries", "e740fb26a2c645ee", 208443).
 golden_state("rust_taint", "fa95e8233578f6a9", 346096).
 golden_state("rust_values", "2e91e70e88ff30eb", 224744).
 golden_state("safety_names", "0be1505046eeed54", 837).
-golden_state("scan_requests", "330152d11e49c629", 248814).
+golden_state("scan_requests", "c0a8c9689c0563b2", 248814).
 golden_state("sealed_provenance", "d000056a9593d515", 683).
 golden_state("sealed_retract", "06dd164a73362906", 657).
 golden_state("sensors_t3", "026f4ce56f0151db", 1019).
@@ -14042,12 +14042,12 @@ golden_rel("rules_js-declared-host", "conclusion_tense[$kernel]", 51).
 golden_rel("rules_js-declared-host", "crossing[main]", 28).
 golden_rel("rules_js-declared-host", "derived_by[$kernel]", 250).
 golden_rel("rules_js-declared-host", "edb[main]", 45).
-golden_rel("rules_js-declared-host", "fires[main]", 14).
 golden_rel("rules_js-declared-host", "flow[main]", 19).
 golden_rel("rules_js-declared-host", "flows_to[main]", 36).
 golden_rel("rules_js-declared-host", "hands_out[main]", 11).
 golden_rel("rules_js-declared-host", "has_conclusion[$kernel]", 51).
 golden_rel("rules_js-declared-host", "has_premise[$kernel]", 106).
+golden_rel("rules_js-declared-host", "host_fires[main]", 14).
 golden_rel("rules_js-declared-host", "imports[main]", 3).
 golden_rel("rules_js-declared-host", "leak[audit]", 28).
 golden_rel("rules_js-declared-host", "listens_by[main]", 5).
@@ -20087,7 +20087,6 @@ golden_rel("lint_js", "falsy_value[main]", 5).
 golden_rel("lint_js", "fd_stream[main]", 4).
 golden_rel("lint_js", "few[main]", 8).
 golden_rel("lint_js", "finds_place[main]", 2).
-golden_rel("lint_js", "fires[main]", 14).
 golden_rel("lint_js", "flow[main]", 165).
 golden_rel("lint_js", "flows_to[main]", 461).
 golden_rel("lint_js", "fn_invoker[main]", 2).
@@ -20143,6 +20142,7 @@ golden_rel("lint_js", "host_data[main]", 75).
 golden_rel("lint_js", "host_effect_atom[main]", 8).
 golden_rel("lint_js", "host_emitter[main]", 1).
 golden_rel("lint_js", "host_extends_global[main]", 1).
+golden_rel("lint_js", "host_fires[main]", 14).
 golden_rel("lint_js", "host_gives_result[main]", 2).
 golden_rel("lint_js", "host_global[main]", 939).
 golden_rel("lint_js", "host_global_const[main]", 28).
@@ -20910,7 +20910,6 @@ golden_rel("lint_js_checks", "falsy_value[main]", 5).
 golden_rel("lint_js_checks", "fd_stream[main]", 4).
 golden_rel("lint_js_checks", "few[main]", 8).
 golden_rel("lint_js_checks", "finds_place[main]", 2).
-golden_rel("lint_js_checks", "fires[main]", 14).
 golden_rel("lint_js_checks", "flow[main]", 178).
 golden_rel("lint_js_checks", "flows_to[main]", 485).
 golden_rel("lint_js_checks", "fn_invoker[main]", 2).
@@ -20968,6 +20967,7 @@ golden_rel("lint_js_checks", "host_data[main]", 75).
 golden_rel("lint_js_checks", "host_effect_atom[main]", 8).
 golden_rel("lint_js_checks", "host_emitter[main]", 1).
 golden_rel("lint_js_checks", "host_extends_global[main]", 1).
+golden_rel("lint_js_checks", "host_fires[main]", 14).
 golden_rel("lint_js_checks", "host_gives_result[main]", 2).
 golden_rel("lint_js_checks", "host_global[main]", 939).
 golden_rel("lint_js_checks", "host_global_const[main]", 28).
@@ -21743,7 +21743,6 @@ golden_rel("lint_js_order", "falsy_value[main]", 5).
 golden_rel("lint_js_order", "fd_stream[main]", 4).
 golden_rel("lint_js_order", "few[main]", 8).
 golden_rel("lint_js_order", "finds_place[main]", 2).
-golden_rel("lint_js_order", "fires[main]", 14).
 golden_rel("lint_js_order", "flow[main]", 165).
 golden_rel("lint_js_order", "flows_to[main]", 461).
 golden_rel("lint_js_order", "fn_invoker[main]", 2).
@@ -21799,6 +21798,7 @@ golden_rel("lint_js_order", "host_data[main]", 75).
 golden_rel("lint_js_order", "host_effect_atom[main]", 8).
 golden_rel("lint_js_order", "host_emitter[main]", 1).
 golden_rel("lint_js_order", "host_extends_global[main]", 1).
+golden_rel("lint_js_order", "host_fires[main]", 14).
 golden_rel("lint_js_order", "host_gives_result[main]", 2).
 golden_rel("lint_js_order", "host_global[main]", 939).
 golden_rel("lint_js_order", "host_global_const[main]", 28).
@@ -23832,7 +23832,6 @@ golden_rel("lint_react", "falsy_value[main]", 5).
 golden_rel("lint_react", "fd_stream[main]", 4).
 golden_rel("lint_react", "few[main]", 8).
 golden_rel("lint_react", "finds_place[main]", 2).
-golden_rel("lint_react", "fires[main]", 14).
 golden_rel("lint_react", "flow[main]", 184).
 golden_rel("lint_react", "flows_to[main]", 595).
 golden_rel("lint_react", "fn_invoker[main]", 2).
@@ -23891,6 +23890,7 @@ golden_rel("lint_react", "host_data[main]", 75).
 golden_rel("lint_react", "host_effect_atom[main]", 8).
 golden_rel("lint_react", "host_emitter[main]", 1).
 golden_rel("lint_react", "host_extends_global[main]", 1).
+golden_rel("lint_react", "host_fires[main]", 14).
 golden_rel("lint_react", "host_gives_result[main]", 2).
 golden_rel("lint_react", "host_global[main]", 939).
 golden_rel("lint_react", "host_global_const[main]", 28).
@@ -27847,7 +27847,6 @@ golden_rel("lint_web_js", "falsy_value[main]", 5).
 golden_rel("lint_web_js", "fd_stream[main]", 4).
 golden_rel("lint_web_js", "few[main]", 8).
 golden_rel("lint_web_js", "finds_place[main]", 2).
-golden_rel("lint_web_js", "fires[main]", 14).
 golden_rel("lint_web_js", "flow[main]", 165).
 golden_rel("lint_web_js", "flows_to[main]", 461).
 golden_rel("lint_web_js", "fn_invoker[main]", 2).
@@ -27905,6 +27904,7 @@ golden_rel("lint_web_js", "host_effect_atom[main]", 8).
 golden_rel("lint_web_js", "host_emitter[main]", 1).
 golden_rel("lint_web_js", "host_extends_global[main]", 1).
 golden_rel("lint_web_js", "host_family[main]", 12).
+golden_rel("lint_web_js", "host_fires[main]", 14).
 golden_rel("lint_web_js", "host_gives_result[main]", 2).
 golden_rel("lint_web_js", "host_global[main]", 939).
 golden_rel("lint_web_js", "host_global_const[main]", 28).
@@ -48100,7 +48100,6 @@ golden_rel("checks_js", "filled_in[walk]", 3).
 golden_rel("checks_js", "filled_in_place[walk]", 1).
 golden_rel("checks_js", "finalizes[value]", 1).
 golden_rel("checks_js", "finds_place[main]", 2).
-golden_rel("checks_js", "fires[main]", 14).
 golden_rel("checks_js", "fits_at[walk]", 2).
 golden_rel("checks_js", "fixed_read[code]", 26).
 golden_rel("checks_js", "floating[task]", 7).
@@ -48361,6 +48360,7 @@ golden_rel("checks_js", "host_effect_atom[main]", 8).
 golden_rel("checks_js", "host_effect_used[audit]", 2).
 golden_rel("checks_js", "host_emitter[main]", 1).
 golden_rel("checks_js", "host_extends_global[main]", 1).
+golden_rel("checks_js", "host_fires[main]", 14).
 golden_rel("checks_js", "host_gives[walk]", 17).
 golden_rel("checks_js", "host_gives_result[main]", 2).
 golden_rel("checks_js", "host_global[main]", 939).
@@ -72373,7 +72373,6 @@ golden_rel("js_api_effects", "few_e[walk]", 42).
 golden_rel("js_api_effects", "file_at[code]", 1).
 golden_rel("js_api_effects", "file_stem[code]", 1).
 golden_rel("js_api_effects", "finds_place[main]", 2).
-golden_rel("js_api_effects", "fires[main]", 14).
 golden_rel("js_api_effects", "fixed_read[code]", 2).
 golden_rel("js_api_effects", "flow[main]", 86).
 golden_rel("js_api_effects", "flows_to[main]", 205).
@@ -72495,6 +72494,7 @@ golden_rel("js_api_effects", "host_effect_atom[main]", 8).
 golden_rel("js_api_effects", "host_effect_used[audit]", 2).
 golden_rel("js_api_effects", "host_emitter[main]", 1).
 golden_rel("js_api_effects", "host_extends_global[main]", 1).
+golden_rel("js_api_effects", "host_fires[main]", 14).
 golden_rel("js_api_effects", "host_gives[walk]", 16).
 golden_rel("js_api_effects", "host_gives_result[main]", 2).
 golden_rel("js_api_effects", "host_global[main]", 939).
@@ -75059,7 +75059,6 @@ golden_rel("js_bundles", "file_stem[code]", 3).
 golden_rel("js_bundles", "filled_fn[walk]", 2).
 golden_rel("js_bundles", "filled_with[walk]", 19).
 golden_rel("js_bundles", "finds_place[main]", 2).
-golden_rel("js_bundles", "fires[main]", 14).
 golden_rel("js_bundles", "flow[main]", 102).
 golden_rel("js_bundles", "flows_to[main]", 223).
 golden_rel("js_bundles", "fn_binder[code]", 16).
@@ -75244,6 +75243,7 @@ golden_rel("js_bundles", "host_effect_atom[main]", 8).
 golden_rel("js_bundles", "host_effect_used[audit]", 1).
 golden_rel("js_bundles", "host_emitter[main]", 1).
 golden_rel("js_bundles", "host_extends_global[main]", 1).
+golden_rel("js_bundles", "host_fires[main]", 14).
 golden_rel("js_bundles", "host_gives[walk]", 6).
 golden_rel("js_bundles", "host_gives_result[main]", 2).
 golden_rel("js_bundles", "host_global[main]", 939).
@@ -77138,7 +77138,6 @@ golden_rel("js_by_call", "filled_in[walk]", 2).
 golden_rel("js_by_call", "filled_with[walk]", 20).
 golden_rel("js_by_call", "fills[walk]", 8).
 golden_rel("js_by_call", "finds_place[main]", 2).
-golden_rel("js_by_call", "fires[main]", 14).
 golden_rel("js_by_call", "fits[walk]", 4).
 golden_rel("js_by_call", "fits_at[walk]", 3).
 golden_rel("js_by_call", "fixed_read[code]", 108).
@@ -77422,6 +77421,7 @@ golden_rel("js_by_call", "host_effect_atom[main]", 8).
 golden_rel("js_by_call", "host_effect_used[audit]", 1).
 golden_rel("js_by_call", "host_emitter[main]", 1).
 golden_rel("js_by_call", "host_extends_global[main]", 1).
+golden_rel("js_by_call", "host_fires[main]", 14).
 golden_rel("js_by_call", "host_gives_result[main]", 2).
 golden_rel("js_by_call", "host_global[main]", 939).
 golden_rel("js_by_call", "host_global_call[code]", 3).
@@ -79911,7 +79911,6 @@ golden_rel("js_by_name", "filled_in_place[walk]", 3).
 golden_rel("js_by_name", "filled_with[walk]", 61).
 golden_rel("js_by_name", "fills[walk]", 43).
 golden_rel("js_by_name", "finds_place[main]", 2).
-golden_rel("js_by_name", "fires[main]", 14).
 golden_rel("js_by_name", "fits_at[walk]", 7).
 golden_rel("js_by_name", "fixed_read[code]", 274).
 golden_rel("js_by_name", "flow[main]", 153).
@@ -80248,6 +80247,7 @@ golden_rel("js_by_name", "host_effect_atom[main]", 8).
 golden_rel("js_by_name", "host_effect_used[audit]", 1).
 golden_rel("js_by_name", "host_emitter[main]", 1).
 golden_rel("js_by_name", "host_extends_global[main]", 1).
+golden_rel("js_by_name", "host_fires[main]", 14).
 golden_rel("js_by_name", "host_gives[walk]", 43).
 golden_rel("js_by_name", "host_gives_result[main]", 2).
 golden_rel("js_by_name", "host_global[main]", 939).
@@ -82888,7 +82888,6 @@ golden_rel("js_by_object", "filled_in[walk]", 6).
 golden_rel("js_by_object", "filled_with[walk]", 33).
 golden_rel("js_by_object", "fills[walk]", 3).
 golden_rel("js_by_object", "finds_place[main]", 2).
-golden_rel("js_by_object", "fires[main]", 14).
 golden_rel("js_by_object", "fixed_read[code]", 93).
 golden_rel("js_by_object", "flow[main]", 153).
 golden_rel("js_by_object", "flows[code]", 4).
@@ -83150,6 +83149,7 @@ golden_rel("js_by_object", "host_data[main]", 75).
 golden_rel("js_by_object", "host_effect_atom[main]", 8).
 golden_rel("js_by_object", "host_emitter[main]", 1).
 golden_rel("js_by_object", "host_extends_global[main]", 1).
+golden_rel("js_by_object", "host_fires[main]", 14).
 golden_rel("js_by_object", "host_gives[walk]", 16).
 golden_rel("js_by_object", "host_gives_result[main]", 2).
 golden_rel("js_by_object", "host_global[main]", 939).
@@ -85256,7 +85256,6 @@ golden_rel("js_by_table", "filled_in[walk]", 1).
 golden_rel("js_by_table", "filled_with[walk]", 24).
 golden_rel("js_by_table", "fills[walk]", 10).
 golden_rel("js_by_table", "finds_place[main]", 2).
-golden_rel("js_by_table", "fires[main]", 14).
 golden_rel("js_by_table", "fits_at[walk]", 8).
 golden_rel("js_by_table", "fixed_read[code]", 56).
 golden_rel("js_by_table", "flow[main]", 153).
@@ -85475,6 +85474,7 @@ golden_rel("js_by_table", "host_effect_atom[main]", 8).
 golden_rel("js_by_table", "host_effect_used[audit]", 1).
 golden_rel("js_by_table", "host_emitter[main]", 1).
 golden_rel("js_by_table", "host_extends_global[main]", 1).
+golden_rel("js_by_table", "host_fires[main]", 14).
 golden_rel("js_by_table", "host_gives_result[main]", 2).
 golden_rel("js_by_table", "host_global[main]", 939).
 golden_rel("js_by_table", "host_global_call[code]", 5).
@@ -87285,7 +87285,6 @@ golden_rel("js_callers_all", "field_at[task]", 1).
 golden_rel("js_callers_all", "file_at[code]", 2).
 golden_rel("js_callers_all", "file_stem[code]", 2).
 golden_rel("js_callers_all", "finds_place[main]", 2).
-golden_rel("js_callers_all", "fires[main]", 14).
 golden_rel("js_callers_all", "fixed_read[code]", 2).
 golden_rel("js_callers_all", "flow[main]", 128).
 golden_rel("js_callers_all", "flows[code]", 2).
@@ -87447,6 +87446,7 @@ golden_rel("js_callers_all", "host_effect_atom[main]", 8).
 golden_rel("js_callers_all", "host_effect_used[audit]", 1).
 golden_rel("js_callers_all", "host_emitter[main]", 1).
 golden_rel("js_callers_all", "host_extends_global[main]", 1).
+golden_rel("js_callers_all", "host_fires[main]", 14).
 golden_rel("js_callers_all", "host_gives_result[main]", 2).
 golden_rel("js_callers_all", "host_global[main]", 939).
 golden_rel("js_callers_all", "host_global_call[code]", 2).
@@ -88829,7 +88829,6 @@ golden_rel("js_callers_by_name", "field[walk]", 1).
 golden_rel("js_callers_by_name", "file_at[code]", 1).
 golden_rel("js_callers_by_name", "file_stem[code]", 1).
 golden_rel("js_callers_by_name", "finds_place[main]", 2).
-golden_rel("js_callers_by_name", "fires[main]", 14).
 golden_rel("js_callers_by_name", "flow[main]", 129).
 golden_rel("js_callers_by_name", "flows_to[main]", 321).
 golden_rel("js_callers_by_name", "fn_by_name[code]", 4).
@@ -88952,6 +88951,7 @@ golden_rel("js_callers_by_name", "host_data[main]", 75).
 golden_rel("js_callers_by_name", "host_effect_atom[main]", 8).
 golden_rel("js_callers_by_name", "host_emitter[main]", 1).
 golden_rel("js_callers_by_name", "host_extends_global[main]", 1).
+golden_rel("js_callers_by_name", "host_fires[main]", 14).
 golden_rel("js_callers_by_name", "host_gives[walk]", 1).
 golden_rel("js_callers_by_name", "host_gives_result[main]", 2).
 golden_rel("js_callers_by_name", "host_global[main]", 939).
@@ -90576,7 +90576,6 @@ golden_rel("js_concurrency", "fills_key[late]", 6).
 golden_rel("js_concurrency", "fills_late[task]", 11).
 golden_rel("js_concurrency", "finalizes[value]", 1).
 golden_rel("js_concurrency", "finds_place[main]", 2).
-golden_rel("js_concurrency", "fires[main]", 14).
 golden_rel("js_concurrency", "fits_at[walk]", 3).
 golden_rel("js_concurrency", "fixed_read[code]", 363).
 golden_rel("js_concurrency", "flag_low[late]", 8).
@@ -90875,6 +90874,7 @@ golden_rel("js_concurrency", "host_effect_atom[main]", 8).
 golden_rel("js_concurrency", "host_effect_used[audit]", 1).
 golden_rel("js_concurrency", "host_emitter[main]", 1).
 golden_rel("js_concurrency", "host_extends_global[main]", 1).
+golden_rel("js_concurrency", "host_fires[main]", 14).
 golden_rel("js_concurrency", "host_gives[walk]", 101).
 golden_rel("js_concurrency", "host_gives_result[main]", 2).
 golden_rel("js_concurrency", "host_global[main]", 939).
@@ -93150,7 +93150,6 @@ golden_rel("js_deadcode", "few_in[walk]", 2).
 golden_rel("js_deadcode", "file_at[code]", 11).
 golden_rel("js_deadcode", "file_stem[code]", 11).
 golden_rel("js_deadcode", "finds_place[main]", 2).
-golden_rel("js_deadcode", "fires[main]", 14).
 golden_rel("js_deadcode", "fixed_read[code]", 6).
 golden_rel("js_deadcode", "flow[main]", 92).
 golden_rel("js_deadcode", "flows[code]", 9).
@@ -93280,6 +93279,7 @@ golden_rel("js_deadcode", "host_data[main]", 75).
 golden_rel("js_deadcode", "host_effect_atom[main]", 8).
 golden_rel("js_deadcode", "host_emitter[main]", 1).
 golden_rel("js_deadcode", "host_extends_global[main]", 1).
+golden_rel("js_deadcode", "host_fires[main]", 14).
 golden_rel("js_deadcode", "host_gives_result[main]", 2).
 golden_rel("js_deadcode", "host_global[main]", 939).
 golden_rel("js_deadcode", "host_global_const[main]", 28).
@@ -95824,7 +95824,6 @@ golden_rel("js_definitions_globals", "field[walk]", 1).
 golden_rel("js_definitions_globals", "file_at[code]", 1).
 golden_rel("js_definitions_globals", "file_stem[code]", 1).
 golden_rel("js_definitions_globals", "finds_place[main]", 2).
-golden_rel("js_definitions_globals", "fires[main]", 14).
 golden_rel("js_definitions_globals", "fixed_read[code]", 5).
 golden_rel("js_definitions_globals", "floating[task]", 1).
 golden_rel("js_definitions_globals", "flow[main]", 129).
@@ -95981,6 +95980,7 @@ golden_rel("js_definitions_globals", "host_effect_atom[main]", 8).
 golden_rel("js_definitions_globals", "host_effect_used[audit]", 1).
 golden_rel("js_definitions_globals", "host_emitter[main]", 1).
 golden_rel("js_definitions_globals", "host_extends_global[main]", 1).
+golden_rel("js_definitions_globals", "host_fires[main]", 14).
 golden_rel("js_definitions_globals", "host_gives[walk]", 1).
 golden_rel("js_definitions_globals", "host_gives_result[main]", 2).
 golden_rel("js_definitions_globals", "host_global[main]", 939).
@@ -97682,7 +97682,6 @@ golden_rel("js_emitters", "filled_often[walk]", 2).
 golden_rel("js_emitters", "filled_with[walk]", 3).
 golden_rel("js_emitters", "fills[walk]", 14).
 golden_rel("js_emitters", "finds_place[main]", 2).
-golden_rel("js_emitters", "fires[main]", 14).
 golden_rel("js_emitters", "fits_at[walk]", 2).
 golden_rel("js_emitters", "fixed_read[code]", 111).
 golden_rel("js_emitters", "flat_asks[walk]", 1).
@@ -97960,6 +97959,7 @@ golden_rel("js_emitters", "host_effect_atom[main]", 8).
 golden_rel("js_emitters", "host_effect_used[audit]", 1).
 golden_rel("js_emitters", "host_emitter[main]", 1).
 golden_rel("js_emitters", "host_extends_global[main]", 1).
+golden_rel("js_emitters", "host_fires[main]", 14).
 golden_rel("js_emitters", "host_gives[walk]", 31).
 golden_rel("js_emitters", "host_gives_result[main]", 2).
 golden_rel("js_emitters", "host_global[main]", 939).
@@ -100146,7 +100146,6 @@ golden_rel("js_errors", "field[walk]", 2).
 golden_rel("js_errors", "file_at[code]", 2).
 golden_rel("js_errors", "file_stem[code]", 2).
 golden_rel("js_errors", "finds_place[main]", 2).
-golden_rel("js_errors", "fires[main]", 14).
 golden_rel("js_errors", "fixed_read[code]", 5).
 golden_rel("js_errors", "flow[main]", 101).
 golden_rel("js_errors", "flows_to[main]", 235).
@@ -100313,6 +100312,7 @@ golden_rel("js_errors", "host_effect_atom[main]", 8).
 golden_rel("js_errors", "host_effect_used[audit]", 1).
 golden_rel("js_errors", "host_emitter[main]", 1).
 golden_rel("js_errors", "host_extends_global[main]", 1).
+golden_rel("js_errors", "host_fires[main]", 14).
 golden_rel("js_errors", "host_gives[walk]", 13).
 golden_rel("js_errors", "host_gives_result[main]", 2).
 golden_rel("js_errors", "host_global[main]", 939).
@@ -101808,7 +101808,6 @@ golden_rel("js_es_effects", "filled_in[walk]", 1).
 golden_rel("js_es_effects", "filled_with[walk]", 5).
 golden_rel("js_es_effects", "fills[walk]", 2).
 golden_rel("js_es_effects", "finds_place[main]", 2).
-golden_rel("js_es_effects", "fires[main]", 14).
 golden_rel("js_es_effects", "fixed_read[code]", 19).
 golden_rel("js_es_effects", "flow[main]", 86).
 golden_rel("js_es_effects", "flows_to[main]", 205).
@@ -101956,6 +101955,7 @@ golden_rel("js_es_effects", "host_effect_atom[main]", 8).
 golden_rel("js_es_effects", "host_effect_used[audit]", 1).
 golden_rel("js_es_effects", "host_emitter[main]", 1).
 golden_rel("js_es_effects", "host_extends_global[main]", 1).
+golden_rel("js_es_effects", "host_fires[main]", 14).
 golden_rel("js_es_effects", "host_gives[walk]", 41).
 golden_rel("js_es_effects", "host_gives_result[main]", 2).
 golden_rel("js_es_effects", "host_global[main]", 939).
@@ -103371,7 +103371,6 @@ golden_rel("js_fields", "fields_here[field]", 30).
 golden_rel("js_fields", "file_at[code]", 1).
 golden_rel("js_fields", "file_stem[code]", 1).
 golden_rel("js_fields", "finds_place[main]", 2).
-golden_rel("js_fields", "fires[main]", 14).
 golden_rel("js_fields", "fixed_read[code]", 7).
 golden_rel("js_fields", "fld_pass[main]", 3).
 golden_rel("js_fields", "fld_pass_at[main]", 3).
@@ -103521,6 +103520,7 @@ golden_rel("js_fields", "host_effect_atom[main]", 8).
 golden_rel("js_fields", "host_effect_used[audit]", 1).
 golden_rel("js_fields", "host_emitter[main]", 1).
 golden_rel("js_fields", "host_extends_global[main]", 1).
+golden_rel("js_fields", "host_fires[main]", 14).
 golden_rel("js_fields", "host_gives[walk]", 3).
 golden_rel("js_fields", "host_gives_result[main]", 2).
 golden_rel("js_fields", "host_global[main]", 939).
@@ -104870,7 +104870,6 @@ golden_rel("js_given_names", "field_site[walk]", 2).
 golden_rel("js_given_names", "file_at[code]", 1).
 golden_rel("js_given_names", "file_stem[code]", 1).
 golden_rel("js_given_names", "finds_place[main]", 2).
-golden_rel("js_given_names", "fires[main]", 14).
 golden_rel("js_given_names", "fixed_read[code]", 6).
 golden_rel("js_given_names", "flow[main]", 128).
 golden_rel("js_given_names", "flows_to[main]", 321).
@@ -105018,6 +105017,7 @@ golden_rel("js_given_names", "host_data[main]", 75).
 golden_rel("js_given_names", "host_effect_atom[main]", 8).
 golden_rel("js_given_names", "host_emitter[main]", 1).
 golden_rel("js_given_names", "host_extends_global[main]", 1).
+golden_rel("js_given_names", "host_fires[main]", 14).
 golden_rel("js_given_names", "host_gives_result[main]", 2).
 golden_rel("js_given_names", "host_global[main]", 939).
 golden_rel("js_given_names", "host_global_const[main]", 28).
@@ -106707,7 +106707,6 @@ golden_rel("js_guards", "filled_with[walk]", 15).
 golden_rel("js_guards", "fills[walk]", 1).
 golden_rel("js_guards", "finalizes[value]", 3).
 golden_rel("js_guards", "finds_place[main]", 2).
-golden_rel("js_guards", "fires[main]", 14).
 golden_rel("js_guards", "fits_at[walk]", 11).
 golden_rel("js_guards", "fixed_read[code]", 130).
 golden_rel("js_guards", "flow[main]", 128).
@@ -106978,6 +106977,7 @@ golden_rel("js_guards", "host_effect_atom[main]", 8).
 golden_rel("js_guards", "host_effect_used[audit]", 1).
 golden_rel("js_guards", "host_emitter[main]", 1).
 golden_rel("js_guards", "host_extends_global[main]", 1).
+golden_rel("js_guards", "host_fires[main]", 14).
 golden_rel("js_guards", "host_gives[walk]", 34).
 golden_rel("js_guards", "host_gives_result[main]", 2).
 golden_rel("js_guards", "host_global[main]", 939).
@@ -109087,7 +109087,6 @@ golden_rel("js_handed", "file_stem[code]", 3).
 golden_rel("js_handed", "filled_with[walk]", 2).
 golden_rel("js_handed", "fills[walk]", 5).
 golden_rel("js_handed", "finds_place[main]", 2).
-golden_rel("js_handed", "fires[main]", 14).
 golden_rel("js_handed", "fixed_read[code]", 16).
 golden_rel("js_handed", "flow[main]", 101).
 golden_rel("js_handed", "flows_to[main]", 235).
@@ -109262,6 +109261,7 @@ golden_rel("js_handed", "host_data[main]", 75).
 golden_rel("js_handed", "host_effect_atom[main]", 8).
 golden_rel("js_handed", "host_emitter[main]", 1).
 golden_rel("js_handed", "host_extends_global[main]", 1).
+golden_rel("js_handed", "host_fires[main]", 14).
 golden_rel("js_handed", "host_gives_result[main]", 2).
 golden_rel("js_handed", "host_global[main]", 939).
 golden_rel("js_handed", "host_global_const[main]", 28).
@@ -110799,7 +110799,6 @@ golden_rel("js_heldout_fixes", "few[main]", 8).
 golden_rel("js_heldout_fixes", "file_at[code]", 3).
 golden_rel("js_heldout_fixes", "file_stem[code]", 3).
 golden_rel("js_heldout_fixes", "finds_place[main]", 2).
-golden_rel("js_heldout_fixes", "fires[main]", 14).
 golden_rel("js_heldout_fixes", "fixed_read[code]", 1).
 golden_rel("js_heldout_fixes", "flow[main]", 137).
 golden_rel("js_heldout_fixes", "flows[code]", 2).
@@ -110921,6 +110920,7 @@ golden_rel("js_heldout_fixes", "host_data[main]", 75).
 golden_rel("js_heldout_fixes", "host_effect_atom[main]", 8).
 golden_rel("js_heldout_fixes", "host_emitter[main]", 1).
 golden_rel("js_heldout_fixes", "host_extends_global[main]", 1).
+golden_rel("js_heldout_fixes", "host_fires[main]", 14).
 golden_rel("js_heldout_fixes", "host_gives_result[main]", 2).
 golden_rel("js_heldout_fixes", "host_global[main]", 939).
 golden_rel("js_heldout_fixes", "host_global_const[main]", 28).
@@ -113830,7 +113830,6 @@ golden_rel("js_libraries", "filled_often[walk]", 2).
 golden_rel("js_libraries", "filled_with[walk]", 2).
 golden_rel("js_libraries", "fills[walk]", 1).
 golden_rel("js_libraries", "finds_place[main]", 2).
-golden_rel("js_libraries", "fires[main]", 14).
 golden_rel("js_libraries", "fixed_read[code]", 41).
 golden_rel("js_libraries", "flow[main]", 102).
 golden_rel("js_libraries", "flows[code]", 1).
@@ -114061,6 +114060,7 @@ golden_rel("js_libraries", "host_effect_atom[main]", 8).
 golden_rel("js_libraries", "host_effect_used[audit]", 1).
 golden_rel("js_libraries", "host_emitter[main]", 1).
 golden_rel("js_libraries", "host_extends_global[main]", 1).
+golden_rel("js_libraries", "host_fires[main]", 14).
 golden_rel("js_libraries", "host_gives[walk]", 18).
 golden_rel("js_libraries", "host_gives_result[main]", 2).
 golden_rel("js_libraries", "host_global[main]", 939).
@@ -116186,7 +116186,6 @@ golden_rel("js_objects", "filled_in_place[walk]", 5).
 golden_rel("js_objects", "filled_with[walk]", 15).
 golden_rel("js_objects", "fills[walk]", 41).
 golden_rel("js_objects", "finds_place[main]", 2).
-golden_rel("js_objects", "fires[main]", 14).
 golden_rel("js_objects", "fits_at[walk]", 5).
 golden_rel("js_objects", "fixed_read[code]", 149).
 golden_rel("js_objects", "floating[task]", 6).
@@ -116488,6 +116487,7 @@ golden_rel("js_objects", "host_effect_atom[main]", 8).
 golden_rel("js_objects", "host_effect_used[audit]", 1).
 golden_rel("js_objects", "host_emitter[main]", 1).
 golden_rel("js_objects", "host_extends_global[main]", 1).
+golden_rel("js_objects", "host_fires[main]", 14).
 golden_rel("js_objects", "host_gives[walk]", 15).
 golden_rel("js_objects", "host_gives_result[main]", 2).
 golden_rel("js_objects", "host_global[main]", 939).
@@ -118838,7 +118838,6 @@ golden_rel("js_order", "filled_in[walk]", 1).
 golden_rel("js_order", "filled_with[walk]", 37).
 golden_rel("js_order", "fills[walk]", 46).
 golden_rel("js_order", "finds_place[main]", 2).
-golden_rel("js_order", "fires[main]", 14).
 golden_rel("js_order", "fixed_read[code]", 103).
 golden_rel("js_order", "floating[task]", 5).
 golden_rel("js_order", "flow[main]", 153).
@@ -119030,6 +119029,7 @@ golden_rel("js_order", "host_data[main]", 75).
 golden_rel("js_order", "host_effect_atom[main]", 8).
 golden_rel("js_order", "host_emitter[main]", 1).
 golden_rel("js_order", "host_extends_global[main]", 1).
+golden_rel("js_order", "host_fires[main]", 14).
 golden_rel("js_order", "host_gives[walk]", 62).
 golden_rel("js_order", "host_gives_result[main]", 2).
 golden_rel("js_order", "host_global[main]", 939).
@@ -120908,7 +120908,6 @@ golden_rel("js_own_jsx", "file_stem[code]", 2).
 golden_rel("js_own_jsx", "filled_by[walk]", 2).
 golden_rel("js_own_jsx", "filled_in[walk]", 2).
 golden_rel("js_own_jsx", "finds_place[main]", 2).
-golden_rel("js_own_jsx", "fires[main]", 14).
 golden_rel("js_own_jsx", "fixed_read[code]", 2).
 golden_rel("js_own_jsx", "flow[main]", 101).
 golden_rel("js_own_jsx", "flows_to[main]", 235).
@@ -121039,6 +121038,7 @@ golden_rel("js_own_jsx", "host_data[main]", 75).
 golden_rel("js_own_jsx", "host_effect_atom[main]", 8).
 golden_rel("js_own_jsx", "host_emitter[main]", 1).
 golden_rel("js_own_jsx", "host_extends_global[main]", 1).
+golden_rel("js_own_jsx", "host_fires[main]", 14).
 golden_rel("js_own_jsx", "host_gives_result[main]", 2).
 golden_rel("js_own_jsx", "host_global[main]", 939).
 golden_rel("js_own_jsx", "host_global_const[main]", 28).
@@ -122364,7 +122364,6 @@ golden_rel("js_record", "filled_by[walk]", 1).
 golden_rel("js_record", "filled_in[walk]", 1).
 golden_rel("js_record", "fills[walk]", 1).
 golden_rel("js_record", "finds_place[main]", 2).
-golden_rel("js_record", "fires[main]", 14).
 golden_rel("js_record", "fixed_read[code]", 12).
 golden_rel("js_record", "fn_by_name[code]", 14).
 golden_rel("js_record", "fn_call[code]", 5).
@@ -122536,6 +122535,7 @@ golden_rel("js_record", "host_does[seen]", 22).
 golden_rel("js_record", "host_effect_atom[main]", 8).
 golden_rel("js_record", "host_emitter[main]", 1).
 golden_rel("js_record", "host_extends_global[main]", 1).
+golden_rel("js_record", "host_fires[main]", 14).
 golden_rel("js_record", "host_gives[walk]", 19).
 golden_rel("js_record", "host_gives_result[main]", 2).
 golden_rel("js_record", "host_global[main]", 939).
@@ -125098,7 +125098,6 @@ golden_rel("js_search", "few[main]", 8).
 golden_rel("js_search", "file_at[code]", 1).
 golden_rel("js_search", "file_stem[code]", 1).
 golden_rel("js_search", "finds_place[main]", 2).
-golden_rel("js_search", "fires[main]", 14).
 golden_rel("js_search", "fixed_read[code]", 1).
 golden_rel("js_search", "flow[main]", 137).
 golden_rel("js_search", "flows_to[main]", 358).
@@ -125220,6 +125219,7 @@ golden_rel("js_search", "host_data[main]", 75).
 golden_rel("js_search", "host_effect_atom[main]", 8).
 golden_rel("js_search", "host_emitter[main]", 1).
 golden_rel("js_search", "host_extends_global[main]", 1).
+golden_rel("js_search", "host_fires[main]", 14).
 golden_rel("js_search", "host_gives[walk]", 3).
 golden_rel("js_search", "host_gives_result[main]", 2).
 golden_rel("js_search", "host_global[main]", 939).
@@ -126548,7 +126548,6 @@ golden_rel("js_strings", "file_stem[code]", 2).
 golden_rel("js_strings", "filled_by[walk]", 2).
 golden_rel("js_strings", "filled_in[walk]", 2).
 golden_rel("js_strings", "finds_place[main]", 2).
-golden_rel("js_strings", "fires[main]", 14).
 golden_rel("js_strings", "fixed_read[code]", 11).
 golden_rel("js_strings", "flow[main]", 154).
 golden_rel("js_strings", "flows[code]", 1).
@@ -126684,6 +126683,7 @@ golden_rel("js_strings", "host_effect_atom[main]", 8).
 golden_rel("js_strings", "host_effect_used[audit]", 1).
 golden_rel("js_strings", "host_emitter[main]", 1).
 golden_rel("js_strings", "host_extends_global[main]", 1).
+golden_rel("js_strings", "host_fires[main]", 14).
 golden_rel("js_strings", "host_gives[walk]", 4).
 golden_rel("js_strings", "host_gives_result[main]", 2).
 golden_rel("js_strings", "host_global[main]", 939).
@@ -128214,7 +128214,6 @@ golden_rel("js_taint", "filled_in[walk]", 3).
 golden_rel("js_taint", "filled_with[walk]", 2).
 golden_rel("js_taint", "fills[walk]", 1).
 golden_rel("js_taint", "finds_place[main]", 2).
-golden_rel("js_taint", "fires[main]", 14).
 golden_rel("js_taint", "fixed_read[code]", 154).
 golden_rel("js_taint", "flow[main]", 93).
 golden_rel("js_taint", "flows[code]", 3).
@@ -128429,6 +128428,7 @@ golden_rel("js_taint", "host_effect_atom[main]", 8).
 golden_rel("js_taint", "host_effect_used[audit]", 2).
 golden_rel("js_taint", "host_emitter[main]", 1).
 golden_rel("js_taint", "host_extends_global[main]", 1).
+golden_rel("js_taint", "host_fires[main]", 14).
 golden_rel("js_taint", "host_gives[walk]", 54).
 golden_rel("js_taint", "host_gives_result[main]", 2).
 golden_rel("js_taint", "host_global[main]", 939).
@@ -130382,7 +130382,6 @@ golden_rel("js_throws", "filled_in[walk]", 1).
 golden_rel("js_throws", "fills[walk]", 1).
 golden_rel("js_throws", "finalizes[value]", 1).
 golden_rel("js_throws", "finds_place[main]", 2).
-golden_rel("js_throws", "fires[main]", 14).
 golden_rel("js_throws", "fits_at[walk]", 2).
 golden_rel("js_throws", "fixed_read[code]", 23).
 golden_rel("js_throws", "flow[main]", 102).
@@ -130614,6 +130613,7 @@ golden_rel("js_throws", "host_effect_atom[main]", 8).
 golden_rel("js_throws", "host_effect_used[audit]", 1).
 golden_rel("js_throws", "host_emitter[main]", 1).
 golden_rel("js_throws", "host_extends_global[main]", 1).
+golden_rel("js_throws", "host_fires[main]", 14).
 golden_rel("js_throws", "host_gives[walk]", 17).
 golden_rel("js_throws", "host_gives_result[main]", 2).
 golden_rel("js_throws", "host_global[main]", 939).
@@ -132605,7 +132605,6 @@ golden_rel("js_type_places", "filled_by[walk]", 2).
 golden_rel("js_type_places", "filled_in[walk]", 2).
 golden_rel("js_type_places", "fills[walk]", 1).
 golden_rel("js_type_places", "finds_place[main]", 2).
-golden_rel("js_type_places", "fires[main]", 14).
 golden_rel("js_type_places", "fixed_read[code]", 2).
 golden_rel("js_type_places", "floating[task]", 1).
 golden_rel("js_type_places", "flow[main]", 128).
@@ -132785,6 +132784,7 @@ golden_rel("js_type_places", "host_data[main]", 75).
 golden_rel("js_type_places", "host_effect_atom[main]", 8).
 golden_rel("js_type_places", "host_emitter[main]", 1).
 golden_rel("js_type_places", "host_extends_global[main]", 1).
+golden_rel("js_type_places", "host_fires[main]", 14).
 golden_rel("js_type_places", "host_gives_result[main]", 2).
 golden_rel("js_type_places", "host_global[main]", 939).
 golden_rel("js_type_places", "host_global_const[main]", 28).
@@ -134519,7 +134519,6 @@ golden_rel("js_typed_owner", "filled_in[walk]", 7).
 golden_rel("js_typed_owner", "filled_often[walk]", 1).
 golden_rel("js_typed_owner", "fills[walk]", 3).
 golden_rel("js_typed_owner", "finds_place[main]", 2).
-golden_rel("js_typed_owner", "fires[main]", 14).
 golden_rel("js_typed_owner", "fixed_read[code]", 4).
 golden_rel("js_typed_owner", "flow[main]", 129).
 golden_rel("js_typed_owner", "flows[code]", 5).
@@ -134695,6 +134694,7 @@ golden_rel("js_typed_owner", "host_effect_atom[main]", 8).
 golden_rel("js_typed_owner", "host_effect_used[audit]", 1).
 golden_rel("js_typed_owner", "host_emitter[main]", 1).
 golden_rel("js_typed_owner", "host_extends_global[main]", 1).
+golden_rel("js_typed_owner", "host_fires[main]", 14).
 golden_rel("js_typed_owner", "host_gives[walk]", 1).
 golden_rel("js_typed_owner", "host_gives_result[main]", 2).
 golden_rel("js_typed_owner", "host_global[main]", 939).
@@ -136214,7 +136214,6 @@ golden_rel("js_typed_shapes", "file_stem[code]", 12).
 golden_rel("js_typed_shapes", "filled_by[walk]", 1).
 golden_rel("js_typed_shapes", "filled_in[walk]", 1).
 golden_rel("js_typed_shapes", "finds_place[main]", 2).
-golden_rel("js_typed_shapes", "fires[main]", 14).
 golden_rel("js_typed_shapes", "flow[main]", 128).
 golden_rel("js_typed_shapes", "flows[code]", 5).
 golden_rel("js_typed_shapes", "flows_to[main]", 321).
@@ -136327,6 +136326,7 @@ golden_rel("js_typed_shapes", "host_data[main]", 75).
 golden_rel("js_typed_shapes", "host_effect_atom[main]", 8).
 golden_rel("js_typed_shapes", "host_emitter[main]", 1).
 golden_rel("js_typed_shapes", "host_extends_global[main]", 1).
+golden_rel("js_typed_shapes", "host_fires[main]", 14).
 golden_rel("js_typed_shapes", "host_gives_result[main]", 2).
 golden_rel("js_typed_shapes", "host_global[main]", 939).
 golden_rel("js_typed_shapes", "host_global_const[main]", 28).
@@ -137692,7 +137692,6 @@ golden_rel("js_types", "file_stem[code]", 1).
 golden_rel("js_types", "filled_by[walk]", 4).
 golden_rel("js_types", "filled_in[walk]", 6).
 golden_rel("js_types", "finds_place[main]", 2).
-golden_rel("js_types", "fires[main]", 14).
 golden_rel("js_types", "fixed_read[code]", 1).
 golden_rel("js_types", "flow[main]", 129).
 golden_rel("js_types", "flows_to[main]", 321).
@@ -137847,6 +137846,7 @@ golden_rel("js_types", "host_effect_atom[main]", 8).
 golden_rel("js_types", "host_effect_used[audit]", 1).
 golden_rel("js_types", "host_emitter[main]", 1).
 golden_rel("js_types", "host_extends_global[main]", 1).
+golden_rel("js_types", "host_fires[main]", 14).
 golden_rel("js_types", "host_gives[walk]", 1).
 golden_rel("js_types", "host_gives_result[main]", 2).
 golden_rel("js_types", "host_global[main]", 939).
@@ -139998,7 +139998,6 @@ golden_rel("js_v8", "fills[walk]", 122).
 golden_rel("js_v8", "fills_tree[walk]", 3).
 golden_rel("js_v8", "finalizes[value]", 8).
 golden_rel("js_v8", "finds_place[main]", 2).
-golden_rel("js_v8", "fires[main]", 14).
 golden_rel("js_v8", "first_of[walk]", 2).
 golden_rel("js_v8", "first_off[walk]", 1).
 golden_rel("js_v8", "fits[walk]", 21).
@@ -140428,6 +140427,7 @@ golden_rel("js_v8", "host_effect_atom[main]", 8).
 golden_rel("js_v8", "host_effect_used[audit]", 2).
 golden_rel("js_v8", "host_emitter[main]", 1).
 golden_rel("js_v8", "host_extends_global[main]", 1).
+golden_rel("js_v8", "host_fires[main]", 14).
 golden_rel("js_v8", "host_gives[walk]", 278).
 golden_rel("js_v8", "host_gives_result[main]", 2).
 golden_rel("js_v8", "host_global[main]", 939).
@@ -143376,7 +143376,6 @@ golden_rel("js_walk_instances", "file_stem[code]", 1).
 golden_rel("js_walk_instances", "filled_by[walk]", 2).
 golden_rel("js_walk_instances", "filled_in[walk]", 2).
 golden_rel("js_walk_instances", "finds_place[main]", 2).
-golden_rel("js_walk_instances", "fires[main]", 14).
 golden_rel("js_walk_instances", "fixed_read[code]", 4).
 golden_rel("js_walk_instances", "flow[main]", 153).
 golden_rel("js_walk_instances", "flows_to[main]", 419).
@@ -143532,6 +143531,7 @@ golden_rel("js_walk_instances", "host_data[main]", 75).
 golden_rel("js_walk_instances", "host_effect_atom[main]", 8).
 golden_rel("js_walk_instances", "host_emitter[main]", 1).
 golden_rel("js_walk_instances", "host_extends_global[main]", 1).
+golden_rel("js_walk_instances", "host_fires[main]", 14).
 golden_rel("js_walk_instances", "host_gives_result[main]", 2).
 golden_rel("js_walk_instances", "host_global[main]", 939).
 golden_rel("js_walk_instances", "host_global_const[main]", 28).
@@ -145013,7 +145013,6 @@ golden_rel("js_way_of_a_test", "filled_in[walk]", 2).
 golden_rel("js_way_of_a_test", "filled_with[walk]", 1).
 golden_rel("js_way_of_a_test", "fills[walk]", 2).
 golden_rel("js_way_of_a_test", "finds_place[main]", 2).
-golden_rel("js_way_of_a_test", "fires[main]", 14).
 golden_rel("js_way_of_a_test", "fixed_read[code]", 8).
 golden_rel("js_way_of_a_test", "flow[main]", 101).
 golden_rel("js_way_of_a_test", "flows[code]", 7).
@@ -145183,6 +145182,7 @@ golden_rel("js_way_of_a_test", "host_data[main]", 75).
 golden_rel("js_way_of_a_test", "host_effect_atom[main]", 8).
 golden_rel("js_way_of_a_test", "host_emitter[main]", 1).
 golden_rel("js_way_of_a_test", "host_extends_global[main]", 1).
+golden_rel("js_way_of_a_test", "host_fires[main]", 14).
 golden_rel("js_way_of_a_test", "host_gives[walk]", 2).
 golden_rel("js_way_of_a_test", "host_gives_result[main]", 2).
 golden_rel("js_way_of_a_test", "host_global[main]", 939).
@@ -147033,7 +147033,6 @@ golden_rel("js_ways", "filled_in[walk]", 4).
 golden_rel("js_ways", "filled_with[walk]", 16).
 golden_rel("js_ways", "fills[walk]", 8).
 golden_rel("js_ways", "finds_place[main]", 2).
-golden_rel("js_ways", "fires[main]", 14).
 golden_rel("js_ways", "fits_at[walk]", 3).
 golden_rel("js_ways", "fixed_read[code]", 86).
 golden_rel("js_ways", "flat_list[code]", 2).
@@ -147302,6 +147301,7 @@ golden_rel("js_ways", "host_effect_atom[main]", 8).
 golden_rel("js_ways", "host_effect_used[audit]", 1).
 golden_rel("js_ways", "host_emitter[main]", 1).
 golden_rel("js_ways", "host_extends_global[main]", 1).
+golden_rel("js_ways", "host_fires[main]", 14).
 golden_rel("js_ways", "host_gives[walk]", 26).
 golden_rel("js_ways", "host_gives_result[main]", 2).
 golden_rel("js_ways", "host_global[main]", 939).
@@ -149212,7 +149212,6 @@ golden_rel("js_workspace", "few_e[walk]", 4).
 golden_rel("js_workspace", "file_at[code]", 8).
 golden_rel("js_workspace", "file_stem[code]", 8).
 golden_rel("js_workspace", "finds_place[main]", 2).
-golden_rel("js_workspace", "fires[main]", 14).
 golden_rel("js_workspace", "flow[main]", 92).
 golden_rel("js_workspace", "flows[code]", 6).
 golden_rel("js_workspace", "flows_to[main]", 205).
@@ -149310,6 +149309,7 @@ golden_rel("js_workspace", "host_data[main]", 75).
 golden_rel("js_workspace", "host_effect_atom[main]", 8).
 golden_rel("js_workspace", "host_emitter[main]", 1).
 golden_rel("js_workspace", "host_extends_global[main]", 1).
+golden_rel("js_workspace", "host_fires[main]", 14).
 golden_rel("js_workspace", "host_gives_result[main]", 2).
 golden_rel("js_workspace", "host_global[main]", 939).
 golden_rel("js_workspace", "host_global_const[main]", 28).
@@ -169770,7 +169770,6 @@ golden_rel("react_cross", "few_in[walk]", 8).
 golden_rel("react_cross", "file_at[code]", 4).
 golden_rel("react_cross", "file_stem[code]", 4).
 golden_rel("react_cross", "finds_place[main]", 2).
-golden_rel("react_cross", "fires[main]", 14).
 golden_rel("react_cross", "fixed_read[code]", 6).
 golden_rel("react_cross", "flow[main]", 111).
 golden_rel("react_cross", "flows_to[main]", 295).
@@ -169937,6 +169936,7 @@ golden_rel("react_cross", "host_effect_atom[main]", 8).
 golden_rel("react_cross", "host_effect_used[audit]", 1).
 golden_rel("react_cross", "host_emitter[main]", 1).
 golden_rel("react_cross", "host_extends_global[main]", 1).
+golden_rel("react_cross", "host_fires[main]", 14).
 golden_rel("react_cross", "host_gives[walk]", 6).
 golden_rel("react_cross", "host_gives_result[main]", 2).
 golden_rel("react_cross", "host_global[main]", 939).
@@ -171536,7 +171536,6 @@ golden_rel("react_deps", "file_stem[code]", 275).
 golden_rel("react_deps", "filled_with[walk]", 6).
 golden_rel("react_deps", "finalizes[value]", 1).
 golden_rel("react_deps", "finds_place[main]", 2).
-golden_rel("react_deps", "fires[main]", 14).
 golden_rel("react_deps", "fixed_read[code]", 389).
 golden_rel("react_deps", "flow[main]", 111).
 golden_rel("react_deps", "flows_to[main]", 295).
@@ -171719,6 +171718,7 @@ golden_rel("react_deps", "host_effect_atom[main]", 8).
 golden_rel("react_deps", "host_effect_used[audit]", 1).
 golden_rel("react_deps", "host_emitter[main]", 1).
 golden_rel("react_deps", "host_extends_global[main]", 1).
+golden_rel("react_deps", "host_fires[main]", 14).
 golden_rel("react_deps", "host_gives[walk]", 309).
 golden_rel("react_deps", "host_gives_result[main]", 2).
 golden_rel("react_deps", "host_global[main]", 939).
@@ -173422,7 +173422,6 @@ golden_rel("react_oracle", "few_in[walk]", 1).
 golden_rel("react_oracle", "file_at[code]", 2).
 golden_rel("react_oracle", "file_stem[code]", 2).
 golden_rel("react_oracle", "finds_place[main]", 2).
-golden_rel("react_oracle", "fires[main]", 14).
 golden_rel("react_oracle", "flow[main]", 111).
 golden_rel("react_oracle", "flows_to[main]", 295).
 golden_rel("react_oracle", "fn_by_name[code]", 16).
@@ -173557,6 +173556,7 @@ golden_rel("react_oracle", "host_effect_atom[main]", 8).
 golden_rel("react_oracle", "host_effect_used[audit]", 1).
 golden_rel("react_oracle", "host_emitter[main]", 1).
 golden_rel("react_oracle", "host_extends_global[main]", 1).
+golden_rel("react_oracle", "host_fires[main]", 14).
 golden_rel("react_oracle", "host_gives[walk]", 5).
 golden_rel("react_oracle", "host_gives_result[main]", 2).
 golden_rel("react_oracle", "host_global[main]", 939).
