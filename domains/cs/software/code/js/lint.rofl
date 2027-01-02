@@ -10,6 +10,8 @@ lint_selector(input_param, 3).
 lint_selector(param_of, 2).
 -- what the terms of the model hold
 lint_inside(T, "arg/1.1", X) :- cs_part(T), T = arg(X).
+lint_inside(T, "later/1.1", X) :- cs_part(T), T = later(X).
+lint_inside(T, "back/1.1", X) :- cs_part(T), T = back(X).
 lint_inside(T, "arg/2.1", X) :- cs_part(T), T = arg(X, _).
 lint_inside(T, "arg/2.2", X) :- cs_part(T), T = arg(_, X).
 lint_inside(T, "cfg/1.1", X) :- cs_part(T), T = cfg(X).

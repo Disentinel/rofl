@@ -33,8 +33,16 @@ arg[walk](C, J, A)         :- in_store[walk](C, I), arg_at[flow](C, N, A), N > I
 -- `(() => f())()`, `const g = () => f(); g()`, `storage.run(store, () => f())` where f is what the function around was handed:
 -- the call is `f()`, by each caller its own f. (With a frame for each call of the arrow instead, the whole of Budibase did not end.)
 passes_on[walk](B, F, N)   :- returns[flow](B, K), callee[value](K, N), param_use[flow](F, _, N), F != B, not has_arg[walk](K), not more_in[walk](B).
--- (one that does more than that is no `f()`: `function next(s) { if (!s) { return f(); } hook(next); }`)
-more_in[walk](B)           :- returns[flow](B, K), callee[value](K, _), nearest_v[flow](B, C), callee[value](C, _), not returns[flow](B, C).
+-- (one that gives back `f()` on one way and something else, or nothing, on another is no `f()`:
+-- `function next(s) { if (!s) { return f(); } hook(next); }`; `() => { this.id = id; return f(); }` is, and so is
+-- `() => { if (within()) { return f(); } return doIn(id, () => f()); }`)
+more_in[walk](B)           :- maybe_f[walk](B, K, _), not ways_beside[walk](B, K).
+more_in[walk](B)           :- maybe_f[walk](B, K, N), returns[flow](B, X), X != K, not of_f[walk](B, X, N).
+maybe_f[walk](B, K, N)     :- returns[flow](B, K), callee[value](K, N), param_use[flow](_, _, N), not has_arg[walk](K), on_one_way[walk](B, K).
+ways_beside[walk](B, K)    :- maybe_f[walk](B, K, _), returns[flow](B, X), X != K.
+of_f[walk](B, X, N)        :- maybe_f[walk](B, K, N), returns[flow](B, X), X != K, param_use[flow](F, P, N), param_use[flow](F, P, M), inside[tree](X, M).
+on_one_way[walk](B, K)     :- returns[flow](B, K), under_test[walk](K).
+on_one_way[walk](B, K)     :- returns[flow](B, K), inside[tree](A, K), under_test[walk](A), inside[tree](B, A).
 only_passes[walk](X)       :- node_of[flow](X, B), passes_on[walk](B, _, _).
 has_arg[walk](K)           :- arg_at[flow](K, _, _).
 callee[walk](C, N)         :- passes_on[walk](B, F, N), node_of[flow](X, B), callee[value](C, X), nearest_fn[code](F, C).

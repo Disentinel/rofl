@@ -1,6 +1,5 @@
 // what a store of Node runs, `storage.run(store, f)`, throws where it was run, each function handed through the same helpers
-// at the place of its own caller. (A promise goes by its caller; a throw on the spot goes to every caller of the helper,
-// w_js_a_throw_on_the_spot_goes_to_every_caller, so those stand in helpers of their own)
+// at the place of its own caller
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 const held = new AsyncLocalStorage<number>()
