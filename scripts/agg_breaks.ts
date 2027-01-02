@@ -86,9 +86,10 @@ export const BREAKS: Break[] = [
  },
  {
   "id": "live_keeps_what_went",
-  "what": "mesh: a live world keeps the rows its changes took out and their derivations",
+  "what": "mesh: a live world, and a served one, keeps the rows its changes took out and their derivations",
   "expect": {
-   "live_grows": "a_live_world_does_not_grow_by_its_edits"
+   "live_grows": "a_live_world_does_not_grow_by_its_edits",
+   "serve_grows": "a_served_world_at_rest_holds_nothing_of_what_went"
   }
  },
  {
@@ -6158,6 +6159,7 @@ export const TESTS: Record<string, string> = {
   kept_grows: 'kept_layers a_kept_world_does_not_grow_by_its_edits',
   live_grows: 'live_one a_live_world_does_not_grow_by_its_edits',
   kept_hub: 'kept_delta a_call_that_goes_does_not_withdraw_what_others_hold',
+  serve_grows: 'served a_served_world_at_rest_holds_nothing_of_what_went',
   kept_rule_and_fact: 'kept_layers a_rule_edited_beside_the_fact_that_stops_it',
   kept_random_asks: 'kept_random worlds_whose_rules_ask_what_is_unknown',
   one_answer_fold: 'one_answer a_group_loses_its_value_to_a_member_unknown_and_has_it_back',
