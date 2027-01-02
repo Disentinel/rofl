@@ -26,6 +26,10 @@ brk("stands_forgotten"). brk_kind("stands_forgotten", switch).
 brk_expects("stands_forgotten", "kept_hub").
 brk("alike_goes_alone"). brk_kind("alike_goes_alone", switch).
 brk_expects("alike_goes_alone", "kept_hub").
+brk("stands_by_one_order"). brk_kind("stands_by_one_order", switch).
+brk_expects("stands_by_one_order", "kept_order").
+brk("a_wave_never_ends"). brk_kind("a_wave_never_ends", switch).
+brk_expects("a_wave_never_ends", "kept_wide").
 brk("rule_come_holds_what_a_fact_blocks"). brk_kind("rule_come_holds_what_a_fact_blocks", switch).
 brk_expects("rule_come_holds_what_a_fact_blocks", "kept_rule_and_fact").
 brk("hole_gone_unread"). brk_kind("hole_gone_unread", switch).
@@ -1403,6 +1407,7 @@ brk("scan_inherited_answers_fresh"). brk_kind("scan_inherited_answers_fresh", sw
 brk_expects("scan_inherited_answers_fresh", "kept_rename").
 
 switch_site("a_store_read_but_one_row", "rust/rofl/src/mesh/eval.rs").
+switch_site("a_wave_never_ends", "rust/rofl/src/mesh/resume.rs").
 switch_site("adapter_lost_answered", "rust/rofl/src/adapter.rs").
 switch_site("adapter_one_call_per_want", "rust/rofl/src/adapter.rs").
 switch_site("agg_book_split", "rust/rofl/src/mesh/world.rs").
@@ -1641,6 +1646,7 @@ switch_site("spilled_half_sought", "rust/rofl/src/mesh/store.rs").
 switch_site("sql_arguments_spliced", "rust/rofl/src/adapter.rs").
 switch_site("sql_query_from_rule", "rust/rofl/src/engine/want.rs").
 switch_site("staged_by_height", "rust/rofl/src/mesh/why.rs").
+switch_site("stands_by_one_order", "rust/rofl/src/mesh/eval.rs").
 switch_site("stands_forgotten", "rust/rofl/src/mesh/eval.rs").
 switch_site("structures_alias_subset_accepted", "rust/rofl/src/structures.rs").
 switch_site("structures_dag_cycle_ignored", "rust/rofl/src/structures.rs").
