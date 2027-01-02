@@ -562,6 +562,14 @@ pub static MEMORY_USED: std::sync::atomic::AtomicI64 = std::sync::atomic::Atomic
 pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 /// Where the system takes the memory back by killing (bin/rofl/memory.rs); 0 where nothing measures.
 pub static MEMORY_EDGE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// Whether a quarter of the memory the process may use is used: from there on what takes less of it is worth its time
+/// (mesh/pack.rs, and blocks given back to the system at once), and a small world does not pay for it.
+pub fn memory_matters() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    let may = MEMORY_LIMIT.load(Relaxed);
+    may > 0 && MEMORY_USED.load(Relaxed) >= may / 4
+}
+
 /// What of `MEMORY_USED` is this process's own; the rest is other processes' under the same limit.
 pub static MEMORY_OWN: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 /// Whose limit the wall is, said by the watcher: a cgroup's (a container's), the machine's, the shell's (`ulimit`).

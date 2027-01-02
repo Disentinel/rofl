@@ -35,6 +35,7 @@ Reads:
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
+- from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
 - from js-walk-objects: [a_param](js-walk-objects.rofl.md#a_param), [above](js-walk-objects.rofl.md#above), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [meets](js-walk-objects.rofl.md#meets), [member_or_fn](js-walk-objects.rofl.md#member_or_fn), [obj_new](js-walk-objects.rofl.md#obj_new), [own_mem](js-walk-objects.rofl.md#own_mem), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on), [self_given](js-walk-objects.rofl.md#self_given)
@@ -279,6 +280,10 @@ A key K is asked for either:
    - unless X [calls what is at](js-jsx.rofl.md#callee) some node;
 4. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`left_with`](#left_with)(Y);
 5. if [`same`](js-libraries.rofl.md#same)(X, Y) and [`left_with`](#left_with)(Y).
+
+> (`for (const c of this.checks.list) c(this)`, `this.checks.list.shift()?.(this)`: the list lies in a helper the object keeps)
+
+`left_with`(X) if [`far_el`](js-walk-forms.rofl.md#far_el)(X, Y) and [`left_with`](#left_with)(Y).
 
 `loaned_call`(C) either:
 
@@ -724,7 +729,8 @@ A node D is asked a job E either:
 2. if [`of_own`](js-walk-sources.rofl.md#of_own)(X) and N is `own`;
 3. if a node X [is the value of](js-bundles.rofl.md#takes) a node Y and [`loaned`](#loaned)(Y, N);
 4. if [`element_of`](js-named-calls.rofl.md#element_of)(X, Y) and [`loaned`](#loaned)(Y, N);
-5. if [`same`](js-libraries.rofl.md#same)(X, Y) and [`loaned`](#loaned)(Y, N).
+5. if [`far_el`](js-walk-forms.rofl.md#far_el)(X, Y), [`loaned`](#loaned)(Y, `own`), and N is `own`;
+6. if [`same`](js-libraries.rofl.md#same)(X, Y) and [`loaned`](#loaned)(Y, N).
 
 > what stands in it came with it: `const { observer } = queue[i]; observer.end()`
 
