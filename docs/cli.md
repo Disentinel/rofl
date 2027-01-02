@@ -1662,6 +1662,16 @@ W empties the place behind the wait, though a newer thing may have been put ther
 await read()`) is not said: the second work is only spent. Not followed: which of several objects of one pool a turn holds, a flag asked before a wait and not after it, and events of
 the program around (`w_js_races_by_the_order_of_events`, `w_js_races_mended_in_packages`).
 
+**Which shape a race has**: `rofl ask 'turn_race[task](How, W, A, E)' @js code.rofl` (`js-races.rofl`): 24 shapes, each read out of a race that was
+found in a real package and mended. W is the place that goes wrong, A the wait or the hand-over before it, E what the other turn does; How says
+which it is. An end one turn does not hear: `added_after_sweep` (W adds to a list E has gone through and closed), `stand_in_used` (the `true`
+that stands for a thing while it is fetched is used as the thing), `state_set_back`, `loose_timer`, `put_off_outlives`, `made_past_the_closer`,
+`pushed_after_end`, `one_turn_forgets`, `begun_again`, `kept_callback`, `told_too_soon`. A second asker: `timer_laid_twice` (the first timer is never
+cleared), `disk_work_twice`, `two_processes_make`, `closed_twice`, `filled_by_helper`, `setting_shared`, `disk_change_unwaited`. An older answer over a
+newer one: `read_as_own`, `request_laid_over`, `answer_to_old_ask`, `joined_other_ask`, `list_laid_over`, `word_of_older_ask`. The head of the file
+says each in a line, examples/checks/concurrency/src/shapes.js has each beside its mend. Few rows are usual: 10 over the 6352 files of vscode's src/vs. No row is
+not a promise that there is no race: a shape outside the list is not looked for.
+
 **Code that never runs**: `rofl ask 'dead_site[code](C)' @js code.rofl`, every call in an arm no run enters or after a step that
 always leaves; `guarded[code](C)` one that may not run when its function runs, and neither of the two one that runs each
 time. A test is decided (`decided[code](T, B)`, js-dataflow.rofl) only by what is written in sight: a literal, a name written once, a

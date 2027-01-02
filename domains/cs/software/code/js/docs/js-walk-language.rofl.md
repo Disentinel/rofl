@@ -46,6 +46,7 @@ Reads:
 - from js-named-calls, in the main: [place_no](js-named-calls.rofl.md#place_no)
 - from js-named-calls: [asker](js-named-calls.rofl.md#asker), [at_obj](js-named-calls.rofl.md#at_obj), [binds_fn](js-named-calls.rofl.md#binds_fn), [bound](js-named-calls.rofl.md#bound), [class_k](js-named-calls.rofl.md#class_k), [getter](js-named-calls.rofl.md#getter), [given_this](js-named-calls.rofl.md#given_this), [inst](js-named-calls.rofl.md#inst), [invokes](js-named-calls.rofl.md#invokes), [need](js-named-calls.rofl.md#need), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in), [thing](js-named-calls.rofl.md#thing), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [fn_class](js-prototypes.rofl.md#fn_class), [in_class](js-prototypes.rofl.md#in_class), [stands_on](js-prototypes.rofl.md#stands_on)
+- from js-races, in the late: [said](js-races.rofl.md#said)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [open_write](js-structure.rofl.md#open_write), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [handed_out](js-surface.rofl.md#handed_out)
@@ -481,7 +482,7 @@ A node M is the value of a node E either:
 
 > A VALUE NO EXPRESSION WRITES
 
-<a id="said"></a>`said`(T, `lit`, V) if [`asked_lit`](js-walk-objects.rofl.md#asked_lit)(E, T) and [`worth`](#worth)(E, V).
+`said`(T, `lit`, V), in the walk if [`asked_lit`](js-walk-objects.rofl.md#asked_lit)(E, T) and [`worth`](#worth)(E, V).
 
 `value_of`(X, `lit`, V) if a node E [is asked](js-bundles.rofl.md#does) what(X) and [`worth`](#worth)(E, V).
 
@@ -491,14 +492,14 @@ A node M is the value of a node E either:
 
 <a id="gives_none"></a>`gives_none`(a [function](js-callgraph.rofl.md#fn_node) F) unless F [returns to its call](js-surface.rofl.md#call_returns) some node, unless [`generator`](#generator)(F).
 
-`said`(T, `lit`, `undefined`) if all of:
+`said`(T, `lit`, `undefined`), in the walk if all of:
   - F [hands out](js-walk-objects.rofl.md#out) a job T;
   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T);
   - [`gives_none`](#gives_none)(F).
 
 > one that gives something back may also end without it: a bare `return`, or an end its last statement lets it reach
 
-`said`(T, `lit`, `undefined`) if all of:
+`said`(T, `lit`, `undefined`), in the walk if all of:
   - F [hands out](js-walk-objects.rofl.md#out) a job T;
   - [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T);
   - [`leaves_bare`](#leaves_bare)(F).
@@ -983,7 +984,7 @@ In the walk:
 3. if [`fulfils`](#fulfils)(E, something);
 4. if [`brings`](js-walk.rofl.md#brings)(E, something).
 
-`answer_comes`(T) if [`said`](#said)(T, something, something).
+`answer_comes`(T) if [`said`](js-races.rofl.md#said)(T, something, something) in the walk.
 
 `answer_comes`(U) if all of:
   - [`answer_comes`](#answer_comes)(T);
@@ -2572,7 +2573,7 @@ A node reads the key of a node O a key K if all of:
 > WHERE AN ANSWER LOOKED WHOLE AND WAS NOT, found by `npm run js:v8` over code nobody wrote for it.
 > what a function makes and gives back, beside the literals it may give back
 
-`said`(T, `node`, E) if o(something, something, E) [asks of the object](js-named-calls.rofl.md#inst) T and [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T).
+`said`(T, `node`, E), in the walk if o(something, something, E) [asks of the object](js-named-calls.rofl.md#inst) T and [`lit_tok`](js-walk-values.rofl.md#lit_tok)(T).
 
 `value_of`(X, `node`, E) if o(something, something, E) [asks of the object](js-named-calls.rofl.md#inst) what(X).
 
@@ -2650,7 +2651,7 @@ In the flow:
 
 In the walk:
 
-`unsure`(T), in the walk if [`said`](#said)(T, `node`, N) and [`from_outside`](#from_outside)(N).
+`unsure`(T), in the walk if [`said`](js-races.rofl.md#said)(T, `node`, N) in the walk and [`from_outside`](#from_outside)(N).
 
 > a getter is no value itself: `const { K } = C` where C says `static get K()`
 
@@ -2670,7 +2671,7 @@ In the walk:
 
 > A PARAMETER NOBODY HANDED: undefined, for a call written with fewer arguments; unknown where no call is seen to hand it
 
-`said`(as(F, I), `lit`, `undefined`) if all of:
+`said`(as(F, I), `lit`, `undefined`), in the walk if all of:
   - [`text_place`](#text_place)(F, I);
   - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
   - [`hands_few`](#hands_few)(C, N);
@@ -2708,7 +2709,7 @@ Declared as facts:
 
 Lv(`undefined`) is asked what(X) if [`not_there`](#not_there)(J) and [`asks_what`](js-walk-values.rofl.md#asks_what)(J, X).
 
-`said`(J, N, E) either:
+`said`(J, N, E), in the walk either:
 
 1. if all of:
    - [`not_there`](#not_there)(J);
@@ -3117,7 +3118,7 @@ Declared as facts:
 
 `value_of`(X, `node`, N) if [`self_is`](#self_is)(E, N) and a node E [is asked](js-bundles.rofl.md#does) what(X).
 
-`said`(T, X, N) either:
+`said`(T, X, N), in the walk either:
 
 1. if all of:
    - [`self_is`](#self_is)(E, N);

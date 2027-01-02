@@ -79,3 +79,11 @@ kind_missing(Name, K) :- kind_owed(Name, K), not kind_said(Name, K).
 kind_extra(Name, K) :- kind_said(Name, K), not kind_owed(Name, K).
 alarm(conc_missing).  alarm(conc_extra).  alarm(oracle_missing).  alarm(oracle_extra).  alarm(kind_missing).
 alarm(kind_extra).
+-- THE SHAPES OF A RACE (src/shapes.js, rules/js-races.rofl): `raced_KIND` holds the race KIND, `mended_KIND` the same
+-- code as its mend left it; both must be empty
+shape_fn(F, How, Kind) :- fn_name[code](F, Name), How is str_pre(Name, "_"), shape_word(How), N is str_len(How), L is str_len(Name), M is N + 1, J is L - M, S is str_sub(Name, M, J), Kind is atom_of(S), at[tree](F, "src/shapes.js", _).
+shape_word("raced"). shape_word("mended").
+shape_seen(Kind, F) :- turn_race[task](Kind, W, _, _), shape_fn(F, _, _), inside[tree](F, W).
+shape_missing(Kind) :- shape_fn(F, "raced", Kind), not shape_seen(Kind, F).
+shape_extra(Kind) :- shape_fn(F, "mended", Kind), shape_seen(Kind, F).
+alarm(shape_missing).  alarm(shape_extra).

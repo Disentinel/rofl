@@ -786,6 +786,7 @@ check[checks]("facts/goldens.rofl", "rules_js-model", world).
 check[checks]("facts/goldens.rofl", "rules_js-modules", world).
 check[checks]("facts/goldens.rofl", "rules_js-named-calls", world).
 check[checks]("facts/goldens.rofl", "rules_js-prototypes", world).
+check[checks]("facts/goldens.rofl", "rules_js-races", world).
 check[checks]("facts/goldens.rofl", "rules_js-resolve", world).
 check[checks]("facts/goldens.rofl", "rules_js-search", world).
 check[checks]("facts/goldens.rofl", "rules_js-structure", world).
