@@ -88,8 +88,20 @@ passes[field](Name, Param, C, N) :- passes_at[field](Name, Param, C, A), not has
 handed_at[field](A, File, Line, Name, I) :- passes_at[field](Name, _, C, A), not has_lit[flow](A), arg_at[flow](C, I, A), at[tree](C, File, Line).
 whole[fixpointplan](passes, field, handed_at, field).
 
--- A WRITE: a property of an object literal, and an assignment to a member
-field_site[field](Key, V, P) :- obj_lit[code](O), has[value](O, P), value[value](P, V), key_name[code](P, Key).
+-- A WRITE: a property of an object literal, and an assignment to a member. What a database is asked for writes nothing:
+-- `db.user.findMany({ where: { disabled: true }, select: { disabled: true } })`, to any depth (`OR: [{ .. }]`)
+edb(query_verb). edb(query_key).
+query_verb("findFirst"). query_verb("findFirstOrThrow"). query_verb("findMany"). query_verb("findUnique"). query_verb("findUniqueOrThrow").
+query_verb("create"). query_verb("createMany"). query_verb("createManyAndReturn"). query_verb("update"). query_verb("updateMany").
+query_verb("updateManyAndReturn"). query_verb("upsert"). query_verb("delete"). query_verb("deleteMany"). query_verb("count").
+query_verb("aggregate"). query_verb("groupBy").
+query_key("where"). query_key("select"). query_key("include"). query_key("omit"). query_key("orderBy"). query_key("cursor"). query_key("having").
+asks_in[field](V) :- query_verb(K), member_call[flow](C, _, K), arg_at[flow](C, 0, A), obj_lit[code](A), has[value](A, P),
+                     key_name[code](P, W), query_key(W), value[value](P, V).
+asks_in[field](V) :- asks_obj[field](O), has[value](O, P), value[value](P, V).
+asks_in[field](E) :- asks_in[field](A), array_elem[flow](A, _, E).
+asks_obj[field](O) :- asks_in[field](O), obj_lit[code](O).
+field_site[field](Key, V, P) :- obj_lit[code](O), has[value](O, P), value[value](P, V), key_name[code](P, Key), not asks_obj[field](O).
 field_site[field](Key, V, A) :- object_of[code](L, _), selects[flow](L, Key), assign[value](A, L, V),
                                 plain_assign[flow](A).
 writes_field[field](Key, Lit, S) :- field_site[field](Key, V, S), lit_of[flow](V, Lit).

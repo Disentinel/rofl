@@ -26,7 +26,7 @@ Reads:
 - from js-libraries: [jobs](js-libraries.rofl.md#jobs), [rd_t](js-libraries.rofl.md#rd_t)
 - from js-named-calls: [at_obj](js-named-calls.rofl.md#at_obj), [by_table](js-named-calls.rofl.md#by_table), [fn_by_kind](js-named-calls.rofl.md#fn_by_kind), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [param](js-named-calls.rofl.md#param), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls), [one_name](js-prototypes.rofl.md#one_name)
-- from js-races, in the late: [handed_on](js-races.rofl.md#handed_on), [said](js-races.rofl.md#said)
+- from js-races, in the late: [said](js-races.rofl.md#said)
 - from js-structure, in the code: [prop_name](js-structure.rofl.md#prop_name)
 - from js-taint, in the taint: [cfg_has](js-taint.rofl.md#cfg_has), [config_got](js-taint.rofl.md#config_got)
 - from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root), [keyed](js-text.rofl.md#keyed), [used_as](js-text.rofl.md#used_as)
@@ -39,6 +39,7 @@ Reads:
 - from js-walk-sources: [prim_from](js-walk-sources.rofl.md#prim_from), [text_for](js-walk-sources.rofl.md#text_for), [text_param](js-walk-sources.rofl.md#text_param)
 - from outside these files, in the flow:
   - <a id="handed_key"></a>`handed_key`
+  - <a id="handed_on"></a>`handed_on`
   - <a id="key_asked"></a>`key_asked`
   - <a id="this_asked"></a>`this_asked`
 - from outside these files, in the value:
@@ -61,7 +62,7 @@ A node is asked a job J if all of:
 
 <a id="me"></a>`me`(M, W, Q) if [`this_asked`](#this_asked)(W, M, Q).
 
-`me`(M2, W, Q) if [`me`](#me)(M, W, Q) and [`handed_on`](js-races.rofl.md#handed_on)(M, Q, something, M2) in the flow.
+`me`(M2, W, Q) if [`me`](#me)(M, W, Q) and [`handed_on`](#handed_on)(M, Q, something, M2).
 
 A job N hands on a job E either:
 
@@ -72,7 +73,7 @@ A job N hands on a job E either:
    - E is at(K, kw(m(W, Q)));
 2. if all of:
    - [`me`](#me)(M, W, Q);
-   - [`handed_on`](js-races.rofl.md#handed_on)(M, Q, K, M2) in the flow;
+   - [`handed_on`](#handed_on)(M, Q, K, M2);
    - N is me(M, W, Q);
    - E is at(K, me(M2, W, Q)).
 
@@ -81,15 +82,12 @@ A job N hands on a job E either:
 A key K is asked for either:
 
 1. if [`handed_key`](#handed_key)(something, something, K);
-2. if [`handed_on`](js-races.rofl.md#handed_on)(something, something, K, something) in the flow.
+2. if [`handed_on`](#handed_on)(something, something, K, something).
 
 `free`(N) either:
 
 1. if [`me`](#me)(M, W, Q), [`handed_key`](#handed_key)(M, Q, K), and N is at(K, kw(m(W, Q)));
-2. if all of:
-   - [`me`](#me)(M, W, Q);
-   - [`handed_on`](js-races.rofl.md#handed_on)(M, Q, K, M2) in the flow;
-   - N is at(K, me(M2, W, Q)).
+2. if [`me`](#me)(M, W, Q), [`handed_on`](#handed_on)(M, Q, K, M2), and N is at(K, me(M2, W, Q)).
 
 <a id="kw"></a>`kw`(N) either:
 

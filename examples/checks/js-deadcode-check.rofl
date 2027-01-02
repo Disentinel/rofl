@@ -16,6 +16,11 @@ dc_expected(N, at_home) :- dc_home(N).
 dc_expected(N, public) :- dc_public(N).
 dc_expected(N, unused) :- dc_unused(N).
 dc_expected("tableB", read_whole).
+-- site: a route of Next, a route of React Router and a tool's config are read by where they stand, under the names the framework
+-- takes and no other; `meta` of a file that is no route is dead
+dc_expected(N, by_path) :- dc_framed(N).
+dc_framed("dynamic"). dc_framed("GET"). dc_framed("loader"). dc_framed("default").
+dc_unused("deadGet"). dc_unused("deadLoader"). dc_unused("deadSetting"). dc_unused("meta").
 dc_found(N, H) :- unused_export[code](N, _, _, H).
 -- both must be empty
 deadcode_missing(N, H) :- dc_expected(N, H), not dc_found(N, H).

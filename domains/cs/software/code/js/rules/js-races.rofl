@@ -184,10 +184,10 @@ aware[late](F, P, G) :- sweeps[late](_, P, G), table_add[task](_, P, F, _), memb
 edb(says_gone). says_gone("isDisposed"). says_gone("disposed"). says_gone("destroyed").
 stop_at[late](F) :- told_to_stop(K), member_key[flow](X, _, K), home_of[flow](X, F).
 -- a method handed on: `this.f`, `this.f.bind(this)`
-handed_on[late](X) :- on_an_event[late](C), arg_at[flow](C, _, X).
-handed_on[late](B) :- handed_on[late](X), said[late](X, B, "bind").
-own_fn[late](X, F) :- handed_on[late](X), member_key[flow](X, T, K), self_name[task](T, CD), has_method[walk](CD, K, F).
-own_fn[late](X, F) :- handed_on[late](X), said[late](X, B, "bind"), own_fn[late](B, F).
+for_event[late](X) :- on_an_event[late](C), arg_at[flow](C, _, X).
+for_event[late](B) :- for_event[late](X), said[late](X, B, "bind").
+own_fn[late](X, F) :- for_event[late](X), member_key[flow](X, T, K), self_name[task](T, CD), has_method[walk](CD, K, F).
+own_fn[late](X, F) :- for_event[late](X), said[late](X, B, "bind"), own_fn[late](B, F).
 hands_method[late](C, F) :- on_an_event[late](C), arg_at[flow](C, _, X), own_fn[late](X, F).
 on_an_event[late](C) :- picked[late](C, K), event_word(K).
 on_an_event[late](C) :- timer_at[late](C, _).

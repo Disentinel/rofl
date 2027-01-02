@@ -322,6 +322,13 @@ cfg_key[taint](A, Name) :- ref[value](A, _), not param_use[flow](_, _, A), node_
 cfg_key[taint](A, Name) :- member[value](A, O, _), not this[value](O), not param_use[flow](_, _, O), node_of[flow](A, L),
                            literal[value](L, Name), string is type_of(Name).
 cfg_key_param[taint](M) :- member_expr[value](M, _, K), param_use[flow](_, _, K).
+-- ...and so is the call of a function that gives back what it read under the name it was handed: `env('SECRET')`,
+-- `const value = env(name); if (!value) throw ..; return value`, however far down the reading is
+cfg_under[taint](M, K)  :- env_at[taint](O), member_expr[value](M, O, K), param_use[flow](_, _, K).
+cfg_under[taint](C, A)  :- cfg_gives[taint](F, I), may_run[code](C, F), arg_at[flow](C, I, A), param_use[flow](_, _, A).
+cfg_under[taint](E, K)  :- cfg_under[taint](X, K), set_step[taint](E, X).
+cfg_gives[taint](F, I)  :- cfg_under[taint](E, K), returns[flow](F, E), param_use[flow](F, Name, K), param_of[flow](F, I, Name).
+config_read[taint](Name, C) :- cfg_gives[taint](F, I), may_run[code](C, F), arg_at[flow](C, I, A), cfg_key[taint](A, Name).
 -- where a value is put under the name, in an environment built for a child or a settings object
 config_set[taint](Name, V) :- member_value[flow](_, Name, V), string is type_of(Name).
 
@@ -337,6 +344,9 @@ carries[taint](O, of(K, cfgin(S))) :- carries[taint](X, cfgin(S)), obj_prop[code
 carries[taint](R, of(K, L)) :- carries[taint](X, of(K, L)), pat_src[flow](R, X).
 carries[taint](M, L) :- carries[taint](O, of(K, L)), member_key[flow](M, O, K).
 carries[taint](C, cfg(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, cfg(S)).
+-- `export const SECRET = process.env.SECRET`, read where it is imported
+carries[taint](E, cfg(S)) :- carries[taint](X, cfg(S)), exports_value[code](X, Name, T), module_target[code](D, T), imports_name[code](Local, Name, D, File),
+                             top_read[code](E, Local, File).
 carries[taint](C, of(K, cfg(S))) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, of(K, cfg(S))).
 carries[taint](C, cfg(S)) :- carries[taint](A, cfg(S)), arg_at[flow](C, _, A), api_at[effect](C, R, K), taint_cut(R, K).
 carries[taint](U, L) :- cfg_has[taint](A, L), arg_at[flow](C, I, A), construct[value](C), may_run[code](C, F),
@@ -360,3 +370,4 @@ config_use[taint](Name, R, C) :- config_read[taint](Name, R), cfg_at[taint](A, R
 config_use[taint](Name, R, E) :- config_read[taint](Name, R), cfg_at[taint](X, R), bin_op[code](E, Op, X, _), config_test(Op).
 config_use[taint](Name, R, E) :- config_read[taint](Name, R), cfg_at[taint](X, R), bin_op[code](E, Op, _, X), config_test(Op).
 config_use[taint](Name, R, U) :- config_read[taint](Name, R), cfg_back[taint](U, R).
+config_use[taint](Name, R, C) :- config_read[taint](Name, R), cfg_at[taint](X, R), member_call[flow](C, X, _).

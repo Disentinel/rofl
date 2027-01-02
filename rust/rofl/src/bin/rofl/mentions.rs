@@ -193,11 +193,12 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
     let scanned = sources.scanned(&root);
     let (mut in_rows, mut in_defs, mut total, mut files) = (0, 0, 0, HashSet::new());
     let mut left: BTreeMap<(Kind, bool), Vec<(String, usize, String)>> = BTreeMap::new();
+    // a call that opens on a line above (`scene\n  .f(x)`) is said by the line it opens at
+    let opens = |row: usize, l: usize, text: &str| row == l || row < l && l - row <= 6 && text.trim_start().starts_with(['.', '?']);
     for (f, l, text) in lines {
         total += 1;
         files.insert(f.clone());
-        // a call that opens on a line above (`scene\n  .f(x)`) is said by the line it opens at
-        let row = rows.get(&f).is_some_and(|ls| ls.contains(&l) || ls.iter().any(|r| *r < l && l - r <= 6 && text.trim_start().starts_with(['.', '?'])));
+        let row = rows.get(&f).is_some_and(|ls| ls.iter().any(|r| opens(*r, l, &text)));
         if defs.contains(&(f.clone(), l)) { in_defs += 1; continue; }
         if row { in_rows += 1; continue; }
         // (a definition with its decorators or comment is placed at the line it opens at, its name a line or more under it)
@@ -208,7 +209,7 @@ pub fn check(q: &str, places: &HashMap<String, Place>, beside: &[(Answer, HashMa
         }).unwrap_or(0);
         let k = if text.is_char_boundary(at) && text[at..].starts_with(word) { kind(&f, &text, at, word) } else { Kind::Value };
         let k = if persp != "graph" && k != Kind::Comment && code_of(&f).is_some_and(|c| c != persp) { Kind::Foreign } else { k };
-        let k = if others.contains(&(f.clone(), l)) { Kind::Other } else { k };
+        let k = if others.iter().any(|(g, r)| *g == f && opens(*r, l, &text)) { Kind::Other } else { k };
         let out = !scanned.is_empty() && !scanned.contains(&f);
         left.entry((k, out)).or_default().push((f, l, text));
     }

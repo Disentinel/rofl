@@ -23,12 +23,14 @@ Reads:
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [api_call](js-api-effects.rofl.md#api_call)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-text: [x_async](js-text.rofl.md#x_async), [x_ret](js-text.rofl.md#x_ret)
 - from js-walk: [hruns](js-walk.rofl.md#hruns)
 - from js-walk-effects: [asked_of](js-walk-effects.rofl.md#asked_of), [o_site](js-walk-effects.rofl.md#o_site)
 - from js-walk-questions: [jobs_in](js-walk-questions.rofl.md#jobs_in), [leads](js-walk-questions.rofl.md#leads)
+- from js-walk-sources: [inner](js-walk-sources.rofl.md#inner)
 - from js-walk-throws: [waited](js-walk-throws.rofl.md#waited)
 - from outside these files, in the value:
   - <a id="construct"></a>`construct`
@@ -361,6 +363,52 @@ A node is asked a job J if all of:
   - [`jobs_in`](js-walk-questions.rofl.md#jobs_in)(T, J);
   - Kind is functor_of(J);
   - [`kind_at`](js-dataflow.rofl.md#kind_at)(`member_met`, Kind).
+
+> ts-pattern, `match(x).with('a', () => A).otherwise(() => B)`: the last call of the chain gives what one of its functions gave
+
+`pat_arm` includes "with", "when", "otherwise".
+
+`pat_end` includes "otherwise", "exhaustive", "run".
+
+<a id="matching"></a>`matching`(C) either:
+
+1. if [`api_call`](js-api-effects.rofl.md#api_call)(C, "ts-pattern", "match");
+2. if [`matching`](#matching)(X) and C [calls a member](js-callgraph.rofl.md#member_call) of a node X some key.
+
+<a id="pat_fn"></a>`pat_fn`(C, I) if all of:
+  - [`matching`](#matching)(X);
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X a key K;
+  - [`pat_arm`](#pat_arm)(K);
+  - C [passes](js-dataflow.rofl.md#arg_at) some node at an index I;
+  - an index J is I + 1;
+  - unless C [passes](js-dataflow.rofl.md#arg_at) some node at J.
+
+`x_cb`(C, I, `at_once`) if [`pat_fn`](#pat_fn)(C, I).
+
+<a id="chain_end"></a>`chain_end`(C) if all of:
+  - [`matching`](#matching)(X);
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X a key K;
+  - [`pat_end`](#pat_end)(K).
+
+<a id="chain_asked"></a>`chain_asked`(C, J) if [`chain_end`](#chain_end)(C) and an invocation C [is asked of its result](js-jsx.rofl.md#result) J.
+
+`chain_asked`(C, J) if [`chain_end`](#chain_end)(C), and a node C [is asked within](js-walk-sources.rofl.md#inner) some frame and J.
+
+`chain_asked`(X, J) if all of:
+  - [`chain_asked`](#chain_asked)(C, J);
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X some key;
+  - [`matching`](#matching)(X).
+
+A node is asked a job J if all of:
+  - [`pat_fn`](#pat_fn)(C, I);
+  - [`hruns`](js-walk.rofl.md#hruns)(C, I, F);
+  - [`x_ret`](js-text.rofl.md#x_ret)(F, it);
+  - [`chain_asked`](#chain_asked)(C, J).
+
+Declared as facts:
+
+- <a id="pat_arm"></a>`pat_arm` — rows in this file
+- <a id="pat_end"></a>`pat_end` — rows in this file
 
 > a thunk
 

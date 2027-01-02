@@ -178,6 +178,11 @@ fn near_file(fact: &str, files: &[String]) -> Option<String> {
 
 /// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
 fn run(mut args: Vec<String>) {
+    // (`rofl ask --json L` is `rofl ask L --json`: how it answers is no question)
+    if args.first().is_some_and(|a| matches!(a.as_str(), "ask" | "why" | "whynot" | "excise")) {
+        let (how, rest) = args.into_iter().partition::<Vec<_>, _>(|a| matches!(a.as_str(), "--json" | "--sarif"));
+        args = [rest, how].concat();
+    }
     // (the curve cuts the world file's own scans, so it reads the world file before it is named by its files)
     if args.first().is_some_and(|a| a == "explain") && args.iter().any(|a| a.starts_with("--scale")) {
         return scale::main(args[1..].to_vec());

@@ -127,6 +127,11 @@ writeFileSync(path.join(pkg, 'src/more.js'), "import { greet } from '#lib/greet'
 const edited = run('rofl', ['ask', 'callers[code]("greet", Site, Caller)'], pkg, env);
 said(edited.status === 0 && edited.stdout.includes("main.js:3  greet('world');") && edited.stdout.includes("more.js:2  greet('more');") && edited.stderr.includes('2 files moved since the scan'),
   'the same question after an edit, with no scan', `exit ${edited.status}, ${JSON.stringify(edited.stdout)}${edited.stderr.slice(0, 300)}`);
+// (and after an edit of the same file again, which its folder's own time does not tell)
+writeFileSync(path.join(pkg, 'src/main.js'), "// one more line\n// and one\nimport { greet } from '#lib/greet';\ngreet('world');\n");
+const twice = run('rofl', ['ask', '--json', 'callers[code]("greet", Site, Caller)'], pkg, env);
+said(twice.status === 0 && twice.stdout.includes('"line":4') && !twice.stdout.includes('"scanned":false,"text":"import') && twice.stderr.includes('1 file moved since the scan'),
+  'the same file edited a second time, the question after --json', `exit ${twice.status}, ${JSON.stringify(twice.stdout)}${twice.stderr.slice(0, 300)}`);
 writeFileSync(path.join(pkg, 'src/more.js'), "import { greet } from '#lib/greet';\ngreet('once more');\n");
 const short = run('rofl', ['ask', 'callers[code]("greet", Site)'], pkg, env);
 said(short.status === 4 && short.stdout.includes('callers is read with 2 arguments') && !short.stderr.includes('kept world'), 'a question an argument short is refused from the files, no world raised for it', `exit ${short.status}, ${short.stdout.slice(0, 300)}${short.stderr.slice(0, 300)}`);

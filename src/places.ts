@@ -63,6 +63,11 @@ export class Places {
     return cs.length > 200 ? `${cs.slice(0, 200).join('')}…` : l;
   }
 
+  /** Rows in the order `rofl ask` says them: of code, a number in one by what it counts (line 97 before line 126). */
+  ordered(rows: string[]): string[] {
+    return [...this.at.values()].some((x) => x !== null) ? rows.sort(byNumbers) : rows.sort();
+  }
+
   /** A row's bindings, a value the world places said by its place, `V: File:Line  text`, in the stead of the value: on
    *  the row's line when every binding is placed, else under it. */
   row(text: string, bindings: Record<string, string>): string {
@@ -75,4 +80,13 @@ export class Places {
     }
     return placed.length === 0 ? text : [...(bound.length ? [bound.join(', ')] : []), ...placed].join('\n  ');
   }
+}
+
+function byNumbers(a: string, b: string): number {
+  let from = 0;
+  while (from < a.length && a[from] === b[from]) from++;
+  while (from > 0 && /\d/.test(a[from - 1])) from--;
+  const number = (s: string) => /^\d*/.exec(s.slice(from))![0].length;
+  const x = number(a), y = number(b);
+  return x > 0 && y > 0 && x !== y ? x - y : a < b ? -1 : a > b ? 1 : 0;
 }

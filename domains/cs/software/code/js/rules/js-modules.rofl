@@ -611,6 +611,7 @@ import_attr_unread[audit](A) :- node[ast_oxc](A, import_attribute, _),
 --                                              `unused` nobody can, `at_home` nobody but its own file, outside its own
 --                                              declaration (take the word `export` off; `unused` is code to delete),
 --                                              `public` only a package's entry offers it,
+--                                              `by_path` a framework reads the file by where it stands (a route, a page, a tool's config),
 --                                              `read_whole` none by its name, and somebody reads the module whole, who may
 --                                              take any of them (`ns[k]`, `require`, ns handed on)
 --   read_whole[code](File, N)   the module File is read whole at N
@@ -633,6 +634,13 @@ dyn_key[code](I, Key) :- import_site[code](I, dynamic_import), awaits[value](A, 
                          declarator_id[code](D, R), pattern_prop[value](R, Key, _).
 dyn_taken[code](I)    :- dyn_key[code](I, _).
 import_of[code](T, Key) :- dyn_key[code](I, Key), module_target[code](I, T).
+-- and so do `const m = await import("./job")`, read at its members alone, and `(await import("./job")).run()`
+dyn_read[code](I, A)  :- import_site[code](I, dynamic_import), awaits[value](A, I), member[value](_, A, _).
+dyn_read[code](I, E)  :- import_site[code](I, dynamic_import), awaits[value](A, I), binder[code](D, Name, A, File),
+                         binder_read[code](D, Name, File, E), not inside[tree](D, E).
+dyn_key[code](I, Key) :- dyn_read[code](I, E), member[value](_, E, Key), not dyn_else[code](I).
+dyn_else[code](I)     :- dyn_read[code](I, E), not read_at_key[code](E).
+read_at_key[code](E)  :- dyn_read[code](_, E), member[value](_, E, _).
 read_whole[code](T, I) :- import_site[code](I, dynamic_import), module_target[code](I, T), not dyn_taken[code](I).
 read_whole[code](T, I) :- require_site[code](I), module_target[code](I, T).
 read_whole[code](T, E) :- reexport_site[code](E, reexport_named), export_spec[code](E, Sp), spec_internal[code](Sp, "*"),
@@ -660,8 +668,49 @@ used_by_corpus[code](F, Name) :- used_by_name[code](F, Name).
 used_by_corpus[code](F, Name) :- whole_import[code](F), export_at[code](F, Name, _).
 used_by_outside[code](F, Name) :- export_used[code](F, Name, public).
 
-unused_export[code](Name, File, At, unused) :- offered_to_none[code](Name, File, At), not used_at_home[code](At).
-unused_export[code](Name, File, At, at_home) :- offered_to_none[code](Name, File, At), used_at_home[code](At).
+unused_export[code](Name, File, At, unused) :- offered_to_none[code](Name, File, At), not used_at_home[code](At), not taken_by_path[code](File, Name).
+unused_export[code](Name, File, At, at_home) :- offered_to_none[code](Name, File, At), used_at_home[code](At), not taken_by_path[code](File, Name).
+unused_export[code](Name, File, At, by_path) :- offered_to_none[code](Name, File, At), taken_by_path[code](File, Name).
+-- A FILE A FRAMEWORK READS BY WHERE IT STANDS, and nobody imports: `app/x/route.ts` of Next exports GET, a route of React Router its loader.
+--   by_folder(Fw, Dir, Kind)   every file under a folder Dir; by_name(Fw, Dir, Base, Kind) the files named Base there; takes_name(Kind, Name)
+--   fw_import(Fw, Seg)         the framework is in use where a file imports a package whose first part is Seg
+edb(fw_import). edb(by_folder). edb(by_name).
+fw_import(next, "next"). fw_import(router, "react-router"). fw_import(router, "@react-router"). fw_import(router, "@remix-run").
+by_folder(next, "pages", next_page). by_folder(router, "routes", route).
+by_name(next, "app", "page", next_page). by_name(next, "app", "layout", next_page). by_name(next, "app", "template", next_page).
+by_name(next, "app", "default", next_page). by_name(next, "app", "loading", next_page). by_name(next, "app", "error", next_page).
+by_name(next, "app", "global-error", next_page). by_name(next, "app", "not-found", next_page). by_name(next, "app", "route", next_route).
+by_name(next, "app", "sitemap", next_page). by_name(next, "app", "robots", next_page). by_name(next, "app", "manifest", next_page).
+by_name(next, "app", "icon", next_page). by_name(next, "app", "apple-icon", next_page). by_name(next, "app", "opengraph-image", next_page).
+by_name(next, "app", "twitter-image", next_page).
+by_name(router, "app", "root", route). by_name(router, "app", "entry.server", entry). by_name(router, "app", "routes", entry).
+takes_name(next_page, "default"). takes_name(next_page, "metadata"). takes_name(next_page, "generateMetadata"). takes_name(next_page, "viewport").
+takes_name(next_page, "generateViewport"). takes_name(next_page, "generateStaticParams"). takes_name(next_page, "getServerSideProps").
+takes_name(next_page, "getStaticProps"). takes_name(next_page, "getStaticPaths"). takes_name(next_page, "alt"). takes_name(next_page, "size").
+takes_name(next_page, "contentType"). takes_name(next_page, "generateImageMetadata"). takes_name(next_page, "generateSitemaps").
+takes_name(next_page, N) :- next_segment(N). takes_name(next_route, N) :- next_segment(N). takes_name(next_route, "generateStaticParams").
+edb(next_segment). next_segment("dynamic"). next_segment("dynamicParams"). next_segment("revalidate"). next_segment("fetchCache").
+next_segment("runtime"). next_segment("preferredRegion"). next_segment("maxDuration"). next_segment("config").
+takes_name(next_route, "GET"). takes_name(next_route, "POST"). takes_name(next_route, "PUT"). takes_name(next_route, "PATCH").
+takes_name(next_route, "DELETE"). takes_name(next_route, "HEAD"). takes_name(next_route, "OPTIONS").
+takes_name(route, "default"). takes_name(route, "loader"). takes_name(route, "action"). takes_name(route, "clientLoader").
+takes_name(route, "clientAction"). takes_name(route, "meta"). takes_name(route, "links"). takes_name(route, "headers"). takes_name(route, "handle").
+takes_name(route, "shouldRevalidate"). takes_name(route, "ErrorBoundary"). takes_name(route, "HydrateFallback"). takes_name(route, "Layout").
+takes_name(route, "middleware"). takes_name(route, "clientMiddleware"). takes_name(route, "unstable_middleware").
+takes_name(entry, "default"). takes_name(entry, "handleDataRequest"). takes_name(entry, "handleError"). takes_name(entry, "streamTimeout").
+fw_used[code](Fw) :- external_module[code](S), Seg is str_seg(S, "/", 0), fw_import(Fw, Seg).
+-- (only the files that offer what nobody takes are looked at, part by part of their paths)
+offers_path[code](F) :- offered_to_none[code](_, F, _).
+path_part[code](F, 0, G)  :- offers_path[code](F), G is str_seg(F, "/", 0).
+path_part[code](F, K1, G) :- path_part[code](F, K, _), N is str_segs(F, "/"), K1 is K + 1, K1 < N, G is str_seg(F, "/", K1).
+path_last[code](F, L)     :- path_part[code](F, K, L), N is str_segs(F, "/"), K is N - 1.
+edb(code_ext). code_ext("ts"). code_ext("tsx"). code_ext("js"). code_ext("jsx"). code_ext("mjs"). code_ext("mts").
+written_base(L, B) :- by_name(_, _, B, _), code_ext(X), L is concat(B, concat(".", X)).
+taken_by_path[code](F, Name) :- fw_used[code](Fw), by_folder(Fw, Dir, Kind), path_part[code](F, _, Dir), takes_name(Kind, Name), offered_to_none[code](Name, F, _).
+taken_by_path[code](F, Name) :- fw_used[code](Fw), by_name(Fw, Dir, B, Kind), written_base(L, B), path_last[code](F, L), path_part[code](F, _, Dir),
+                                takes_name(Kind, Name), offered_to_none[code](Name, F, _).
+-- (`vitest.config.ts`, `source.config.ts`: the tool of that name reads its default)
+taken_by_path[code](F, "default") :- offered_to_none[code]("default", F, _), path_last[code](F, L), N is str_segs(L, "."), N = 3, C is str_seg(L, ".", 1), C = "config".
 offered_to_none[code](Name, File, At) :- export_at[code](File, Name, At), not used_by_corpus[code](File, Name),
                                          not used_by_outside[code](File, Name).
 -- the name At is written by in its own file: `renamed` of `export { renamed as b }`, else the one it is offered by

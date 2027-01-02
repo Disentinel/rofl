@@ -1270,7 +1270,353 @@ d d d d d d d d d d d d d d d d d d d d d d d d d d d 3
 R file ast_oxc 2 1
 0
 2
+T 90
+a nfe0c82233843e213_root
+a program
+s packages/site/app/api/jobs/route.ts
+i 1
+a nfe0c82233843e213_18apctgqqj3c1
+a import_declaration
+a import_kind
+s Value
+a nfe0c82233843e213_f0bk9d48jjr12
+a import_specifier
+a nfe0c82233843e213_pbbem3kvtfhde
+a identifier_name
+a name
+s NextResponse
+a imported
+i 0
+a nfe0c82233843e213_uvnqnr579gcfa
+a binding_identifier
+a local
+a specifiers
+a nfe0c82233843e213_5gfv12eomkg2b
+a string_literal
+a value
+s next/server
+a source
+a body
+a nfe0c82233843e213_kg0aqp3mrghh2
+a export_declaration
+i 3
+a nfe0c82233843e213_1koslkasuchrd
+a variable_declaration
+a kind
+s Const
+a declare
+a false
+a nfe0c82233843e213_uvc09msogk1gf
+a variable_declarator
+a nfe0c82233843e213_urkvmr2v8lspb
+s dynamic
+a id
+a nfe0c82233843e213_qd886hr2e5h4f
+s force-dynamic
+a init
+a declarations
+a declaration
+a nfe0c82233843e213_aa4dm6fe0u1ae
+i 4
+a nfe0c82233843e213_pmc0qjs8vb2e9
+a function
+a nfe0c82233843e213_pke8a8qkor5r3
+s GET
+a nfe0c82233843e213_pu2bg45echhi3
+a formal_parameters
+s FormalParameter
+a params
+a nfe0c82233843e213_453koogdmbpe6
+a function_body
+a nfe0c82233843e213_0g9f30m3h2cb5
+a return_statement
+a nfe0c82233843e213_vbogj2eggd6va
+a call_expression
+a optional
+a nfe0c82233843e213_ql047v275kt16
+a static_member_expression
+a nfe0c82233843e213_q50m112rudf69
+a identifier_reference
+a object
+a nfe0c82233843e213_jeblrk0jilfq6
+s json
+a property
+a callee
+a nfe0c82233843e213_up9mjrav03161
+a numeric_literal
+a arguments
+a argument
+a statements
+a type
+s FunctionDeclaration
+a generator
+a async
+i 2
+a nfe0c82233843e213_0pj23vedr1ivd
+i 5
+a nfe0c82233843e213_7l1h9uqq98ttc
+a nfe0c82233843e213_s5moom6vj5m95
+s deadGet
+a nfe0c82233843e213_4bdo6t52lthnb
+a nfe0c82233843e213_lklj5nki050gc
+a nfe0c82233843e213_s7hs93m6jksj1
+a nfe0c82233843e213_rb3777hgn8679
+R node ast_oxc 3 29
+0 4 8 a g k q t z 11 14 19 1b 1d 1f 1j 1l 1n 1q 1s 1v 1z 29 2b 2c 2e 2f 2g 2h
+1 5 9 b h l r u 10 h l r 1c h 1g 1k 1m 1o 1r 1t b 20 r 1c h 1g 1k 1m 20
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 29
+0 4 8 a g k q t z 11 14 19 1b 1d 1f 1j 1l 1n 1q 1s 1v 1z 29 2b 2c 2e 2f 2g 2h
+3 3 3 3 3 3 s s s s s 1a 1a 1a 1a 1a 1a 1a 1a 1a 1a 1a 2a 2a 2a 2a 2a 2a 2a
+R attr ast_oxc 3 27
+4 8 a g k t t 11 14 1d 1f 1n 1q 1s 1v 1z 1b 1b 1b 1b 2c 2e 2h 2b 2b 2b 2b
+6 6 c c m v x c m c v 1p 1p c c m 24 26 27 x c v m 24 26 27 x
+7 7 d d n w y 12 15 1e 1h y y d 1w 3 25 y y y 2d 1h 28 25 y y y
+R child ast_oxc 4 28
+8 8 4 4 0 z z t q 0 1b 1b 1q 1q 1n 1n 1l 1j 1b 19 0 2b 2b 2g 2f 2b 29 0
+e i j o p 13 16 17 18 p 13 1i 1u 1x 1y 21 22 23 p 18 p 13 1i 22 23 p 18 p
+f f f f f f f f f 3 f f f f f f f f f f 28 f f f f f f s
+a g 8 k 4 11 14 z t q 1d 1f 1s 1v 1q 1z 1n 1l 1j 1b 19 2c 2e 2h 2g 2f 2b 29
+R end ast_oxc 2 2
+1b 2b
+1a 2a
+R file ast_oxc 2 1
+0
+2
+T 34
+a nd0d829b67d6e990c_root
+a program
+s packages/site/app/loader.ts
+i 1
+a nd0d829b67d6e990c_dld1onkmplh9b
+a export_declaration
+a nd0d829b67d6e990c_vfht8e5k5vvqa
+a variable_declaration
+a kind
+s Const
+a declare
+a false
+a nd0d829b67d6e990c_35eh7fhfsmop2
+a variable_declarator
+a nd0d829b67d6e990c_fr24vfbm8ufn1
+a binding_identifier
+a name
+s meta
+a id
+i 0
+a nd0d829b67d6e990c_n2piuii09b3g2
+a arrow_function_expression
+a nd0d829b67d6e990c_ff66euhgot1fd
+a formal_parameters
+s ArrowFormalParameters
+a params
+a nd0d829b67d6e990c_f92u8hin7jj52
+a numeric_literal
+a value
+a body
+a async
+a init
+a declarations
+a declaration
+R node ast_oxc 3 8
+0 4 6 c e k m q
+1 5 7 d f l n r
+2 2 2 2 2 2 2 2
+R line ast_oxc 2 8
+0 4 6 c e k m q
+3 3 3 3 3 3 3 3
+R attr ast_oxc 3 6
+6 6 e m q k
+8 a g 8 s u
+9 b h o 3 b
+R child ast_oxc 4 7
+c k k c 6 4 0
+i p t v w x t
+j j j j j j j
+e m q k c 6 4
+R end ast_oxc 2 1
+k
+3
+R file ast_oxc 2 1
+0
+2
+T 90
+a n67e7fab38115f6a0_root
+a program
+s packages/site/app/routes/home.$id.ts
+i 1
+a n67e7fab38115f6a0_h1e89116ejs96
+a import_declaration
+a import_kind
+s Value
+a n67e7fab38115f6a0_t4vi877kb6ehe
+a import_specifier
+a n67e7fab38115f6a0_cd8dv90aogbte
+a identifier_name
+a name
+s redirect
+a imported
+i 0
+a n67e7fab38115f6a0_21qqml59kgag5
+a binding_identifier
+a local
+a specifiers
+a n67e7fab38115f6a0_65iml271et5u7
+a string_literal
+a value
+s react-router
+a source
+a body
+a n67e7fab38115f6a0_dld1onkmplh9b
+a export_declaration
+i 3
+a n67e7fab38115f6a0_lerb3sn06i8vd
+a variable_declaration
+a kind
+s Const
+a declare
+a false
+a n67e7fab38115f6a0_a5iq8jhc6el4e
+a variable_declarator
+a n67e7fab38115f6a0_80df8m8clv70c
+s loader
+a id
+a n67e7fab38115f6a0_tien4it7hvn6a
+a arrow_function_expression
+a n67e7fab38115f6a0_mav956vrr6jgd
+a formal_parameters
+s ArrowFormalParameters
+a params
+a n67e7fab38115f6a0_r5mqi6jjt7392
+a call_expression
+a optional
+a n67e7fab38115f6a0_cm7jeuv32ofvd
+a identifier_reference
+a callee
+a n67e7fab38115f6a0_tl36np45tnpc5
+s /
+a arguments
+a async
+a init
+a declarations
+a declaration
+a n67e7fab38115f6a0_9jkoe4oo73jo5
+i 4
+a n67e7fab38115f6a0_q2jcqhb4tfrd5
+a n67e7fab38115f6a0_e86etjjk0i7qf
+a n67e7fab38115f6a0_i1iuk74jpu56
+s deadLoader
+a n67e7fab38115f6a0_7liheqoj6cil4
+a n67e7fab38115f6a0_d7g6bmq15cdc6
+a n67e7fab38115f6a0_4jkm1isrhsdv1
+a numeric_literal
+i 2
+a n67e7fab38115f6a0_65nuidmkg3cs1
+a export_default_declaration
+i 5
+a n67e7fab38115f6a0_c7i5pf3ksd3u
+a function
+a n67e7fab38115f6a0_17mefm1vfk2s1
+s Home
+a n67e7fab38115f6a0_k7hqdh0purdl9
+s FormalParameter
+a n67e7fab38115f6a0_hdpimhb8gestb
+a function_body
+a n67e7fab38115f6a0_simf892t28ihf
+a return_statement
+a n67e7fab38115f6a0_mdfi0spd1547a
+a null_literal
+a argument
+a statements
+a type
+s FunctionDeclaration
+a generator
+R node ast_oxc 3 29
+0 4 8 a g k q t z 11 14 16 1a 1d 1g 1n 1p 1q 1r 1t 1u 1v 1y 21 23 25 27 29 2b
+1 5 9 b h l r u 10 h 15 17 1b 1e l r u 10 h 15 17 1w 1z 22 h 17 28 2a 2c
+2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 29
+0 4 8 a g k q t z 11 14 16 1a 1d 1g 1n 1p 1q 1r 1t 1u 1v 1y 21 23 25 27 29 2b
+3 3 3 3 3 3 s s s s s s s s s 1o 1o 1o 1o 1o 1o 1o 20 20 20 20 20 20 20
+R attr ast_oxc 3 25
+4 8 a g k t t 11 16 1a 1d 1g 14 1p 1p 1r 1u 1v 1t 23 25 21 21 21 21
+6 6 c c m v x c v 1c c m 1j v x c v m 1j c v 2f 2h 1j x
+7 7 d d n w y 12 18 y d 1h y w y 1s 18 3 y 24 26 2g y y y
+R child ast_oxc 4 28
+8 8 4 4 0 z 14 1a 1a 14 z t q 0 1q 1t 1t 1q 1p 1n 0 21 21 29 27 21 1y 0
+e i j o p 13 19 1f 1i p 1k 1l 1m p 13 19 p 1k 1l 1m p 13 19 2d 2e p 1m p
+f f f f f f f f f f f f f 3 f f f f f f 1x f f f f f f s
+a g 8 k 4 11 16 1d 1g 1a 14 z t q 1r 1u 1v 1t 1q 1p 1n 23 25 2b 29 27 21 1y
+R end ast_oxc 2 3
+14 1t 21
+s 1o 20
+R file ast_oxc 2 1
+0
+2
 T 43
+a ne88096add8efa296_root
+a program
+s packages/site/site.config.ts
+i 1
+a ne88096add8efa296_3eid0imb9lkpe
+a export_default_declaration
+a ne88096add8efa296_953pa1c76mll6
+a object_expression
+a ne88096add8efa296_41o4ejusuj72a
+a object_property
+a kind
+s Init
+a method
+a false
+a computed
+a ne88096add8efa296_ovh0r86drv959
+a identifier_name
+a name
+s port
+a key
+i 0
+a ne88096add8efa296_136tpo5i6a3i8
+a numeric_literal
+a value
+a properties
+a declaration
+a body
+a ne88096add8efa296_icr03srivva38
+a export_declaration
+i 2
+a ne88096add8efa296_gmfisfsttpkn2
+a variable_declaration
+s Const
+a declare
+a ne88096add8efa296_ur7pjn5sjjhta
+a variable_declarator
+a ne88096add8efa296_vo5q94s134l6f
+a binding_identifier
+s deadSetting
+a id
+a ne88096add8efa296_4ac3dv2tggekc
+a init
+a declarations
+R node ast_oxc 3 11
+0 4 6 8 f l r u y 10 14
+1 5 7 9 g m s v z 11 m
+2 2 2 2 2 2 2 2 2 2 2
+R line ast_oxc 2 11
+0 4 6 8 f l r u y 10 14
+3 3 3 3 3 3 t t t t t
+R attr ast_oxc 3 9
+8 8 8 f l u u 10 14
+a c e h n a x h n
+b d d i 3 w d 12 t
+R child ast_oxc 4 10
+8 8 6 4 0 y y u r 0
+j n o p q 13 15 16 p q
+k k k k k k k k k 3
+f l 8 6 4 10 14 y u r
+R file ast_oxc 2 1
+0
+2
+T 65
 s packages/app
 s src
 s packages
@@ -1278,6 +1624,13 @@ s app
 s .
 s packages/lib
 s lib
+s packages/site/app/api
+s jobs
+s packages/site/app
+s api
+s packages/site
+s site
+s routes
 s packages/app/src
 s local.ts
 s main.ts
@@ -1291,6 +1644,12 @@ s typed.ts
 s utils.ts
 s whole.ts
 s words.ts
+s packages/site/app/api/jobs
+s route.ts
+s loader.ts
+s packages/site/app/routes
+s home.$id.ts
+s site.config.ts
 s deadcode-demo
 s 
 i 0
@@ -1304,6 +1663,11 @@ s packages/app/*
 s @demo/lib
 s packages/lib/src/index.ts
 s packages/lib/dist/index.js
+i 2
+s packages/lib/src/index.js
+s @dead/site
+s packages/site/index
+s packages/site/*
 s packages/app/src/local.ts
 s packages/app/src/main.ts
 s packages/lib/src/hidden.ts
@@ -1314,22 +1678,26 @@ s packages/lib/src/typed.ts
 s packages/lib/src/utils.ts
 s packages/lib/src/whole.ts
 s packages/lib/src/words.ts
-R has_dir fs 2 5
-0 2 4 5 2
-1 3 2 1 6
-R has_file fs 2 11
-7 7 a a a a a a a a a
-8 9 b c d e f g h i j
-R pkg_name fs 2 3
-4 0 5
-k r u
-R pkg_target fs 4 6
-4 4 0 0 5 5
-l o l o l l
-m p m p m p
-n q s t v w
+s packages/site/app/api/jobs/route.ts
+s packages/site/app/loader.ts
+s packages/site/app/routes/home.$id.ts
+s packages/site/site.config.ts
+R has_dir fs 2 10
+0 2 4 5 2 7 9 b 2 9
+1 3 2 1 6 8 a 3 c d
+R has_file fs 2 15
+e e h h h h h h h h h r 9 u b
+f g i j k l m n o p q s t v w
+R pkg_name fs 2 4
+4 0 5 b
+x 14 17 1c
+R pkg_target fs 4 9
+4 4 0 0 5 5 5 b b
+y 11 y 11 y y y y 11
+z 12 z 12 z 12 1a z 12
+10 13 15 16 18 19 1b 1d 1e
 R ts_config fs 1 1
 4
-R ts_scope fs 2 11
-x y z 10 v 11 12 13 14 15 16
-4 4 4 4 4 4 4 4 4 4 4
+R ts_scope fs 2 15
+1f 1g 1h 1i 18 1j 1k 1l 1m 1n 1o 1p 1q 1r 1s
+4 4 4 4 4 4 4 4 4 4 4 4 4 4 4

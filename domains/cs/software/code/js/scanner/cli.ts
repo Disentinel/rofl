@@ -207,7 +207,8 @@ const kept = files.filter(holds);
 const parse = one !== undefined ? [one] : files.filter((f) => !holds(f));
 let facts = 0;
 const count = countRows((n) => { facts += n; });
-await put(kept.map((f) => `-- reads: ${path.join(at0, f)}\n`).join(''));
+// (every file, the ones parsed now too: a file named lower down is one npm/fresh.ts does not look at again)
+await put((one !== undefined ? parse : files).map((f) => `-- reads: ${path.join(at0, f)}\n`).join(''));
 await put(refused.map(([d, why]) => `-- refused: ${d}: ${why}\n`).join(''));
 await put(Buffer.concat(kept.flatMap((f) => {
   const p = path.join(at0, f);
@@ -222,7 +223,7 @@ const found = blocks(async (b) => {
   count(now.toString('utf8'));
   await put(`-- of: ${p}\n`);
   await put(now);
-}, put);
+});
 let exited = Promise.resolve(0);
 if (kept.length === 0 || parse.length > 0) {
   const child = spawn(bin, ['--no-start', '--columns', root, '-'], { stdio: ['pipe', 'pipe', 'inherit'] });
