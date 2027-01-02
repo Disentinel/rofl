@@ -4768,6 +4768,11 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", rows_ope
 unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", kept).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", first_row).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", made_late).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", things_handed).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", hands_things).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", things_listed).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", else_handed).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", to_a_handed).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", map_gives).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", joins_list).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-tables.rofl", makes_list).

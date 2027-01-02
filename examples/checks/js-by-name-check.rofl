@@ -3,7 +3,7 @@
 -- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object, listeners an `emit` runs,
 -- handlers a router keeps and its `match` gives back,
 -- functions that came in an object of options, of an object a cast names, or in a row of a table, functions kept in a list or a table that
--- somebody else made, what the program lays under a symbol of its own on a thing Node made.
+-- somebody else made, jobs a table keeps under their own ids, what the program lays under a symbol of its own on a thing Node made.
 -- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
 -- (`npm run js:record`).
 bn_ran("casts.ts", 6, "casts.ts", 12).  bn_ran("casts.ts", 7, "casts.ts", 13).  bn_ran("casts.ts", 11, "casts.ts", 13).
@@ -113,9 +113,17 @@ bn_ran("tables.js", 216, "tables.js", 214).  bn_ran("tables.js", 216, "tables.js
 bn_ran("tables.js", 221, "tables.js", 220).  bn_ran("tables.js", 221, "tables.js", 221).  bn_ran("tables.js", 222, "tables.js", 224).
 bn_ran("tables.js", 223, "tables.js", 222).  bn_ran("tables.js", 224, "tables.js", 223).  bn_ran("tables.js", 228, "tables.js", 226).
 bn_ran("tables.js", 228, "tables.js", 227).
+bn_ran("tables.js", 233, "tables.js", 238).  bn_ran("tables.js", 233, "tables.js", 239).  bn_ran("tables.js", 236, "tables.js", 232).
+bn_ran("tables.js", 236, "tables.js", 236).  bn_ran("tables.js", 236, "tables.js", 243).  bn_ran("tables.js", 242, "tables.js", 231).
+bn_ran("tables.js", 244, "tables.js", 240).  bn_ran("tables.js", 246, "tables.js", 231).  bn_ran("tables.js", 247, "tables.js", 242).
+bn_ran("tables.js", 248, "tables.js", 236).  bn_ran("tables.js", 249, "tables.js", 236).  bn_ran("tables.js", 250, "tables.js", 233).
+bn_ran("tables.js", 251, "tables.js", 233).  bn_ran("tables.js", 252, "tables.js", 244).
+bn_ran("tables.js", 254, "tables.js", 257).  bn_ran("tables.js", 254, "tables.js", 258).  bn_ran("tables.js", 257, "tables.js", 254).
+bn_ran("tables.js", 258, "tables.js", 254).
 -- named and not run: which wrapper stands inside which is not told apart where a list of them is folded (handler.js), nor is
 -- a value the program never makes (grouped.js), nor which of two calls made the function that runs (events.js),
--- nor the arm of `f.wrapped ? closure(f) : f` nor which kind of row a table of tests holds (tables.js)
+-- nor the arm of `f.wrapped ? closure(f) : f` nor which kind of row a table of tests holds,
+-- nor, of two objects one class makes, which of them was handed which list (tables.js)
 bn_may("events.js", 69, "events.js", 78).  bn_may("events.js", 71, "events.js", 77).
 bn_may("grouped.js", 27, "grouped.js", 37).
 bn_may("handler.js", 2, "handler.js", 2).  bn_may("handler.js", 4, "handler.js", 3).  bn_may("handler.js", 5, "handler.js", 5).
@@ -125,9 +133,12 @@ bn_may("tables.js", 15, "tables.js", 3).  bn_may("tables.js", 16, "tables.js", 3
 bn_may("tables.js", 115, "tables.js", 120).  bn_may("tables.js", 116, "tables.js", 119).  bn_may("tables.js", 221, "tables.js", 219).
 bn_may("tables.js", 3, "tables.js", 21).  bn_may("tables.js", 3, "tables.js", 22).  bn_may("tables.js", 3, "tables.js", 110).
 bn_may("tables.js", 219, "tables.js", 221).  bn_may("tables.js", 220, "tables.js", 219).
--- run and not named: a thing walked that is only handed on, a function put in a member by a pattern, one an iterator of the program gives.
+bn_may("tables.js", 233, "tables.js", 240).  bn_may("tables.js", 244, "tables.js", 238).  bn_may("tables.js", 244, "tables.js", 239).
+-- run and not named: a thing walked that is only handed on, a function put in a member by a pattern, one an iterator of the program gives,
+-- a thing of a list a helper hands to a function it was handed beside it.
 -- `bn_lost_no_more` says the row has to move up
 bn_lost("tables.js", 175, "tables.js", 174).  bn_lost("tables.js", 204, "tables.js", 201).  bn_lost("tables.js", 206, "tables.js", 205).
+bn_lost("tables.js", 257, "tables.js", 255).  bn_lost("tables.js", 258, "tables.js", 256).
 bn_name(P, F) :- at[tree](_, P, _), F is str_seg(P, "/", 1).
 bn_call(C) :- call[value](C).
 bn_call(C) :- new_of[flow](C, _).

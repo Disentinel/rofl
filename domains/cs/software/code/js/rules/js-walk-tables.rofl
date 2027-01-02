@@ -291,6 +291,15 @@ first_row[walk](A, K, W, V) :- sets_this[walk](A, K, L), of_rows[walk](L), has[w
 -- there; its things are few, so one only handed on is followed too
 used_here[walk](U)         :- far_el[walk](U, X), made_late[walk](X), named_taker[walk](U).
 made_late[walk](X)         :- or_assign[walk](_, L, V), array[value](V), sees_binder[code](L, D), sees_binder[code](X, D).
+-- `constructor(jobs) { jobs.forEach((job) => this.keeper.keep(job)) }`, `new Client([SEND, SEAL])`: a list written out at the call, of objects the program
+-- writes. These are few and are objects, so one only handed on is followed too. Not where another call hands a list nobody sees here, nor where the one it is
+-- handed to was handed in itself, `index(xs, (x) => x.id)`: there the things of every call would meet the functions of every other
+used_here[walk](U)         :- far_el[walk](U, X), param[walk](X, F, I), things_handed[walk](F, I), not else_handed[walk](F, I), not to_a_handed[walk](U).
+things_handed[walk](F, I)  :- hands_things[walk](_, F, I).
+hands_things[walk](C, F, I) :- things_listed[walk](A), arg_node[flow](C, I, A), resolves[code](C, F).
+things_listed[walk](A)     :- array_elem[flow](A, _, E), array[value](A), node_of[flow](E, O), literal_obj[walk](O).
+else_handed[walk](F, I)    :- things_handed[walk](F, I), resolves[code](C, F), arg_at[flow](C, I, _), not hands_things[walk](C, F, I).
+to_a_handed[walk](U)       :- far_el[walk](U, _), arg_at[flow](C, _, U), callee[value](C, N), param[walk](N, _, _).
 -- `this.h.s = (this.h.s || []).concat(f)`: what is joined on is a thing of the list, or a list of such things
 map_gives[walk](C, A)      :- joins_list[walk](C, A), fn_value[flow](A).
 map_gives[walk](C, A)      :- joins_list[walk](C, A), param[walk](A, _, _).

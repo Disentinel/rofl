@@ -63,14 +63,14 @@
 | [js-walk-questions](js-walk-questions.rofl.md) | 331 | 88 | 15 | 72 | 0 | 531 | 46 | 4 | 2 | 0 |
 | [js-walk-rows](js-walk-rows.rofl.md) | 185 | 103 | 5 | 97 | 0 | 446 | 33 | 1 | 10 | 0 |
 | [js-walk-sources](js-walk-sources.rofl.md) | 176 | 76 | 15 | 59 | 0 | 432 | 32 | 1 | 9 | 0 |
-| [js-walk-tables](js-walk-tables.rofl.md) | 367 | 207 | 9 | 195 | 0 | 888 | 76 | 0 | 18 | 0 |
+| [js-walk-tables](js-walk-tables.rofl.md) | 373 | 212 | 9 | 200 | 0 | 908 | 76 | 0 | 18 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 269 | 95 | 4 | 89 | 0 | 568 | 59 | 1 | 3 | 0 |
 | [js-walk-values](js-walk-values.rofl.md) | 93 | 41 | 6 | 34 | 0 | 161 | 19 | 0 | 7 | 0 |
 | [js-walk-wrapped](js-walk-wrapped.rofl.md) | 27 | 18 | 3 | 15 | 0 | 83 | 5 | 0 | 0 | 0 |
 | [js-walk](js-walk.rofl.md) | 271 | 103 | 15 | 84 | 0 | 508 | 53 | 4 | 19 | 0 |
 | [js-would-catch](js-would-catch.rofl.md) | 36 | 5 | 0 | 3 | 0 | 50 | 4 | 2 | 0 | 0 |
 
-3922 heads without a phrase across these files.
+3927 heads without a phrase across these files.
 
 ## Proposed renames
 

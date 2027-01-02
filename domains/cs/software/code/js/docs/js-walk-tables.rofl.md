@@ -1153,6 +1153,42 @@ El(rw(K, W)) is asked for if [`first_row`](#first_row)(something, K, W, somethin
   - a node L [sees](js-dataflow.rofl.md#sees_binder) D;
   - a node X [sees](js-dataflow.rofl.md#sees_binder) D.
 
+> `constructor(jobs) { jobs.forEach((job) => this.keeper.keep(job)) }`, `new Client([SEND, SEAL])`: a list written out at the call, of objects the program
+> writes. These are few and are objects, so one only handed on is followed too. Not where another call hands a list nobody sees here, nor where the one it is
+> handed to was handed in itself, `index(xs, (x) => x.id)`: there the things of every call would meet the functions of every other
+
+`used_here`(U) if all of:
+  - [`far_el`](js-walk-forms.rofl.md#far_el)(U, X);
+  - [`param`](js-named-calls.rofl.md#param)(X, F, I);
+  - [`things_handed`](#things_handed)(F, I);
+  - unless [`else_handed`](#else_handed)(F, I);
+  - unless [`to_a_handed`](#to_a_handed)(U).
+
+<a id="things_handed"></a>`things_handed`(F, I) if [`hands_things`](#hands_things)(something, F, I).
+
+<a id="hands_things"></a>`hands_things`(C, F, I) if all of:
+  - [`things_listed`](#things_listed)(X);
+  - an invocation C [is handed](js-dataflow.rofl.md#arg_node) at an index I a node X;
+  - C [resolves to](js-callgraph.rofl.md#resolves) F.
+
+<a id="things_listed"></a>`things_listed`(X) if all of:
+  - a node X [has the element](js-dataflow.rofl.md#array_elem) at some index a node E;
+  - [`array`](#array)(X);
+  - E [holds the node](js-dataflow.rofl.md#node_of) O;
+  - [`literal_obj`](js-bundles.rofl.md#literal_obj)(O).
+
+<a id="else_handed"></a>`else_handed`(F, I) if all of:
+  - [`things_handed`](#things_handed)(F, I);
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - C [passes](js-dataflow.rofl.md#arg_at) some node at an index I;
+  - unless [`hands_things`](#hands_things)(C, F, I).
+
+<a id="to_a_handed"></a>`to_a_handed`(U) if all of:
+  - [`far_el`](js-walk-forms.rofl.md#far_el)(U, something);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node U at some index;
+  - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(N, something, something).
+
 > `this.h.s = (this.h.s || []).concat(f)`: what is joined on is a thing of the list, or a list of such things
 
 `map_gives`(C, X) either:

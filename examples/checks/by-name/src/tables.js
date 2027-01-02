@@ -226,3 +226,33 @@ last2((a) => a + 2);
 const ways = new Map([['up', { go: (n) => n + 1 }]]);
 function wayOf(name) { const w = ways.get(name); return w; }
 for (const name of ['up']) wayOf(name).go(1);
+// jobs kept under their own ids by whom the list of them is handed, and run by an id that comes from outside; another keeper's jobs are not its jobs
+class Keeper {
+  constructor() { this.jobs = {}; }
+  keep(job) { this.jobs[job.id] = { ...job, on: true }; }
+  serve() { return (ask) => { const job = this.jobs[ask.id]; return job.handle(ask); }; }
+}
+class Client {
+  constructor(keeper, jobs) { this.keeper = keeper; jobs.forEach((job) => { this.keeper.keep(job); }); }
+}
+const SEND = { id: 'send', handle: (ask) => ask.to };
+const SEAL = { id: 'seal', handle: (ask) => ask.doc };
+const SWEEP = { id: 'sweep', handle: (ask) => ask.at };
+class Broom extends Keeper {
+  constructor() { super(); this.rows = {}; }
+  keep(job) { this.rows[job.id] = job; }
+  sweep(id) { return this.rows[id].handle({ at: 1 }); }
+}
+const keeper = new Keeper();
+const broom = new Broom();
+new Client(keeper, [SEND, SEAL]);
+new Client(broom, [SWEEP]);
+const serve = keeper.serve();
+for (const id of ['send', 'seal']) serve({ id });
+broom.sweep('sweep');
+// a helper handed a list and what to do with each: the things of one call do not meet the function of another
+function told(things, tell) { const r = []; for (const t of things) r.push(tell(t)); return r; }
+const ones = [{ label() { return 1; } }];
+const twos = [{ label() { return 2; } }];
+told(ones, (t) => t.label());
+told(twos, (t) => -t.label());
