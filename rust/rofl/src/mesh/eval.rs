@@ -1135,10 +1135,9 @@ fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize
     known
 }
 
-/// The ways the first premise a plan looks up is found, where what is known before it says its key.
-fn firsts(plan: &crate::mesh::plan::Plan) -> impl Iterator<Item = (usize, &[T])> {
-    let first = plan.first();
-    let ways = if let Some(Step::Look { arr, key, neg: false, or, .. }) = first { Some((*arr, &key[..], or)) } else { None };
+/// The ways the premise a step looks up is found, where what is known before it says its key.
+fn finds(step: Option<&Step>) -> impl Iterator<Item = (usize, &[T])> {
+    let ways = if let Some(Step::Look { arr, key, neg: false, or, .. }) = step { Some((*arr, &key[..], or)) } else { None };
     ways.into_iter().flat_map(|(a, k, or)| std::iter::once((a, k)).chain(or.iter().map(|o| (o.arr, &o.key[..]))))
 }
 
@@ -1147,8 +1146,17 @@ fn way(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, slots: &[Val], 
     if others.is_empty() {
         return p;
     }
-    let firsts: Vec<(usize, usize, &[T])> = std::iter::once(&p).chain(others).flat_map(|&p| firsts(&prog.plans[p]).map(move |(a, k)| (p, a, k))).collect();
-    firsts.get(cheapest(prog, arrs, peers, slots, firsts.iter().map(|&(_, a, k)| (a, k)))).map_or(p, |f| f.0)
+    fewest(prog, arrs, peers, slots, p, others, |p| prog.plans[p].first())
+}
+
+/// Plan `p` or the one of `others`, each as it up to step `k`, that finds the fewest rows there.
+fn turn(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, slots: &[Val], p: usize, k: usize, others: &[usize]) -> usize {
+    brk!("stands_by_one_order" => p; fewest(prog, arrs, peers, slots, p, others, |p| prog.plans[p].steps.get(k)))
+}
+
+fn fewest<'a>(prog: &'a Program, arrs: &[&Vec<Arrangement>], peers: usize, slots: &[Val], p: usize, others: &[usize], step: impl Fn(usize) -> Option<&'a Step>) -> usize {
+    let all: Vec<(usize, usize, &[T])> = std::iter::once(&p).chain(others).flat_map(|&p| finds(step(p)).map(move |(a, k)| (p, a, k))).collect();
+    all.get(cheapest(prog, arrs, peers, slots, all.iter().map(|&(_, a, k)| (a, k)))).map_or(p, |f| f.0)
 }
 
 /// Which of the arrangements `ways` finds its key in the fewest rows, of those that are made: one that is not costs
@@ -3797,6 +3805,12 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
     }
     match &plan.steps[k] {
         Step::Look { arr, key, acts, ver, neg, at, seek, or } => {
+            if let Some(others) = plan.turns.get(k).filter(|o| !o.is_empty() && cx.threads >= cx.peers) {
+                let other = turn(prog, arrs, cx.peers, slots, p, k, others);
+                if other != p {
+                    return exec(prog, arrs, cx, other, k, slots, cur);
+                }
+            }
             let (arr, key, acts) = if or.is_empty() || cx.threads < cx.peers {
                 (arr, key, acts)
             } else {
@@ -6061,6 +6075,12 @@ impl Worker {
         }
         self.cx.stats.rounds += begins as u64;
         let prog = Arc::clone(&self.prog);
+        if epoch_of(r) > 0 && phase(r) == OVER {
+            let over = &self.cx.over_rows;
+            if crate::mesh::resume::too_wide(over.len(), over.iter().filter(|x| prog.rec[x.0 as usize]).count(), self.cx.sets.iter().map(|s| s.n).sum()) {
+                crate::mesh::declined(&format!("much of the world rests on what it takes out, {}", crate::mesh::resume::DEARER));
+            }
+        }
         let f = self.cx.stats.firings;
         crate::engine::STEPS_DONE.fetch_add(f.saturating_sub(self.cx.stats.said) as i64, std::sync::atomic::Ordering::Relaxed);
         self.cx.stats.said = f;

@@ -167,6 +167,8 @@ pub struct Plan {
     /// The premise it starts at is an aggregate's source.
     pub agg_src: bool,
     pub steps: Vec<Step>,
+    /// By step, the plans that go as this one up to it and look up another premise there (`eval::turn`).
+    pub turns: Vec<Vec<usize>>,
 }
 
 pub struct Rule {
@@ -2569,7 +2571,7 @@ impl Program {
         if unsaid.is_empty() {
             return Ok(());
         }
-        let once = self.plan_from(rule, None, None, true, first, &unsaid)?;
+        let once = self.plan_from(rule, None, None, true, first.as_slice(), &unsaid)?;
         if once.steps.iter().map(Step::at).ne(ats) {
             return Ok(());
         }
@@ -2578,14 +2580,49 @@ impl Program {
         Ok(())
     }
 
+    /// At each step of plan `p` past the first, read from a fact, that looks up a premise, the plans that look up another there, `known`
+    /// what is bound before: which finds the fewest rows is known only as it is read.
+    fn turns_of(&mut self, p: usize, known: &[bool]) -> Result<(), String> {
+        let (rule, n) = (self.plans[p].rule, self.plans[p].steps.len());
+        let (mut known, mut order, mut turns) = (known.to_vec(), Vec::new(), vec![Vec::new(); n]);
+        for (k, turn) in turns.iter_mut().enumerate() {
+            let step = &self.plans[p].steps[k];
+            let at = step.at();
+            if matches!(step, Step::Look { neg: false, acts, .. } if !acts.is_empty()) || matches!(step, Step::Tree { neg: false, .. }) {
+                let ats: Vec<usize> = self.plans[p].steps[..=k].iter().map(Step::at).collect();
+                if k > 0 && !order.is_empty() && matches!(step, Step::Look { .. }) {
+                    for j in self.to_look_up(rule, &known).filter(|j| !ats.contains(j)).collect::<Vec<_>>() {
+                        let other = self.plan_from(rule, None, None, true, &[&order[..], &[j]].concat(), &[])?;
+                        if other.steps[..k].iter().map(Step::at).eq(ats[..k].iter().copied()) && other.steps[k].at() == j {
+                            self.plans.push(other);
+                            turn.push(self.plans.len() - 1);
+                        }
+                    }
+                }
+                order.push(at);
+            }
+            match &self.rules[rule].body[at] {
+                B::Pos(a) => a.args.iter().for_each(|t| t.bind(&mut known)),
+                B::Neg(_) => {}
+                B::Op(_, l, r) => [l, r].into_iter().for_each(|t| t.bind(&mut known)),
+                B::Agg(_, args) => args.iter().for_each(|t| t.bind(&mut known)),
+            }
+        }
+        self.plans[p].turns = turns;
+        Ok(())
+    }
+
+    /// The premises of rule `r` that `known` finds some rows of, neither all nor one.
+    fn to_look_up<'b>(&'b self, r: usize, known: &'b [bool]) -> impl Iterator<Item = usize> + 'b {
+        let body = &self.rules[r].body;
+        (0..body.len()).filter(move |&j| matches!(&body[j], B::Pos(a) if self.rels[a.rel].tree.is_none() && a.args.iter().any(|t| !matches!(t, T::Const(_)) && t.bound(known)) && !a.args.iter().all(|t| t.bound(known))))
+    }
+
     /// The premises plan `p` could look up first instead of the one it does, `known` what is bound before.
     fn other_firsts(&self, p: usize, known: &[bool]) -> Vec<usize> {
         let plan = &self.plans[p];
         let Some(first) = plan.first().map(Step::at) else { return Vec::new() };
-        let body = &self.rules[plan.rule].body;
-        (0..body.len())
-            .filter(|&j| j != first && !(plan.src.is_some() && j == plan.src_at) && matches!(&body[j], B::Pos(a) if self.rels[a.rel].tree.is_none() && a.args.iter().any(|t| !matches!(t, T::Const(_)) && t.bound(known)) && !a.args.iter().all(|t| t.bound(known))))
-            .collect()
+        self.to_look_up(plan.rule, known).filter(|&j| j != first && !(plan.src.is_some() && j == plan.src_at)).collect()
     }
 
     /// The other ways of plan `p`, of rule `r` from premise `src`, in a world that takes its changes by them.
@@ -2600,7 +2637,7 @@ impl Program {
             B::Op(..) => {}
         }
         for j in self.other_firsts(p, &known) {
-            let plan = self.plan_from(r, Some(src), delta, false, Some(j), &[])?;
+            let plan = self.plan_from(r, Some(src), delta, false, &[j], &[])?;
             self.plans.push(plan);
             let k = self.plans.len() - 1;
             self.ways.entry(p).or_default().push(k);
@@ -2612,18 +2649,19 @@ impl Program {
     fn backs(&mut self) -> Result<Vec<Vec<Back>>, String> {
         let mut out: Vec<Vec<Back>> = self.rels.iter().map(|_| Vec::new()).collect();
         for r in 0..self.rules.len() {
-            let whole = self.plan_from(r, None, None, true, None, &[])?;
+            let whole = self.plan_from(r, None, None, true, &[], &[])?;
             self.plans.push(whole);
             let mut plans = vec![self.plans.len() - 1];
             let mut known = vec![false; self.rules[r].nvars];
             self.rules[r].head.args.iter().for_each(|t| t.bind(&mut known));
             for j in self.other_firsts(plans[0], &known) {
-                let plan = self.plan_from(r, None, None, true, Some(j), &[])?;
+                let plan = self.plan_from(r, None, None, true, &[j], &[])?;
                 self.plans.push(plan);
                 plans.push(self.plans.len() - 1);
             }
             for &p in &plans {
                 self.alike_of(p, &known)?;
+                self.turns_of(p, &known)?;
             }
             let head = &self.rules[r].head;
             let cols: Vec<usize> = (0..head.args.len()).collect();
@@ -2695,13 +2733,13 @@ impl Program {
 
     /// The plan starting at premise `src`; `delta` is the premise whose new facts it starts from, None for all.
     fn plan(&mut self, r: usize, src: Option<usize>, delta: Option<usize>) -> Result<Plan, String> {
-        self.plan_from(r, src, delta, false, None, &[])
+        self.plan_from(r, src, delta, false, &[], &[])
     }
 
     /// The same; `back`: started at a fact of the head, whose variables are known, read as a change left the world, and
-    /// the premise it looks up first where that is said.
-    fn plan_from(&mut self, r: usize, src: Option<usize>, delta: Option<usize>, back: bool, mut first: Option<usize>, unsaid: &[u16]) -> Result<Plan, String> {
-        let chosen = first;
+    /// the premises it looks up first where they are said.
+    fn plan_from(&mut self, r: usize, src: Option<usize>, delta: Option<usize>, back: bool, first: &[usize], unsaid: &[u16]) -> Result<Plan, String> {
+        let (chosen, mut first) = (!first.is_empty(), first.iter());
         let rule = &self.rules[r];
         let body = rule.body.clone();
         let head = rule.head.clone();
@@ -2834,7 +2872,7 @@ impl Program {
                 if let Some(a) = as_atom(&body[j]) {
                     let c = a.args.iter().filter(|t| matches!(t, T::Const(_))).count();
                     let down = self.rels[a.rel].tree.is_some() && a.args[0].bound(&bound) && !a.args[1].bound(&bound);
-                    let joins = (back || chosen.is_some()) && a.args.iter().any(|t| t.bound(&bound) && !t.bound(&given));
+                    let joins = (back || chosen) && a.args.iter().any(|t| t.bound(&bound) && !t.bound(&given));
                     let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, joins, !down, c);
                     if best.is_none_or(|(_, bn)| n > bn) {
                         best = Some((k, n));
@@ -2843,9 +2881,9 @@ impl Program {
             }
             // (a premise with nothing left to bind is a check, before any that is looked up first)
             let check = |x: &usize| matches!(&body[*x], B::Pos(a) if !a.args.is_empty() && self.rels[a.rel].tree.is_none() && a.args.iter().all(|t| t.bound(&bound)));
-            if let Some(k) = left.iter().position(check).filter(|_| back || chosen.is_some()) {
+            if let Some(k) = left.iter().position(check).filter(|_| back || chosen) {
                 best = Some((k, (0, false, true, 0)));
-            } else if let Some(k) = first.take().and_then(|j| left.iter().position(|&x| x == j)) {
+            } else if let Some(k) = first.next().and_then(|j| left.iter().position(|x| x == j)) {
                 best = Some((k, (0, false, true, 0)));
             }
             let Some((k, _)) = best else {
@@ -2862,7 +2900,7 @@ impl Program {
             }
             let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(&bound)).collect();
             let whole = self.arr(a.rel, keycols.clone());
-            let or: Vec<Or> = if back || chosen.is_some() { self.rels[a.rel].arrs.clone() } else { Vec::new() }
+            let or: Vec<Or> = if back || chosen { self.rels[a.rel].arrs.clone() } else { Vec::new() }
                 .into_iter()
                 .filter(|&x| x != whole && !self.arrs[x].key.is_empty() && self.arrs[x].key.iter().all(|c| keycols.contains(c)))
                 .map(|arr| {
@@ -2881,7 +2919,7 @@ impl Program {
         if !head.args.iter().all(|t| t.bound(&bound)) {
             return Err(format!("a variable of the head is never bound: {text}"));
         }
-        Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), agg_src: src.is_some_and(|i| matches!(body[i], B::Agg(..))), steps })
+        Ok(Plan { rule: r, src: src_acts, src_at: src.unwrap_or(0), agg_src: src.is_some_and(|i| matches!(body[i], B::Agg(..))), steps, turns: Vec::new() })
     }
 }
 

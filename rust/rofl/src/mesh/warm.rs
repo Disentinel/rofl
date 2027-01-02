@@ -351,7 +351,7 @@ impl Held {
         let prog = &self.prog;
         let w = self.warm.as_ref().ok_or("the world keeps no state")?;
         if resume::too_many(count(come), w.n) {
-            return Err(format!("{} facts come to the {} it holds: dearer by delta than anew", count(come), w.n));
+            return Err(format!("{} facts come to the {} it holds: {}", count(come), w.n, super::resume::DEARER));
         }
         let mut rels: [Vec<usize>; 2] = Default::default();
         for (k, (n, a, _)) in gone.iter().map(|f| (0, f)).chain(come.iter().map(|f| (1, f))) {

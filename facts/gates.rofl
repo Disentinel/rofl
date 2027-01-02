@@ -29,3 +29,5 @@ decides("GB", room).       from("GB", layout).
 -- how much one why tells and reads (rust/rofl/src/mesh/why.rs)
 decides("TEXT", show).     decides("RANKED", stop).
 decides("MANY_NEWS", cheaper). from("MANY_NEWS", run).
+-- a row of a recursion in doubt costs some sixty concluded: vscode 4454 files, 1.1 % in doubt took 35 to 43 s, all of them anew 41 to 95 (2027-01-02)
+decides("WIDE", cheaper).      from("WIDE", run).

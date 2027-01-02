@@ -28,6 +28,7 @@ mod pump;
 mod shrug;
 mod sought;
 pub(crate) mod series;
+pub use resume::DEARER;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
 pub mod spill;
 mod store;

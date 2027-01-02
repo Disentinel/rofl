@@ -40,7 +40,9 @@ fn end_bare() -> ! {
     let under = [(limit(libc::RLIMIT_AS), " under ulimit -v"), (limit(libc::RLIMIT_DATA), " under ulimit -d")];
     say(2, "the system refused the process a block of memory");
     under.iter().filter(|u| u.0.is_some()).for_each(|u| say(2, u.1));
-    say(2, ": the process ends here\n");
+    say(2, ": ");
+    say(2, ENDS);
+    say(2, "\n");
     let answered = crate::load::ANSWERED.load(Relaxed);
     match ANSWERS.get().copied().flatten().filter(|_| answered == 0) {
         Some(true) => say(1, "{\"ok\":true,\"partial\":true,\"rows\":[],\"vars\":[]}\n"),
@@ -53,6 +55,9 @@ fn end_bare() -> ! {
     // SAFETY: ends the process; nothing of it is read again
     unsafe { libc::_exit(if answered == 1 { 0 } else { crate::load::PARTIAL }) }
 }
+
+/// What a process says last that the memory ran out for.
+pub const ENDS: &str = "the process ends here";
 
 /// What `watch` was told of the answers.
 static ANSWERS: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
@@ -68,7 +73,7 @@ fn end(met: &str, why: &str) -> ! {
         eprintln!("{met}; the answers above are all there are{}, and the memory ran out after them, while the world was being kept: it is not kept, the next run evaluates it again", if answered == 2 { " (partial, as they say)" } else { "" });
         std::process::exit(if answered == 2 { crate::load::PARTIAL } else { 0 });
     }
-    eprintln!("{met}; {why}: the process ends here, without an answer");
+    eprintln!("{met}; {why}: {ENDS}, without an answer");
     if let Some(p) = rofl::phase::said() { eprintln!("{p}"); }
     if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
     match ANSWERS.get().copied().flatten() {
