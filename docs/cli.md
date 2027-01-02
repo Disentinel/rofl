@@ -1498,8 +1498,8 @@ once: `"always"` (a way to E with no test on it), `"under a test"` (each way goe
 an early `return`, which class of object it is), `"only if"` (through a test of something a function on the way was handed: `if (opts.watch)`,
 `if (!isRaw(value)) return`, a list handed in, a default nobody replaced), `"in a catch"` (each way goes through a `catch` or a `.catch(h)`). A way is as unsure as
 its least sure step, a function as sure as its surest way. `effect_under_at[effect]("f", Site, When, E)` says it of each call written in f: the
-call it hangs on, and there the next function to ask of. Over the recorded tests of 28 projects a run saw
-79 % of the effects told `"always"`, and a third of the others. Which value of which argument is
+call it hangs on, and there the next function to ask of. Over the recorded tests of 25 projects a run saw
+92 % of the effects told `"always"`, 63 % of those `"under a test"`, 27 % of `"only if"` and 5 % of `"in a catch"`. Which value of which argument is
 asked for is `effect_when[gate]` (*Guards*, below).
 An effect is said of the one who asks for it. `retry(save)` does what `save` does, and `retry` and its other callers do
 not; a listener put into one emitter, or an option one object was made with, is done by who fires that object and by no
@@ -2699,6 +2699,11 @@ value called is followed back by the calls that really ran, and every road ends 
 not recorded handed in (a test, a package that ran a test's callback) or at a member of the host a test had replaced
 (`console.log = ..`). One road that breaks off, or that meets the object or class the function belongs to, and the call is
 the model's miss: the row is a lower bound. Each of its pairs is `call_outside` in `pairs.txt`.
+
+Which calls of the host are seen is asked of the model itself: run.ts prints its tables (`api_effect`, `api_argc`, `api_arg_lit`,
+`api_arg_guard`) into `OUT/hosts.json`, and the recorder wraps every row of them, with what the argument says where the table asks it
+(`new Date()` reads the clock, `new Date(0)` does not). A `fetch`, a clock or a console a test put in the host's place says too that
+the code called it. A row the recorder cannot wrap is a red of `npm run test:nb -- --only js_record`.
 
 Beside the row of effects stands `effect_elsewhere`, neither found nor missed: the function runs what somebody handed it, and
 the model says the effect of the one who handed it over, by name. Of the missed, `effect_unsure` counts those where the model names every
