@@ -8627,6 +8627,7 @@ check_file("rust_panics", "examples/rust/panics/expected.rofl").
 check_file("rust_panics", "examples/rust/panics/seen.rofl").
 check_file("rust_panics", "examples/rust/panics/facts.rofl").
 check_opt("rust_panics", one_engine, rust).
+check_opt("rust_panics", space, 1000000).
 -- taint in Rust (rust/std/taint.rofl, tainted[taint]) against examples/rust/taint: which outside input reaches which
 -- sink, said in expected.rofl by the program running every case under strace with each input marked (trace.py,
 -- verify/run.rs): the environment, argv, stdin, a file, what a server sends into a command, a path, a request, a foreign

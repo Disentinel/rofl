@@ -36,8 +36,7 @@ num_in[error](E, X) :- num_part[error](E), std_call[rust](E, _, Name), rs_num_ca
 edb(rs_num). edb(rs_num_call).
 rs_num("+"). rs_num("-"). rs_num("*"). rs_num("/"). rs_num("%"). rs_num("&").
 rs_num_call("min"). rs_num_call("max"). rs_num_call("saturating_sub"). rs_num_call("clamp").
--- a parenthesis, a cast of what has no sign
-plain[error](E, X) :- rs_k[ast_rs](E, parenthesized_expression), passes[value](E, X).
+-- a cast of what has no sign (a parenthesis is what stands in it, rs-roles.rofl)
 plain[error](E, X) :- rs_k[ast_rs](E, type_cast_expression), passes[value](E, X), not below_zero[error](X).
 plain[error](E, X) :- callee[value](E, F), member[value](F, P, "from"), ref[value](P, "usize"), nth[tree](E, 0, X).
 plain[error](E, X) :- rs_k[ast_rs](E, type_cast_expression), passes[value](E, X), least[error](X, n, K), K >= 0.
@@ -60,7 +59,6 @@ made_num[error](E, less(S, K)) :- binary[value](E, "-", L, R), factor[error](E, 
 made_num[error](E, usize(S)) :- rs_k[ast_rs](E, type_cast_expression), passes[value](E, X), below_zero[error](X), not below_zero[error](E), num_part[error](E), bare_num[error](E, X, S).
 bare_num[error](E, X, S) :- num_part[error](E), passes[value](E, X), spot[error](X, S).
 bare_num[error](E, X, T) :- num_part[error](E), passes[value](E, X), made_num[error](X, T).
-bare_num[error](E, X, T) :- num_part[error](E), passes[value](E, X), rs_k[ast_rs](X, parenthesized_expression), passes[value](X, Y), made_num[error](Y, T).
 factor[error](E, X, S) :- binary[value](E, Op, X, _), rs_whole_op(Op), count_spot[error](X, S).
 factor[error](E, X, S) :- binary[value](E, Op, _, X), rs_whole_op(Op), count_spot[error](X, S).
 edb(rs_whole_op).
@@ -90,13 +88,10 @@ most[error](E, n, 1) :- num_part[error](E), callee[value](E, F), member[value](F
 most[error](E, Y, C) :- num_part[error](E), std_call[rust](E, R, "count"), counted[error](R, Z), range_ends[error](Z, A, B), num[error](A, 0), most[error](B, Y, C).
 counted[error](R, R) :- std_call[rust](_, R, "count").
 counted[error](R, Z) :- counted[error](R, Y), std_call[rust](Y, Z, Name), rs_leaves_out(Name).
-counted[error](R, Z) :- counted[error](R, Y), rs_k[ast_rs](Y, parenthesized_expression), passes[value](Y, Z).
 num_part[error](E) :- std_call[rust](E, _, "count").
 -- `(0..n).max_by_key(..).unwrap_or(0)`
-most[error](E, n, C) :- num_part[error](E), std_call[rust](E, R, "unwrap_or"), nth[tree](E, 0, A), num[error](A, K), std_call[rust](R, X, Name), rs_picks_one(Name), bare_walk[error](X, Z), range_ends[error](Z, _, B),
+most[error](E, n, C) :- num_part[error](E), std_call[rust](E, R, "unwrap_or"), nth[tree](E, 0, A), num[error](A, K), std_call[rust](R, X, Name), rs_picks_one(Name), range_ends[error](X, _, B),
                         most[error](B, n, C1), C is C1 - 1, K <= C.
-bare_walk[error](X, X) :- std_call[rust](_, R, "unwrap_or"), std_call[rust](R, X, _).
-bare_walk[error](X, Z) :- bare_walk[error](X, Y), rs_k[ast_rs](Y, parenthesized_expression), passes[value](Y, Z).
 most[error](E, n, K) :- num_part[error](E), len_call[error](E, C), const_long[error](C, K).
 most[error](E, X, C) :- num_part[error](E), std_call[rust](E, _, "clamp"), nth[tree](E, 1, Y), most[error](Y, X, C).
 edb(rs_no_more).
@@ -128,8 +123,8 @@ long[error](V, n, K) :- made_list[error](V), cut_of[error](V, O, R), unary[value
 long[error](V, X, C) :- same_long[error](V, Y), long[error](Y, X, C).
 long[error](V, len(S), 0) :- same_long[error](_, V), spot[error](V, S).
 long[error](V, X, C) :- made_list[error](V), std_call[rust](V, R, "collect"), steps_long[error](R, X, C).
-steps_long[error](R, X, C) :- in_collect[error](R), bare_range[error](R, Y), range_ends[error](Y, A, E), num[error](A, K), lin[error](E, X, B), C is B - K.
-steps_long[error](R, X, C) :- in_collect[error](R), bare_range[error](R, Y), range_last[error](Y, A, E), num[error](A, K), lin[error](E, X, B), C is B - K + 1.
+steps_long[error](R, X, C) :- in_collect[error](R), range_ends[error](R, A, E), num[error](A, K), lin[error](E, X, B), C is B - K.
+steps_long[error](R, X, C) :- in_collect[error](R), range_last[error](R, A, E), num[error](A, K), lin[error](E, X, B), C is B - K + 1.
 steps_long[error](R, len(S), 0) :- in_collect[error](R), std_call[rust](R, Y, Name), rs_each(Name), spot[error](Y, S).
 steps_long[error](R, X, C) :- in_collect[error](R), std_call[rust](R, Y, Name), rs_as_many(Name), steps_long[error](Y, X, C).
 -- `if here { a.get(i..i + 4)? } else { b.get(j..j + 4)? }`
@@ -156,8 +151,6 @@ got_sum[error](R, A, L, P) :- got_piece[error](_, R), range_ends[error](R, A, E)
 num_part[error](L) :- got_piece[error](_, R), range_ends[error](R, _, E), binary[value](E, "+", L, _).
 in_collect[error](R) :- made_list[error](V), std_call[rust](V, R, "collect").
 in_collect[error](Y) :- in_collect[error](R), std_call[rust](R, Y, Name), rs_as_many(Name).
-bare_range[error](R, R) :- in_collect[error](R), rs_k[ast_rs](R, range_expression).
-bare_range[error](R, Y) :- in_collect[error](R), plain[error](R, Y), rs_k[ast_rs](Y, range_expression).
 edb(rs_as_many).
 rs_as_many("map"). rs_as_many("enumerate"). rs_as_many("rev"). rs_as_many("copied"). rs_as_many("cloned").
 made_list[error](V) :- let_at[error](_, B, V), named_list[error](B).
@@ -169,7 +162,6 @@ named_list[error](B) :- whole_list[error](_, B), local[rust](B).
 named_list[error](B) :- same_long[error](_, X), spot[error](X, B), local[rust](B).
 same_long[error](V, Y) :- made_list[error](V), unary[value](V, Op, Y), rs_through_op(Op).
 same_long[error](V, Y) :- made_list[error](V), std_call[rust](V, Y, Name), rs_same_list(Name).
-same_long[error](V, Y) :- made_list[error](V), rs_k[ast_rs](V, parenthesized_expression), passes[value](V, Y).
 edb(rs_same_list).
 rs_same_list("to_vec"). rs_same_list("clone"). rs_same_list("to_owned"). rs_same_list("as_slice"). rs_same_list("as_bytes"). rs_same_list("as_mut_slice").
 array_of[error](V) :- made_list[error](V), rs_k[ast_rs](V, array_expression), not child[ast_rs](V, length, 0, _).
@@ -270,7 +262,6 @@ drawn[error](S, P, Y) :- drawn[error](S, P, C), std_call[rust](C, Y, Name), rs_p
 -- `let mut it = xs.chunks_exact(4); for c in &mut it`
 drawn[error](S, P, V) :- drawn[error](S, P, C), unary[value](C, "&", Y), ref[value](Y, _), denotes[rust](Y, B), let_at[error](_, B, V), std_call[rust](V, _, Name), rs_by_size(Name), not put_anew[error](B).
 put_anew[error](B) :- rs_k[ast_rs](W, assignment_expression), assign[value](W, X, _), ref[value](X, _), denotes[rust](X, B).
-drawn[error](S, P, Y) :- drawn[error](S, P, C), rs_k[ast_rs](C, parenthesized_expression), passes[value](C, Y).
 drawn[error](S, P, Y) :- drawn[error](S, P, C), std_call[rust](C, _, "flat_map"), nth[tree](C, 0, Cl), body[value](Cl, Y).
 drawn[error](S, P, Y) :- drawn[error](S, Q, C), std_call[rust](C, Y, "enumerate"), pair_part[error](Q, 1, P).
 drawn[error](S, P, Y) :- drawn[error](S, Q, C), std_call[rust](C, Y, "zip"), pair_part[error](Q, 0, P).
@@ -387,7 +378,6 @@ lets_by[error](Z, Cl) :- made_from[error](_, Z), std_call[rust](Z, _, Name), rs_
 filter_param[error](Cl, P) :- lets_by[error](_, Cl), param[value](Cl, 0, P).
 made_from[error](R, R) :- std_call[rust](_, R, "collect").
 made_from[error](R, Z) :- made_from[error](R, Y), std_call[rust](Y, Z, Name), rs_leaves_out(Name).
-made_from[error](R, Z) :- made_from[error](R, Y), rs_k[ast_rs](Y, parenthesized_expression), passes[value](Y, Z).
 refilled[error](B) :- grows[error](_, B).
 refilled[error](B) :- changes[error](W, X, _), elem_root[error](X, B), not shrinks_only[error](W).
 shrinks_only[error](W) :- std_call[rust](W, _, Name), rs_shrinks(Name).
@@ -416,7 +406,6 @@ test_part[error](G, H, X, V) :- test_part[error](G, H, T, truthy), rs_k[ast_rs](
                                 rs_k[ast_rs](Y, tuple_expression), child[ast_rs](P, c, I, B), attr[ast_rs](B, text, W), rs_truth(W, V), child[ast_rs](Y, c, I, X).
 edb(rs_truth).
 rs_truth("true", truthy). rs_truth("false", falsy).
-test_part[error](G, H, X, V) :- test_part[error](G, H, T, V), rs_k[ast_rs](T, parenthesized_expression), passes[value](T, X).
 -- `match (a, b.len()) { (_, 2) => b[1] }`, `match b.len() { 3 => b[2] }`
 known[error](N, n, len(S), K) :- around[error](N, R), len_arm[error](R, S, K).
 -- `match b.len() { n if n > 1 => b[n - 1] }`
@@ -440,17 +429,13 @@ around[error](W, W) :- held_to[error](B, _), steps_by[error](W, _, B).
 around[error](W, W) :- held_to[error](B, _), resets_num[error](W, B, _).
 around[error](L, L) :- held_to[error](B, _), binds_num[error](L, B, _).
 room_for[error](W, B, Y) :- held_to[error](B, Y), steps_by[error](W, "+=", B), child[ast_rs](W, right, 0, V), most[error](V, n, K), known[error](W, B, Y, D), K <= D.
-room_for[error](W, B, Y) :- held_to[error](B, Y), falls[error](W, B).
 room_for[error](W, B, Y) :- held_to[error](B, Y), resets_num[error](W, B, V), set_within[error](W, V, Y).
 set_within[error](W, V, Y) :- held_to[error](B, Y), resets_num[error](W, B, V), num[error](V, 0).
 set_within[error](W, V, Y) :- held_to[error](B, Y), resets_num[error](W, B, V), most[error](V, Y, C), C <= 0.
-set_within[error](W, V, Y) :- held_to[error](B, Y), resets_num[error](W, B, V), most[error](V, X, C), known[error](W, X, Y, D), C <= D.
 over_room[error](B, Y) :- held_to[error](B, Y), changes[error](W, X, whole), spot[error](X, B), not room_for[error](W, B, Y).
 upto[error](B, Y) :- held_to[error](B, Y), not over_room[error](B, Y), binds_num[error](L, B, V), starts_within[error](L, V, Y).
 starts_within[error](L, V, Y) :- held_to[error](B, Y), binds_num[error](L, B, V), num[error](V, 0).
-starts_within[error](L, V, Y) :- held_to[error](B, Y), binds_num[error](L, B, V), most[error](V, Y, C), C <= 0.
 starts_within[error](L, V, Y) :- held_to[error](B, Y), binds_num[error](L, B, V), most[error](V, X, C), known[error](L, X, Y, D), C <= D.
-starts_within[error](L, V, Y) :- held_to[error](B, Y), binds_num[error](L, B, V), most[error](V, X, C), C <= 0, upto[error](X, Y).
 num_part[error](V) :- steps_by[error](W, "+=", _), child[ast_rs](W, right, 0, V).
 resets_num[error](W, B, V) :- rs_k[ast_rs](W, assignment_expression), assign[value](W, X, V), spot[error](X, B), local[rust](B), not named_list[error](B).
 
@@ -492,7 +477,8 @@ stepped[error](N, W, X, I, K) :- goes_past[error](N, W, _, _, _, X), steps_by[er
 stepped[error](N, W, X, len(L), 1) :- goes_past[error](N, W, _, _, _, X), std_call[rust](W, Y, "push"), spot[error](Y, L).
 around[error](W, W) :- stepped[error](_, W, _, _, _).
 spoils[error](W, X, Z) :- stepped[error](_, W, X, _, _), over[error](Z, X), Z != W.
-spoils[error](W, X, Z) :- stepped[error](_, W, X, _, _), nth[tree](Bk, I, W), nth[tree](Bk, J, X), over[error](Z, Y), nth[tree](Bk, K, Y), I < K, K < J, Z != W.
+spoils[error](W, X, Z) :- stepped[error](_, W, X, _, _), nth[tree](Bk, I, W), nth[tree](Bk, J, X), change_in[error](Bk, K, Z), I < K, K < J, Z != W.
+change_in[error](Bk, K, Z) :- stepped[error](_, W, _, _, _), nth[tree](Bk, _, W), nth[tree](Bk, K, Y), over[error](Z, Y).
 spoilt[error](W, X, T) :- spoils[error](W, X, Z), reaches_spot[error](Z, T).
 known[error](N, I, Y, D) :- stepped[error](N, W, X, I, K), known[error](W, I, Y, D0), Y != n, D is D0 - K, not spoilt[error](W, X, I), not spoilt[error](W, X, lo(Y)).
 known[error](N, n, I, K) :- stepped[error](N, W, X, I, K), assign[value](W, T, _), not below_zero[error](T), not spoilt[error](W, X, lo(I)).
@@ -573,7 +559,8 @@ listed[error](N) :- member_expr[value](N, _, I), not is_cut[error](N), not rs_k[
 listed[error](N) :- is_cut[error](N), member_expr[value](N, X, _), spot[error](X, S), as_list[error](S).
 listed[error](N) :- is_cut[error](N), member_expr[value](N, X, _), ty[rust](X, m("Coll", s(W, none))), rs_class(W, num).
 as_list[error](S) :- is_cut[error](N), member_expr[value](N, X, _), spot[error](X, S), member[value](_, N, Name), rs_list_call(Name).
-as_list[error](S) :- is_cut[error](N), member_expr[value](N, X, _), spot[error](X, S), member[value](_, Y, "iter"), spot[error](Y, S).
+as_list[error](S) :- is_cut[error](N), member_expr[value](N, X, _), spot[error](X, S), walked_spot[error](S).
+walked_spot[error](S) :- member[value](_, Y, "iter"), spot[error](Y, S).
 edb(rs_list_call).
 rs_list_call("iter"). rs_list_call("iter_mut"). rs_list_call("to_vec"). rs_list_call("chunks"). rs_list_call("copy_from_slice").
 turbo_vec[error](V) :- std_call[rust](V, _, "collect"), child[ast_rs](V, function, 0, F), rs_k[ast_rs](F, generic_function), child[ast_rs](F, type_arguments, 0, A), child[ast_rs](A, _, 0, G), child[ast_rs](G, type, 0, W),
