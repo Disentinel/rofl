@@ -27,10 +27,7 @@ under_site[effect](C) :- heir_says[walk](C, _, _).
 under_site[effect](C) :- given_run[walk](C, _, _).
 
 -- WHERE C STANDS in its own function: the arms over it that are written there, and what stands after a step that may leave
-may_not[effect](A) :- guard_arm[code](_, A), not field_init[code](_, A).
-may_not[effect](A) :- executes_if[value](A, _, defined).
-may_not[effect](A) :- after_exit[code](A).
-may_not[effect](A) :- after_abrupt[code](A).
+may_not[effect](A) :- turns_at[walk](A), not field_init[code](_, A).
 over_site[effect](C, A) :- under_site[effect](C), may_not[effect](A), A = C.
 over_site[effect](C, A) :- under_site[effect](C), inside[tree](A, C), may_not[effect](A), nearest_v[flow](F, C), nearest_v[flow](F, A).
 over_site[effect](C, A) :- under_site[effect](C), not nearest_v[flow](_, C), inside[tree](A, C), may_not[effect](A).
@@ -55,7 +52,7 @@ each_of[effect](C, G)     :- hruns[walk](C, I, G), x_cb[walk](C, I, at_once), no
 arm_each[effect](C, G, 2) :- each_of[effect](C, G), over_handed[effect](C).
 arm_each[effect](C, G, 1) :- each_of[effect](C, G), not over_handed[effect](C).
 over_handed[effect](C)    :- each_of[effect](C, _), called_on[effect](C, X), of_handed[effect](X).
-called_on[effect](C, X)   :- callee[walk](C, N), mem[walk](N, X, _).
+called_on[effect](C, X)   :- under_site[effect](C), callee[walk](C, N), mem[walk](N, X, _).
 -- `p.catch(h)`, `p.then(f, h)`
 on_fail[effect](G)      :- x_then[walk](M, _, "catch"), hruns[walk](M, 0, G).
 on_fail[effect](G)      :- x_then[walk](M, _, "then"), hruns[walk](M, 1, G).
@@ -80,6 +77,8 @@ eff_least[effect](F, E, R) :- eff_way[effect](F, G, S), eff_least[effect](G, E, 
 lattice eff_least_on(F, D, E, min R).
 eff_least_on[effect](F, D, E, R) :- heir_says[walk](C, D, G), does_it[walk](C, F), eff_rank[effect](C, S), eff_least[effect](G, E, Q), R is max(S, Q).
 eff_least_on[effect](F, D, E, R) :- heir_says[walk](C, D, G), does_it[walk](C, F), eff_rank[effect](C, S), eff_least_on[effect](G, D, E, Q), R is max(S, Q).
+-- (G does it by a default of its own)
+eff_least_on[effect](F, D, E, R) :- heir_says[walk](C, D, G), does_it[walk](C, F), eff_rank[effect](C, S), by_default[walk](G, _, E), R is max(S, 2).
 eff_least_on[effect](F, D, E, R) :- its_body[walk](F, G), eff_least_on[effect](G, D, E, R).
 eff_least[effect](F, E, R) :- on_class[walk](C, M, D), not open_call[walk](C), not open_class[walk](C), does_it[walk](C, F), eff_rank[effect](C, S),
                           eff_least_on[effect](M, D, E, Q), R is max(S, Q).

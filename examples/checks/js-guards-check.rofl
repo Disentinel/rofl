@@ -66,6 +66,7 @@ under_owes("printsFailedOrSlim", stdout, "under a test").
 under_owes("printsIf", stdout, "only if"). under_owes("printsUnless", stdout, "only if"). under_owes("printsOption", stdout, "only if").
 under_owes("printsCase", stdout, "only if"). under_owes("printsOver", stdout, "only if"). under_owes("printsIfBelow", stdout, "only if").
 under_owes("printsDeep", stdout, "only if"). under_owes("printsDefault", stdout, "only if").
+under_owes("goesLoud", stdout, "only if").
 under_owes("printsFailed", stdout, "in a catch"). under_owes("printsFailedBelow", stdout, "in a catch"). under_owes("printsFailedIf", stdout, "in a catch").
 under_owes("printsRejected", stdout, "in a catch"). under_owes("writesAndPrints", stdout, "in a catch").
 under_told(Name, E, W) :- effect_under[effect](F, E, W), fn_name[code](F, Name).

@@ -38,9 +38,15 @@ function printsFailedBelow() { printsFailed(() => 1); }
 function printsFailedIf(x) { try { x(); } catch (e) { if (x.loud) prints(e); } }
 async function printsRejected(p) { await p.catch((e) => prints(e)); }
 function writesAndPrints(x) { try { fs.writeFileSync('a', x); } catch (e) { prints(e); } }
+// a default, in the method of an heir the class above runs
+class Way { run(x) { this.go(x); } go() { } }
+class Loud extends Way { go(x, how = prints) { how(x); } }
+class Still extends Way { go() { return 1; } }
+function goesQuietly() { new Loud().go(1, readFlag); }
+function goesLoud() { new Loud().run(1); }
 // two ways, the surer one told
 function printsFailedOrSlim(x) { if (env.slim) prints(1); printsFailed(x); }
 
 module.exports.under = [printsBelow, printsBothWays, printsInTry, printsAtLast, printsOnce, printsMade, makes, printsEach, printsEvery, printsAfter, printsWhile,
   printsSlimBelow, printsUnless, printsOption, printsCase, printsOver, printsIfBelow, printsDeep, printsDefault, printsFailedBelow, printsFailedIf, printsRejected,
-  writesAndPrints, printsFailedOrSlim];
+  writesAndPrints, printsFailedOrSlim, goesQuietly, goesLoud, Still];
