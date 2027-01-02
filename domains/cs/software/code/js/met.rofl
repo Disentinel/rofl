@@ -721,7 +721,6 @@ shape_met(r6255a8d6, 0, 0, 0).  -- under_site[effect](C) :- call_effect[effect](
 shape_met(r625d318a, 224, 5, 1).  -- lands[walk](V, rs(C)) :- keeps_said[walk](B, X), asked[walk](B, each, rs(C)), put_said[walk](X, _, V).
 shape_met(r625de142, 2509, 6, 2).  -- from_out[walk](C, U) :- from_out[walk](C, T), j_lit[walk](T, U).
 shape_met(r628d3d4f, 164, 1, 0).  -- selects_c[flow](N, Key) :- computed_key[code](N, P), lit_key[flow](P, Key).
-shape_met(r6293c2bf, 11, 101, 1).  -- arm_test[effect](S, T) :- over_arm[effect](S), after_exit[code](S), seq_at[code](B, J, S), exit_out[code](X, _, _), seq_at[code](B, I, X), I < J, left
 shape_met(r62a1ec70, 2, 1, 0).  -- does[walk](X, at(rejected, J)) :- x_then[walk](M, X, _), does[walk](M, at(rejected, J)), not k_catch[walk](M).
 shape_met(r62a3fc18, 23, 1, 0).  -- callees_unknown[code](A, C, Why) :- unknown_call[code](C, Why), fn_label[flow](X, A), inside[tree](X, C).
 shape_met(r62accfd6, 0, 0, 0).  -- obj_like[flow](O) :- class[value](O).

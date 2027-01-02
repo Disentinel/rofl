@@ -21,6 +21,7 @@ Reads:
 - from js-controlflow, in the code: [after_abrupt](js-controlflow.rofl.md#after_abrupt), [after_exit](js-controlflow.rofl.md#after_exit), [guard_arm](js-controlflow.rofl.md#guard_arm)
 - from js-dataflow, in the code: [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_in](js-dataflow.rofl.md#pat_in)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
+- from js-effect-under, in the effect: [each_of](js-effect-under.rofl.md#each_of)
 - from js-fields, in the field: [handed_at](js-fields.rofl.md#handed_at)
 - from js-guards, in the gate: [may](js-guards.rofl.md#may), [under_test](js-guards.rofl.md#under_test)
 - from js-guards, in the main: [hands_key](js-guards.rofl.md#hands_key)
@@ -30,7 +31,7 @@ Reads:
 - from js-named-calls: [could_enter](js-named-calls.rofl.md#could_enter), [element_of](js-named-calls.rofl.md#element_of), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
 - from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed), [made_with](js-taint.rofl.md#made_with)
-- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [each_of](js-text.rofl.md#each_of), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
+- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
@@ -710,7 +711,7 @@ A node D is asked a job E either:
 
 1. if [`a_param`](js-walk-objects.rofl.md#a_param)(X) and N is `handed`;
 2. if [`rest`](js-text.rofl.md#rest)(X, something, something) and N is `handed`;
-3. if [`each_of`](js-text.rofl.md#each_of)(X, something, something) and N is `handed`.
+3. if [`each_of`](js-effect-under.rofl.md#each_of)(X, something, something) in the walk and N is `handed`.
 
 > an element of a list that is not written in sight: `const [f] = queue.shift(); f()`
 

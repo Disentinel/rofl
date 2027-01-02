@@ -464,7 +464,7 @@ F gives back a node X if F [yields](js-dataflow.rofl.md#yields) X and [`delegate
 
 A node is an element of a node X if [`loop_use`](#loop_use)(it, X) and [`in_sight`](js-prototypes.rofl.md#in_sight)(X).
 
-<a id="each_of"></a>`each_of`(U, F, I) if [`loop_use`](#loop_use)(U, X) and [`param`](js-named-calls.rofl.md#param)(X, F, I).
+`each_of`(U, F, I), in the walk if [`loop_use`](#loop_use)(U, X) and [`param`](js-named-calls.rofl.md#param)(X, F, I).
 
 <a id="loop_use"></a>`loop_use`(U, X) either:
 

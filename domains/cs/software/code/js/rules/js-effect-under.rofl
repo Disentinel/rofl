@@ -39,7 +39,7 @@ arm_test[effect](A, T)  :- over_arm[effect](A), arm_under[code](A, T, How), How 
 arm_test[effect](A, T)  :- over_arm[effect](A), executes_if[value](A, T, defined).
 arm_test[effect](A, D)  :- over_arm[effect](A), parent[tree](C, A), case_reads[gate](C, D).
 -- (`if (!isRaw(v)) return v;` before it)
-arm_test[effect](S, T)  :- over_arm[effect](S), after_exit[code](S), seq_at[code](B, J, S), exit_out[code](X, _, _), seq_at[code](B, I, X), I < J, left_by[effect](X, T).
+arm_test[effect](S, T)  :- over_arm[effect](S), after_exit[code](S), seq_at[code](B, J, S), seq_at[code](B, I, X), I < J, exit_out[code](X, _, _), left_by[effect](X, T).
 left_by[effect](X, T)   :- exit_out[code](X, _, _), arm_under[code](X, T, How), How != thrown.
 left_by[effect](P, T)   :- left_by[effect](X, T), parent[tree](P, X), exit_out[code](P, _, _).
 asks_handed[effect](T)  :- arm_test[effect](_, T), of_handed[effect](T).
