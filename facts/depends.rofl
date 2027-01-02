@@ -5,7 +5,7 @@
 --
 -- The reasoning over these rows is rules/depends.rofl; nothing here
 -- concludes anything.
--- 4409 artifacts, 7797 edges, 443 unreadable path expressions.
+-- 4419 artifacts, 7816 edges, 444 unreadable path expressions.
 
 artifact[dep](".claude-plugin/marketplace.json", json).
 artifact[dep](".claude-plugin/plugin.json", json).
@@ -391,6 +391,7 @@ artifact[dep]("domains/cs/software/code/js/docs/js-walk-throws.rofl.md", md).
 artifact[dep]("domains/cs/software/code/js/docs/js-walk-values.rofl.md", md).
 artifact[dep]("domains/cs/software/code/js/docs/js-walk-wrapped.rofl.md", md).
 artifact[dep]("domains/cs/software/code/js/docs/js-walk.rofl.md", md).
+artifact[dep]("domains/cs/software/code/js/docs/js-would-catch.rofl.md", md).
 artifact[dep]("domains/cs/software/code/js/docs/phrases.rofl.md", md).
 artifact[dep]("domains/cs/software/code/js/facts/js-attrs.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/facts/js-callgraph.rofl", rofl).
@@ -521,6 +522,7 @@ artifact[dep]("domains/cs/software/code/js/rules/js-concurrency.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-controlflow.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-dataflow.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-declared-host.rofl", rofl).
+artifact[dep]("domains/cs/software/code/js/rules/js-effect-under.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-effects.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-env-api.rofl", rofl).
 artifact[dep]("domains/cs/software/code/js/rules/js-env.rofl", rofl).
@@ -1799,11 +1801,13 @@ artifact[dep]("examples/checks/ds-tree-unknown-edge.rofl", rofl).
 artifact[dep]("examples/checks/ds-tree-wall.rofl", rofl).
 artifact[dep]("examples/checks/emitters/src/again.ts", ts).
 artifact[dep]("examples/checks/emitters/src/app.ts", ts).
+artifact[dep]("examples/checks/emitters/src/composed.ts", ts).
 artifact[dep]("examples/checks/emitters/src/default.ts", ts).
 artifact[dep]("examples/checks/emitters/src/derived.ts", ts).
 artifact[dep]("examples/checks/emitters/src/event.ts", ts).
 artifact[dep]("examples/checks/emitters/src/handed.ts", ts).
 artifact[dep]("examples/checks/emitters/src/jsx-runtime.ts", ts).
+artifact[dep]("examples/checks/emitters/src/left.ts", ts).
 artifact[dep]("examples/checks/emitters/src/lent.ts", ts).
 artifact[dep]("examples/checks/emitters/src/page.tsx", ts).
 artifact[dep]("examples/checks/emitters/src/spot.ts", ts).
@@ -1824,10 +1828,12 @@ artifact[dep]("examples/checks/guards/src/decided.js", ts).
 artifact[dep]("examples/checks/guards/src/exported.mjs", ts).
 artifact[dep]("examples/checks/guards/src/handed-out.mjs", ts).
 artifact[dep]("examples/checks/guards/src/handed.js", ts).
+artifact[dep]("examples/checks/guards/src/one-way.js", ts).
 artifact[dep]("examples/checks/guards/src/order.js", ts).
 artifact[dep]("examples/checks/guards/src/remade.js", ts).
 artifact[dep]("examples/checks/guards/src/shared-too.js", ts).
 artifact[dep]("examples/checks/guards/src/shared.js", ts).
+artifact[dep]("examples/checks/guards/src/under.js", ts).
 artifact[dep]("examples/checks/guards/src/written-again.js", ts).
 artifact[dep]("examples/checks/handed/src/app.tsx", ts).
 artifact[dep]("examples/checks/handed/src/pairs.ts", ts).
@@ -2038,6 +2044,7 @@ artifact[dep]("examples/checks/taint/src/run.js", ts).
 artifact[dep]("examples/checks/taint/src/valid.js", ts).
 artifact[dep]("examples/checks/taint/src/ways.js", ts).
 artifact[dep]("examples/checks/throws/src/app.ts", ts).
+artifact[dep]("examples/checks/throws/src/handed.ts", ts).
 artifact[dep]("examples/checks/throws/src/laid.ts", ts).
 artifact[dep]("examples/checks/throws/src/stored.ts", ts).
 artifact[dep]("examples/checks/throws/src/top_both_.ts", ts).
@@ -2096,6 +2103,7 @@ artifact[dep]("examples/checks/v8/src/count.js", ts).
 artifact[dep]("examples/checks/v8/src/door.js", ts).
 artifact[dep]("examples/checks/v8/src/fields.js", ts).
 artifact[dep]("examples/checks/v8/src/flow.js", ts).
+artifact[dep]("examples/checks/v8/src/handed-further.js", ts).
 artifact[dep]("examples/checks/v8/src/handed.js", ts).
 artifact[dep]("examples/checks/v8/src/heirs.js", ts).
 artifact[dep]("examples/checks/v8/src/iter.js", ts).
@@ -2123,6 +2131,7 @@ artifact[dep]("examples/checks/v8/src/put-for-a-parameter.js", ts).
 artifact[dep]("examples/checks/v8/src/reflect.js", ts).
 artifact[dep]("examples/checks/v8/src/rows-kept.js", ts).
 artifact[dep]("examples/checks/v8/src/scope.js", ts).
+artifact[dep]("examples/checks/v8/src/setter-handed-on.js", ts).
 artifact[dep]("examples/checks/v8/src/shared-map.js", ts).
 artifact[dep]("examples/checks/v8/src/slots-of-a-hook.js", ts).
 artifact[dep]("examples/checks/v8/src/slots.js", ts).
@@ -4037,6 +4046,7 @@ artifact[dep]("rust/rofl/src/reflect.rs", rs).
 artifact[dep]("rust/rofl/src/ring1_lexer.rs", rs).
 artifact[dep]("rust/rofl/src/rofl_lex.rs", rs).
 artifact[dep]("rust/rofl/src/rofl_parse.rs", rs).
+artifact[dep]("rust/rofl/src/scan_parts.rs", rs).
 artifact[dep]("rust/rofl/src/seed.rs", rs).
 artifact[dep]("rust/rofl/src/session.rs", rs).
 artifact[dep]("rust/rofl/src/shrug.rs", rs).
@@ -5230,6 +5240,7 @@ edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/soft
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-declared-host.rofl", doc_ref).
+edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-effect-under.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-errors.rofl", doc_ref).
 edge[dep]("domains/cs/software/code/js/facts/model-units.rofl", "domains/cs/software/code/js/rules/js-es-effects.rofl", doc_ref).
@@ -5404,6 +5415,7 @@ edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/image.rs
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/join.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/mod.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/plan.rs", doc_ref).
+edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/resume.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/shrug.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/store.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/mesh/wfs.rs", doc_ref).
@@ -5414,6 +5426,7 @@ edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/openapi.rs", 
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/program.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/reflect.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/rofl_parse.rs", doc_ref).
+edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/scan_parts.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/session.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/structure.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/structures.rs", doc_ref).
@@ -7226,6 +7239,7 @@ edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-concurrency
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-declared-host.rofl", doc_ref).
+edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-effect-under.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-errors.rofl", doc_ref).
 edge[dep]("facts/checks.rofl", "domains/cs/software/code/js/rules/js-es-effects.rofl", doc_ref).
@@ -8859,6 +8873,7 @@ edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-concat.ro
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-concurrency.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-controlflow.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-effect-under.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-effects.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-env.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "domains/cs/software/code/js/rules/js-errors.rofl", ledger_ref).
@@ -9201,7 +9216,9 @@ edge[dep]("facts/findings.rofl", "examples/checks/ds-tree-retract-4-other.rofl",
 edge[dep]("facts/findings.rofl", "examples/checks/ds-tree-tick-3-staged.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/ds-tree-unknown-edge.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/emitters/src/again.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "examples/checks/emitters/src/composed.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/emitters/src/default.ts", ledger_ref).
+edge[dep]("facts/findings.rofl", "examples/checks/emitters/src/left.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/emitters/src/lent.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/emitters/src/page.tsx", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/feature-behaviour-toy.rofl", ledger_ref).
@@ -9256,6 +9273,7 @@ edge[dep]("facts/findings.rofl", "examples/checks/strata-boot-alone.rofl", ledge
 edge[dep]("facts/findings.rofl", "examples/checks/strata-boot-canon-check.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/strata-unranked-negation-3-refused.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/sub-history-beside-lattice.rofl", ledger_ref).
+edge[dep]("facts/findings.rofl", "examples/checks/throws/src/handed.ts", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/tick-staged-first.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/two-arities.rofl", ledger_ref).
 edge[dep]("facts/findings.rofl", "examples/checks/underscore-names.rofl", ledger_ref).
@@ -9564,6 +9582,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/sought.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/spill.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/store.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/text_order.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/tree.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/val.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/warm.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/mesh/wfs.rs", ledger_ref).
@@ -9578,6 +9597,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/src/program.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/reflect.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/rofl_lex.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/rofl_parse.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/src/scan_parts.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/seed.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/session.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/shrug.rs", ledger_ref).
@@ -9629,6 +9649,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/tests/retract_set.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/rule_edit.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/scan.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/serve_limit.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/tests/served.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/slow_rule.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/sought.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/tests/stages.rs", ledger_ref).
@@ -9995,6 +10016,7 @@ edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-callgraph
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-concurrency.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-dataflow.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-declared-host.rofl", doc_ref).
+edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-effect-under.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-errors.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-guards.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-modules.rofl", doc_ref).
@@ -10021,6 +10043,7 @@ edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-ques
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-rows.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-sources.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-tables.rofl", doc_ref).
+edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-throws.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk-wrapped.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-walk.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "domains/cs/software/code/js/rules/js-would-catch.rofl", doc_ref).
@@ -10066,6 +10089,7 @@ edge[dep]("facts/worklist.rofl", "examples/checks/js-way-of-a-test-check.rofl", 
 edge[dep]("facts/worklist.rofl", "examples/checks/lattice-books.rofl", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/objects/src/container.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/safety-names.rofl", doc_ref).
+edge[dep]("facts/worklist.rofl", "examples/checks/throws/src/handed.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/throws/src/laid.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/throws/src/stored.ts", doc_ref).
 edge[dep]("facts/worklist.rofl", "examples/checks/throws/src/top_caught_.ts", doc_ref).
@@ -10109,20 +10133,24 @@ edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/ask.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/eval.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/mod.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/plan.rs", doc_ref).
+edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/resume.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/shrug.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/sought.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/spill.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/store.rs", doc_ref).
+edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/tree.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/val.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/why.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/why/cells.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/mesh/why/first.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/program.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/rofl_parse.rs", doc_ref).
+edge[dep]("facts/worklist.rofl", "rust/rofl/src/scan_parts.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/session.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/src/walk.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/tests/asks_cone.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/tests/columns_damaged.rs", doc_ref).
+edge[dep]("facts/worklist.rofl", "rust/rofl/tests/kept_layers.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/tests/kept_random.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/tests/kept.rs", doc_ref).
 edge[dep]("facts/worklist.rofl", "rust/rofl/tests/live_one.rs", doc_ref).
@@ -10510,6 +10538,7 @@ edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-concurrency
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-controlflow.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-dataflow.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-declared-host.rofl", reads_path).
+edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-effect-under.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-effects.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-errors.rofl", reads_path).
 edge[dep]("notebook/front.ts", "domains/cs/software/code/js/rules/js-es-effects.rofl", reads_path).
@@ -12215,4 +12244,4 @@ edge[dep]("workbench/page.ts", "workbench/bench.ts", ts_import).
 edge[dep]("workbench/page.ts", "workbench/github.ts", reads_path).
 edge[dep]("workbench/page.ts", "workbench/github.ts", ts_import).
 
-dark_paths[dep](443).
+dark_paths[dep](444).

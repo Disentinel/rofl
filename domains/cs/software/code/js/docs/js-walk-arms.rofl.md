@@ -26,6 +26,7 @@ Reads:
 - from js-controlflow, in the code: [deferred_body](js-controlflow.rofl.md#deferred_body)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [free_global](js-dataflow.rofl.md#free_global), [lexical_binder](js-dataflow.rofl.md#lexical_binder), [rest_at](js-dataflow.rofl.md#rest_at), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [entry_misses](js-dataflow.rofl.md#entry_misses), [lit_of](js-dataflow.rofl.md#lit_of), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
+- from js-effect-under, in the effect: [has_default](js-effect-under.rofl.md#has_default)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-guards, in the gate: [fallen_into](js-guards.rofl.md#fallen_into), [hands_on](js-guards.rofl.md#hands_on), [switched](js-guards.rofl.md#switched)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [runs_plain](js-jsx.rofl.md#runs_plain)
@@ -42,7 +43,6 @@ Reads:
 - from js-walk-closures: [framed_arg](js-walk-closures.rofl.md#framed_arg), [one_site](js-walk-closures.rofl.md#one_site)
 - from js-walk-effects: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-literals, in the main: [length_op](js-walk-literals.rofl.md#length_op)
-- from js-walk-literals: [has_default](js-walk-literals.rofl.md#has_default)
 - from js-walk-made: [initialiser](js-walk-made.rofl.md#initialiser)
 - from js-walk-objects: [may_hold](js-walk-objects.rofl.md#may_hold), [own_run_in](js-walk-objects.rofl.md#own_run_in), [ran](js-walk-objects.rofl.md#ran), [ran_on](js-walk-objects.rofl.md#ran_on)
 - from outside these files, in the ast_oxc:
@@ -850,7 +850,7 @@ Declared as facts:
 2. if [`armed`](#armed)(F, E, something) and [`ran_on`](js-walk-objects.rofl.md#ran_on)(something, C, F);
 3. if [`armed`](#armed)(F, E, something) and [`ran`](js-walk-objects.rofl.md#ran)(something, C, F).
 
-<a id="filled_in_place"></a>`filled_in_place`(F, I) if [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value and [`has_default`](js-walk-literals.rofl.md#has_default)(P).
+<a id="filled_in_place"></a>`filled_in_place`(F, I) if [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value and [`has_default`](js-effect-under.rofl.md#has_default)(P) in the walk.
 
 <a id="plain_site"></a>`plain_site`(C) if all of:
   - [`given_n`](#given_n)(C, something);
