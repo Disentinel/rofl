@@ -3747,10 +3747,11 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             };
             let perm = &prog.stores[st].perm;
             let sk = seek.as_ref().filter(|_| cx.sought.is_none()).and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
-            let back = if loose != 0 && phase(cur) == HELD { swapped(prog, rel, loose, epoch_of(cur)) } else { Default::default() };
+            // (nothing is made here outside a change: this is the innermost loop of every evaluation)
+            let back = (loose != 0 && phase(cur) == HELD).then(|| swapped(prog, rel, loose, epoch_of(cur))).filter(|b| !b[0].is_empty());
             let only_back = std::cell::Cell::new(false);
             let mut each = |row: &[Val]| {
-                if only_back.get() {
+                if let Some(back) = back.as_ref().filter(|_| only_back.get()) {
                     let mut whole = [0; 64];
                     perm.iter().zip(row).for_each(|(&c, v)| whole[c] = *v);
                     if !back[0].contains(&fid(rel, &whole[..row.len()])) {
@@ -3783,7 +3784,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
                 _ => a.look(ki, &kb[..n], ver, vc, &mut each),
             }
-            if !back[0].is_empty() {
+            if back.is_some() {
                 only_back.set(true);
                 a.look(ki, &kb[..n], Ver::Before, vc, &mut each);
             }
@@ -6105,8 +6106,8 @@ impl Worker {
                 if plan.agg_src && epoch_of(r) == 0 && !(prog.ds_linear && prog.ds.iter().any(|x| x.1 == rel)) {
                     continue;
                 }
-                let loose = loose_at(&prog, plan.rule, plan.src_at);
-                if loose != 0 && !unknown && !reseed && !self.cx.negseed && !plan.agg_src && epoch_of(r) > 0 {
+                let loose = if epoch_of(r) == 0 { 0 } else { loose_at(&prog, plan.rule, plan.src_at) };
+                if loose != 0 && !unknown && !reseed && !self.cx.negseed && !plan.agg_src {
                     let sw = swaps.entry((rel, loose)).or_insert_with(|| swapped(&prog, rel, loose, epoch_of(r)));
                     if sw[(phase(r) >= ADD) as usize].contains(&fid(rel, &row)) {
                         continue;
