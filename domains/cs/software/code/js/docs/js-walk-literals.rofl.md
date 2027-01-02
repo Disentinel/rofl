@@ -19,6 +19,7 @@ Reads:
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [binder_read](js-dataflow.rofl.md#binder_read), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [decl_value](js-dataflow.rofl.md#decl_value), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [member_key](js-dataflow.rofl.md#member_key), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
+- from js-effect-under, in the effect: [has_default](js-effect-under.rofl.md#has_default)
 - from js-guards, in the gate: [comes_to](js-guards.rofl.md#comes_to), [plain](js-guards.rofl.md#plain), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [elem](js-jsx.rofl.md#elem), [has](js-jsx.rofl.md#has), [new](js-jsx.rofl.md#new), [result](js-jsx.rofl.md#result), [runs_plain](js-jsx.rofl.md#runs_plain), [settled](js-jsx.rofl.md#settled), [spread](js-jsx.rofl.md#spread)
 - from js-named-calls: [describes](js-named-calls.rofl.md#describes), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [holds](js-named-calls.rofl.md#holds), [invokes](js-named-calls.rofl.md#invokes), [made_bare](js-named-calls.rofl.md#made_bare), [param](js-named-calls.rofl.md#param), [thing](js-named-calls.rofl.md#thing)
@@ -546,14 +547,14 @@ Declared as facts:
    - F [is a function](js-text.rofl.md#is_fn);
    - [`param`](js-named-calls.rofl.md#param)(F, 0, P) in the value;
    - E is 0;
-   - unless [`has_default`](#has_default)(P);
+   - unless [`has_default`](js-effect-under.rofl.md#has_default)(P) in the walk;
 2. if all of:
    - [`counted`](js-prototypes.rofl.md#counted)(F, I);
    - E is I + 1;
    - [`param`](js-named-calls.rofl.md#param)(F, E, P) in the value;
-   - unless [`has_default`](#has_default)(P).
+   - unless [`has_default`](js-effect-under.rofl.md#has_default)(P) in the walk.
 
-<a id="has_default"></a>`has_default`(P) if [`decl`](#decl)(P, `param`) and [`assign`](#assign)(something, P, something).
+`has_default`(P), in the walk if [`decl`](#decl)(P, `param`) and [`assign`](#assign)(something, P, something).
 
 `runs_plain`(C, F) if [`settled`](js-jsx.rofl.md#settled)(C, F), unless [`plain`](js-guards.rofl.md#plain)(C) in the walk.
 
