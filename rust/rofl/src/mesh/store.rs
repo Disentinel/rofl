@@ -2298,12 +2298,13 @@ impl Arrangement {
     }
 
     /// No row comes to it any more: one batch of all it holds, which its index alone is read for.
-    pub fn whole(&mut self) {
+    /// (not where one is of a time after `t`, as a tree's edges are in a run taken up: one batch is of its latest row's time)
+    pub fn whole(&mut self, t: u64) {
         let w = self.w;
         if self.light().is_some() || !self.pending.is_empty() {
             return;
         }
-        let Some(of) = self.batches.get_mut().filter(|of| of.len() > 1 && of.iter().all(|b| b.indexed)) else { return };
+        let Some(of) = self.batches.get_mut().filter(|of| of.len() > 1 && of.iter().all(|b| b.indexed && b.tag <= t)) else { return };
         merged(of, 0, w, &self.ks);
         self.keys = Vec::new();
     }

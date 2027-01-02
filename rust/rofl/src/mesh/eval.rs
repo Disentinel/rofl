@@ -5983,7 +5983,7 @@ impl Worker {
                 for (st, a) in self.prog.stores.iter().zip(mine.iter_mut()) {
                     let of = self.prog.rels[st.rel].stratum as u64;
                     if of >= self.whole_to && of < s {
-                        a.whole();
+                        a.whole(t);
                     }
                 }
                 self.whole_to = s;
