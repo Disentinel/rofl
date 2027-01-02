@@ -42,3 +42,54 @@ fn a_served_world_that_cannot_start_fails_its_wants() {
     assert_eq!(r.len(), 3, "{r:?}");
     assert!(r[0][1].contains("/nonexistent/rofl"), "{r:?}");
 }
+
+/// A WORLD SERVED LETS GO, WHILE NOTHING IS ASKED, OF WHAT ITS CHANGES TOOK OUT: eight edges of twenty rings out and back, and
+/// at rest it holds next to nothing of the two fifths of its paths that went; its rows are those of a world evaluated afresh.
+#[cfg(unix)]
+#[test]
+fn a_served_world_at_rest_holds_nothing_of_what_went() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+    const N: usize = 60;
+    let edge = |g: usize, i: usize| format!("e(r{g}n{i}, r{g}n{})", (i + 1) % N);
+    let mut c = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("serve").env("MESH_TRACE", "1").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let (told, rests) = std::sync::mpsc::channel();
+    let heard = BufReader::new(c.stderr.take().unwrap());
+    std::thread::spawn(move || heard.lines().map_while(Result::ok).filter(|l| l.starts_with("at rest: ")).for_each(|l| _ = told.send(l)));
+    let (mut to, mut from) = (c.stdin.take().unwrap(), BufReader::new(c.stdout.take().unwrap()));
+    let mut say = |r: serde_json::Value| -> serde_json::Value {
+        writeln!(to, "{r}").unwrap();
+        let mut l = String::new();
+        from.read_line(&mut l).unwrap();
+        let a: serde_json::Value = serde_json::from_str(&l).unwrap();
+        assert_eq!(a["ok"], true, "{a}");
+        a
+    };
+    let text = "edb(e).\np(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n".to_string() + &(0..20).flat_map(|g| (0..N).map(move |i| edge(g, i) + ".\n")).collect::<String>();
+    let mut world = || {
+        let s = say(serde_json::json!({ "op": "fresh" }))["session"].clone();
+        say(serde_json::json!({ "op": "load", "session": s, "rofl": text }));
+        say(serde_json::json!({ "op": "evaluate", "session": s }));
+        s
+    };
+    let (edited, fresh) = (world(), world());
+    for g in 0..8 {
+        rests.try_iter().for_each(drop);
+        say(serde_json::json!({ "op": "edit", "session": edited, "out": [edge(g, 7)], "rofl": "" }));
+        say(serde_json::json!({ "op": "edit", "session": edited, "out": [], "rofl": edge(g, 7) + "." }));
+    }
+    let rest = std::iter::once(rests.recv_timeout(std::time::Duration::from_secs(60)).unwrap()).chain(rests.try_iter()).last().unwrap();
+    let words: Vec<usize> = rest.split(' ').filter_map(|w| w.parse().ok()).collect();
+    let (gone, all) = (words[0], words[1]);
+    let mut rows = |s| {
+        let mut r: Vec<String> = say(serde_json::json!({ "op": "ask", "session": s, "query": "p(X, Y)" }))["rows"].as_array().unwrap().iter().map(|r| r.to_string()).collect();
+        r.sort();
+        r
+    };
+    let now = rows(edited);
+    assert_eq!(now.len(), 20 * N * N);
+    assert!(now == rows(fresh), "its rows are not those of a fresh world");
+    let _ = c.kill();
+    let _ = c.wait();
+    assert!(gone * 16 <= all, "{gone} words of {all} are of what went");
+}

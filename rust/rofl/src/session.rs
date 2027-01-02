@@ -1718,6 +1718,27 @@ impl Session {
         r
     }
 
+    /// `retract` of each in one pass: what else goes is asked of the set, where of each alone it lists the relation again.
+    /// False, and nothing touched, where one is no plain base fact, or is named twice.
+    pub fn retract_plain(&mut self, queries: &[&str]) -> bool {
+        let mut set = HashSet::new();
+        let plain = queries.iter().all(|q| {
+            let given = self.one_lit(q).is_ok_and(|l| !self.eval.v.is_reserved(l.rel)) && !self.staged_given(q);
+            given && self.ground_fact(q, "retract").is_ok_and(|(id, _)| id.is_some_and(|f| self.eval.store.rec(f).base() && self.eval.store.alive(f) && set.insert(f)))
+        });
+        if !plain {
+            return false;
+        }
+        let ids = queries.iter().map(|q| self.base_fact(q)).collect::<Result<Vec<_>, _>>().expect("base facts, as asked above");
+        self.told(crate::journal::Verb::Retract, |s| {
+            let doomed = s.doomed_of_set(&ids);
+            s.eval.store.remove_many(&[&ids[..], &doomed].concat());
+            s.eval.store.dirty = true;
+        });
+        self.journal_gone(&ids);
+        true
+    }
+
     fn retract_unjournaled(&mut self, query: &str) -> Result<(), String> {
         let id = self.base_fact(query)?;
         let doomed = self.doomed(id);
