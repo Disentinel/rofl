@@ -743,14 +743,31 @@ Declared as facts:
 > OF THE OUTSIDE: the names that are a value of the host, the calls that touch it in plain sight, the table of effects
 > `undefined` is a name of the host and no object: nothing is asked of it
 
-<a id="e_root"></a>`e_root`(X, T) either:
+<a id="e_root"></a>`e_root`(X, T) if [`e_name`](#e_name)(X, T).
+
+<a id="e_name"></a>`e_name`(X, T) either:
 
 1. if [`api_root`](js-api-effects.rofl.md#api_root)(X, T, "") and T differs from "undefined";
 2. if all of:
    - [`api_root`](js-api-effects.rofl.md#api_root)(X, R, K);
    - K differs from "";
-   - T is concat(R, concat(".", K));
-3. if [`api_via`](js-api-effects.rofl.md#api_via)(X, T).
+   - T is concat(R, concat(".", K)).
+
+> (`Object.create(http.ServerResponse.prototype)` is an object of that class and not the module)
+
+`e_root`(X, T) if [`api_via`](js-api-effects.rofl.md#api_via)(X, T), unless [`of_proto`](#of_proto)(X).
+
+In the effect:
+
+<a id="of_proto"></a>`of_proto`(X) either:
+
+1. if all of:
+   - [`member`](#member)(X, O, "prototype");
+   - [`api_via`](js-api-effects.rofl.md#api_via)(X, something);
+   - [`api_via`](js-api-effects.rofl.md#api_via)(O, something);
+2. if [`member`](#member)(X, O, something) and [`of_proto`](#of_proto)(O).
+
+In the walk:
 
 <a id="e_made"></a>`e_made`(C, T) if [`made_as`](js-api-effects.rofl.md#made_as)(C, T).
 

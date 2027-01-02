@@ -25,6 +25,7 @@ Reads:
 - from js-concurrency, in the task: [hands_over](js-concurrency.rofl.md#hands_over)
 - from js-dataflow, in the code: [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [lit_of](js-dataflow.rofl.md#lit_of), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [returns](js-dataflow.rofl.md#returns)
+- from js-declared-host, in the main: [hands_out](js-declared-host.rofl.md#hands_out)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-jsx: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
 - from js-named-calls: [got_proto](js-named-calls.rofl.md#got_proto), [name_of](js-named-calls.rofl.md#name_of), [part_at](js-named-calls.rofl.md#part_at), [row_at](js-named-calls.rofl.md#row_at), [under_name](js-named-calls.rofl.md#under_name)
@@ -345,12 +346,12 @@ A node G is a member of a class either:
   - [`row_at`](js-named-calls.rofl.md#row_at)(X, V);
   - a node V [is a function value](js-surface.rofl.md#fn_value);
   - V [holds the node](js-dataflow.rofl.md#node_of) F;
-  - [`hands_out`](#hands_out)(F, Y);
+  - [`hands_out`](js-declared-host.rofl.md#hands_out)(F, Y) in the walk;
   - a node Y [has the computed key](js-dataflow.rofl.md#computed_key) N;
   - [`name_of`](js-named-calls.rofl.md#name_of)(N, B);
   - Y [reads a key of](js-structure.rofl.md#object_of) a node S.
 
-<a id="hands_out"></a>`hands_out`(F, Y) either:
+`hands_out`(F, Y), in the walk either:
 
 1. if [`makes_named`](#makes_named)(F) and F [returns](js-dataflow.rofl.md#returns) a node Y;
 2. if all of:

@@ -21,6 +21,7 @@ Reads:
 - from js-controlflow, in the code: [after_abrupt](js-controlflow.rofl.md#after_abrupt), [after_exit](js-controlflow.rofl.md#after_exit), [guard_arm](js-controlflow.rofl.md#guard_arm)
 - from js-dataflow, in the code: [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_in](js-dataflow.rofl.md#pat_in)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value), [is_param](js-dataflow.rofl.md#is_param), [lit_of](js-dataflow.rofl.md#lit_of), [made_of](js-dataflow.rofl.md#made_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects)
+- from js-declared-host: [is_host](js-declared-host.rofl.md#is_host)
 - from js-effect-under, in the effect: [each_of](js-effect-under.rofl.md#each_of)
 - from js-fields, in the field: [handed_at](js-fields.rofl.md#handed_at)
 - from js-guards, in the gate: [may](js-guards.rofl.md#may), [under_test](js-guards.rofl.md#under_test)
@@ -31,10 +32,9 @@ Reads:
 - from js-named-calls: [could_enter](js-named-calls.rofl.md#could_enter), [element_of](js-named-calls.rofl.md#element_of), [full](js-named-calls.rofl.md#full), [getter](js-named-calls.rofl.md#getter), [goes_to_rd](js-named-calls.rofl.md#goes_to_rd), [param](js-named-calls.rofl.md#param), [rd_in](js-named-calls.rofl.md#rd_in)
 - from js-prototypes: [ctor](js-prototypes.rofl.md#ctor), [field](js-prototypes.rofl.md#field), [in_class](js-prototypes.rofl.md#in_class), [in_sight](js-prototypes.rofl.md#in_sight)
 - from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed), [made_with](js-taint.rofl.md#made_with)
-- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
+- from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_name](js-text.rofl.md#e_name), [e_root](js-text.rofl.md#e_root), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
 - from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
-- from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
 - from js-walk-forms: [far_el](js-walk-forms.rofl.md#far_el)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
@@ -76,31 +76,39 @@ A key K is asked for either:
 
 `is_host`(C, T2) if [`o_site`](#o_site)(C, T, K) and [`cat`](js-text.rofl.md#cat)(T, K, T2).
 
-<a id="o_site"></a>`o_site`(C, T, K) if all of:
-  - [`is_host`](js-walk-copies.rofl.md#is_host)(X, T);
-  - a node X [is asked](js-bundles.rofl.md#does) at(K, to(a node N));
-  - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
+<a id="o_site"></a>`o_site`(C, T, K) either:
 
-`o_site`(C, T, K) if all of:
-  - [`is_host`](js-walk-copies.rofl.md#is_host)(X, T);
-  - an invocation X [is asked of its result](js-jsx.rofl.md#result) at(K, to(a node N));
-  - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
+1. if all of:
+   - [`is_host`](js-declared-host.rofl.md#is_host)(X, T);
+   - a node X [is asked](js-bundles.rofl.md#does) at(K, to(a node N));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N;
+2. if all of:
+   - [`is_host`](js-declared-host.rofl.md#is_host)(X, T);
+   - an invocation X [is asked of its result](js-jsx.rofl.md#result) at(K, to(a node N));
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N;
+3. if all of:
+   - [`is_host`](js-declared-host.rofl.md#is_host)(X, T);
+   - a node X [is asked within](js-walk-sources.rofl.md#inner) some frame and U;
+   - U [asks the key](js-walk-questions.rofl.md#j_at) K and to(a node N);
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
 
-`o_site`(C, T, K) if all of:
-  - [`is_host`](js-walk-copies.rofl.md#is_host)(X, T);
-  - a node X [is asked within](js-walk-sources.rofl.md#inner) some frame and U;
-  - U [asks the key](js-walk-questions.rofl.md#j_at) K and to(a node N);
-  - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
+> (the name itself is run; what it made, the object of `new Date(t)`, is not `Date`)
 
-`o_site`(C, T, "") if [`is_host`](js-walk-copies.rofl.md#is_host)(X, T) and a node X [is asked](js-bundles.rofl.md#does) run(C).
+`o_site`(C, T, E) either:
 
-`o_site`(C, T, K) if all of:
-  - [`is_host`](js-walk-copies.rofl.md#is_host)(X, T);
-  - a node N [reads the key](js-bundles.rofl.md#mem) of a node X a key K;
-  - N [is asked](js-bundles.rofl.md#does) run(C).
+1. if all of:
+   - [`e_name`](js-text.rofl.md#e_name)(X, T);
+   - a node X [is asked](js-bundles.rofl.md#does) run(C);
+   - E is "";
+2. if all of:
+   - [`is_host`](js-declared-host.rofl.md#is_host)(X, T);
+   - a node N [reads the key](js-bundles.rofl.md#mem) of a node X E;
+   - N [is asked](js-bundles.rofl.md#does) run(C).
+
+> (the member itself is run, `const ask = http.request; ask(..)`; what it made, `const debug = util.debuglog('x')`, is no such member)
 
 `o_site`(C, R, K) if all of:
-  - [`is_host`](js-walk-copies.rofl.md#is_host)(X, T);
+  - [`e_name`](js-text.rofl.md#e_name)(X, T);
   - a node X [is asked](js-bundles.rofl.md#does) run(C);
   - [`cat`](js-text.rofl.md#cat)(R, K, T).
 
@@ -1509,7 +1517,7 @@ A node D is asked a job E either:
   - [`waited`](js-walk-throws.rofl.md#waited)(M, X);
   - [`sits_out`](#sits_out)(X, F).
 
-`born`(X) if [`is_host`](js-walk-copies.rofl.md#is_host)(X, something).
+`born`(X) if [`is_host`](js-declared-host.rofl.md#is_host)(X, something).
 
 `host_at` of T, K and J is read through its rules and never stored.
 
@@ -1517,7 +1525,7 @@ A node D is asked a job E either:
 
 A node is asked at(K, J) if all of:
   - it [opens](js-walk-questions.rofl.md#open) a job T;
-  - [`is_host`](js-walk-copies.rofl.md#is_host)(it, something);
+  - [`is_host`](js-declared-host.rofl.md#is_host)(it, something);
   - [`host_at`](#host_at)(T, K, J).
 
 <a id="host_k"></a>`host_k`(K) either:

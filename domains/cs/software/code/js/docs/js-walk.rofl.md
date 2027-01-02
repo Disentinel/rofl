@@ -25,6 +25,7 @@ Reads:
 - from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [symbol_key](js-dataflow.rofl.md#symbol_key)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [ctor_of](js-dataflow.rofl.md#ctor_of), [lands](js-dataflow.rofl.md#lands), [lit_of](js-dataflow.rofl.md#lit_of), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [node_of](js-dataflow.rofl.md#node_of), [param_member](js-dataflow.rofl.md#param_member), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects_c](js-dataflow.rofl.md#selects_c), [super_of](js-dataflow.rofl.md#super_of)
 - from js-dataflow, in the main: [kind_at](js-dataflow.rofl.md#kind_at)
+- from js-declared-host: [is_host](js-declared-host.rofl.md#is_host)
 - from js-effect-under, in the effect: [each_of](js-effect-under.rofl.md#each_of)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
@@ -39,7 +40,7 @@ Reads:
 - from js-text: [ctorp](js-text.rofl.md#ctorp), [dead](js-text.rofl.md#dead), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [keyed](js-text.rofl.md#keyed), [modm](js-text.rofl.md#modm), [of_primitive](js-text.rofl.md#of_primitive), [setter](js-text.rofl.md#setter), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [under_key](js-text.rofl.md#under_key), [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then)
 - from js-walk-arms: [armed](js-walk-arms.rofl.md#armed), [else_itself](js-walk-arms.rofl.md#else_itself), [handed_by](js-walk-arms.rofl.md#handed_by), [in_arm](js-walk-arms.rofl.md#in_arm), [no_call](js-walk-arms.rofl.md#no_call), [socket](js-walk-arms.rofl.md#socket)
 - from js-walk-closures: [by_path](js-walk-closures.rofl.md#by_path), [captures](js-walk-closures.rofl.md#captures), [captures_this](js-walk-closures.rofl.md#captures_this), [hangs](js-walk-closures.rofl.md#hangs), [loose](js-walk-closures.rofl.md#loose)
-- from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host), [renamed](js-walk-copies.rofl.md#renamed)
+- from js-walk-copies: [renamed](js-walk-copies.rofl.md#renamed)
 - from js-walk-derived: [above_said](js-walk-derived.rofl.md#above_said), [class_by_call](js-walk-derived.rofl.md#class_by_call)
 - from js-walk-effects: [busy](js-walk-effects.rofl.md#busy), [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-language, in the main: [strict](js-walk-language.rofl.md#strict)
@@ -984,7 +985,7 @@ A node opens a job T if all of:
 
 <a id="runs_out"></a>`runs_out`(E) either:
 
-1. if [`is_host`](js-walk-copies.rofl.md#is_host)(E, something);
+1. if [`is_host`](js-declared-host.rofl.md#is_host)(E, something);
 2. if [`settler`](js-walk-throws.rofl.md#settler)(E, something, something).
 
 > WHAT A PLACE RUNS, over the calls the walk found: `enters(X, F)`, X a call, a `new`, a read of a getter. A class stands

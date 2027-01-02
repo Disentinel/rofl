@@ -90,6 +90,8 @@ api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), member[
 -- is also write of "process.stderr", which the table tells from `process.stdout.write`
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), member[value](X, Y, K1),
                                api_root[effect](Y, R, ""), T is concat(R, concat(".", K1)), api_table_root(T).
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), member[value](X, Y, K1),
+                               api_root[effect](Y, R, ""), same_part(R, K1, T).
 api_table_root(T) :- api_effect(javascript, T, _, _).
 api_table_root(T) :- api_none(javascript, T, _).
 -- `super.emit(e)` in a class that extends an outside class (`class M extends EventEmitter`) is that class's member
@@ -153,8 +155,9 @@ api_at[effect](C, R, K) :- api_call[effect](C, R, K).
 api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
 -- a host's object that came from another function (`this.fs.readFile(p)`), by the walk back from the call (js-walk-effects.rofl)
 api_at[effect](C, R, K) :- o_site[walk](C, R, K), api_row[effect](R, K), not api_here[effect](C).
-api_row[effect](R, K) :- api_effect(javascript, R, K, _).
+api_row[effect](R, K) :- es_said(R, K).
 api_row[effect](R, K) :- api_effect(javascript, R, "*", _), o_site[walk](_, R, K).
+api_row[effect](R, K) :- api_arg_lit(javascript, R, K, _, _, _).
 api_row[effect](R, K) :- api_none(javascript, R, K), o_site[walk](_, R, K).
 api_here[effect](C) :- api_call[effect](C, _, _).
 api_here[effect](C) :- api_mcall[effect](C, _, _).

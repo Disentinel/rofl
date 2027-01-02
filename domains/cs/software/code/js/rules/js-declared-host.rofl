@@ -1,4 +1,5 @@
--- js-declared-host.rofl — A CALL OF THE WINDOW BY ANOTHER NAME: `const win = owner as Window; win.showSaveFilePicker(..)`
+-- js-declared-host.rofl — A VALUE OF THE HOST THAT CAME BY ANOTHER WAY: by another name, out of an event, or unnamed.
+-- A CALL OF THE WINDOW BY ANOTHER NAME: `const win = owner as Window; win.showSaveFilePicker(..)`
 -- calls the browser's own `showSaveFilePicker`, as `window.showSaveFilePicker(..)` does (js-api-effects.rofl, api_root).
 -- What the value is comes first: the declaration is asked only of the one object of the one call that runs no function
 -- of the program, and only for a type no program makes a value of, the Window.
@@ -12,3 +13,36 @@ call_effect[effect](C, E) :- of_window[effect](C, K), api_effect(javascript, K, 
 callers[code](K, C, X)  :- of_window[effect](C, K), nearest_fn[code](X, C).
 callers[code](K, C, P)  :- of_window[effect](C, K), top_call[code](C, P).
 callees[code](A, C, K)  :- of_window[effect](C, K), inside[tree](X, C), fn_label[flow](X, A).
+
+-- WHAT THE HOST HANDS A LISTENER: `server.on('upgrade', (req, socket) => socket.end(..))`, `net.createServer((socket) => ..)`: the socket is
+-- the host's as one the program opened is, and goes where values go (js-walk-effects.rofl, is_host), into `this._socket` of another file too.
+-- `hands_out(Who, Event, I, T)`: what Who fires Event with, as its argument I, by Node's documentation.
+edb(hands_out).
+hands_out(http_server, "upgrade", 1, "net.Socket").     hands_out(http_server, "connect", 1, "net.Socket").
+hands_out(http_server, "connection", 0, "net.Socket").  hands_out(http_server, "secureConnection", 0, "net.Socket").
+hands_out(http_server, "clientError", 1, "net.Socket"). hands_out(http_server, "tlsClientError", 1, "net.Socket").
+hands_out(net_server, "connection", 0, "net.Socket").   hands_out(net_server, "secureConnection", 0, "net.Socket").
+hands_out(http_ask, "upgrade", 1, "net.Socket").        hands_out(http_ask, "connect", 1, "net.Socket").
+hands_out(http_ask, "socket", 0, "net.Socket").
+edb(host_fires).
+host_fires("http.createServer", http_server). host_fires("https.createServer", http_server). host_fires("http.Server", http_server). host_fires("https.Server", http_server).
+host_fires("http2.createServer", http_server). host_fires("http2.createSecureServer", http_server).
+host_fires("net.createServer", net_server). host_fires("net.Server", net_server). host_fires("tls.createServer", net_server). host_fires("tls.Server", net_server).
+host_fires("http.request", http_ask). host_fires("http.get", http_ask). host_fires("https.request", http_ask). host_fires("https.get", http_ask).
+edb(listens_by). listens_by("on"). listens_by("once"). listens_by("addListener"). listens_by("prependListener"). listens_by("prependOnceListener").
+listens_to[effect](C, W)     :- o_site[walk](C, R, K), listens_by(K), host_fires(R, W).
+value_asked[flow](A)         :- listens_to[effect](C, _), arg_at[flow](C, 0, A).
+given_host[effect](F, I, T)  :- listens_to[effect](C, W), arg_at[flow](C, 0, A), lit_at[flow](A, V), hands_out(W, V, I, T), handed_fn[walk](C, 1, F).
+given_host[effect](F, 0, "net.Socket") :- made_as[effect](C, R), host_fires(R, net_server), handed_fn[walk](C, _, F).
+is_host[walk](U, T)          :- given_host[effect](F, I, T), param[walk](U, F, I).
+-- `const stream = process.stdout; stream.write(..)`, `console._stdout.write(..)`: a member the table has rows for is a root of its own
+is_host[walk](O, T)          :- host_part[effect](O, R, K), T is concat(R, concat(".", K)), api_table_root(T).
+is_host[walk](O, T)          :- host_part[effect](O, R, K), same_part(R, K, T).
+host_part[effect](O, R, K)   :- member[value](O, X, K), api_root[effect](X, R, "").
+edb(same_part). same_part("console", "_stdout", "process.stdout"). same_part("console", "_stderr", "process.stderr").
+-- A METHOD OF THE LANGUAGE ON A VALUE NOBODY NAMES: every global of the language that has a `toLocale..` reads the host's locale in it
+-- (js-es-effects.rofl), so whichever this one is, `name.toLocaleLowerCase()` does
+call_effect[effect](C, os_info) :- of_locale[effect](C).
+of_locale[effect](C)         :- ext_site[effect](C), callee[value](C, F), member[value](F, _, K), lib_instance_member(_, K), N is str_len(K), N > 8,
+                                H is str_sub(K, 0, 8), H = "toLocale".
+es_done[effect](C)           :- of_locale[effect](C).

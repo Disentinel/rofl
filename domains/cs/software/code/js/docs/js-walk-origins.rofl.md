@@ -23,6 +23,7 @@ Reads:
 - from js-controlflow, in the code: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [dead_site](js-dataflow.rofl.md#dead_site), [destructures_at](js-dataflow.rofl.md#destructures_at), [name_scope](js-dataflow.rofl.md#name_scope), [own_symbol](js-dataflow.rofl.md#own_symbol), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of), [own_key](js-dataflow.rofl.md#own_key), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns)
+- from js-declared-host: [is_host](js-declared-host.rofl.md#is_host)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-guards, in the gate: [under_test](js-guards.rofl.md#under_test), [written](js-guards.rofl.md#written)
 - from js-jsx: [arg](js-jsx.rofl.md#arg), [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has), [result](js-jsx.rofl.md#result)
@@ -35,7 +36,6 @@ Reads:
 - from js-text: [elof](js-text.rofl.md#elof), [keyed](js-text.rofl.md#keyed), [loop_decl](js-text.rofl.md#loop_decl), [loop_use](js-text.rofl.md#loop_use), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [this_of](js-text.rofl.md#this_of)
 - from js-walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-arms: [socket](js-walk-arms.rofl.md#socket)
-- from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
 - from js-walk-language: [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [a_list](js-walk-lists.rofl.md#a_list), [in_bag](js-walk-lists.rofl.md#in_bag), [list_op](js-walk-lists.rofl.md#list_op), [list_use](js-walk-lists.rofl.md#list_use)
 - from js-walk-objects: [out](js-walk-objects.rofl.md#out), [put_over](js-walk-objects.rofl.md#put_over)
@@ -71,11 +71,11 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="from_host"></a>`from_host`(X) either:
 
-1. if [`is_host`](js-walk-copies.rofl.md#is_host)(X, something);
+1. if [`is_host`](js-declared-host.rofl.md#is_host)(X, something);
 2. if [`host_gives`](#host_gives)(X).
 
 <a id="host_gives"></a>`host_gives`(C) if all of:
-  - [`is_host`](js-walk-copies.rofl.md#is_host)(X, something);
+  - [`is_host`](js-declared-host.rofl.md#is_host)(X, something);
   - a node X [is asked](js-bundles.rofl.md#does) at(something, to(a node N));
   - an invocation C [calls what is at](js-jsx.rofl.md#callee) N.
 

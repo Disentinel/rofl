@@ -1864,6 +1864,18 @@ unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", of_win
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", call_effect).
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", callers).
 unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", callees).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", edb).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", hands_out).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", host_fires).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", listens_by).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", listens_to).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", value_asked).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", given_host).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", is_host).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", host_part).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", same_part).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", of_locale).
+unit_concludes("domains/cs/software/code/js/rules/js-declared-host.rofl", es_done).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_key).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_made).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", edb).
@@ -3009,6 +3021,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", x_pdef).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", field_site).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", in_field_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", e_root).
+unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", e_name).
+unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", of_proto).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", e_made).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", e_eff).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", host_name).
