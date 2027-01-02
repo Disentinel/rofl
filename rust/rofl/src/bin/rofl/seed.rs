@@ -60,7 +60,9 @@ mod large {
     /// (`rofl::arena::appending`), which alone goes on disk.
     static BLOCKS: std::sync::Mutex<std::collections::BTreeMap<usize, (usize, bool, bool)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
+    /// The least block mapped by itself, and where memory matters (`rofl::engine::memory_matters`).
     pub const LARGE: usize = 1 << 20;
+    const LEAST: usize = LARGE / 4;
 
     /// THE SPILL'S SMALLER COLUMNS (`rofl::engine::spill_min`): with the data on disk, a column of `SPILL_MIN` bytes
     /// or more is a block too, so that a world of many relations, each column under a megabyte, still leaves the
@@ -83,7 +85,7 @@ mod large {
     }
 
     pub fn takes(size: usize, align: usize) -> bool {
-        size >= LARGE && align <= 4096
+        align <= 4096 && (size >= LARGE || size >= LEAST && rofl::engine::memory_matters())
     }
 
     /// Whether a block of `size` made now is a column that goes on disk although under `LARGE`.
@@ -93,7 +95,7 @@ mod large {
 
     /// The least size a block of this allocator may have: what a free below it never looks up.
     pub fn floor() -> usize {
-        if SMALL.load(Ordering::Relaxed) { SPILL_MIN.load(Ordering::Relaxed) } else { LARGE }
+        if SMALL.load(Ordering::Relaxed) { SPILL_MIN.load(Ordering::Relaxed).min(LEAST) } else { LEAST }
     }
 
     /// A file of `len` bytes, its space taken, unlinked: its descriptor. None, and the disk said full, where the
@@ -189,7 +191,7 @@ mod large {
         if fd.is_some() {
             spilled(len);
         }
-        if size < LARGE {
+        if size < LEAST {
             SMALL.store(true, Ordering::Relaxed);
         }
         blocks().insert(p as usize, (len, fd.is_some(), column));
