@@ -129,77 +129,88 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
     let all = PROMISES.get()?;
     let mut ps: Vec<&Promise> = all.iter().collect();
     ps.sort_by(|a, b| a.rel.cmp(&b.rel));
+    let mut of: Vec<(&Promise, &str, usize, &[Val])> = Vec::new();
     for p in ps {
         let mut books: Vec<(&str, usize, &[Val])> = rels.iter().filter(|(n, a, _)| p.of(n, *a)).copied().collect();
         books.sort_by_key(|(n, _, _)| n.split('[').nth(1).unwrap_or("").trim_end_matches(']').to_string());
-        for (name, ar, rows) in books {
-            let book = name.split('[').nth(1).unwrap_or("").trim_end_matches(']');
-            let holds = match p.tree {
-                _ if rows.is_empty() || ar == 0 => true,
-                true => tree_holds(rows) || brk!("tree_check_off" => true; false),
-                false => brk!("function_check_off" => true; false) || first_rows(rows, ar, &p.key, |a, b| p.to.iter().all(|&k| a[k] == b[k])).is_some(),
-            };
-            if holds {
-                continue;
-            }
-            let rows: Vec<&[Val]> = rows.chunks(ar).collect();
-            let text = |r: &[Val], at: &[usize]| at.iter().map(|i| canon(r[*i])).collect::<Vec<_>>().join(", ");
-            if !p.tree {
-                let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-                for r in &rows {
-                    by.entry(text(r, &p.key)).or_default().insert(text(r, &p.to));
-                }
-                let bad: Vec<(&String, &BTreeSet<String>)> = by.iter().filter(|(_, v)| v.len() > 1).collect();
-                if let Some((k, v)) = bad.first() {
-                    let v: Vec<&String> = v.iter().collect();
-                    return Some(format!("program rejected: function {}: key ({k}) has two values in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(bad.len(), "key breaks it too", "keys break it too")));
-                }
-                continue;
-            }
-            let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-            for r in &rows {
-                up.entry(canon(r[1])).or_default().insert(canon(r[0]));
-            }
-            let two: Vec<(&String, &BTreeSet<String>)> = up.iter().filter(|(_, v)| v.len() > 1).collect();
-            if let Some((c, v)) = two.first() {
-                let v: Vec<&String> = v.iter().collect();
-                return Some(format!("program rejected: tree {}: node ({c}) has two parents in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(two.len(), "child breaks it too", "children break it too")));
-            }
-            let up: BTreeMap<&String, &String> = up.iter().map(|(c, v)| (c, v.iter().next().unwrap())).collect();
-            let mut mark: BTreeMap<&String, u32> = BTreeMap::new();
-            let mut cycles: Vec<Vec<&String>> = Vec::new();
-            for (stamp, n) in up.keys().enumerate() {
-                if mark.contains_key(n) {
-                    continue;
-                }
-                let mut path = Vec::new();
-                let mut x = Some(*n);
-                while let Some(y) = x {
-                    if mark.contains_key(y) {
-                        break;
-                    }
-                    mark.insert(y, stamp as u32);
-                    path.push(y);
-                    x = up.get(y).copied();
-                }
-                if let Some(y) = x {
-                    if mark[y] == stamp as u32 {
-                        let at = path.iter().position(|z| *z == y).unwrap();
-                        cycles.push(path[at..].to_vec());
-                    }
-                }
-            }
-            if cycles.is_empty() {
-                continue;
-            }
-            let least = |cy: &Vec<&String>| (*cy.iter().min().unwrap()).clone();
-            cycles.sort_by_key(least);
-            let cy = &cycles[0];
-            let l = least(cy);
-            let i = cy.iter().position(|x| **x == l).unwrap();
-            let through: Vec<String> = cy[i..].iter().chain(cy[..i].iter()).map(|x| format!("({x})")).collect();
-            return Some(format!("program rejected: tree {}: node ({l}) is its own ancestor in the book {book}: through {}{}", p.rel, through.join(", "), more(cycles.len(), "cycle", "cycles")));
+        of.extend(books.into_iter().map(|(name, ar, rows)| (p, name, ar, rows)));
+    }
+    // (each is asked by itself: the largest first, over the threads there are)
+    let mut by_size: Vec<usize> = (0..of.len()).collect();
+    by_size.sort_by_key(|&i| std::cmp::Reverse(of[i].3.len()));
+    let asked = |k: usize| {
+        let (p, _, ar, rows) = of[by_size[k]];
+        match p.tree {
+            _ if rows.is_empty() || ar == 0 => true,
+            true => tree_holds(rows) || brk!("tree_check_off" => true; false),
+            false => brk!("function_check_off" => true; false) || first_rows(rows, ar, &p.key, |a, b| p.to.iter().all(|&k| a[k] == b[k])).is_some(),
         }
+    };
+    let held = if of.iter().map(|x| x.3.len()).sum::<usize>() < 1 << 16 { (0..of.len()).map(asked).collect() } else { super::image::threads(of.len(), asked) };
+    let mut holds = vec![true; of.len()];
+    by_size.iter().zip(held).for_each(|(&i, h)| holds[i] = h);
+    for ((p, name, ar, rows), holds) in of.into_iter().zip(holds) {
+        let book = name.split('[').nth(1).unwrap_or("").trim_end_matches(']');
+        if holds {
+            continue;
+        }
+        let rows: Vec<&[Val]> = rows.chunks(ar).collect();
+        let text = |r: &[Val], at: &[usize]| at.iter().map(|i| canon(r[*i])).collect::<Vec<_>>().join(", ");
+        if !p.tree {
+            let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+            for r in &rows {
+                by.entry(text(r, &p.key)).or_default().insert(text(r, &p.to));
+            }
+            let bad: Vec<(&String, &BTreeSet<String>)> = by.iter().filter(|(_, v)| v.len() > 1).collect();
+            if let Some((k, v)) = bad.first() {
+                let v: Vec<&String> = v.iter().collect();
+                return Some(format!("program rejected: function {}: key ({k}) has two values in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(bad.len(), "key breaks it too", "keys break it too")));
+            }
+            continue;
+        }
+        let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for r in &rows {
+            up.entry(canon(r[1])).or_default().insert(canon(r[0]));
+        }
+        let two: Vec<(&String, &BTreeSet<String>)> = up.iter().filter(|(_, v)| v.len() > 1).collect();
+        if let Some((c, v)) = two.first() {
+            let v: Vec<&String> = v.iter().collect();
+            return Some(format!("program rejected: tree {}: node ({c}) has two parents in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(two.len(), "child breaks it too", "children break it too")));
+        }
+        let up: BTreeMap<&String, &String> = up.iter().map(|(c, v)| (c, v.iter().next().unwrap())).collect();
+        let mut mark: BTreeMap<&String, u32> = BTreeMap::new();
+        let mut cycles: Vec<Vec<&String>> = Vec::new();
+        for (stamp, n) in up.keys().enumerate() {
+            if mark.contains_key(n) {
+                continue;
+            }
+            let mut path = Vec::new();
+            let mut x = Some(*n);
+            while let Some(y) = x {
+                if mark.contains_key(y) {
+                    break;
+                }
+                mark.insert(y, stamp as u32);
+                path.push(y);
+                x = up.get(y).copied();
+            }
+            if let Some(y) = x {
+                if mark[y] == stamp as u32 {
+                    let at = path.iter().position(|z| *z == y).unwrap();
+                    cycles.push(path[at..].to_vec());
+                }
+            }
+        }
+        if cycles.is_empty() {
+            continue;
+        }
+        let least = |cy: &Vec<&String>| (*cy.iter().min().unwrap()).clone();
+        cycles.sort_by_key(least);
+        let cy = &cycles[0];
+        let l = least(cy);
+        let i = cy.iter().position(|x| **x == l).unwrap();
+        let through: Vec<String> = cy[i..].iter().chain(cy[..i].iter()).map(|x| format!("({x})")).collect();
+        return Some(format!("program rejected: tree {}: node ({l}) is its own ancestor in the book {book}: through {}{}", p.rel, through.join(", "), more(cycles.len(), "cycle", "cycles")));
     }
     None
 }

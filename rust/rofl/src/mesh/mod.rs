@@ -3,6 +3,8 @@
 pub mod ask;
 mod cycle;
 mod delta;
+mod dense;
+mod line;
 mod eval;
 mod form;
 pub use why::partial as why_partial;
@@ -17,6 +19,7 @@ mod label;
 pub mod live;
 pub use live::facts_alone;
 pub mod held;
+mod pack;
 mod plan;
 mod resume;
 pub mod checkpoint;

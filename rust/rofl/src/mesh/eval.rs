@@ -6,6 +6,8 @@
 use crate::mesh::form::BRIEF;
 use crate::mesh::plan::{AggDef, Program, Step, Ver, B, M, T};
 use crate::mesh::store::{Arrangement, Ins, Order, Set};
+use crate::mesh::dense::prefetch;
+use crate::mesh::pack::WIDE;
 use crate::mesh::val::{self, Val};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -430,6 +432,10 @@ pub const GIVEN: u16 = 1;
 
 /// The rows a worker remembers it sent.
 const SIEVE: usize = 1 << 20;
+/// How many rows before its turn a row of a round is asked for.
+const ROW_AHEAD: usize = 8;
+/// The rows concluded that wait for each other (`Cx::gather`).
+const GATHERED: usize = 32;
 
 /// Whether a solution found at `cur` says the facts it was made of: where derivations are kept, and where a change
 /// asks whether one still stands.
@@ -543,6 +549,8 @@ struct Lean {
     perm: Vec<usize>,
     /// Where the rows of each batch begin among those of all: (its first, the shard, the batch).
     starts: Vec<(usize, u32, u32)>,
+    /// The batch last read: (its first, the first of the next, the shard, the batch). Rows are read in turn.
+    last: std::cell::Cell<(usize, usize, u32, u32)>,
     /// How many of them are this worker's.
     n: usize,
     turn: (usize, usize),
@@ -564,7 +572,7 @@ impl Lean {
         }
         let all = brk!("a_store_read_but_one_row" => all.saturating_sub(1); all);
         let (round, over) = (all / (BLOCK * sh.len()), all % (BLOCK * sh.len()));
-        Lean { store, perm: perm.to_vec(), starts, n: round * BLOCK + over.saturating_sub(me * BLOCK).min(BLOCK), turn: (me, sh.len()), back: false }
+        Lean { store, perm: perm.to_vec(), starts, n: round * BLOCK + over.saturating_sub(me * BLOCK).min(BLOCK), turn: (me, sh.len()), ..Default::default() }
     }
 
     /// The one of `rel`, read by a rule of layer `s`.
@@ -574,10 +582,30 @@ impl Lean {
 
     /// Row `i` of this worker's, as the store orders its columns.
     #[inline]
-    fn row<'a>(&self, sh: &[&'a Vec<Arrangement>], i: usize) -> &'a [Val] {
+    fn row<'a>(&self, sh: &[&'a Vec<Arrangement>], i: usize, buf: &'a mut [Val; WIDE]) -> &'a [Val] {
+        let (k, b, i) = self.place(i);
+        sh[k][self.store].at(b, i, buf)
+    }
+
+    /// Column `c` of it, as the relation orders them.
+    #[inline]
+    fn cell(&self, sh: &[&Vec<Arrangement>], i: usize, c: usize) -> Val {
+        let (k, b, i) = self.place(i);
+        sh[k][self.store].cell(b, i, self.perm.iter().position(|&x| x == c).unwrap())
+    }
+
+    /// The shard, the batch and the place there.
+    #[inline]
+    fn place(&self, i: usize) -> (usize, usize, usize) {
         let at = (i / BLOCK * self.turn.1 + self.turn.0) * BLOCK + i % BLOCK;
-        let (from, k, b) = self.starts[self.starts.partition_point(|x| x.0 <= at) - 1];
-        sh[k as usize][self.store].at(b as usize, at - from)
+        let (mut from, mut to, mut k, mut b) = self.last.get();
+        if at < from || at >= to {
+            let n = self.starts.partition_point(|x| x.0 <= at);
+            (from, k, b) = self.starts[n - 1];
+            to = self.starts.get(n).map_or(usize::MAX, |x| x.0);
+            self.last.set((from, to, k, b));
+        }
+        (k as usize, b as usize, at - from)
     }
 }
 
@@ -836,6 +864,9 @@ pub struct Cx {
     /// The hashes of rows sent lately, a place for each (`just_told`), and the layer they are of with its number.
     sieve: Vec<u64>,
     sieved: (u64, u64),
+    gathering: bool,
+    gathered: Vec<u64>,
+    gathered_n: usize,
     /// Per relation the tuples a hole left unknown, each once; how deep the solution at hand reads one.
     pub usets: Vec<Set>,
     /// The same as the change now evaluated found them.
@@ -1261,6 +1292,8 @@ pub struct Worker {
     pub given_at: u64,
     /// The cells of the groups a layer of the data gave that no cell of their own named.
     ds_given: crate::mesh::HashSet<(usize, Vec<Val>)>,
+    /// The stores of the layers below this one are one batch each.
+    whole_to: u64,
     /// `Program::store_read`.
     store_read: Vec<Option<u32>>,
     /// The relations read from a store alone.
@@ -1539,16 +1572,18 @@ fn home_split() -> u64 {
 /// The worker of hash `h`, its process the home of `first` where it has one.
 #[inline]
 fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
+    // (asked at every look: a division is a tenth of it)
+    let of = |n: usize| if n.is_power_of_two() { h as usize & (n - 1) } else { (h % n as u64) as usize };
     let procs = PROCS.load(std::sync::atomic::Ordering::Relaxed);
     match first.and_then(val::home) {
         Some(m) if procs > 1 => match HOME_PROC[m as usize].load(std::sync::atomic::Ordering::Relaxed) {
-            SPREAD => (h % peers as u64) as usize,
+            SPREAD => of(peers),
             p => {
                 let threads = peers / procs;
-                p as usize * threads + (h % threads as u64) as usize
+                p as usize * threads + of(threads)
             }
         },
-        _ => (h % peers as u64) as usize,
+        _ => of(peers),
     }
 }
 #[inline]
@@ -2429,6 +2464,9 @@ impl Cx {
             wbuf: Vec::new(),
             sieve: Vec::new(),
             sieved: (0, 0),
+            gathering: false,
+            gathered: Vec::new(),
+            gathered_n: 0,
             usets: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
             uold: prog.rels.iter().map(|r| Set::new(r.arity)).collect(),
             said_whole: Default::default(),
@@ -3424,14 +3462,13 @@ impl Cx {
         }
     }
 
-    /// Whether this worker sent the row to its owner a little while ago, in this layer: a ring gives one row by many
-    /// ways at once, and only the first need go there. Not where a derivation beside the first is kept or counted, nor
-    /// while a change is evaluated, which takes rows out.
-    fn just_told(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) -> bool {
-        if prog.wit || epoch_of(cur) > 0 || self.negseed || prog.derived_by.is_some() || self.stats.prof.is_some() || !self.hunts.is_empty() || prog.rels[rel].own.is_some() || prog.doms.contains_key(&rel) {
+    /// Whether what a rule concludes may wait a little (`gather`): not where a derivation beside the first is kept or
+    /// counted, nor while a change is evaluated, which takes rows out. Made once the world is large, so a small one pays
+    /// nothing for it, and where all the workers' sieves are a 64th of the memory.
+    fn gathers(&mut self, prog: &Program, cur: u64) -> bool {
+        if prog.wit || epoch_of(cur) > 0 || prog.derived_by.is_some() || self.stats.prof.is_some() || !self.hunts.is_empty() {
             return false;
         }
-        // (made once the world is large, so a small one pays nothing for it, and where all the workers' are a 64th of the memory)
         if self.sieve.is_empty() {
             let may = crate::engine::MEMORY_LIMIT.load(std::sync::atomic::Ordering::Relaxed);
             if self.stats.firings < SIEVE as u64 || may > 0 && (SIEVE * 8 * 64 * self.threads) as i64 > may {
@@ -3443,9 +3480,58 @@ impl Cx {
         if self.sieved.0 != stratum_of(cur) {
             self.sieved = (stratum_of(cur), self.sieved.1 + 1);
         }
+        true
+    }
+
+    /// A row concluded, held until some are: what each of them reads, far apart in memory, is fetched at once.
+    fn gather(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64) {
         let h = val::hash_row(self.sieved.1 << 32 | rel as u64, row);
-        let at = &mut self.sieve[h as usize & (SIEVE - 1)];
-        std::mem::replace(at, h) == h
+        prefetch(&self.sieve[h as usize & (SIEVE - 1)]);
+        self.gathered.extend([(self.stands_on as u64) << 32 | rel as u64, h]);
+        self.gathered.extend_from_slice(row);
+        self.gathered_n += 1;
+        if self.gathered_n == GATHERED {
+            self.scatter(prog, cur);
+        }
+    }
+
+    /// The rows gathered go to their owners, but for one this worker sent a little while ago, in this layer: a ring gives
+    /// one row by many ways at once, and only the first need go there.
+    fn scatter(&mut self, prog: &Program, cur: u64) {
+        let mut of = std::mem::take(&mut self.gathered);
+        self.gathered_n = 0;
+        let (mut i, mut mine) = (0, 0);
+        while i < of.len() {
+            let (rel, h) = (of[i] as u32 as usize, of[i + 1]);
+            let end = i + 2 + prog.rels[rel].arity;
+            if std::mem::replace(&mut self.sieve[h as usize & (SIEVE - 1)], h) != h {
+                let row = &of[i + 2..end];
+                let o = owner_fact(rel, row, self.peers);
+                if o == self.me {
+                    self.sets[rel].fetch(row);
+                    of.copy_within(i..end, mine);
+                    mine += end - i;
+                } else {
+                    self.stats.sent += 1;
+                    self.out_hop[o].push(DER | of[i]);
+                    self.out_hop[o].extend_from_slice(row);
+                }
+            }
+            i = end;
+        }
+        i = 0;
+        while i < mine {
+            let rel = of[i] as u32 as usize;
+            let end = i + 2 + prog.rels[rel].arity;
+            self.stands_on = (of[i] >> 32) as u16;
+            self.derive(prog, rel, &of[i + 2..end], cur, &[], false);
+            i = end;
+        }
+        // (what was derived may have concluded more)
+        if self.gathered.is_empty() {
+            of.clear();
+            self.gathered = of;
+        }
     }
 
     fn emit(&mut self, prog: &Program, rel: usize, row: &[Val], cur: u64, wit: &[u64]) {
@@ -3693,8 +3779,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         } else {
             cx.stands_on = 0;
         }
-        if cx.just_told(prog, rule.head.rel, &row[..n], cur) {
-            return;
+        let to = &prog.rels[rule.head.rel];
+        if cx.gathering && cx.unk == 0 && !cx.negseed && to.own.is_none() && to.lat.is_none() && !prog.doms.contains_key(&rule.head.rel) {
+            return cx.gather(prog, rule.head.rel, &row[..n], cur);
         }
         let mut wit = std::mem::take(&mut cx.wbuf);
         if told(prog, cur) {
@@ -4050,15 +4137,14 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let mut found = None;
             let (ver, vc) = view(cur);
             // (the row outlives the look)
-            if cx.sought.is_none() {
-                arrs[o][st].batches();
-            }
+            let mut lies = [0u64; 64];
             arrs[o][st].look(ki, &kb[..n], ver, vc, |row| {
                 cx.places[*at] = crate::mesh::store::LIES.take();
-                found = Some((row[n], row.as_ptr()));
+                lies[..row.len()].copy_from_slice(row);
+                found = Some(row[n]);
             });
             cx.prem[*at] = match found {
-                Some((_, ptr)) => Prem::Row(ptr, st as u32, prog.arrs[*arr].rel as u32),
+                Some(_) => Prem::Row(lies.as_ptr(), st as u32, prog.arrs[*arr].rel as u32),
                 None => Prem::None,
             };
             // a group a hole left without a value: what reads it is unknown
@@ -4099,7 +4185,6 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     }
                 }
             }
-            let mut found = found.map(|f| f.0);
             if let Some((t, _)) = &ag.share {
                 let p = val::as_int(build(t, slots));
                 if found.is_some() && (ag.op == "quantile" && !p.is_some_and(|x| brk!("quantile_domain" => true; (0..=100).contains(&x))) || p.is_none()) {
@@ -4936,7 +5021,7 @@ impl Worker {
         let cx = Cx::new(me, peers, &prog);
         let joins = prog.rels.iter().filter(|r| r.lat.as_deref().and_then(crate::mesh::join::Join::of).is_some());
         let join_stores = joins.flat_map(|r| r.stores.iter().map(|&st| (st, prog.stores[st].perm.iter().position(|&c| c + 1 == r.arity).unwrap()))).collect();
-        Worker { join_stores, starts: (0..prog.rels.len() * 2).map(|_| None).collect(), store_read: prog.store_read(), lean: prog.rels.iter().map(|_| None).collect(), change_reads: prog.change_reads(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
+        Worker { join_stores, starts: (0..prog.rels.len() * 2).map(|_| None).collect(), whole_to: 0, store_read: prog.store_read(), lean: prog.rels.iter().map(|_| None).collect(), change_reads: prog.change_reads(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
     }
 
     /// The layers of the data of stratum `s`, walked once its relations below are closed: the first worker to ask
@@ -4999,17 +5084,15 @@ impl Worker {
                     // every group of the rows here the walk named by no cell of its own
                     let a = &sh[self.cx.me][st];
                     let mut seen: crate::mesh::HashSet<Vec<Val>> = Default::default();
-                    for b in a.batches() {
-                        for row in b.rows.chunks_exact(a.w.max(1)) {
-                            let mut g: Vec<Val> = vec![0; ag.group];
-                            for (j, &c) in perm.iter().enumerate().filter(|x| *x.1 < ag.group) {
-                                g[c] = row[j];
-                            }
-                            if key.iter().zip(&g).all(|(x, v)| x.is_none_or(|x| x == *v)) && !named(*ai, &g) && seen.insert(g.clone()) && self.ds_given.insert((*ai, g.clone())) {
-                                groups.push(g);
-                            }
+                    a.each(|row| {
+                        let mut g: Vec<Val> = vec![0; ag.group];
+                        for (j, &c) in perm.iter().enumerate().filter(|x| *x.1 < ag.group) {
+                            g[c] = row[j];
                         }
-                    }
+                        if key.iter().zip(&g).all(|(x, v)| x.is_none_or(|x| x == *v)) && !named(*ai, &g) && seen.insert(g.clone()) && self.ds_given.insert((*ai, g.clone())) {
+                            groups.push(g);
+                        }
+                    });
                 }
                 for g in groups {
                     let kb: Vec<Val> = (0..ag.group).map(|i| g[perm[i]]).collect();
@@ -5880,6 +5963,17 @@ impl Worker {
             for a in mine.iter_mut() {
                 a.seal(t);
             }
+            // (every worker is past the pass of its layer, which read the stores by their batches: `Lean`)
+            let s = stratum_of(t);
+            if epoch_of(t) == 0 && (t >> 8) & 0xffff_ffff > 0 && s > self.whole_to && !walled() && !crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
+                for (st, a) in self.prog.stores.iter().zip(mine.iter_mut()) {
+                    let of = self.prog.rels[st.rel].stratum as u64;
+                    if of >= self.whole_to && of < s {
+                        a.whole();
+                    }
+                }
+                self.whole_to = s;
+            }
             self.cx.stats.seal_ns += t0.elapsed().as_nanos() as u64;
         }
         // a row concluded in the round it was left unknown in is known, whichever came first
@@ -6047,6 +6141,7 @@ impl Worker {
         let mut cand = Vec::new();
         let mut swaps: crate::mesh::HashMap<(usize, u64), Arc<Swapped>> = Default::default();
         let mut at = 0;
+        self.cx.gathering = self.cx.gathers(&prog, r);
         while at < news.len() {
             if at.is_multiple_of(64) && walled() {
                 break;
@@ -6055,6 +6150,12 @@ impl Worker {
                 self.cx.news.insert(r, news.split_off(at));
                 self.cx.resumed = true;
                 break;
+            }
+            // (a round's rows lie apart: each is asked for some time before its turn)
+            if let Some(&(rel, i)) = news.get(at + ROW_AHEAD).filter(|x| x.0 < RNEWS && !self.cx.took[x.0 as usize]) {
+                if self.cx.sets[rel as usize].w > 0 {
+                    prefetch(&self.cx.sets[rel as usize].row(i as usize)[0]);
+                }
             }
             let (rel, i) = news[at];
             at += 1;
@@ -6181,6 +6282,9 @@ impl Worker {
                     self.cx.open_src = None;
                 }
             }
+        }
+        if std::mem::take(&mut self.cx.gathering) {
+            self.cx.scatter(&prog, r);
         }
         self.cx.unk = 0;
         self.cx.wd = 0;
@@ -6368,7 +6472,17 @@ impl Worker {
 
     /// Goes on with the layer's first pass until the outboxes hold `OUT_CAP` words; true when it is not done.
     pub fn pass(&mut self) -> bool {
-        let Some(mut c) = self.cx.pass.take() else { return false };
+        let Some(c) = self.cx.pass.take() else { return false };
+        let (prog, t) = (Arc::clone(&self.prog), time(c.s, 0, 0));
+        self.cx.gathering = self.cx.gathers(&prog, t);
+        let more = self.pass_on(c);
+        if std::mem::take(&mut self.cx.gathering) {
+            self.cx.scatter(&prog, t);
+        }
+        more
+    }
+
+    fn pass_on(&mut self, mut c: Pass) -> bool {
         self.say_held(c.s);
         let prog = Arc::clone(&self.prog);
         read_all!(self.shards, g, sh);
@@ -6399,6 +6513,7 @@ impl Worker {
             c.k = 0;
         }
         let mut picked: Option<(usize, Option<((usize, usize), Val)>)> = None;
+        let mut buf = [0; WIDE];
         while c.at < naive.len() {
             n += 1;
             // (a world a wall stopped derives nothing more: a later layer's pass would only read its sets back from disk)
@@ -6425,7 +6540,7 @@ impl Worker {
             };
             if picked.is_none_or(|(at, _)| at != c.at) {
                 picked = Some((c.at, match Lean::of(&self.lean, &prog, rel, c.s) {
-                    Some(l) => c.picks.of(&prog, naive, rel, src, c.ns[rel], |i, j| l.row(&sh, i)[l.perm.iter().position(|&c| c == j).unwrap()]),
+                    Some(l) => c.picks.of(&prog, naive, rel, src, c.ns[rel], |i, j| l.cell(&sh, i, j)),
                     None => c.picks.of(&prog, naive, rel, src, c.ns[rel], |i, j| self.cx.sets[rel].row(i)[j]),
                 }));
             }
@@ -6437,7 +6552,7 @@ impl Worker {
                 match Lean::of(&self.lean, &prog, rel, c.s) {
                     Some(l) => {
                         row.resize(l.perm.len(), 0);
-                        l.perm.iter().zip(l.row(&sh, i)).for_each(|(&c, &v)| row[c] = v);
+                        l.perm.iter().zip(l.row(&sh, i, &mut buf)).for_each(|(&c, &v)| row[c] = v);
                     }
                     None => row.extend_from_slice(self.cx.sets[rel].row(i)),
                 }
@@ -6630,8 +6745,7 @@ impl Worker {
         let promised = |r: &crate::mesh::plan::Rel| crate::mesh::world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| p.of(&r.name, r.arity)));
         for (r, rel) in prog.rels.iter().enumerate() {
             let walked = rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) || prog.thrs.iter().any(|t| t.cnt == r);
-            // (a row of one column is no longer than its name)
-            if keep[r] && !back || rel.arity < 2 || rel.open || rel.lat.is_some() || walked || prog.hole == Some(r) || promised(rel) {
+            if keep[r] && (!back || rel.arity == 1) || rel.arity == 0 || rel.open || rel.lat.is_some() || walked || prog.hole == Some(r) || promised(rel) {
                 continue;
             }
             // the store that is read the longest: every worker takes the same
@@ -6641,8 +6755,11 @@ impl Worker {
                 self.store_read[st] = None;
             }
             if from.is_some() || !keep[r] && rel.last_read <= rel.stratum {
-                let told = keep[r] && prog.stands.get(r).is_some_and(|&x| x);
-                self.cx.sets[r] = if told { Set::by_name_told(rel.arity) } else { Set::by_name(rel.arity) };
+                // (a row of one column is no longer than its name: such a set lets its rows go once they are all there)
+                if rel.arity > 1 {
+                    let told = keep[r] && prog.stands.get(r).is_some_and(|&x| x);
+                    self.cx.sets[r] = if told { Set::by_name_told(rel.arity) } else { Set::by_name(rel.arity) };
+                }
                 self.lean[r] = Some(Lean { store: from.unwrap_or(0), back: keep[r], ..Default::default() });
             }
         }
@@ -6661,6 +6778,10 @@ impl Worker {
     fn thin(&mut self, s: u64) {
         let prog = Arc::clone(&self.prog);
         read_all!(self.shards, g, sh);
+        // (a store made one batch since is read by the places it has now)
+        for l in self.lean.iter_mut().flatten().filter(|l| l.starts.windows(2).any(|x| x[0].1 == x[1].1)) {
+            *l = Lean { back: l.back, ..Lean::new(l.store, &prog.stores[l.store].perm, &sh, self.cx.me) };
+        }
         for (r, rel) in prog.rels.iter().enumerate().filter(|(_, rel)| rel.stratum as u64 + 1 == s) {
             if let Some(l) = self.lean[r].as_mut().filter(|_| self.cx.gone[r].is_none()) {
                 if !l.back {
@@ -6919,13 +7040,7 @@ impl Worker {
                     };
                     match &refold {
                         None if apart => a.look(0, &[], Ver::All, 0, &mut member),
-                        None => {
-                            for b in a.batches() {
-                                for row in b.rows.chunks_exact(w.max(1)) {
-                                    member(row);
-                                }
-                            }
-                        }
+                        None => a.each(&mut member),
                         // a change: only the groups whose members it changed, and only what is held
                         Some(o) => {
                             let ar = &prog.arrs[ag.arr];
@@ -7339,8 +7454,15 @@ impl Worker {
         read_all!(self.shards, g, sh);
         let mut slots = vec![0u64; 64];
         let mut n = 0u32;
+        let (mut ahead, mut fetched) = (i, 0u32);
         while i < data.len() {
             n += 1;
+            while fetched < n + GATHERED as u32 / 2 && !told(&prog, cur) && ahead < data.len() && data[ahead] & KIND == DER {
+                let rel = (data[ahead] & 0xffff_ffff) as usize;
+                let end = ahead + 1 + prog.rels[rel].arity;
+                self.cx.sets[rel].fetch(&data[ahead + 1..end]);
+                (ahead, fetched) = (end, fetched + 1);
+            }
             if n.is_multiple_of(64) && self.cx.out_words() > out_cap() {
                 return i;
             }
