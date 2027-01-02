@@ -67,11 +67,7 @@ fn refuse(name: &str, shards: &[&Vec<Arrangement>], store: usize, perm: &[usize]
     let mut rows: Vec<Val> = Vec::new();
     let (pc, cc) = (perm.iter().position(|&x| x == 0).unwrap(), perm.iter().position(|&x| x == 1).unwrap());
     for sh in shards {
-        for b in sh[store].batches() {
-            for e in b.rows.chunks(2) {
-                rows.extend([e[pc], e[cc]]);
-            }
-        }
+        sh[store].each(|e| rows.extend([e[pc], e[cc]]));
     }
     match crate::mesh::world::broken(&[(name, 2, &rows)]) {
         Some(e) => super::quit(2, format!("refused: {e}")),
@@ -204,8 +200,13 @@ impl Tree {
 
     /// The ancestors of node `d`, the nearest first.
     fn above(&self, d: Val, b: bool) -> impl Iterator<Item = Val> + '_ {
+        self.place(d, b).into_iter().flat_map(|i| self.ups(i))
+    }
+
+    /// Those of the node at place `i`.
+    fn ups(&self, i: u32) -> impl Iterator<Item = Val> + '_ {
         let up = |i: u32| Some(self.up[i as usize]).filter(|&u| u != ROOT);
-        std::iter::successors(self.place(d, b).and_then(up), move |&i| up(i)).map(|i| self.order[i as usize])
+        std::iter::successors(up(i), move |&i| up(i)).map(|i| self.order[i as usize])
     }
 
     /// Whether the pair (ancestor, descendant) of the closure was taken out by the change now evaluated.
@@ -331,7 +332,11 @@ impl Tree {
             (None, None) => {
                 for i in (0..self.order.len()).filter(|&i| self.lives(i, bv)) {
                     let d = self.order[i];
-                    self.above(d, bv).for_each(|u| f(u, d));
+                    if bv {
+                        self.above(d, bv).for_each(|u| f(u, d));
+                    } else {
+                        self.ups(i as u32).for_each(|u| f(u, d));
+                    }
                 }
             }
         }
