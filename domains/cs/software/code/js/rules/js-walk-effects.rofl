@@ -69,6 +69,8 @@ left_with[walk](C)    :- callee[walk](C, N), mem[walk](N, Y, _), own_key[walk](_
 left_with[walk](X)    :- takes[walk](X, Y), own_key[walk](_, Y, _), mem[walk](Y, _, _), not callee[walk](X, _).
 left_with[walk](X)    :- takes[walk](X, Y), left_with[walk](Y).
 left_with[walk](X)    :- same[walk](X, Y), left_with[walk](Y).
+-- (`for (const c of this.checks.list) c(this)`, `this.checks.list.shift()?.(this)`: the list lies in a helper the object keeps)
+left_with[walk](X)    :- far_el[walk](X, Y), left_with[walk](Y).
 loaned_call[walk](C)  :- callee[walk](C, N), own_key[walk](_, N, _), enters[walk](C, G), not member_or_fn[walk](G).
 loaned_call[walk](C)  :- cb_loaned[walk](C, _).
 -- `this.save()` that heirs say each in its own way: which of them this is, who made the object knows
@@ -196,6 +198,7 @@ loaned[walk](X, handed) :- elof[walk](X, Y), not in_sight[walk](Y).
 loaned[walk](X, own)    :- of_own[walk](X).
 loaned[walk](X, H)      :- takes[walk](X, Y), loaned[walk](Y, H).
 loaned[walk](X, H)      :- element_of[walk](X, Y), loaned[walk](Y, H).
+loaned[walk](X, own)    :- far_el[walk](X, Y), loaned[walk](Y, own).
 loaned[walk](X, H)      :- same[walk](X, Y), loaned[walk](Y, H).
 -- what stands in it came with it: `const { observer } = queue[i]; observer.end()`
 loaned[walk](X, H)      :- mem[walk](X, Y, _), loaned[walk](Y, H).

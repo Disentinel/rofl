@@ -53,9 +53,9 @@ pub fn hash_row(seed: u64, row: &[Val]) -> u64 {
     fin(row.iter().fold(seed, |h, v| mix(h, *v)))
 }
 
-fn hash_bytes(tag: u64, s: &str) -> u64 {
+fn hash_bytes(tag: u64, s: &[u8]) -> u64 {
     let mut h = tag;
-    for c in s.as_bytes().chunks(8) {
+    for c in s.chunks(8) {
         let mut w = [0u8; 8];
         w[..c.len()].copy_from_slice(c);
         h = fin(mix(h, u64::from_le_bytes(w)));
@@ -145,120 +145,236 @@ thread_local! {
 
 pub struct Dict(Vec<Mutex<Shard>>);
 
-/// A run of the dictionary on disk and every `FENCE`th value of it in the heap, which says where in it to look.
-struct Run {
-    at: Vec<[u64; 2]>,
-    fence: Vec<Val>,
+/// A value as a shard holds it, read where it lies. A text is the letter and the file a scanner's node names first, where
+/// it is one, and the rest.
+enum Seen<'a> {
+    Func(Val, &'a [Val]),
+    Text(u64, &'a [u8]),
+    Node([u8; NODE_HEAD], [u8; 5], &'a [u8]),
 }
 
-const FENCE: usize = 64;
+/// A scanner's node: a letter, the sixteen hex digits of its file, `_`.
+const NODE_HEAD: usize = 18;
+const NODE: u64 = 5;
 
-impl Run {
-    fn new(at: Vec<[u64; 2]>) -> Run {
-        Run { fence: at.iter().step_by(FENCE).map(|x| x[0]).collect(), at }
+/// The file of a node's name, where it is written as `Seen::Node` gives it back: its sixteen digits as one word.
+fn file_of(b: &[u8]) -> Option<u64> {
+    if b.len() < NODE_HEAD || b.len() > NODE_HEAD + 255 || !b[0].is_ascii_lowercase() || b[NODE_HEAD - 1] != b'_' {
+        return None;
+    }
+    b[1..NODE_HEAD - 1].iter().try_fold(0u64, |x, &c| Some(x << 4 | match c { b'0'..=b'9' => c - b'0', b'a'..=b'f' => c - b'a' + 10, _ => return None } as u64))
+}
+
+/// Bytes as words, the last filled up with zeros.
+fn words_of(b: &[u8]) -> impl Iterator<Item = u64> + '_ {
+    b.chunks(8).map(|c| {
+        let mut w = [0u8; 8];
+        w[..c.len()].copy_from_slice(c);
+        u64::from_le_bytes(w)
+    })
+}
+
+impl Seen<'_> {
+    fn text(&self) -> Option<String> {
+        let b = match self {
+            Seen::Func(..) => return None,
+            Seen::Text(_, b) => b.to_vec(),
+            Seen::Node(head, five, b) => [&head[..], &five[..five.len().min(five.iter().position(|&c| c == 0).unwrap_or(5))], b].concat(),
+        };
+        Some(String::from_utf8(b).expect("a text the dictionary wrote"))
     }
 
-    fn find(&self, v: Val) -> Option<usize> {
-        let f = self.fence.partition_point(|&x| x <= v).checked_sub(1)? * FENCE;
-        let near = &self.at[f..self.at.len().min(f + FENCE)];
-        near.binary_search_by_key(&v, |x| x[0]).ok().map(|k| near[k][1] as usize)
+    fn entry(&self) -> Entry {
+        match self {
+            Seen::Func(n, a) => Entry::Func(*n, a.to_vec()),
+            Seen::Text(STR, _) => Entry::Str(self.text().unwrap()),
+            _ => Entry::Atom(self.text().unwrap()),
+        }
+    }
+
+    /// Whether it is `e`.
+    fn is(&self, e: &New) -> bool {
+        match (self, e) {
+            (Seen::Func(n, a), New::Func(m, b)) => n == m && a == b,
+            (Seen::Text(k, a), New::Text(l, b)) => k == l && *a == b.as_bytes(),
+            (Seen::Node(head, five, b), New::Text(ATOM, s)) => {
+                let s = s.as_bytes();
+                let n = five.iter().position(|&c| c == 0).unwrap_or(5);
+                s.len() == NODE_HEAD + n + b.len() && s[..NODE_HEAD] == *head && s[NODE_HEAD..NODE_HEAD + n] == five[..n] && s[NODE_HEAD + n..] == **b
+            }
+            _ => false,
+        }
+    }
+
+    /// The value it is, which is made of nothing else.
+    fn value(&self) -> Val {
+        match self {
+            Seen::Func(n, a) => func_val(*n, a),
+            Seen::Text(STR, b) => (hash_bytes(STR, b) << 3) | STR,
+            _ => atom_val(self.text().unwrap().as_bytes()),
+        }
+    }
+
+    /// The words that make it again, as `Dict::encode` writes them, without its value.
+    fn encode(&self, out: &mut Vec<u64>) {
+        match self {
+            Seen::Func(n, a) => {
+                out.push((a.len() as u64) << 3 | FUNC);
+                out.push(*n);
+                out.extend_from_slice(a);
+            }
+            _ => {
+                let s = self.text().unwrap();
+                let k = if matches!(self, Seen::Text(STR, _)) { STR } else { ATOM };
+                out.push((s.len() as u64) << 3 | k);
+                out.extend(words_of(s.as_bytes()));
+            }
+        }
     }
 }
 
-/// A shard of the dictionary: the values in the heap, and those the spill moved to disk (mesh/spill.rs).
+/// A value to be put in the dictionary.
+#[derive(Debug)]
+enum New<'a> {
+    Func(Val, &'a [Val]),
+    Text(u64, &'a str),
+}
+
+fn atom_val(b: &[u8]) -> Val {
+    // a scanner's node, `n<16 hex digits of its file>_...`, keeps its file in its name: its home
+    let home = (b.len() > 18 && b[0].is_ascii_lowercase() && b[17] == b'_' && b[1..17].iter().all(u8::is_ascii_hexdigit)).then(|| hash_bytes(ATOM, &b[..17]));
+    (homed(hash_bytes(ATOM, b), home) << 3) | ATOM
+}
+
+fn func_val(name: Val, args: &[Val]) -> Val {
+    let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
+    (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC
+}
+
+/// A SHARD OF THE DICTIONARY: its values one after the other in `words`, each its kind and length and, after them, a
+/// term's arguments or a text's bytes; the value itself is not written, for it is the hash of these. A value is found
+/// by half of its hash, which the table holds beside its place, so that the table grows without reading them. Past the
+/// memory wall the words go to disk a block at a time, and the table stays.
 #[derive(Default)]
 pub struct Shard {
-    hot: HashMap<Val, Entry>,
-    /// THE DICTIONARY SPILLED: each value moved is written to `words` (a column, on disk) as `encode` writes it
-    /// without the value, and found by halving runs of [value, place in `words`], sorted, merged as they grow.
-    runs: Vec<Run>,
-    words: Vec<u64>,
+    at: crate::mesh::dense::Dense<u64>,
+    blocks: Vec<Vec<u64>>,
+    /// The blocks moved to disk, and the values in them.
+    cold: (usize, usize),
+    /// The names of terms, numbered here.
+    names: Vec<Val>,
+    numbers: HashMap<Val, u32>,
+}
+
+/// The words of a block: the first are small, a longer value has one of its own.
+const BLOCK: usize = 1 << BLOCK_BITS;
+const BLOCK_BITS: u32 = 16;
+
+/// The hash a shard's table knows `v` by. (the shard is told by the lowest bits)
+#[inline]
+fn short(v: Val) -> u64 {
+    fin(v) & !0xffff_ffff
 }
 
 impl Shard {
-    /// The entry of `v`, read in place where it is in the heap, decoded from disk where it was moved.
     #[inline]
-    fn with<R>(&self, v: Val, f: impl FnOnce(&Entry) -> R) -> Option<R> {
-        if let Some(e) = self.hot.get(&v) {
-            return Some(f(e));
-        }
-        if self.runs.is_empty() {
-            return None;
-        }
-        let e = self.cold(v)?;
-        Some(f(&e))
-    }
-
-    /// Where in `words` a value moved to disk is.
-    fn place(&self, v: Val) -> Option<usize> {
-        self.runs.iter().rev().find_map(|run| run.find(v))
-    }
-
-    fn cold(&self, v: Val) -> Option<Entry> {
-        let at = self.place(v)?;
-        let h = self.words[at];
-        let n = (h >> 3) as usize;
-        Some(match h & 7 {
-            FUNC => Entry::Func(self.words[at + 1], self.words[at + 2..at + 2 + n].to_vec()),
-            k => {
-                let bytes: Vec<u8> = self.words[at + 1..at + 1 + n.div_ceil(8)].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
-                let s = String::from_utf8(bytes).expect("a text the spill wrote");
-                if k == ATOM { Entry::Atom(s) } else { Entry::Str(s) }
+    fn read(&self, at: u32) -> Seen<'_> {
+        let of = &self.blocks[(at >> BLOCK_BITS) as usize][at as usize & (BLOCK - 1)..];
+        let h = of[0];
+        match h & 7 {
+            FUNC => Seen::Func(self.names[(h >> 32) as usize], &of[1..1 + (h >> 3) as usize % (1 << 29)]),
+            NODE => {
+                let mut head = [b'_'; NODE_HEAD];
+                head[0] = (h >> 16) as u8;
+                (0..16).for_each(|i| head[1 + i] = b"0123456789abcdef"[(of[1] >> (60 - 4 * i)) as usize & 15]);
+                let five: [u8; 5] = std::array::from_fn(|i| (h >> (24 + 8 * i)) as u8);
+                Seen::Node(head, five, &crate::mesh::image::bytes(&of[2..])[..(h >> 8) as usize & 255])
             }
-        })
+            k => Seen::Text(k, &crate::mesh::image::bytes(&of[1..])[..(h >> 3) as usize]),
+        }
     }
 
-    /// `Dict::func_into` of a value moved to disk, read there in place.
-    fn cold_func(&self, v: Val, out: &mut [Val]) -> Option<Option<(Val, usize)>> {
-        let at = self.place(v)?;
-        let (h, n) = (self.words[at], (self.words[at] >> 3) as usize);
-        Some((h & 7 == FUNC && n <= out.len()).then(|| {
-            out[..n].copy_from_slice(&self.words[at + 2..at + 2 + n]);
-            (self.words[at + 1], n)
-        }))
+    /// The place of `v`.
+    #[inline]
+    fn place(&self, v: Val) -> Option<u32> {
+        self.at.find(short(v), |&x| self.read(x as u32).value() == v).map(|x| x as u32)
     }
 
-    /// Its values in the heap moved to disk, where they are `min` or more.
+    /// The entry of `v`, read where it lies.
+    #[inline]
+    fn with<R>(&self, v: Val, f: impl FnOnce(&Seen) -> R) -> Option<R> {
+        Some(f(&self.read(self.place(v)?)))
+    }
+
+    /// Whether `e`, whose value is `v`, is held. Another value of the same hash stops the run.
+    fn holds(&self, v: Val, e: &New) -> bool {
+        let is = |x: &u64| {
+            let old = self.read(*x as u32);
+            old.is(e) || old.value() == v && panic!("two values share the hash {v:#x}: {:?} and {e:?}", old.entry())
+        };
+        self.at.find(short(v), is).is_some()
+    }
+
+    fn put(&mut self, v: Val, e: &New) {
+        let (head, body): ([u64; 2], Body) = match *e {
+            New::Func(name, args) => {
+                let of = &mut self.names;
+                let n = *self.numbers.entry(name).or_insert_with(|| {
+                    of.push(name);
+                    of.len() as u32 - 1
+                });
+                ([(n as u64) << 32 | (args.len() as u64) << 3 | FUNC, 0], Body::Words(args))
+            }
+            New::Text(ATOM, s) if file_of(s.as_bytes()).is_some() && !s.as_bytes()[NODE_HEAD..].contains(&0) => {
+                let b = s.as_bytes();
+                let (five, rest) = b[NODE_HEAD..].split_at(5.min(b.len() - NODE_HEAD));
+                let five = five.iter().enumerate().fold(0, |x, (i, &c)| x | (c as u64) << (24 + 8 * i));
+                ([five | (b[0] as u64) << 16 | (rest.len() as u64) << 8 | NODE, file_of(b).unwrap()], Body::Bytes(rest))
+            }
+            New::Text(k, s) => ([(s.len() as u64) << 3 | k, 0], Body::Bytes(s.as_bytes())),
+        };
+        let heads = if head[0] & 7 == NODE { 2 } else { 1 };
+        let need = heads + match body { Body::Words(w) => w.len(), Body::Bytes(b) => b.len().div_ceil(8) };
+        if self.blocks.last().is_none_or(|b| b.len() + need > b.capacity().min(BLOCK)) {
+            assert!(self.blocks.len() < 1 << (32 - BLOCK_BITS), "the dictionary is full");
+            let room = (BLOCK >> 8usize.saturating_sub(self.blocks.len())).max(need);
+            self.blocks.push(crate::arena::appended(|| Vec::with_capacity(room)));
+        }
+        let (k, of) = (self.blocks.len() - 1, self.blocks.last_mut().unwrap());
+        let at = (k as u64) << BLOCK_BITS | of.len() as u64;
+        of.extend_from_slice(&head[..heads]);
+        match body {
+            Body::Words(w) => of.extend_from_slice(w),
+            Body::Bytes(b) => of.extend(words_of(b)),
+        }
+        self.at.insert(short(v) | at);
+    }
+
+    /// Every value it holds.
+    fn each(&self) -> impl Iterator<Item = Seen<'_>> + '_ {
+        self.at.iter().map(|x| self.read(x as u32))
+    }
+
+    /// Its full blocks moved to disk, where they are `min` words or more: how many values went with them.
     fn freeze(&mut self, min: usize) -> usize {
-        if self.hot.len() < min {
+        let full = self.blocks.len().saturating_sub(1);
+        if full <= self.cold.0 || self.blocks[self.cold.0..full].iter().map(Vec::len).sum::<usize>() < min {
             return 0;
         }
-        let moved = self.hot.len();
-        let mut run: Vec<[u64; 2]> = crate::arena::appended(|| Vec::with_capacity(moved));
-        for (v, e) in self.hot.drain() {
-            if self.words.capacity() < self.words.len() + 64 {
-                crate::arena::appended(|| self.words.reserve(self.words.len().max(1 << 12)));
-            }
-            run.push([v, self.words.len() as u64]);
-            match e {
-                Entry::Atom(s) | Entry::Str(s) => {
-                    self.words.push((s.len() as u64) << 3 | (v & 7));
-                    self.words.extend(s.as_bytes().chunks(8).map(|c| {
-                        let mut w = [0u8; 8];
-                        w[..c.len()].copy_from_slice(c);
-                        u64::from_le_bytes(w)
-                    }));
-                }
-                Entry::Func(name, args) => {
-                    self.words.push((args.len() as u64) << 3 | FUNC);
-                    self.words.push(name);
-                    self.words.extend_from_slice(&args);
-                }
-            }
+        for b in &mut self.blocks[self.cold.0..full] {
+            let mut to = crate::arena::appended(|| Vec::with_capacity(b.len()));
+            to.extend_from_slice(b);
+            *b = to;
         }
-        self.hot = HashMap::default();
-        run.sort_unstable();
-        self.runs.push(Run::new(run));
-        while self.runs.len() >= 2 {
-            let n = self.runs.len();
-            if self.runs[n - 2].at.len() > 2 * self.runs[n - 1].at.len() {
-                break;
-            }
-            let (b, a) = (self.runs.pop().unwrap().at, self.runs.pop().unwrap().at);
-            self.runs.push(Run::new(merged(&a, &b, crate::arena::appended(|| Vec::with_capacity(a.len() + b.len())))));
-        }
-        moved
+        let was = self.cold.1;
+        self.cold = (full, self.at.iter().filter(|&x| ((x as u32) >> BLOCK_BITS) < full as u32).count());
+        self.cold.1 - was
     }
+}
+
+enum Body<'a> {
+    Words(&'a [u64]),
+    Bytes(&'a [u8]),
 }
 
 /// Where values not yet defined are found (`Dict::lazily`).
@@ -272,49 +388,48 @@ pub fn dict() -> &'static Dict {
 
 /// A filter of the terms named `$unk` or `$by`, the labels' names: a term not in it is surely no label, found
 /// without the dictionary's lock.
-static LABELS: [std::sync::atomic::AtomicU64; 1024] = [const { std::sync::atomic::AtomicU64::new(0) }; 1024];
+static LABELS: [std::sync::atomic::AtomicU64; LABEL_BITS / 64] = [const { std::sync::atomic::AtomicU64::new(0) }; LABEL_BITS / 64];
+/// A world of code says hundreds of thousands of labels: a megabyte of it tells most other terms from them.
+const LABEL_BITS: usize = 1 << 23;
 
 fn label_names() -> &'static [Val; 2] {
     static N: OnceLock<[Val; 2]> = OnceLock::new();
     // as `atom` names them: neither name is a scanner's node, so neither has a home
-    N.get_or_init(|| ["$unk", "$by"].map(|s| (homed(hash_bytes(ATOM, s), None) << 3) | ATOM))
+    N.get_or_init(|| ["$unk", "$by"].map(|s| (homed(hash_bytes(ATOM, s.as_bytes()), None) << 3) | ATOM))
 }
 
 /// Whether `v` may be a term named as a label is: false surely means not.
 #[inline]
 pub fn maybe_label(v: Val) -> bool {
-    let b = (fin(v) >> 20) as usize & 0xffff;
+    let b = (fin(v) >> 20) as usize & (LABEL_BITS - 1);
     LABELS[b / 64].load(std::sync::atomic::Ordering::Relaxed) >> (b % 64) & 1 == 1
 }
 
 impl Dict {
-    fn put(&self, v: Val, e: Entry) -> Val {
-        if let Entry::Func(n, _) = &e {
+    fn put(&self, v: Val, e: New) -> Val {
+        if let New::Func(n, _) = &e {
             if label_names().contains(n) {
-                let b = (fin(v) >> 20) as usize & 0xffff;
+                let b = (fin(v) >> 20) as usize & (LABEL_BITS - 1);
                 LABELS[b / 64].fetch_or(1 << (b % 64), std::sync::atomic::Ordering::Relaxed);
             }
         }
         let mut m = self.0[(fin(v) as usize) % SHARDS].lock().unwrap();
-        match m.with(v, |old| (*old != e).then(|| format!("{old:?}"))) {
-            Some(Some(old)) => panic!("two values share the hash {v:#x}: {old} and {e:?}"),
-            Some(None) => {}
-            None => {
-                // (nor does it share it with one of a world read in place)
-                if let Some(old) = LAZY.read().unwrap().iter().find_map(|f| f(v)) {
-                    let mut new = Vec::new();
-                    encode_entry(v, &e, &mut new);
-                    assert!(old == new, "two values share the hash {v:#x}: one of the kept world and {e:?}");
-                }
-                m.hot.insert(v, e);
-                // noted before the shard is let go: a value another thread finds here is in the log already, so the
-                // rows it sends with it are told of it (noted after, a thread that found the value first sent rows
-                // naming it to a process that was never told). The order is the shard, then the log: a process
-                // telling its values copies the log and lets it go before it reads the shards.
-                let from = FROM.with(|q| q.get());
-                if LOGGING.load(std::sync::atomic::Ordering::Relaxed) && from != SILENT {
-                    LOG.lock().unwrap().push((v, from));
-                }
+        if !m.holds(v, &e) {
+            // (nor does it share it with one of a world read in place)
+            let old = LAZY.read().unwrap().iter().find_map(|f| f(v));
+            m.put(v, &e);
+            if let Some(old) = old {
+                let mut new = vec![v];
+                m.with(v, |e| e.encode(&mut new));
+                assert!(old == new, "two values share the hash {v:#x}: one of the kept world and {e:?}");
+            }
+            // noted before the shard is let go: a value another thread finds here is in the log already, so the
+            // rows it sends with it are told of it (noted after, a thread that found the value first sent rows
+            // naming it to a process that was never told). The order is the shard, then the log: a process
+            // telling its values copies the log and lets it go before it reads the shards.
+            let from = FROM.with(|q| q.get());
+            if LOGGING.load(std::sync::atomic::Ordering::Relaxed) && from != SILENT {
+                LOG.lock().unwrap().push((v, from));
             }
         }
         v
@@ -324,14 +439,18 @@ impl Dict {
     /// arguments.
     pub fn encode(&self, v: Val, out: &mut Vec<u64>) {
         // (a value only a kept world holds is copied from there, not defined here)
-        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| encode_entry(v, e, out)).is_none() {
+        let here = |e: &Seen| {
+            out.push(v);
+            e.encode(out);
+        };
+        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, here).is_none() {
             out.extend(LAZY.read().unwrap().iter().find_map(|f| f(v)).unwrap_or_default());
         }
     }
 
     /// The words every value held takes written, at the least: itself, its tag and one of its text or arguments.
     pub fn least_words(&self) -> u64 {
-        self.0.iter().map(|m| m.lock().unwrap()).map(|m| m.hot.len() as u64 * 3 + m.words.len() as u64).sum()
+        self.0.iter().map(|m| m.lock().unwrap()).map(|m| m.at.len() as u64 * 3).sum()
     }
 
     /// Every value held, as `encode` writes it, handed to `put` a shard at a time: the whole dictionary written
@@ -340,19 +459,12 @@ impl Dict {
         let mut buf = Vec::new();
         for m in &self.0 {
             let m = m.lock().unwrap();
-            for (&v, e) in &m.hot {
-                encode_entry(v, e, &mut buf);
+            for e in m.each() {
+                buf.push(e.value());
+                e.encode(&mut buf);
                 if buf.len() >= 1 << 16 {
                     put(&buf);
                     buf.clear();
-                }
-            }
-            for run in &m.runs {
-                for &[v, at] in &run.at {
-                    let at = at as usize;
-                    let h = m.words[at];
-                    put(&[v]);
-                    put(&m.words[at..at + span(h).0]);
                 }
             }
         }
@@ -364,25 +476,6 @@ impl Dict {
 pub fn span(h: u64) -> (usize, bool) {
     let n = (h >> 3) as usize;
     if h & 7 == FUNC { (2 + n, true) } else { (1 + n.div_ceil(8), false) }
-}
-
-fn encode_entry(v: Val, e: &Entry, out: &mut Vec<u64>) {
-    out.push(v);
-    match e {
-        Entry::Atom(s) | Entry::Str(s) => {
-            out.push((s.len() as u64) << 3 | (v & 7));
-            out.extend(s.as_bytes().chunks(8).map(|c| {
-                let mut w = [0u8; 8];
-                w[..c.len()].copy_from_slice(c);
-                u64::from_le_bytes(w)
-            }));
-        }
-        Entry::Func(name, args) => {
-            out.push((args.len() as u64) << 3 | FUNC);
-            out.push(*name);
-            out.extend_from_slice(args);
-        }
-    }
 }
 
 impl Dict {
@@ -442,11 +535,11 @@ impl Dict {
     }
 
     pub fn get(&self, v: Val) -> Option<Entry> {
-        self.held(v, Entry::clone)
+        self.held(v, |e| e.entry())
     }
 
     /// `f` of the value `v`. One of a world read from disk is defined when it is first asked for (mesh/image.rs).
-    fn held<R>(&self, v: Val, mut f: impl FnMut(&Entry) -> R) -> Option<R> {
+    fn held<R>(&self, v: Val, mut f: impl FnMut(&Seen) -> R) -> Option<R> {
         let at = &self.0[(fin(v) as usize) % SHARDS];
         let here = at.lock().unwrap().with(v, &mut f);
         here.or_else(|| {
@@ -475,32 +568,25 @@ impl Dict {
     pub fn len(&self) -> (usize, usize) {
         self.0.iter().map(|m| {
             let m = m.lock().unwrap();
-            (m.hot.len(), m.runs.iter().map(|r| r.at.len()).sum::<usize>())
+            (m.at.len() - m.cold.1, m.cold.1)
         }).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
     }
 
     /// Bytes it takes, in the heap and on disk.
     pub fn bytes(&self) -> (usize, usize) {
-        let entry = |e: &Entry| match e {
-            Entry::Atom(s) | Entry::Str(s) => s.capacity(),
-            Entry::Func(_, a) => a.capacity() * 8,
-        };
         self.0.iter().map(|m| {
             let m = m.lock().unwrap();
-            let cold = m.words.capacity() * 8 + m.runs.iter().map(|r| r.at.capacity() * 16).sum::<usize>();
-            (m.hot.capacity() * (std::mem::size_of::<(Val, Entry)>() + 1) + m.hot.values().map(entry).sum::<usize>(), cold)
+            let words = |of: &[Vec<u64>]| of.iter().map(|b| b.capacity() * 8).sum::<usize>();
+            (m.at.bytes() + words(&m.blocks[m.cold.0..]), words(&m.blocks[..m.cold.0]))
         }).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
     }
 
     pub fn atom(&self, s: &str) -> Val {
-        let b = s.as_bytes();
-        // a scanner's node, `n<16 hex digits of its file>_...`, keeps its file in its name: its home
-        let home = (b.len() > 18 && b[0].is_ascii_lowercase() && b[17] == b'_' && b[1..17].iter().all(u8::is_ascii_hexdigit)).then(|| hash_bytes(ATOM, &s[..17]));
-        self.put((homed(hash_bytes(ATOM, s), home) << 3) | ATOM, Entry::Atom(s.to_string()))
+        self.put(atom_val(s.as_bytes()), New::Text(ATOM, s))
     }
 
     pub fn str(&self, s: &str) -> Val {
-        self.put((hash_bytes(STR, s) << 3) | STR, Entry::Str(s.to_string()))
+        self.put((hash_bytes(STR, s.as_bytes()) << 3) | STR, New::Text(STR, s))
     }
 
     pub fn list(&self, vs: &[Val]) -> Val {
@@ -514,15 +600,11 @@ impl Dict {
     }
 
     pub fn func(&self, name: Val, args: &[Val]) -> Val {
-        let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
-        let v = (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC;
+        let v = func_val(name, args);
         if near(v).is_some_and(|(_, n, k, a)| n == name && a[..k] == *args) {
             return v;
         }
-        // a term made before is found without making its entry again
-        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| matches!(e, Entry::Func(n, a) if *n == name && a[..] == *args)) != Some(true) {
-            self.put(v, Entry::Func(name, args.to_vec()));
-        }
+        self.put(v, New::Func(name, args));
         keep_near(v, name, args);
         v
     }
@@ -546,7 +628,7 @@ impl Dict {
             return Some(n);
         }
         self.held(v, |e| match e {
-            Entry::Func(n, _) => Some(*n),
+            Seen::Func(n, _) => Some(*n),
             _ => None,
         })?
     }
@@ -558,19 +640,13 @@ impl Dict {
             out[..k].copy_from_slice(&a[..k]);
             return Some((n, k));
         }
-        let here = {
-            let m = self.0[(fin(v) as usize) % SHARDS].lock().unwrap();
-            if m.runs.is_empty() || m.hot.contains_key(&v) { None } else { m.cold_func(v, out) }
-        };
-        let found = here.unwrap_or_else(|| {
-            self.held(v, |e| match e {
-                Entry::Func(n, a) if a.len() <= out.len() => {
-                    out[..a.len()].copy_from_slice(a);
-                    Some((*n, a.len()))
-                }
-                _ => None,
-            })?
-        });
+        let found = self.held(v, |e| match e {
+            Seen::Func(n, a) if a.len() <= out.len() => {
+                out[..a.len()].copy_from_slice(a);
+                Some((*n, a.len()))
+            }
+            _ => None,
+        })?;
         if let Some((n, k)) = found {
             keep_near(v, n, &out[..k]);
         }
@@ -578,10 +654,7 @@ impl Dict {
     }
 
     pub fn text(&self, v: Val) -> Option<String> {
-        match self.get(v)? {
-            Entry::Atom(s) | Entry::Str(s) => Some(s),
-            Entry::Func(..) => None,
-        }
+        self.held(v, |e| e.text())?
     }
 
     pub fn show(&self, v: Val, out: &mut String) {
@@ -627,7 +700,7 @@ impl Dict {
             return Vec::new();
         }
         self.held(v, |e| match e {
-            Entry::Func(_, a) => a.clone(),
+            Seen::Func(_, a) => a.to_vec(),
             _ => Vec::new(),
         }).unwrap_or_default()
     }
