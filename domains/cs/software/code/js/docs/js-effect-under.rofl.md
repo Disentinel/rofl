@@ -22,7 +22,7 @@ default: effect
 Reads:
 
 - from js-answers, in the code: [given_run](js-answers.rofl.md#given_run)
-- from js-answers: [effect_of](js-answers.rofl.md#effect_of), [handed_run](js-answers.rofl.md#handed_run), [open_call](js-answers.rofl.md#open_call)
+- from js-answers: [effect_of](js-answers.rofl.md#effect_of), [handed_run](js-answers.rofl.md#handed_run)
 - from js-api-effects: [call_effect](js-api-effects.rofl.md#call_effect)
 - from js-bundles, in the walk: [mem](js-bundles.rofl.md#mem)
 - from js-callgraph, in the flow: [field_init](js-callgraph.rofl.md#field_init)
@@ -36,6 +36,7 @@ Reads:
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
 - from js-text, in the walk: [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then)
 - from js-walk, in the walk: [enters](js-walk.rofl.md#enters), [hruns](js-walk.rofl.md#hruns)
+- from js-walk-container, in the walk: [open_run](js-walk-container.rofl.md#open_run)
 - from js-walk-effects, in the walk: [as_heir](js-walk-effects.rofl.md#as_heir), [by_default](js-walk-effects.rofl.md#by_default), [does_it](js-walk-effects.rofl.md#does_it), [does_out](js-walk-effects.rofl.md#does_out), [does_too](js-walk-effects.rofl.md#does_too), [heir_says](js-walk-effects.rofl.md#heir_says), [its_body](js-walk-effects.rofl.md#its_body), [loaned](js-walk-effects.rofl.md#loaned), [might](js-walk-effects.rofl.md#might), [on_class](js-walk-effects.rofl.md#on_class), [open_class](js-walk-effects.rofl.md#open_class), [put_does](js-walk-effects.rofl.md#put_does), [turns_at](js-walk-effects.rofl.md#turns_at)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
@@ -77,7 +78,7 @@ Declared as facts:
    - [`has_out`](#has_out)(G);
    - [`does_it`](js-walk-effects.rofl.md#does_it)(C, F);
    - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G) in the walk;
-   - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
 2. if [`does_too`](js-walk-effects.rofl.md#does_too)(C, F, G) and [`has_out`](#has_out)(G).
 
 <a id="has_out"></a>`has_out`(G) either:
@@ -289,7 +290,7 @@ Declared as facts:
    - [`eff_rank`](#eff_rank)(C, S) in the effect;
    - [`eff_least_on`](#eff_least_on)(M, D, E, Q) in the effect;
    - R is max(S, Q);
-   - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
    - unless [`open_class`](js-walk-effects.rofl.md#open_class)(C);
 2. if all of:
    - [`given_run`](js-answers.rofl.md#given_run)(C, D, M) in the walk;

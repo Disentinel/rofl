@@ -228,6 +228,7 @@ tainted[taint](S, Src, K) :- hit[taint](S, L, K), input_of[taint](L, Src).
 sinks_arg[taint](F, I, S, K) :- hit[taint](S, arg(F, I), K).
 into_sink[taint](A, S, K) :- sinks_arg[taint](F, I, S, K), bears_at[taint](F, I, A).
 bears_at[taint](F, I, A)  :- bears[taint](A), arg_at[flow](C, I, A), may_run[code](C, F).
+view bears(A).
 bears[taint](A)           :- carries[taint](A, _).
 sinks_arg[taint](G, J, S, K) :- into_sink[taint](A, S, K), carries[taint](A, arg(G, J)).
 sinks_arg[taint](G, J, S, K) :- into_sink[taint](A, S, K), carries[taint](A, only(K, arg(G, J))).
@@ -238,6 +239,7 @@ tainted[taint](S, Src, K) :- into_sink[taint](A, S, K), carries[taint](A, only(K
 -- caller changes nothing there. `way_in[taint](F, I, S, K)` leaves out the function that every caller found hands a
 -- parameter checked for K, or fixed, itself or further up. What nobody in the corpus calls, what a file nobody imports or
 -- a package's entry gives out, and what is handed something whose origin is not known, stay
+view way_in(A, B, C, D).
 way_in[taint](F, I, S, K) :- sinks_arg[taint](F, I, S, K), way_open[taint](F, I, K).
 way_asked[taint](F, I, K) :- sinks_arg[taint](F, I, _, K).
 way_open[taint](F, I, K) :- way_asked[taint](F, I, K), not way_checked[taint](F, I, K).
@@ -323,6 +325,7 @@ cfg_key[taint](A, Name) :- member[value](A, O, _), not this[value](O), not param
                            literal[value](L, Name), string is type_of(Name).
 cfg_key_param[taint](M) :- member_expr[value](M, _, K), param_use[flow](_, _, K).
 -- where a value is put under the name, in an environment built for a child or a settings object
+view config_set(A, B).
 config_set[taint](Name, V) :- member_value[flow](_, Name, V), string is type_of(Name).
 
 carries[taint](R, cfg(R)) :- config_read[taint](_, R).

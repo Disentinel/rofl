@@ -483,6 +483,7 @@ all_at[walk](B, R)         :- tabled[walk](B, _), ends_at[walk](B, R).
 -- names T is read by, not a question for each of them
 said_table[walk](B)        :- tabled[walk](B, _), says_key[walk](B, _).
 bare_table[walk](B)        :- tabled[walk](B, _), not says_some[walk](B).
+view says_some(A).
 says_some[walk](B)         :- says_key[walk](B, _).
 lands[walk](V, rd(T, named)) :- tabled[walk](B, V), bare_at[walk](B, T).
 rd_t[walk](rd(T, named))   :- bare_at[walk](_, T).

@@ -872,6 +872,8 @@ Declared as facts:
   - a node E [holds the node](js-dataflow.rofl.md#node_of) CD;
   - CD [is a class](js-dataflow.rofl.md#class_like).
 
+`given_expr` of A is read through its rules and never stored.
+
 <a id="given_expr"></a>`given_expr`(E) either:
 
 1. if some invocation [passes](js-dataflow.rofl.md#arg_at) a node E at some index;

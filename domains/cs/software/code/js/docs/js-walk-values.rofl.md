@@ -294,6 +294,8 @@ A node is asked something if all of:
   - [`cfg_put`](#cfg_put)(K);
   - unless [`is_called`](#is_called)(it).
 
+`is_called` of A is read through its rules and never stored.
+
 <a id="is_called"></a>`is_called`(N) if some invocation [calls what is at](js-jsx.rofl.md#callee) a node N.
 
 <a id="cfg_kept"></a>`cfg_kept`(O, K) if [`cfg_src`](#cfg_src)(V) and [`has`](js-jsx.rofl.md#has)(O, K, V).

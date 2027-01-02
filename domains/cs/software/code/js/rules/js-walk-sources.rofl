@@ -135,6 +135,7 @@ from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), param[walk](E, G, _), not member_fn[walk](G).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), no_object[walk](E), not of_param[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), no_object[walk](E), not param[walk](E, F, _).
+view of_param(A).
 of_param[walk](E) :- param[walk](E, _, _).
 of_own[walk](N) :- own_key[walk](_, N, _).
 -- a function whose result or whose writes depend on the object it is run on
@@ -149,6 +150,7 @@ bound[walk](F) :- own_thru[walk](F, _, _).
 result[walk](C, J) :- does[walk](C, J), callee[walk](C, _), not under_key[walk](C, _), not class_by_call[walk](C), not of_tree[walk](C).
 result[walk](N, J) :- does_few[walk](N, J), reads[walk](N).
 reads[walk](N) :- settled[walk](N, F), getter[walk](F), a_mem[walk](N).
+view a_mem(A).
 a_mem[walk](N) :- mem[walk](N, _, _).
 hands_q[walk](C, A) :- back_to[walk](C, A), not put_back[walk](C, A), not class_by_call[walk](C).
 -- (of a string only which one it is, and each call its own argument too)

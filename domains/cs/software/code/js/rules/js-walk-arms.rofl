@@ -133,18 +133,22 @@ gives_unsaid[walk](F)      :- returns[flow](F, E), not ret_kinded[walk](E).
 ret_kinded[walk](E)        :- ret_kind[walk](E, _).
 ret_kind[walk](E, S)       :- returns[flow](_, E), kind[walk](E, S).
 ret_kind[walk](E, S)       :- returns[flow](_, E), sees_binder[code](E, D), decl[value](D, const), decl_value[flow](D, V), kind[walk](V, S).
+view kinded(A).
 kinded[walk](E)            :- kind[walk](E, _).
 let_read[walk](A, V)       :- is_arg[walk](A), sees_binder[code](A, D), let_put[walk](D, V), not put_unsaid[walk](D).
 let_put[walk](D, V)        :- bare_let[walk](D), assign_binder[code](X, D), assign[value](X, _, V).
 bare_let[walk](D)          :- lexical_binder[code](D), not let_filled[walk](D).
+view let_filled(A).
 let_filled[walk](D)        :- decl_value[flow](D, _).
 put_unsaid[walk](D)        :- let_put[walk](D, V), not kinded[walk](V), not call_kinded[walk](V).
+view call_kinded(A).
 call_kinded[walk](C)       :- gives_kind[walk](C, _).
 -- (an argument that is itself a parameter read in an arm: `if (isFunction(base)) return ..; this.produce(base, recipe)`)
 sort[walk](A, fn)          :- told[walk](A, type("function"), yes).
 sort[walk](A, no_fn)       :- told[walk](A, type("function"), no).
 word[walk](A, V)           :- literal[value](A, V).
 word[walk](A, V)           :- const_read[walk](A, X), literal[value](X, V).
+view worded(A).
 worded[walk](A)            :- word[walk](A, _).
 const_read[walk](A, V)     :- is_arg[walk](A), sees_binder[code](A, D), decl[value](D, const), decl_value[flow](D, V).
 const_read[walk](A, F)     :- is_arg[walk](A), sees_decl[code](A, F), fn_value[flow](F).
@@ -235,6 +239,7 @@ well[walk](C, E, I, A)     :- came[walk](C, E, I, A), not own_tested[walk](E).
 well[walk](C, E, I, A)     :- came[walk](C, E, I, A), own_tested[walk](E), not kind_said[walk](A).
 well[walk](C, E, I, A)     :- came[walk](C, E, I, A), own_tested[walk](E), sort[walk](A, S), not own_no[walk](E, S).
 own_tested[walk](E)        :- own_no[walk](E, _).
+view kind_said(A).
 kind_said[walk](A)         :- sort[walk](A, _).
 own_no[walk](E, S)         :- arm_says[walk](N, F, I, W, Held), arm_param[walk](E, F, I), inside[tree](N, E), off_by[walk](S, W, Held).
 own_no[walk](E, S)         :- arm_says[walk](E, F, I, W, Held), arm_param[walk](E, F, I), off_by[walk](S, W, Held).
@@ -296,6 +301,7 @@ laid[walk](X, C, I, nothing) :- unsaid_at[walk](X, C, I, W, J), not filled_in_pl
 -- (of a call that itself hands on a list nothing is known by place: there the wrapper's own parameter stands for all of them)
 laid[walk](X, C, I, A)     :- two[walk](X, C, _), stem[walk](X, R), not plain_site[walk](R), arg[walk](C, I, A).
 unsaid_at[walk](X, C, I, W, J) :- two[walk](X, C, W), own_to[walk](C, I, W, J), shown[walk](X), count_at[walk](X, N), J >= N.
+view own_at(A, B, C).
 own_at[walk](C, I, W)      :- own_to[walk](C, I, W, _).
 sort[walk](nothing, undefined).
 strung_n[walk](X, C, M)    :- two[walk](X, C, W), strings[walk](C, _, W, P), count_at[walk](X, N), N >= P, M is N - P.

@@ -62,8 +62,10 @@ sends[field](Name, C, Path, V) :- sends_at[field](Name, C, Path, V).
 sends[field](Name, C, Path, L) :- sends_at[field](Name, C, Path, V), value_lit[field](V, L).
 sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), value_node[field](V, N), N != V.
 sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), object_of[code](V, X), value_node[field](X, N).
+view value_lit(A, B).
 value_lit[field](V, L)  :- lit_of[flow](V, L).
 value_lit[field](V, L)  :- lit_at[flow](V, L).
+view value_node(A, B).
 value_node[field](V, N) :- node_of[flow](V, N).
 value_node[field](V, N) :- node_at[flow](V, N).
 -- what a request carries out of the program is asked across functions, what other calls are handed is read in place

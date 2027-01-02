@@ -229,6 +229,8 @@ Any(CD) asks of the object J if [`free_this`](#free_this)(CD, `it`, T) and a job
    - unless a node X [is the this of some class](js-walk-objects.rofl.md#of_scope);
    - unless [`in_param`](#in_param)(X, F).
 
+`in_param` of A and B is read through its rules and never stored.
+
 <a id="in_param"></a>`in_param`(X, F) if [`is_param`](js-dataflow.rofl.md#is_param)(X, F, something) in the walk.
 
 A node X is asked a job N either:
@@ -355,6 +357,8 @@ A node X is asked a job N either:
   - an invocation C [runs the parameter](#inner_call) of M at some index;
   - C [gets](js-jsx.rofl.md#arg) at an index I a node E;
   - E [is a function](js-text.rofl.md#is_fn).
+
+`goes_on_to` of A is read through its rules and never stored.
 
 <a id="goes_on_to"></a>`goes_on_to`(V) if a node V [is the value of](js-bundles.rofl.md#takes) some node.
 

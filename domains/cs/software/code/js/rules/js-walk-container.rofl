@@ -52,7 +52,7 @@ box_makes[walk](S, CD)     :- box_calls[walk](S), new[walk](S, CD).
 box_makes[walk](S, CD)     :- box_meets[walk](S, CD).
 box_builds[walk](S, A)     :- box_makes[walk](S, CD), above[walk](CD, A).
 box_builds[walk](S, M)     :- box_makes[walk](S, CD), builds[walk](CD, M).
-open_call[walk](S)         :- box_calls[walk](S), N is count(CD : box_makes[walk](S, CD)), N > 1.
+open_run[walk](S)         :- box_calls[walk](S), N is count(CD : box_makes[walk](S, CD)), N > 1.
 
 -- THE PLACE ITSELF: it runs the constructor of every class the program hands in or binds to a key. That it runs is known; what each
 -- constructor is handed and gives back is said at the call that asked for it, as one place answers for every class

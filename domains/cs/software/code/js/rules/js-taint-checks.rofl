@@ -284,6 +284,7 @@ may_settle[taint](S, T, P, K) :- if_test[taint](S, T), means[taint](T, P, _, K).
 may_settle[taint](S, T, P, K) :- if_test[taint](S, T), arm_under[code](A, T, _), arm_step[taint](A, X), settles[taint](X, P, K).
 may_settle[taint](S, T, P, K) :- may_settle[taint](X, _, P, K), arm_step[taint](A, X), arm_under[code](A, T, _), if_test[taint](S, T).
 if_test[taint](S, T) :- executes_if[value](_, T, truthy), parent[tree](S, T), not repeats[value](S, _), not logical[value](S, _, _, _), not gives[value](S, _).
+view arm_step(A, B).
 arm_step[taint](A, X) :- nth[tree](A, _, X), strict[tree](A).
 arm_step[taint](A, A) :- arm_under[code](A, _, _), not strict[tree](A).
 way_ok[taint](S, How, P, K) :- may_settle[taint](S, T, P, K), means[taint](T, P, How, K).

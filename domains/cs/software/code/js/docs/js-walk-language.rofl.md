@@ -60,7 +60,7 @@ Reads:
 - from js-walk-lists: [given_list](js-walk-lists.rofl.md#given_list)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds), [has_ctor](js-walk-literals.rofl.md#has_ctor), [ret_lit](js-walk-literals.rofl.md#ret_lit)
 - from js-walk-objects: [asked_lit](js-walk-objects.rofl.md#asked_lit), [class_of](js-walk-objects.rofl.md#class_of), [look](js-walk-objects.rofl.md#look), [obj_new](js-walk-objects.rofl.md#obj_new), [out](js-walk-objects.rofl.md#out), [super_in](js-walk-objects.rofl.md#super_in)
-- from js-walk-questions: [below_k](js-walk-questions.rofl.md#below_k), [does_few](js-walk-questions.rofl.md#does_few), [does_lit](js-walk-questions.rofl.md#does_lit), [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [tok](js-walk-questions.rofl.md#tok)
+- from js-walk-questions: [below_k](js-walk-questions.rofl.md#below_k), [does_few](js-walk-questions.rofl.md#does_few), [does_full](js-walk-questions.rofl.md#does_full), [does_lit](js-walk-questions.rofl.md#does_lit), [j_at](js-walk-questions.rofl.md#j_at), [j_tok](js-walk-questions.rofl.md#j_tok), [jobs_few](js-walk-questions.rofl.md#jobs_few), [leads](js-walk-questions.rofl.md#leads), [open](js-walk-questions.rofl.md#open), [tok](js-walk-questions.rofl.md#tok)
 - from js-walk-sources: [inner](js-walk-sources.rofl.md#inner), [via](js-walk-sources.rofl.md#via)
 - from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
 - from js-walk-values: [asks_what](js-walk-values.rofl.md#asks_what), [j_what](js-walk-values.rofl.md#j_what), [lit_k](js-walk-values.rofl.md#lit_k), [lit_tok](js-walk-values.rofl.md#lit_tok)
@@ -625,6 +625,7 @@ In the walk:
   - [`keyed_by`](#keyed_by)(C, something, `get`, something);
   - unless [`shares_key`](#shares_key)(C);
   - unless [`other_key`](#other_key)(C);
+  - unless a node C [is the value of](js-bundles.rofl.md#takes) some node;
   - unless [`leads_on`](js-guards.rofl.md#leads_on)(C) in the walk.
 
 <a id="keyed_by"></a>`keyed_by`(C, X, N, Y) either:
@@ -920,6 +921,8 @@ In the flow:
 1. if [`unsure`](js-answers.rofl.md#unsure)(T) in the walk and [`j_what`](js-walk-values.rofl.md#j_what)(T, X);
 2. if [`value_asked`](js-api-effects.rofl.md#value_asked)(X), unless [`valued_at`](#valued_at)(X).
 
+`valued_at` of A is read through its rules and never stored.
+
 In the walk:
 
 <a id="valued_at"></a>`valued_at`(X) if [`value_of`](js-named-calls.rofl.md#value_of)(X, something, something).
@@ -966,23 +969,24 @@ In the walk:
 1. if all of:
    - [`asked_far`](#asked_far)(E);
    - unless [`value_end`](js-named-calls.rofl.md#value_end)(E);
+   - unless a node E [is the value of](js-bundles.rofl.md#takes) some node;
    - unless [`leads_on`](js-guards.rofl.md#leads_on)(E) in the walk;
    - unless [`answered`](#answered)(E);
 2. if all of:
    - [`asked_what`](#asked_what)(E);
    - [`value_end`](js-named-calls.rofl.md#value_end)(E);
-   - E [may be](js-api-effects.rofl.md#may_be) as `open` some value;
+   - a node E [may be](js-api-effects.rofl.md#may_be) as `open` some value;
    - unless [`worth`](#worth)(E, something);
+   - unless E [is the value of](js-bundles.rofl.md#takes) some node;
    - unless [`leads_on`](js-guards.rofl.md#leads_on)(E) in the walk;
    - unless [`answered`](#answered)(E);
 3. if [`asked_what`](#asked_what)(E) and [`unsaid`](js-guards.rofl.md#unsaid)(E) in the walk.
 
 `leads_on`(E), in the walk either:
 
-1. if a node E [is the value of](js-bundles.rofl.md#takes) some node;
-2. if [`same`](js-libraries.rofl.md#same)(E, something);
-3. if [`fulfils`](#fulfils)(E, something);
-4. if [`brings`](js-walk.rofl.md#brings)(E, something).
+1. if [`same`](js-libraries.rofl.md#same)(E, something);
+2. if [`fulfils`](#fulfils)(E, something);
+3. if [`brings`](js-walk.rofl.md#brings)(E, something).
 
 `answer_comes`(T) if [`said`](js-races.rofl.md#said)(T, something, something) in the walk.
 
@@ -2757,14 +2761,14 @@ Lv(`undefined`) is asked what(X) if [`not_there`](#not_there)(J) and [`asks_what
 `lacks`(O, J) either:
 
 1. if all of:
-   - a node O [is asked](js-bundles.rofl.md#does) a job T;
+   - [`does_full`](js-walk-questions.rofl.md#does_full)(O, T);
    - [`text_at_key`](#text_at_key)(T, K, J);
    - [`plain_lit`](#plain_lit)(O);
    - unless [`holds_own`](#holds_own)(O, K);
    - unless [`of_every`](#of_every)(K);
    - unless [`else_given`](#else_given)(T, K);
 2. if all of:
-   - a node O [meets](js-named-calls.rofl.md#at_obj) a job T;
+   - O [meets](js-named-calls.rofl.md#at_obj) a job T;
    - [`plain_lit`](#plain_lit)(O);
    - [`lit_k`](js-walk-values.rofl.md#lit_k)(T, K);
    - `string` is type_of(K);

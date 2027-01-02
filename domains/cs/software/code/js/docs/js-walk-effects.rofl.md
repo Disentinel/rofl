@@ -12,7 +12,7 @@ default: walk
 Reads:
 
 - from js-answers, in the code: [given_run](js-answers.rofl.md#given_run)
-- from js-answers, in the effect: [handed_run](js-answers.rofl.md#handed_run), [open_call](js-answers.rofl.md#open_call)
+- from js-answers, in the effect: [handed_run](js-answers.rofl.md#handed_run)
 - from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect), [promised](js-api-effects.rofl.md#promised)
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be)
 - from js-bundles: [does](js-bundles.rofl.md#does), [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
@@ -33,7 +33,7 @@ Reads:
 - from js-taint, in the taint: [brought_in](js-taint.rofl.md#brought_in), [gives_handed](js-taint.rofl.md#gives_handed), [made_with](js-taint.rofl.md#made_with)
 - from js-text: [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [elof](js-text.rofl.md#elof), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [sets_this](js-text.rofl.md#sets_this), [this_of](js-text.rofl.md#this_of), [x_await](js-text.rofl.md#x_await), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_iter](js-text.rofl.md#x_iter), [x_pdef](js-text.rofl.md#x_pdef), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then)
 - from js-walk: [enters](js-walk.rofl.md#enters), [host_door](js-walk.rofl.md#host_door), [hruns](js-walk.rofl.md#hruns)
-- from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds)
+- from js-walk-container: [box_builds](js-walk-container.rofl.md#box_builds), [open_run](js-walk-container.rofl.md#open_run)
 - from js-walk-copies: [is_host](js-walk-copies.rofl.md#is_host)
 - from js-walk-language: [kept](js-walk-language.rofl.md#kept), [super_call](js-walk-language.rofl.md#super_call)
 - from js-walk-literals: [builds](js-walk-literals.rofl.md#builds)
@@ -133,7 +133,7 @@ A key K is asked for either:
   - [`enters`](js-walk.rofl.md#enters)(C, G);
   - [`does_it`](#does_it)(C, F);
   - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G) in the walk;
-  - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
+  - unless [`open_run`](js-walk-container.rofl.md#open_run)(C).
 
 > `does_too(X, F, G)`: at X, which does not itself enter G, F does what G does: it hands G over to be run, waits for it, or
 > made the object G is run on. What G does goes this way, and so does what the model does not know of G (js-api-effects.rofl)
@@ -148,7 +148,7 @@ A key K is asked for either:
 > several the call is open. What each of them does is not what the function does (`open_call[effect]` names them).
 > (a class that says one name twice, a method and `this.flush = async () => {}` in it, is one answer: its objects choose among their own)
 
-`open_call`(C), in the walk if all of:
+`open_run`(C) if all of:
   - [`loaned_call`](#loaned_call)(C);
   - N is the number of H such that ([`whose_answer`](#whose_answer)(C, H));
   - N > 1;
@@ -230,7 +230,7 @@ A key K is asked for either:
 
 > `this.timing?.start()`: nothing at all is one of the answers, and whether it is, the one who filled the field knows
 
-`open_call`(C), in the walk if all of:
+`open_run`(C) if all of:
   - [`answer`](#answer)(C, something);
   - [`executes_if`](#executes_if)(C, O, `defined`);
   - [`loaned`](#loaned)(O, something).
@@ -315,7 +315,7 @@ A key K is asked for either:
    - [`enters`](js-walk.rofl.md#enters)(C, G);
    - [`does_it`](#does_it)(C, F);
    - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G) in the walk;
-   - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
    - unless [`brings_own`](#brings_own)(F, D);
 2. if all of:
    - [`by_default`](#by_default)(G, D, E);
@@ -407,7 +407,7 @@ A key K is asked for either:
 
 <a id="many_ways"></a>`many_ways`(C) either:
 
-1. if [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+1. if [`open_run`](js-walk-container.rofl.md#open_run)(C);
 2. if [`open_class`](#open_class)(C).
 
 <a id="runs_default"></a>`runs_default`(C, G, D) if [`runs`](js-callgraph.rofl.md#runs)(dc(C, D), G) in the walk.
@@ -572,7 +572,7 @@ A node D is asked a job E either:
   - [`as_heir`](#as_heir)(M, D, E);
   - [`on_class`](#on_class)(C, M, D);
   - [`does_it`](#does_it)(C, F);
-  - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+  - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
   - unless [`open_class`](#open_class)(C).
 
 > (of a thing it was handed, or keeps in a field others fill, and objects of several classes come there, who handed it says which)
@@ -621,7 +621,7 @@ A node D is asked a job E either:
 
 1. if all of:
    - [`heir_says`](#heir_says)(C, something, something);
-   - [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - [`open_run`](js-walk-container.rofl.md#open_run)(C);
    - [`does_it`](#does_it)(C, F);
 2. if all of:
    - [`by_heir`](#by_heir)(G);
@@ -664,7 +664,7 @@ A node D is asked a job E either:
 <a id="asks_under"></a>`asks_under`(C, J, K, S) if all of:
   - [`enters`](js-walk.rofl.md#enters)(C, G);
   - [`runs_under`](#runs_under)(G, J, K, S);
-  - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
+  - unless [`open_run`](js-walk-container.rofl.md#open_run)(C).
 
 `hands_key`(X, Y, K, S), in the walk if [`asks_under`](#asks_under)(X, I, K, S) and an invocation X [gets](js-jsx.rofl.md#arg) at an index I a node Y.
 
@@ -944,7 +944,7 @@ A node D is asked a job E either:
 `does_too`(X, F, G) if all of:
   - [`runs_kept`](#runs_kept)(X, G);
   - [`does_it`](#does_it)(X, F);
-  - unless [`open_call`](js-answers.rofl.md#open_call)(X) in the walk.
+  - unless [`open_run`](js-walk-container.rofl.md#open_run)(X).
 
 `handed_run`(C, G), in the walk if all of:
   - [`param_run`](#param_run)(C, something, something);
@@ -964,7 +964,7 @@ A node D is asked a job E either:
   - [`enters`](js-walk.rofl.md#enters)(X, H);
   - [`does_it`](#does_it)(X, F);
   - unless [`made_known`](#made_known)(X, H);
-  - unless [`open_call`](js-answers.rofl.md#open_call)(X) in the walk.
+  - unless [`open_run`](js-walk-container.rofl.md#open_run)(X).
 
 <a id="made_known"></a>`made_known`(X, H) if all of:
   - [`runs_made`](#runs_made)(X, W, K);
@@ -1063,7 +1063,7 @@ A node D is asked a job E either:
 `may`(M, E), in the walk either:
 
 1. if all of:
-   - [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - [`open_run`](js-walk-container.rofl.md#open_run)(C);
    - [`answer`](#answer)(C, G);
    - [`fe`](#fe)(G, E);
    - [`does_it`](#does_it)(C, M);
@@ -1355,7 +1355,7 @@ A node D is asked a job E either:
   - [`hruns`](js-walk.rofl.md#hruns)(C, I, G);
   - [`x_cb`](js-libraries.rofl.md#x_cb)(C, I, `at_once` or `at_once_caught`);
   - [`does_it`](#does_it)(C, F);
-  - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
+  - unless [`open_run`](js-walk-container.rofl.md#open_run)(C).
 
 > what is waited for is done by the one who waits (`await p`; `p.catch(h)` alone only hears how it ended, `await p.catch(h)` waits)
 > the promise of G itself (`const p = save(); .. await p`), not every promise that came through the same place; and where the
@@ -1379,7 +1379,7 @@ A node D is asked a job E either:
   - [`x_exec`](js-text.rofl.md#x_exec)(something, G);
   - H [is nearest to](#nearest_v) a node G;
   - [`answer`](#answer)(C, H);
-  - [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
+  - [`open_run`](js-walk-container.rofl.md#open_run)(C).
 
 <a id="waits_on"></a>`waits_on`(Y, H) if all of:
   - [`x_await`](js-text.rofl.md#x_await)(Y, X);
@@ -1492,7 +1492,7 @@ A node D is asked a job E either:
    - [`awaited`](#awaited)(X, something);
    - N is the number of G such that ([`awaited`](#awaited)(X, G));
    - N > 1;
-3. if [`x_await`](js-text.rofl.md#x_await)(X, C) and [`open_call`](js-answers.rofl.md#open_call)(C) in the walk.
+3. if [`x_await`](js-text.rofl.md#x_await)(X, C) and [`open_run`](js-walk-container.rofl.md#open_run)(C).
 
 <a id="sits_out"></a>`sits_out`(X, F) if [`x_await`](js-text.rofl.md#x_await)(X, something) and [`does_it`](#does_it)(X, F).
 

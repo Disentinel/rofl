@@ -174,6 +174,7 @@ dictionary[walk](V)     :- empty_object[walk](V).
 dictionary[walk](V)     :- of_rows[walk](V).
 of_rows[walk](V)        :- literal_obj[walk](V), has[walk](V, _, _), not no_row[walk](V).
 no_row[walk](V)         :- has[walk](V, _, X), not array[value](X).
+view has_own(A).
 has_own[walk](V)        :- has[walk](V, _, _).
 list_call[walk](C, G, O, K) :- list_use[walk](X, O, K), mem[walk](N, X, G), callee[walk](C, N).
 gives_out[walk](C, O, K)    :- list_call[walk](C, G, O, K), gives_el(G), not gives_list(G).
@@ -277,6 +278,7 @@ hands_last[walk](C, A)     :- last_arg[flow](C, A), not strewn_last[walk](C).
 hands_last[walk](C, A)     :- after_list[walk](C, A).
 strewn_last[walk](C)       :- invokes[walk](C, _, "apply").
 strewn_last[walk](C)       :- last_arg[flow](C, A), spread_args[value](C, _, A).
+view says_last(A).
 says_last[walk](C)         :- hands_last[walk](C, _).
 used_here[walk](U) :- mem[walk](_, U, _).
 used_here[walk](U) :- callee[walk](_, U).

@@ -27,7 +27,7 @@ Reads:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
 - from js-answers, in the code: [runs_here](js-answers.rofl.md#runs_here)
-- from js-answers: [by_class](js-answers.rofl.md#by_class), [by_known](js-answers.rofl.md#by_known), [by_other](js-answers.rofl.md#by_other), [effect_of](js-answers.rofl.md#effect_of), [from_hand](js-answers.rofl.md#from_hand), [handed_run](js-answers.rofl.md#handed_run), [heard](js-answers.rofl.md#heard), [left_later](js-answers.rofl.md#left_later), [open_at](js-answers.rofl.md#open_at), [open_call](js-answers.rofl.md#open_call), [open_does](js-answers.rofl.md#open_does)
+- from js-answers: [by_class](js-answers.rofl.md#by_class), [by_known](js-answers.rofl.md#by_known), [by_other](js-answers.rofl.md#by_other), [effect_of](js-answers.rofl.md#effect_of), [from_hand](js-answers.rofl.md#from_hand), [handed_run](js-answers.rofl.md#handed_run), [heard](js-answers.rofl.md#heard), [left_later](js-answers.rofl.md#left_later), [open_at](js-answers.rofl.md#open_at), [open_does](js-answers.rofl.md#open_does)
 - from js-bundles, in the walk: [mem](js-bundles.rofl.md#mem), [puts](js-bundles.rofl.md#puts), [takes](js-bundles.rofl.md#takes)
 - from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [fn_node](js-callgraph.rofl.md#fn_node), [inferred_init](js-callgraph.rofl.md#inferred_init), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [declared](js-callgraph.rofl.md#declared), [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call)
@@ -41,6 +41,7 @@ Reads:
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
 - from js-text, in the walk: [x_await](js-text.rofl.md#x_await)
 - from js-walk, in the walk: [hruns](js-walk.rofl.md#hruns)
+- from js-walk-container, in the walk: [open_run](js-walk-container.rofl.md#open_run)
 - from js-walk-effects, in the walk: [awaited](js-walk-effects.rofl.md#awaited), [by_default](js-walk-effects.rofl.md#by_default), [default_does](js-walk-effects.rofl.md#default_does), [does_it](js-walk-effects.rofl.md#does_it), [does_too](js-walk-effects.rofl.md#does_too), [fe](js-walk-effects.rofl.md#fe), [gives](js-walk-effects.rofl.md#gives), [loaned](js-walk-effects.rofl.md#loaned), [o_site](js-walk-effects.rofl.md#o_site), [pooled](js-walk-effects.rofl.md#pooled), [waits_pool](js-walk-effects.rofl.md#waits_pool)
 - from js-walk-language, in the main: [error_name](js-walk-language.rofl.md#error_name)
 - from js-walk-language, in the walk: [super_call](js-walk-language.rofl.md#super_call)
@@ -668,7 +669,7 @@ In the effect:
    - C [ends up running](js-answers.rofl.md#runs_here) G;
    - [`fe`](js-walk-effects.rofl.md#fe)(G, E);
    - N is "does through";
-   - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
    - unless [`from_hand`](js-answers.rofl.md#from_hand)(C, G);
 3. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
@@ -687,7 +688,7 @@ In the effect:
    - [`by_default`](js-walk-effects.rofl.md#by_default)(G, D, E);
    - [`by_default`](js-walk-effects.rofl.md#by_default)(F, D, E);
    - N is "does through";
-   - unless [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+   - unless [`open_run`](js-walk-container.rofl.md#open_run)(C);
 6. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - [`default_does`](js-walk-effects.rofl.md#default_does)(C, something, E);
@@ -793,7 +794,7 @@ In the effect:
 > the call is open, and another who calls F with a function of his own has nothing of theirs
 
 <a id="only_handed"></a>`only_handed`(C) if all of:
-  - [`open_call`](js-answers.rofl.md#open_call)(C) in the walk;
+  - [`open_run`](js-walk-container.rofl.md#open_run)(C);
   - [`handed_run`](js-answers.rofl.md#handed_run)(C, something) in the walk;
   - unless [`own_answer`](#own_answer)(C).
 

@@ -617,6 +617,8 @@ Ret(F) comes from the call E if all of:
    - N is ret(F);
    - unless [`param`](js-named-calls.rofl.md#param)(E, F, something).
 
+`of_param` of A is read through its rules and never stored.
+
 <a id="of_param"></a>`of_param`(E) if [`param`](js-named-calls.rofl.md#param)(E, something, something).
 
 <a id="of_own"></a>`of_own`(N) if [`own_key`](js-dataflow.rofl.md#own_key)(something, N, something) in the walk.
@@ -648,6 +650,8 @@ An invocation C is asked of its result J either:
   - [`settled`](js-jsx.rofl.md#settled)(N, F);
   - F [is a getter](js-named-calls.rofl.md#getter);
   - [`a_mem`](#a_mem)(N).
+
+`a_mem` of A is read through its rules and never stored.
 
 <a id="a_mem"></a>`a_mem`(N) if a node N [reads the key](js-bundles.rofl.md#mem) of some node some key.
 

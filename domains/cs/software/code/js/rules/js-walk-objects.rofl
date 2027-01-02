@@ -140,6 +140,7 @@ does[walk](M, run(C)) :- callee[walk](C, N), super_read[flow](N, B, K), look[wal
 -- the nearest one: a class's own hides the one above
 look[walk](CD, K, M) :- field[walk](CD, K, M).
 look[walk](CD, K, M) :- stands_on[walk](CD, S), look[walk](S, K, M), not own_m[walk](CD, K).
+view own_m(A, B).
 own_m[walk](CD, K) :- field[walk](CD, K, _).
 look_below[walk](CD, K, M) :- above[walk](B, CD), field[walk](B, K, M).
 member_or_fn[walk](M) :- field[walk](_, _, M), is_fn[walk](M).
@@ -160,8 +161,7 @@ plain_t[walk](fm(B, loose)) :- loose[walk](B, _).
 plain_t[walk](ks(A, K)) :- lands_key[walk](A, K, _).
 plain_t[walk](ob(O, P)) :- of[walk](O, P, back(_)).
 loose[walk](M, J) :- loose_t[walk](M, T), jobs[walk](T, J).
-loose_t[walk](M, T) :- given[walk](M, T).
-given[walk](M, T) :- gives[walk](_, M, T).
+loose_t[walk](M, T) :- gives[walk](_, M, T).
 of[walk](O, ret(M), J) :- gives[walk](O, M, J).
 of[walk](any(CD), ret(F), rs(C)) :- runs_on[walk](any(CD), C, F), result[walk](C, _), returns_own[walk](F).
 -- (`this.#pick(url)`: a private method is met by no key, and what it gives back of its object is asked the same)
@@ -171,9 +171,7 @@ hangs[walk](C, R, call(K)) :- returns_own[walk](F), runs[walk](C, F), callee[wal
 hangs[walk](N, R, read(K)) :- returns_own[walk](F), runs[walk](N, F), reads[walk](N), mem[walk](N, R, K).
 -- a call by an interface runs many functions; on this object only the one its class holds
 -- (asked of the classes the call is made on, never of every class that holds the key)
-runs_on[walk](O, C, F) :- called[walk](O, C), class_of[walk](O, CD), runs_of[walk](C, CD, F).
-runs_of[walk](C, CD, F) :- called_key[walk](C, K, CD), key_run[walk](C, K, F), look[walk](CD, K, F).
-called_key[walk](C, K, CD) :- called[walk](O, C), call_key[walk](C, K), class_of[walk](O, CD).
+runs_on[walk](O, C, F) :- called[walk](O, C), class_of[walk](O, CD), call_key[walk](C, K), look[walk](CD, K, F), key_run[walk](C, K, F).
 key_run[walk](C, K, F) :- runs[walk](C, F), bound[walk](F), call_key[walk](C, K).
 runs_on[walk](any(CD), C, F) :- called[walk](any(CD), C), key_run[walk](C, K, F), look_below[walk](CD, K, F).
 call_key[walk](C, K) :- callee[walk](C, N), mem[walk](N, _, K).
@@ -274,7 +272,8 @@ handed_new[walk](made(E), M, I, V) :- new_asked[walk](M, I), new_at[walk](E), no
 -- `const el = (tag, props) => new Drawn(tag, props)`: what each call X of `el` had made is a thing of its own, `made(X, E)`
 maker_new[walk](E) :- new_of[walk](E, _).
 new_of[walk](E, F) :- outer_arg[walk](E, _, F, _).
-handed_new[walk](made(X, E), M, I, V) :- new_asked[walk](M, I), new_of[walk](E, F), runs[walk](E, M), outer_arg[walk](E, I, F, N), runs[walk](X, F), arg[walk](X, N, V).
+handed_new[walk](made(X, E), M, I, V) :- new_handed[walk](E, M, I, F, N), runs[walk](X, F), arg[walk](X, N, V).
+new_handed[walk](E, M, I, F, N) :- new_asked[walk](M, I), new_of[walk](E, F), runs[walk](E, M), outer_arg[walk](E, I, F, N).
 handed_new[walk](made(X, E), M, I, V) :- new_asked[walk](M, I), new_of[walk](E, F), runs[walk](E, M), own_side[walk](E, I, V), runs[walk](X, F).
 -- (`constructor(h, key = t => t) { this.set = new Keyed(h, key) }`: the default where X hands nothing there; `made(top, E)` where no X is seen)
 handed_new[walk](made(X, E), M, I, V) :- new_asked[walk](M, I), default_there[walk](E, M, I, F, N, V), runs[walk](X, F), not arg_at[flow](X, N, _).

@@ -212,7 +212,11 @@ In the flow:
 
 `lit_of` of A and B is read through its rules and never stored.
 
+`has_lit` of A is read through its rules and never stored.
+
 <a id="has_lit"></a>`has_lit`(E) if a node E [holds the literal](#lit_of) some literal.
+
+`may_be_lit` of A and B is read through its rules and never stored.
 
 > the same for an object: `node_of`, `has_node` whether there is one, `may_be_node` the answer. `node_of` is kept,
 > not a view: some hundred rules read it, and unfolded in each of them a parameter a helper of every package is
@@ -227,6 +231,8 @@ In the flow:
 
 1. if a node E [may be](js-api-effects.rofl.md#may_be) as `node` some value;
 2. if [`via_node`](#via_node)(E, something).
+
+`may_be_node` of A and B is read through its rules and never stored.
 
 > WHERE E IS WORTH WHAT X IS WORTH, `from_value(E, X)`: a name and what it was given, a cast and what it wraps, a member
 > and what was put there. Every such way says its pair once, and the value goes over the pair in one rule: with the value
@@ -393,6 +399,8 @@ A node
 <a id="nearest_s"></a>R is the nearest scope of D if D [is scoped](#scoped_binder) in some file and [`scope_of`](#scope_of)(R, D).
 
 <a id="encloses_s"></a>A [scope](#scope_node) encloses D if D [is scoped](#scoped_binder) in some file and [`inside`](#inside)(it, D).
+
+`closer_s` of A and B is read through its rules and never stored.
 
 <a id="closer_s"></a>R is outranked for D if R [encloses](#encloses_s) D, S [is the nearest scope of](#nearest_s) D, and R differs from S.
 
@@ -1703,12 +1711,15 @@ A node may be as `open` `open` if all of:
   - a node D [is read by its name](#binder_read) some name in some file at a node U.
 
 A node may be as `lit` a key K if all of:
-  - [`head_writes`](#head_writes)(S, T, D, X);
-  - [`enumerates`](#enumerates)(S, something, something);
-  - a node X [holds the node](#node_of) O;
-  - [the member](#member_value) K of O holds some node;
+  - [`keys_read`](#keys_read)(O, D);
+  - [the member](#member_value) K of a node O holds some node;
   - `string` is type_of(K);
   - a node D [is read by its name](#binder_read) some name in some file at it.
+
+<a id="keys_read"></a>`keys_read`(O, D) if all of:
+  - [`head_writes`](#head_writes)(S, something, D, X);
+  - [`enumerates`](#enumerates)(S, something, something);
+  - a node X [holds the node](#node_of) O.
 
 > A TARGET NO DECLARATOR OR PARAMETER OWNS — a function or class name, a
 > catch parameter, an import, an implicit global — is still a name found by
@@ -2601,12 +2612,13 @@ In the code:
 
 In the flow:
 
-<a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and a node X [holds the data](#data_of) Src.
+<a id="spread_from"></a>`spread_from`(O, X, Src) if [`spread_of`](#spread_of)(O, X) and a node X [holds the data](#data_of) Src.
+
+<a id="spread_src"></a>`spread_src`(O, Src) if [`spread_from`](#spread_from)(O, something, Src).
 
 The member Key of a node O holds a node V if all of:
-  - [`spread_of`](#spread_of)(O, X);
-  - a node X [holds the data](#data_of) Src;
-  - [the member](#member_value) Key of Src holds V;
+  - [`spread_from`](#spread_from)(O, X, Src);
+  - [the member](#member_value) Key of a node Src holds V;
   - unless [`spread_hidden`](#spread_hidden)(O, X, Key).
 
 > `{ ...o, k: 'b' }`: a property after the spread puts its own value at k
@@ -8219,6 +8231,8 @@ A node
 | "module" | "exports" |
 
 > a member of a value whose members the model does not keep, a parameter's or a literal's, is open
+
+`opaque` of A is read through its rules and never stored.
 
 <a id="opaque"></a>`opaque`(O) if a node O [may be](js-api-effects.rofl.md#may_be) as `input` or `lit` some value.
 

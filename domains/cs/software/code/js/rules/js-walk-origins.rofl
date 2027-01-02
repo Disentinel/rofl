@@ -44,6 +44,7 @@ of_f[walk](B, X, N)        :- maybe_f[walk](B, K, N), returns[flow](B, X), X != 
 on_one_way[walk](B, K)     :- returns[flow](B, K), under_test[walk](K).
 on_one_way[walk](B, K)     :- returns[flow](B, K), inside[tree](A, K), under_test[walk](A), inside[tree](B, A).
 only_passes[walk](X)       :- node_of[flow](X, B), passes_on[walk](B, _, _).
+view has_arg(A).
 has_arg[walk](K)           :- arg_at[flow](K, _, _).
 callee[walk](C, N)         :- passes_on[walk](B, F, N), node_of[flow](X, B), callee[value](C, X), nearest_fn[code](F, C).
 callee[walk](C, N)         :- in_store[walk](C, I), arg_at[flow](C, I, X), node_of[flow](X, B), passes_on[walk](B, F, N), nearest_fn[code](F, C).

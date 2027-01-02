@@ -36,6 +36,7 @@ a_default[walk](D) :- x_pdef[walk](_, _, D).
 onward[walk](A, W, to(C)) :- hangs[walk](C, A, W), not of_scope[walk](A), busy[walk](C).
 onward[walk](A, W, ks(X, K)) :- hangs[walk](C, A, W), not of_scope[walk](A), from_call[walk](key(X, K), C), keyed[walk](key(X, K), _).
 onward[walk](A, W, fr(C)) :- hangs[walk](C, A, W), not of_scope[walk](A), from_call[walk](ret(F), C), not in_param[walk](A, F), inner[walk](C, _, _).
+view in_param(A, B).
 in_param[walk](A, F) :- is_param[walk](A, F, _).
 does[walk](A, back(J)) :- onward[walk](A, run, J).
 does[walk](A, at(K, back(J))) :- onward[walk](A, call(K), J).
@@ -72,6 +73,7 @@ lends_arg[walk](C, I, M, L) :- arg_is_fn[walk](C, I, M, E), gives_written[walk](
 given_unlike[walk](X) :- beside_fn[walk](X, _, C, I, _), not lends_arg[walk](C, I, _, _).
 given_unlike[walk](X) :- beside_fn[walk](X, _, C, I, M), arg_is_fn[walk](C, I, M, E), gives_written[walk](E, V), not as_param[walk](V, M, _), not nothing_said[walk](V), not goes_on_to[walk](V).
 arg_is_fn[walk](C, I, M, E) :- inner_call[walk](C, M, _), arg[walk](C, I, E), is_fn[walk](E).
+view goes_on_to(A).
 goes_on_to[walk](V) :- takes[walk](V, _).
 by_path[walk](X) :- given_beside[walk](X, _).
 does[walk](A, J) :- given_beside[walk](X, A), result[walk](X, J).

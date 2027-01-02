@@ -144,6 +144,8 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 <a id="call_site"></a>A call is a call site in File if [`call`](#call)(it) and [`at`](#at)(it, File, something).
 
+`call_line` of A and B is read through its rules and never stored.
+
 <a id="call_line"></a>The line of a call C is Line if C [is a call site](#call_site) in some file and [`at`](#at)(C, something, Line).
 
 <a id="callee_of"></a>The callee of a call C is a node N if C [is a call site](#call_site) in some file and [`callee`](js-jsx.rofl.md#callee)(C, N) in the value.
@@ -171,6 +173,8 @@ In the code:
 2. if X [is a transfer site](#transfers) of some kind.
 
 > The index is content: without it `f(a, b)` and `f(b, a)` are one fact set.
+
+`call_arg` of A, B and C is read through its rules and never stored.
 
 <a id="call_arg"></a>A call C passes the argument X at an index I either:
 
@@ -1041,6 +1045,8 @@ In the audit:
 2. if [`member_shape`](#member_shape)(something, S).
 
 `shape_vocab` includes `s_dynamic_import`, `s_computed_literal_key`, `s_computed_dynamic_key`, `s_computed_template_key`, `s_optional_member`, `s_unclassified`.
+
+`resolved_shape` of A is read through its rules and never stored.
 
 <a id="resolved_shape"></a>A shape resolves somewhere if an invocation C [may run](js-answers.rofl.md#may_run) some function and C [has the shape](#shape) it.
 

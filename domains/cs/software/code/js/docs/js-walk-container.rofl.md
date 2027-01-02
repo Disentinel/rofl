@@ -181,7 +181,7 @@ A node is asked run(S) if all of:
 1. if [`box_makes`](#box_makes)(S, CD) and a class CD [stands on](js-walk-objects.rofl.md#above) a class X;
 2. if [`box_makes`](#box_makes)(S, CD) and [`builds`](js-walk-literals.rofl.md#builds)(CD, X).
 
-`open_call`(S), in the walk if all of:
+<a id="open_run"></a>`open_run`(S) if all of:
   - [`box_calls`](#box_calls)(S);
   - N is the number of CD such that ([`box_makes`](#box_makes)(S, CD));
   - N > 1.
