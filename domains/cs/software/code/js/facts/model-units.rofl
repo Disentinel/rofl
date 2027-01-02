@@ -2132,8 +2132,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", env_at).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", config_got).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", cfg_key).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", cfg_key_param).
-unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", cfg_by_param).
-unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", cfg_came).
+unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", cfg_under).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", cfg_gives).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", config_set).
 unit_concludes("domains/cs/software/code/js/rules/js-taint.rofl", cfg_has).
@@ -5145,7 +5144,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", pat_arm).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", pat_end).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", matching).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", pat_fn).
-unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", arm_of).
+unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", chain_end).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", chain_asked).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", redux_here).
 unit_concludes("domains/cs/software/code/js/rules/js-libraries.rofl", on_dispatch).
