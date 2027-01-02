@@ -8,7 +8,7 @@
 //   X fn eff how  fn did eff outside the program, itself or by what it called; `package`: through code that is not recorded
 //   C id eff      the call at id is the host call that did it
 'use strict';
-const fs = require('fs'), path = require('path'), worker = require('worker_threads');
+const fs = require('fs'), http = require('http'), path = require('path'), worker = require('worker_threads');
 const out = process.env.ROFL_RECORD;
 if (out && !globalThis.$R$) {
   const file = path.join(out, `${process.pid}-${worker.threadId}-${Date.now()}.log`);
@@ -21,10 +21,9 @@ if (out && !globalThis.$R$) {
   /** The frames below `skip`, as V8 keeps them; asked once for each new pair, never on the hot way. */
   const stack = (skip, n) => {
     const p = Error.prepareStackTrace, l = Error.stackTraceLimit, o = {};
-    Error.prepareStackTrace = (_, cs) => cs; Error.stackTraceLimit = n;
-    Error.captureStackTrace(o, skip); const cs = o.stack;
-    Error.prepareStackTrace = p; Error.stackTraceLimit = l;
-    return Array.isArray(cs) ? cs : [];
+    // (given back even where the stack of a test runs out here)
+    try { Error.prepareStackTrace = (_, cs) => cs; Error.stackTraceLimit = n; Error.captureStackTrace(o, skip); const cs = o.stack; return Array.isArray(cs) ? cs : []; }
+    finally { Error.prepareStackTrace = p; Error.stackTraceLimit = l; }
   };
   const who = (cs) => {
     const f = cs && cs.getFileName();
@@ -92,8 +91,8 @@ if (out && !globalThis.$R$) {
   const own = Object.hasOwn, tell = process.env.ROFL_HOSTS, bare = (k, v) => (v && v.constructor === Object ? Object.assign(Object.create(null), v) : v);
   const T = tell ? JSON.parse(fs.readFileSync(tell, 'utf8'), bare) : { does: {}, argc: {}, lit: {}, guard: {} };
   const keys = (r) => (own(T.does, r) ? T.does[r] : []), calls = (v) => typeof v === 'function';
-  const mine = new WeakSet(), held = new WeakMap(), named = new WeakMap(), behind = new WeakMap();
-  const label = (root, k) => root + '|' + k;
+  const mine = new WeakSet(), stands = new WeakMap(), held = new WeakMap(), named = new WeakMap(), behind = new WeakMap();
+  const itself = (v) => behind.get(v) ?? v, label = (root, k) => root + '|' + k;
   // what the argument says, where the table asks it: `Date|/0` (given none), `process|on/0="SIGINT"`; nothing where no row is for it
   const word = (root, k, a) => {
     const n = T.argc[root]?.[k], l = T.lit[root]?.[k], g = T.guard[root]?.[k];
@@ -107,10 +106,10 @@ if (out && !globalThis.$R$) {
     if (mine.has(f)) { if (!behind.has(f)) return f; f = behind.get(f); }
     const l = label(root, k), had = held.get(f);
     if (had?.[l]) return had[l];
-    const say = (a, skip) => { if (act && !busy) { const e = word(root, k, a); if (e) did(e, skip); } };
+    const say = (a, skip, me) => { if (act && !busy) { const r = stands.get(me) ?? root, e = r === null ? null : word(r, k, a); if (e) did(e, skip); } };
     const made = root ? (k ? `${root}.${k}` : root) : k;
     // (a method of the host asks for the object itself and not for what stands before it, `through`)
-    const h = { apply(t, me, a) { say(a, h.apply); return given(Reflect.apply(t, behind.get(me) ?? me, a), made); }, construct(t, a, nt) { say(a, h.construct); return given(Reflect.construct(t, a, nt === p ? t : nt), made); } };
+    const h = { apply(t, me, a) { say(a, h.apply, itself(me)); return given(Reflect.apply(t, itself(me), a), made); }, construct(t, a, nt) { say(a, h.construct); return given(Reflect.construct(t, a, nt === p ? t : nt), made); } };
     const p = new Proxy(f, h);
     mine.add(p); behind.set(p, f); named.set(p, [root, k]);
     // (`Date.now = () => 0`: what a test put there says too)
@@ -138,15 +137,16 @@ if (out && !globalThis.$R$) {
   }
   /** An object tests put their own methods on (`console`, `process`): seen through, so that what stands there when it is read is what says. */
   const through = (o, root) => {
-    const had = held.get(o);
+    const had = mine.has(o) ? o : held.get(o);
     if (had) return had;
     const first = { ...Object.getOwnPropertyDescriptors(o) };
     const p = new Proxy(o, { get(t, k) {
       const v = Reflect.get(t, k, t);
-      if (typeof k === 'string' && calls(v)) { if (!T.does[root]?.includes(k) && !T.argc[root]?.[k] && !T.lit[root]?.[k] && !always[root]?.includes(k)) return v; return ours(v, root, k); }
-      return v && typeof v === 'object' && keys(`${root}.${k}`).some((m) => calls(v[m])) ? through(v, `${root}.${k}`) : v;
+      if (typeof k === 'string' && calls(v)) { if (stands.has(t) && mine.has(v)) return v; if (!T.does[root]?.includes(k) && !T.argc[root]?.[k] && !T.lit[root]?.[k] && !always[root]?.includes(k)) return v; return ours(v, root, k); }
+      return v && typeof v === 'object' && typeof k === 'string' && keys(`${root}.${k}`).some((m) => calls(v[m])) ? through(v, `${root}.${k}`) : v;
     },
-    set: (t, k, v) => Reflect.set(t, k, v),
+    // (an object made over it, `Object.create(console)`, keeps what is put on it)
+    set: (t, k, v, r) => (r === p ? Reflect.set(t, k, v) : Reflect.set(t, k, v, r)),
     // (sinon takes its stub away when it does not read back as itself, and puts it there again over what it finds)
     deleteProperty: (t, k) => Reflect.deleteProperty(t, k) && (!calls(first[k]?.value) || t[k] !== undefined || Reflect.defineProperty(t, k, first[k])) });
     held.set(o, p); behind.set(p, o); mine.add(p);
@@ -167,7 +167,9 @@ if (out && !globalThis.$R$) {
   // `fetch` a test put in its place says too that the code called it
   const realm = (g) => {
     for (const n of new Set([...keys(''), ...timers, ...seenThrough, ...roots])) {
-      const d = Object.getOwnPropertyDescriptor(g, n);
+      // (to ask the WebSocket of Node for its descriptor, or to write over it, loads all of its `fetch`; `http` has the same one behind a getter)
+      const lazy = n === 'WebSocket' && g === globalThis && own(http, n) && n in g;
+      const d = lazy ? { get: () => itself(http[n]), set: (v) => { d.get = () => v; }, configurable: true } : Object.getOwnPropertyDescriptor(g, n);
       if (!d || !d.configurable || (d.get && mine.has(d.get))) continue;
       const called = keys('').includes(n) || timers.includes(n) || own(T.argc, n);
       if (!called && !d.get && !seenThrough.includes(n)) { if (!classes.has(d.value)) { classes.add(d.value); rows(d.value, n); } continue; }
@@ -183,6 +185,7 @@ if (out && !globalThis.$R$) {
       };
       const get = d.get ? () => now(d.get.call(g)) : () => now(value);
       mine.add(get);
+      if (lazy) delete g[n];
       Object.defineProperty(g, n, { configurable: true, enumerable: d.enumerable, get, set: d.get ? (d.set ? (v) => d.set.call(g, v) : undefined) : (v) => { value = v; } });
     }
   };
@@ -207,18 +210,39 @@ if (out && !globalThis.$R$) {
   // the console and the process as a module gives them (`import process from 'node:process'`), in place
   for (const k of new Set([...always.console, ...keys('console')])) member(console, 'console', k);
   for (const k of new Set([...always.process, ...keys('process'), ...Object.keys(T.argc.process ?? {}), ...Object.keys(T.lit.process ?? {})])) member(process, 'process', k);
+  // the streams of the process, on the class and told there by the stream: a logger asks whether `write` is the one of the class
+  const standing = (v, root) => {
+    stands.set(v, root);
+    for (const k of keys(root)) { if (mine.has(v[k])) continue; let c = v; while (c && !own(c, k)) c = Object.getPrototypeOf(c); if (c) member(c, c === v ? root : null, k); }
+  };
   for (const n of ['stdout', 'stderr']) {
-    const d = Object.getOwnPropertyDescriptor(process, n), ks = keys('process.' + n);
-    let s = null;
-    if (d?.get && d.configurable) Object.defineProperty(process, n, { ...d, get() { const v = d.get.call(process); if (v !== s) { s = v; for (const k of ks) member(v, 'process.' + n, k); } return v; } });
+    const d = Object.getOwnPropertyDescriptor(process, n);
+    if (d?.get && d.configurable) Object.defineProperty(process, n, { ...d, get() { const v = d.get.call(process); if (v && !stands.has(v)) standing(v, 'process.' + n); return v; } });
   }
   // Node asks of a stream whether it is `process.stdout` itself, which it does not end (`child.stdout.pipe(process.stdout)`)
-  const stream = require('stream'), itself = (v) => behind.get(v) ?? v;
+  const stream = require('stream');
   for (const [o, k] of [[stream.Readable.prototype, 'pipe'], [stream, 'pipeline'], [stream.promises, 'pipeline']]) { const f = o[k]; put(o, k, Object.assign(function (...a) { return Reflect.apply(f, this, a.map(itself)); }, f)); }
   // `promisify(exec)` is exec
   const util = require('util'), promisify = util.promisify;
   util.promisify = Object.assign((f) => { const p = promisify(f), n = named.get(f); return n ? ours(p, ...n) : p; }, { custom: promisify.custom });
   realm(globalThis);
+  // the mocks of node:test ask a property of the globals for its value, which one behind a getter has not got: as they look, it has
+  if (process.env.NODE_TEST_CONTEXT) {
+    const names = ['Date', 'fetch', ...timers, ...keys('')].filter((n) => n !== 'WebSocket'), { mock } = require('node:test'), tracker = Object.getPrototypeOf(mock);
+    const plain = (o, k) => {
+      const f = o[k];
+      put(o, k, function (...a) {
+        const was = names.map((n) => [n, Object.getOwnPropertyDescriptor(globalThis, n)]).filter(([, d]) => d && mine.has(d.get)).map(([n, d]) => [n, d, globalThis[n]]);
+        for (const [n, d, value] of was) Object.defineProperty(globalThis, n, { value, writable: true, configurable: true, enumerable: d.enumerable });
+        try { return Reflect.apply(f, this, a); } finally { for (const [n, d, v] of was) if (Object.getOwnPropertyDescriptor(globalThis, n)?.value === v) Object.defineProperty(globalThis, n, d); }
+      });
+    };
+    plain(tracker, 'method');
+    // (Node warns of its clock as soon as it is asked for)
+    const d = Object.getOwnPropertyDescriptor(tracker, 'timers');
+    let clock = null;
+    Object.defineProperty(tracker, 'timers', { ...d, get() { const v = d.get.call(this); if (!clock) plain(clock = Object.getPrototypeOf(v), 'enable'); return v; } });
+  }
   /** The rows whose place is known without a call and that are not wrapped there: none (scripts/nb_check.ts). */
   R.blind = () => Object.keys(T.does).flatMap((r) => {
     const [m, ...more] = r.split('.'), walk = (v) => more.reduce((x, k) => x?.[k], v);
