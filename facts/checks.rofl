@@ -5037,6 +5037,7 @@ check_file("js_concurrency", "domains/cs/software/code/js/rules/js-errors.rofl")
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-would-catch.rofl").
 check_file("js_concurrency", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-races.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-text.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-bundles.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-jsx.rofl").

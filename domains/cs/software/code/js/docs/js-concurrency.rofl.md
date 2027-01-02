@@ -47,6 +47,8 @@ default: task
 >   shared[task](D, F)        the binding D is touched by the task F and written by another task, or written by F and
 >                             touched by another
 > 
+> The shapes a race takes where a flag, a second asker or an older answer is at fault are in js-races.rofl (turn_race[task]).
+> 
 > A value is shared when it lives outside the function that touches it (a module's `let`, a closure's): the
 > function's own bindings are new on every call. The order of a read, an await and a write is their lines, and a
 > write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: a
@@ -64,7 +66,7 @@ Reads:
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [sync_body](js-controlflow.rofl.md#sync_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [bin_op](js-dataflow.rofl.md#bin_op), [computed_key](js-dataflow.rofl.md#computed_key), [cw_binder](js-dataflow.rofl.md#cw_binder), [dead_site](js-dataflow.rofl.md#dead_site), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [sees_binder](js-dataflow.rofl.md#sees_binder), [un_op](js-dataflow.rofl.md#un_op), [var_decl](js-dataflow.rofl.md#var_decl)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [member_key](js-dataflow.rofl.md#member_key), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [arg_node](js-dataflow.rofl.md#arg_node), [bhome](js-dataflow.rofl.md#bhome), [decl_value](js-dataflow.rofl.md#decl_value), [home_of](js-dataflow.rofl.md#home_of), [member_key](js-dataflow.rofl.md#member_key), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_node](js-dataflow.rofl.md#param_node), [param_use](js-dataflow.rofl.md#param_use), [read_of](js-dataflow.rofl.md#read_of), [reassigned](js-dataflow.rofl.md#reassigned), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
 - from js-errors, in the error: [io_promise](js-errors.rofl.md#io_promise), [promise_call](js-errors.rofl.md#promise_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee)
@@ -72,6 +74,7 @@ Reads:
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value), [param_read](js-surface.rofl.md#param_read)
+- from js-text, in the walk: [this_of](js-text.rofl.md#this_of)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from js-walk-language, in the walk: [leaves_bare](js-walk-language.rofl.md#leaves_bare), [names_a_use](js-walk-language.rofl.md#names_a_use), [pair_held](js-walk-language.rofl.md#pair_held), [pair_of](js-walk-language.rofl.md#pair_of)
@@ -804,6 +807,18 @@ In the task:
    - unless [`reassigned`](js-dataflow.rofl.md#reassigned)(D);
 2. if a node U [is the this of the class](js-prototypes.rofl.md#in_class) CD.
 
+> an object handed to `X.extend({..})` is the class its methods stand in, and `this.set("k", v)` there is `this.k = v`
+
+`self_name`(T, O) if a node T [is the this of](js-text.rofl.md#this_of) M and [`extends_by`](#extends_by)(O, M).
+
+<a id="extends_by"></a>`extends_by`(O, M) if all of:
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node O at some index;
+  - O [is an object literal](js-dataflow.rofl.md#obj_lit);
+  - [the callee](js-callgraph.rofl.md#callee_of) of C is a node X;
+  - [`member_key`](js-dataflow.rofl.md#member_key)(X, something, "extend");
+  - [the member](js-dataflow.rofl.md#member_value) some key of O holds a node M;
+  - M [is a function value](js-surface.rofl.md#fn_value).
+
 <a id="field_at"></a>`field_at`(N, E) either:
 
 1. if all of:
@@ -823,10 +838,19 @@ In the task:
    - [`field_at`](#field_at)(L, P);
    - a node W [stands in the function](js-dataflow.rofl.md#home_of) F;
 2. if all of:
+   - [the callee](js-callgraph.rofl.md#callee_of) of a call W is a node M;
+   - [`member_key`](js-dataflow.rofl.md#member_key)(M, T, "set");
+   - a node T [is the this of](js-text.rofl.md#this_of) F;
+   - [`extends_by`](#extends_by)(O, F);
+   - W [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+   - [`literal`](#literal)(X, K);
+   - W [passes](js-dataflow.rofl.md#arg_at) some node at 1;
+   - P is f(O, K);
+3. if all of:
    - [`unary`](#unary)(W, "delete", L);
    - [`field_at`](#field_at)(L, P);
    - a node W [stands in the function](js-dataflow.rofl.md#home_of) F;
-3. if P [is written at](js-dataflow.rofl.md#write_of) a node W and W [stands in the function](js-dataflow.rofl.md#home_of) F.
+4. if P [is written at](js-dataflow.rofl.md#write_of) a node W and W [stands in the function](js-dataflow.rofl.md#home_of) F.
 
 <a id="only_put"></a>`only_put`(L) either:
 

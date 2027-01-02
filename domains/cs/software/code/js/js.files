@@ -32,6 +32,7 @@ rules/js-errors.rofl
 rules/js-would-catch.rofl
 ../concurrency/races.rofl
 rules/js-concurrency.rofl
+rules/js-races.rofl
 rules/js-guards.rofl
 rules/js-types.rofl
 rules/js-fields.rofl

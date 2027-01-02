@@ -39,6 +39,8 @@
 --   shared[task](D, F)        the binding D is touched by the task F and written by another task, or written by F and
 --                             touched by another
 --
+-- The shapes a race takes where a flag, a second asker or an older answer is at fault are in js-races.rofl (turn_race[task]).
+--
 -- A value is shared when it lives outside the function that touches it (a module's `let`, a closure's): the
 -- function's own bindings are new on every call. The order of a read, an await and a write is their lines, and a
 -- write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: a
@@ -243,9 +245,15 @@ behind[task](C, G) :- puts_off[task](C, G).
 behind[task](C, H) :- puts_off[task](C, G), inside[tree](G, H), fn_value[flow](H).
 self_name[task](U, CD) :- in_class[walk](T, CD), decl_value[flow](D, T), not reassigned[flow](D), sees_binder[code](U, D).
 self_name[task](T, CD) :- in_class[walk](T, CD).
+-- an object handed to `X.extend({..})` is the class its methods stand in, and `this.set("k", v)` there is `this.k = v`
+self_name[task](T, O) :- this_of[walk](T, M), extends_by[task](O, M).
+extends_by[task](O, M) :- arg_at[flow](C, _, O), obj_lit[code](O), callee_of[code](C, X), member_key[flow](X, _, "extend"),
+                          member_value[flow](O, _, M), fn_value[flow](M).
 field_at[task](N, f(CD, K)) :- member_key[flow](N, T, K), self_name[task](T, CD).
 field_at[task](N, f(CD, own(K))) :- private[value](N), member[value](N, T, K), self_name[task](T, CD).
 put[task](W, P, F) :- assign[value](W, L, _), field_at[task](L, P), home_of[flow](W, F).
+put[task](W, f(O, K), F) :- callee_of[code](W, M), member_key[flow](M, T, "set"), this_of[walk](T, F), extends_by[task](O, F),
+                            arg_at[flow](W, 0, A), literal[value](A, K), arg_at[flow](W, 1, _).
 put[task](W, P, F) :- unary[value](W, "delete", L), field_at[task](L, P), home_of[flow](W, F).
 put[task](W, D, F) :- write_of[flow](D, W), home_of[flow](W, F).
 only_put[task](L) :- assign[value](A, L, V), field_at[task](L, _), V != A.
