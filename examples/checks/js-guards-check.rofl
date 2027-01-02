@@ -55,3 +55,21 @@ ran_told(C, "always") :- ran_says(C, _), not guarded[code](C), not dead_site[cod
 order_missing(F, L, W, T) :- ran_says(C, W), ran_told(C, T), W != T, at[tree](C, F, L).
 order_seen(W, N) :- ran_says(_, W), N is count(C : ran_told(C, W)).
 alarm(order_missing).
+-- under.js: what each effect hangs on (js-effect-under.rofl); each row of effect_of in the world has one answer
+edb(under_owes).
+under_owes("prints", stdout, "always"). under_owes("printsBelow", stdout, "always"). under_owes("printsBothWays", stdout, "always").
+under_owes("printsInTry", stdout, "always"). under_owes("printsAtLast", stdout, "always"). under_owes("printsOnce", stdout, "always").
+under_owes("printsMade", stdout, "always"). under_owes("makes", clock, "always"). under_owes("writesAndPrints", disk_write, "always").
+under_owes("printsIfSlim", stdout, "under a test"). under_owes("printsEach", stdout, "under a test"). under_owes("printsEvery", stdout, "under a test").
+under_owes("printsAfter", stdout, "under a test"). under_owes("printsWhile", stdout, "under a test"). under_owes("printsSlimBelow", stdout, "under a test").
+under_owes("printsFailedOrSlim", stdout, "under a test").
+under_owes("printsIf", stdout, "only if"). under_owes("printsUnless", stdout, "only if"). under_owes("printsOption", stdout, "only if").
+under_owes("printsCase", stdout, "only if"). under_owes("printsOver", stdout, "only if"). under_owes("printsIfBelow", stdout, "only if").
+under_owes("printsDeep", stdout, "only if"). under_owes("printsDefault", stdout, "only if").
+under_owes("printsFailed", stdout, "in a catch"). under_owes("printsFailedBelow", stdout, "in a catch"). under_owes("printsFailedIf", stdout, "in a catch").
+under_owes("printsRejected", stdout, "in a catch"). under_owes("writesAndPrints", stdout, "in a catch").
+under_told(Name, E, W) :- effect_under[effect](F, E, W), fn_name[code](F, Name).
+under_missing(Name, E, W) :- under_owes(Name, E, W), not under_told(Name, E, W).
+under_missing(F, E, none) :- effect_of[effect](F, E), not effect_under[effect](F, E, _).
+under_extra(Name, E, W) :- under_owes(Name, E, _), under_told(Name, E, W), not under_owes(Name, E, W).
+alarm(under_missing).  alarm(under_extra).

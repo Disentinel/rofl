@@ -1,0 +1,99 @@
+-- js-effect-under.rofl — WHAT AN EFFECT HANGS ON. `effect_of[effect](F, E)` is a MAY: a helper that prints in its `catch`, called by every
+-- test, has `log` in the same words as one that prints each time. Here the same rows, each with the least that must hold for it:
+--
+--   effect_under[effect](F, E, When)        every row of effect_of, once. When, from the surest:
+--       "always"        a way to E with no test on it: F runs, E happens
+--       "under a test"  each way goes through a test, of something F keeps or finds out (`if (this.open)`, a loop, one class of object of several)
+--       "only if"       ... of something a function on the way was handed (`if (opts.watch)`, `if (!isRaw(value)) return`, a default nobody replaced)
+--       "in a catch"    each way goes through a `catch` or a `.catch(h)`: it takes a failure
+--   effect_under_at[effect](Name, C, When, E)   the same of each call C in the function named Name, by where C stands there and what it runs
+--
+-- A way is as unsure as the least sure step of it, and F is as sure as its surest way: a `min` lattice over the steps te[walk]
+-- takes (js-walk-effects.rofl). Which value of which argument a test asks for is `effect_when[gate]` (js-guards.rofl).
+imports(effect, walk). imports(effect, flow). imports(effect, code). imports(effect, tree). imports(effect, value).
+
+edb(when_says).
+when_says(0, "always"). when_says(1, "under a test"). when_says(2, "only if"). when_says(3, "in a catch").
+
+-- THE STEPS: at C, F does E itself, or what G does
+under_step[effect](C, F, G) :- enters[walk](C, G), has_out[effect](G), not handed_run[walk](C, G), not open_call[walk](C), does_it[walk](C, F).
+under_step[effect](C, F, G) :- does_too[walk](C, F, G), has_out[effect](G).
+has_out[effect](G)    :- does_out[walk](G, _).
+has_out[effect](G)    :- as_heir[walk](G, _, _).
+under_site[effect](C) :- call_effect[effect](C, _).
+under_site[effect](C) :- under_step[effect](C, _, _).
+under_site[effect](C) :- on_class[walk](C, _, _).
+under_site[effect](C) :- heir_says[walk](C, _, _).
+under_site[effect](C) :- given_run[walk](C, _, _).
+
+-- WHERE C STANDS in its own function: the arms over it that are written there, and what stands after a step that may leave
+may_not[effect](A) :- guard_arm[code](_, A), not field_init[code](_, A).
+may_not[effect](A) :- executes_if[value](A, _, defined).
+may_not[effect](A) :- after_exit[code](A).
+may_not[effect](A) :- after_abrupt[code](A).
+over_site[effect](C, A) :- under_site[effect](C), may_not[effect](A), A = C.
+over_site[effect](C, A) :- under_site[effect](C), inside[tree](A, C), may_not[effect](A), nearest_v[flow](F, C), nearest_v[flow](F, A).
+over_site[effect](C, A) :- under_site[effect](C), not nearest_v[flow](_, C), inside[tree](A, C), may_not[effect](A).
+over_arm[effect](A)     :- over_site[effect](_, A).
+arm_is[effect](A, 1)    :- over_arm[effect](A).
+arm_is[effect](A, 2)    :- arm_test[effect](A, T), asks_handed[effect](T).
+arm_is[effect](A, 3)    :- over_arm[effect](A), executes_if[value](A, _, thrown).
+arm_test[effect](A, T)  :- over_arm[effect](A), arm_under[code](A, T, How), How != thrown.
+arm_test[effect](A, T)  :- over_arm[effect](A), executes_if[value](A, T, defined).
+arm_test[effect](A, D)  :- over_arm[effect](A), case_reads[gate](A, D).
+arm_test[effect](A, D)  :- over_arm[effect](A), parent[tree](C, A), case_reads[gate](C, D).
+-- (`if (!isRaw(v)) return v;` before it)
+arm_test[effect](S, T)  :- over_arm[effect](S), after_exit[code](S), seq_at[code](B, J, S), exit_out[code](X, _, _), seq_at[code](B, I, X), I < J, left_by[effect](X, T).
+left_by[effect](X, T)   :- exit_out[code](X, _, _), arm_under[code](X, T, How), How != thrown.
+left_by[effect](P, T)   :- left_by[effect](X, T), parent[tree](P, X), exit_out[code](P, _, _).
+asks_handed[effect](T)  :- arm_test[effect](_, T), of_handed[effect](T).
+asks_handed[effect](T)  :- arm_test[effect](_, T), inside[tree](T, X), of_handed[effect](X).
+of_handed[effect](X)    :- param_use[flow](_, _, X).
+of_handed[effect](X)    :- loaned[walk](X, handed).
+-- a function run for each of many, `xs.forEach(f)`: for none of an empty list
+each_of[effect](C, G)     :- hruns[walk](C, I, G), x_cb[walk](C, I, at_once), not x_cb[walk](C, I, at_once_caught).
+arm_each[effect](C, G, 2) :- each_of[effect](C, G), over_handed[effect](C).
+arm_each[effect](C, G, 1) :- each_of[effect](C, G), not over_handed[effect](C).
+over_handed[effect](C)    :- each_of[effect](C, _), called_on[effect](C, X), of_handed[effect](X).
+called_on[effect](C, X)   :- callee[walk](C, N), mem[walk](N, X, _).
+-- `p.catch(h)`, `p.then(f, h)`
+on_fail[effect](G)      :- x_then[walk](M, _, "catch"), hruns[walk](M, 0, G).
+on_fail[effect](G)      :- x_then[walk](M, _, "then"), hruns[walk](M, 1, G).
+
+lattice eff_rank(C, max R).
+eff_rank[effect](C, 0) :- under_site[effect](C).
+-- (`(x, log = print) => log(x)`: the default runs where nobody hands another)
+eff_rank[effect](C, 2) :- under_site[effect](C), callee[walk](C, N), has_default[effect](N).
+eff_rank[effect](C, 2) :- under_site[effect](C), called_on[effect](C, X), has_default[effect](X).
+has_default[effect](N) :- is_param[walk](N, M, I), x_pdef[walk](M, I, _).
+eff_rank[effect](C, R) :- over_site[effect](C, A), arm_is[effect](A, R).
+step_rank[effect](C, F, G, R) :- under_step[effect](C, F, G), not arm_each[effect](C, G, _), not on_fail[effect](G), eff_rank[effect](C, R).
+step_rank[effect](C, F, G, R) :- under_step[effect](C, F, G), arm_each[effect](C, G, E), not on_fail[effect](G), eff_rank[effect](C, S), R is max(S, E).
+step_rank[effect](C, F, G, 3) :- under_step[effect](C, F, G), on_fail[effect](G).
+lattice eff_way(F, G, min R).
+eff_way[effect](F, G, R) :- step_rank[effect](_, F, G, R).
+
+lattice eff_least(F, E, min R).
+eff_least[effect](F, E, R) :- call_effect[effect](C, E), does_it[walk](C, F), eff_rank[effect](C, R).
+eff_least[effect](F, E, R) :- eff_way[effect](F, G, S), eff_least[effect](G, E, Q), R is max(S, Q).
+-- by the class of the object: on one of class D the method F does E
+lattice eff_least_on(F, D, E, min R).
+eff_least_on[effect](F, D, E, R) :- heir_says[walk](C, D, G), does_it[walk](C, F), eff_rank[effect](C, S), eff_least[effect](G, E, Q), R is max(S, Q).
+eff_least_on[effect](F, D, E, R) :- heir_says[walk](C, D, G), does_it[walk](C, F), eff_rank[effect](C, S), eff_least_on[effect](G, D, E, Q), R is max(S, Q).
+eff_least_on[effect](F, D, E, R) :- its_body[walk](F, G), eff_least_on[effect](G, D, E, R).
+eff_least[effect](F, E, R) :- on_class[walk](C, M, D), not open_call[walk](C), not open_class[walk](C), does_it[walk](C, F), eff_rank[effect](C, S),
+                          eff_least_on[effect](M, D, E, Q), R is max(S, Q).
+eff_least[effect](F, E, R) :- given_run[walk](C, D, M), does_it[walk](C, F), eff_rank[effect](C, S), eff_least_on[effect](M, D, E, Q), R is max(S, Q).
+-- what was put into an object and is run by it, when it comes to that
+eff_least[effect](F, E, 1) :- might[walk](Y, O, E), put_does[walk](O, E), does_it[walk](Y, F).
+
+-- the default nobody replaced, and one class of object of several, where no surer way is
+lattice eff_said(F, E, min R).
+eff_said[effect](F, E, R) :- eff_least[effect](F, E, R).
+eff_said[effect](F, E, 2) :- by_default[walk](F, _, E).
+eff_said[effect](F, E, R) :- eff_least_on[effect](F, _, E, Q), R is max(Q, 1).
+effect_under[effect](F, E, W) :- effect_of[effect](F, E), eff_said[effect](F, E, R), when_says(R, W).
+effect_under_at[effect](Name, C, W, E) :- fn_label[flow](F, Name), call_effect[effect](C, E), does_it[walk](C, F), eff_rank[effect](C, R), when_says(R, W).
+effect_under_at[effect](Name, C, W, E) :- fn_label[flow](F, Name), step_rank[effect](C, F, G, S), eff_least[effect](G, E, Q), R is max(S, Q), when_says(R, W).
+asked_often[fixpointplan](effect_under, effect).
+asked_often[fixpointplan](effect_under_at, effect).
