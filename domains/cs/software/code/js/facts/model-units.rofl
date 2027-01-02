@@ -3941,9 +3941,16 @@ unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_set).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_strays).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_own).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_gets).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_hand).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_run).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_asks).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", looked).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", few_e).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_open).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_ran).
+unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", unsure).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_reads).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", by_path).
-unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", few_e).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_asked).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_was).
 unit_concludes("domains/cs/software/code/js/rules/js-walk-rows.rofl", hook_old).

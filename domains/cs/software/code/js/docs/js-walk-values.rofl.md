@@ -30,6 +30,7 @@ Reads:
 - from js-taint, in the taint: [cfg_has](js-taint.rofl.md#cfg_has), [config_got](js-taint.rofl.md#config_got)
 - from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root), [keyed](js-text.rofl.md#keyed), [used_as](js-text.rofl.md#used_as)
 - from js-walk: [no_object](js-walk.rofl.md#no_object), [prim_place](js-walk.rofl.md#prim_place)
+- from js-walk-closures: [by_path](js-walk-closures.rofl.md#by_path)
 - from js-walk-language: [goes_from](js-walk-language.rofl.md#goes_from), [not_there](js-walk-language.rofl.md#not_there), [of](js-walk-language.rofl.md#of), [said](js-walk-language.rofl.md#said), [src](js-walk-language.rofl.md#src)
 - from js-walk-lists: [tok_b](js-walk-lists.rofl.md#tok_b)
 - from js-walk-objects: [asked_lit](js-walk-objects.rofl.md#asked_lit), [need_any](js-walk-objects.rofl.md#need_any), [out](js-walk-objects.rofl.md#out), [prim_need](js-walk-objects.rofl.md#prim_need)
@@ -336,7 +337,8 @@ In the walk:
 A node is asked at(nth(I), what(A)) if all of:
   - [`pattern_elem`](#pattern_elem)(it, I, T);
   - a node T [is asked](js-bundles.rofl.md#does) what(A);
-  - unless [`used_as`](js-text.rofl.md#used_as)(T).
+  - unless [`used_as`](js-text.rofl.md#used_as)(T);
+  - unless [`by_path`](js-walk-closures.rofl.md#by_path)(T).
 
 > WHAT A PATTERN LEAVES: `({ size, ...rest }) => inner(rest)`. The rest is asked for a key: that is the thing taken apart asked
 > for it, unless the pattern has named the key itself; `[first, ...others]` has at the place N what the list has N places on
